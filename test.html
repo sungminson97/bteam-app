@@ -6,6 +6,20 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
+/* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
+var PCX = false;
+(function () {
+  try {
+    var ua = navigator.userAgent || "", mob = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), q = location.search;
+    PCX = !mob && !/[?&]pcv=0\b/.test(q) && (/[?&]pcv=1\b/.test(q) || (window.innerWidth || 0) >= 1100);
+    if (PCX) {
+      document.documentElement.classList.add("pcx");
+      document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="pc.css?v=' + Date.now().toString(36).slice(0, -5) + '">');
+    }
+  } catch (e) {}
+})();
+</script>
+<script>
 /* 🎄 크리스마스 테마: 11/23 0시 ~ 12/31 (1/1 0시부터 원래대로) · 미리보기는 Developer 메뉴
  *    앱을 켜 둔 채로 자정이 지나도 그 순간 바로 바뀜 (다시 켰을 때도 확인) */
 (function () {
@@ -14,6 +28,7 @@
     try {
       var x = on(new Date());
       try { if (localStorage.getItem("xmasPreview") === "1") x = true; } catch (e) {}
+      if (window.PCX) x = false;   // 💻 PC 화면은 기본 모습
       document.documentElement.classList.toggle("xmas", x);
     } catch (e) {}
   }
@@ -1813,6 +1828,7 @@ body.kb #tabbar{transform:translateY(140%)}
 #srch .sres .it::after{content:"";position:absolute;right:14px;top:50%;width:7px;height:7px;margin-top:-4px;border-right:2px solid var(--sub);border-top:2px solid var(--sub);transform:rotate(45deg);opacity:.4}
 #srch .sres .nm{font-size:15.5px;font-weight:900;letter-spacing:-.01em}
 #srch .sres .nx{font-weight:700;color:var(--accent)}
+#pj .pjbk{height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--card);box-shadow:var(--csh);font-weight:800;margin-bottom:12px;display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #srch .sback{height:40px;padding:0 14px;border:0;border-radius:999px;background:var(--card);box-shadow:var(--csh);font-weight:800}
 /* 상세: 위 그라데이션 카드 */
 #srch .eqh .nmr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -2754,6 +2770,31 @@ html.xmas #sched .card.sday .hd .ttl{position:relative}
 .ltns{flex:1;display:flex;flex-direction:row-reverse;justify-content:center;gap:1px;min-height:0;max-height:110px}
 .ltns .ltn{flex:none;font-size:9.5px;max-height:110px}
 .ltns .ltn+.ltn{color:var(--sub)}
+/* 단독 EFEM · PROCESS 자리 (위아래 반 칸) */
+.lt.solo{cursor:default;border:0;background:none;padding:5px 0 0;gap:3px;overflow:visible}.lt.solo:active{transform:none}
+.lt.solo>.lti{line-height:13px}
+.lti{max-width:100%;text-align:center}.lvd{display:block;font-size:6.4px;font-weight:900;line-height:9px;letter-spacing:-.07em;white-space:nowrap}.lvd.s{color:#0ea5e9}.lvd.d{color:#f97316}.lvd.n{color:#ef4444}
+.lti.lbt{order:9;margin-top:1px;padding:0 2px}.lt.solo>.lti.lbt{line-height:10px}
+.lwrap.zm .lvd{display:inline;font-size:11px;line-height:inherit;margin-left:4px;letter-spacing:0}
+.lt.vdim>*,.lhf.vdim>*,.lti.vdim{opacity:.22}.lt.vdim:not(.solo),.lhf.vdim{border-color:var(--line);background:var(--card)}
+.layv{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:0 2px 10px;font-size:11.5px;font-weight:800;color:var(--sub)}
+.layv>b{margin-right:2px}
+.layv button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--sub);font-size:12px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.layv button.on{background:var(--text);border-color:var(--text);color:var(--card)}
+.layv i{width:7px;height:7px;border-radius:50%}.layv i.s{background:#0ea5e9}.layv i.d{background:#f97316}.layv i.n{background:#ef4444}.layv em{font-style:normal;font-size:11px;opacity:.8}
+.lhf{all:unset;box-sizing:border-box;position:relative;flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 1px 5px;border-radius:7px;border:1.5px dashed var(--line);background:var(--card);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lhf.on{border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 13%,var(--card))}
+.lhf.pre{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.lhf.off{cursor:default;opacity:.7}
+.lhf.fl{justify-content:flex-end;padding:4px 1px 7px}
+.lhk{font-size:7px;font-weight:900;letter-spacing:-.02em;color:var(--sub);white-space:nowrap}.lhf.on .lhk{color:var(--c)}
+.lhn{font-size:7px;letter-spacing:-.04em;font-weight:800;line-height:1.2;color:var(--text);white-space:nowrap;max-width:100%;overflow:hidden;text-align:center}.lhn1,.lhn2{display:block}.lhks{display:inline}.lhkf{display:none}.lhf .lhd{display:none}.lhn.u{color:var(--warn)}.lhf.pre .lhn{color:var(--sub)}
+.lhd{font-size:7px;font-weight:700;color:var(--sub);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lhb{position:absolute;left:4px;right:4px;height:2px;border-radius:1px;background:var(--text);opacity:.75}.lhf.tp .lhb{top:2px}.lhf.bt .lhb{bottom:2px}
+.lhp{position:absolute;left:2px;bottom:4px;width:2.5px;height:calc((100% - 10px) * var(--p) / 100);background:var(--c);border-radius:2px}
+.lhf.ef.bt .lhp{bottom:6px}
+.lwrap.zm .lt.solo{padding:8px 0 0;gap:4px}.lwrap.zm .lhf{padding:9px 6px 7px;gap:3px}.lwrap.zm .lhf.fl{padding:6px 6px 10px}
+.lwrap.zm .lhk{font-size:10px}.lwrap.zm .lhkf{display:inline}.lwrap.zm .lhks{display:none}.lwrap.zm .lhf .lhd{display:block}.lwrap.zm .lhn1,.lwrap.zm .lhn2{display:inline}.lwrap.zm .lhn{font-size:12px;letter-spacing:0}.lwrap.zm .lhd{font-size:10.5px}
+.lgf i{display:inline-block;width:12px;height:2px;border-radius:1px;background:var(--text);margin-right:5px;vertical-align:3px;opacity:.75}
 .lt.dup{box-shadow:inset 0 0 0 2px var(--text)}
 .lt.dup::after{content:"";position:absolute;right:4px;bottom:6px;width:7px;height:7px;background:var(--text);transform:rotate(45deg)}
 #lay{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
@@ -4695,7 +4736,7 @@ SPX.start();
 
 <script>
 /* ★ 실행 환경 (본 앱 index.html / 테스트 test.html 는 이 3줄만 달라요) */
-var IS_TEST = false;   // 테스트 화면이면 true (위쪽에 🧪 테스트 표시, 저장 공간 따로 씀)
+var IS_TEST = true;   // 테스트 화면이면 true (위쪽에 🧪 테스트 표시, 저장 공간 따로 씀)
 var API_URL = "https://script.google.com/macros/s/AKfycbyXGeBXjmZtWj0GqezipYO9GRmZrQ1Y2zoMzgfYfJBH9S9nTw_Scg3ZvKn1PoI4tUMt/exec";
 var SP = IS_TEST ? "t_" : "";   // 폰 저장 이름 앞에 붙임 → 테스트와 본 앱 PIN·캐시가 섞이지 않음
 var MAX_FAILS = 3;   // PIN 연속 오입력 허용 횟수
@@ -5023,6 +5064,23 @@ function callRun(fn, args, editPin) {
     return j.data;
   });
 }
+
+/* ---------- 🚨 화면 오류 알림 (코드 오류만 · 같은 오류는 6시간에 한 번) ---------- */
+var ERR_SENT = {};
+function errSend(err, where) {
+  try {
+    if (!getPin()) return;
+    var m = String(err && err.message || err || "").slice(0, 300);
+    if (!m || /Script error/i.test(m)) return;
+    var k = m.slice(0, 100);
+    if (ERR_SENT[k] && Date.now() - ERR_SENT[k] < 6 * 3600e3) return;
+    ERR_SENT[k] = Date.now();
+    rawCall(getPin(), "errReport", [{ m: m, w: String(where || "").slice(0, 40), s: String(err && err.stack || "").slice(0, 800), v: APP_VER, ua: navigator.userAgent.slice(0, 120) }]).catch(function () {});
+  } catch (e) {}
+}
+function errCode_(e) { return e instanceof Error && /TypeError|ReferenceError|SyntaxError|RangeError/.test(e.name); }
+window.addEventListener("error", function (e) { if (errCode_(e.error)) errSend(e.error, "화면"); });
+window.addEventListener("unhandledrejection", function (e) { if (errCode_(e.reason)) errSend(e.reason, "처리"); });
 
 /* ---------- 🔐 편집 PIN ---------- */
 var EP = { res: null, rej: null, busy: false };
@@ -9516,6 +9574,7 @@ function setTab(n) {
   try { meSync(); } catch (eM) {}
   try { pushBar(); } catch (ePb) {}
   if (SR.open) closeSearch(true);
+  if (n !== 12 && typeof PJ === "object" && PJ) PJ.back = null;   // PJ 탭을 떠나면 '장비로 돌아가기'는 지움
   cur = n;
   for (var i = 0; i < 14; i++) $("t" + i).className = "tab" + (n === i ? " on" : "");
   $("main").style.display = n < 2 ? "grid" : "none";
@@ -9820,7 +9879,7 @@ function layEqs() {
     var m = String(r[4] || "").match(/\(동탄\)\s*\(\s*([A-Z])\s*-?\s*0*(\d{1,2})\s*\)/); if (!m) return;
     var d = r[5] || [], st = -1;
     for (var i = 0; i < d.length; i++) if (d[i] && d[i] <= T) st = i;
-    out.push({ r: r, n: r[0], t: r[1], p: r[2], u: r[7], loc: m[1] + m[2], inD: d[1] || "", out: d[10] || "", st: st });
+    out.push({ r: r, n: r[0], t: r[1], p: r[2], u: r[7], v: r[8] || "", loc: m[1] + m[2], inD: d[1] || "", out: d[10] || "", st: st });
   });
   return out;
 }
@@ -9833,10 +9892,44 @@ function laySlots(L, T) {
     var nx = A.filter(function (e) { return live(e) && (!e.inD || e.inD > T); }).sort(function (a, b) { var x = a.inD || "9999", y = b.inD || "9999"; return x < y ? -1 : x > y ? 1 : 0; });
     var lv = A.filter(live), dup = layDup(cur.concat(nx.slice(0, 1)), lv, T);
     var pick = cur.concat(cur.length ? [] : nx.slice(0, 1)); dup.forEach(function (x) { if (pick.indexOf(x) < 0) pick.push(x); });
-    out[k] = { cur: cur[0] || null, more: Math.max(0, cur.length - 1), others: cur.slice(1), next: nx[0] || null, wait: nx.length, dup: dup, pick: pick };
+    out[k] = { cur: cur[0] || null, more: Math.max(0, cur.length - 1), others: cur.slice(1), next: nx[0] || null, wait: nx.length, dup: dup, pick: pick, live: lv };
   });
   return out;
 }
+/* 단독 장비 (EFEM만 · PROCESS만): 한 자리에 2대 · EFEM은 고정 자리 (동탄 대시보드와 같음)
+ * B줄 = 위 EFEM · 아래 PROCESS / A줄 = 위 PROCESS · 아래 EFEM ('EFEM' 글자도 칸 아래 · 고정선 옆) */
+function laySoloK(e) { var t = String((e.t || "") + " " + (e.n || "")).toUpperCase(); return /EFEM/.test(t) ? "E" : /PROCESS/.test(t) ? "P" : "S"; }
+function laySolo(si, T) {
+  var lv = si.live || [], inn = lv.filter(function (e) { return e.inD && e.inD <= T; }), base = inn.length ? inn : si.next ? [si.next] : [];
+  if (!base.length || base.some(function (e) { return laySoloK(e) === "S"; })) return null;
+  lv = lv.filter(function (e) { return laySoloK(e) !== "S"; });
+  var pick = function (k) { var L = lv.filter(function (e) { return laySoloK(e) === k; }); if (!L.length) return null;
+    var a = L.filter(function (e) { return e.inD && e.inD <= T; }).sort(function (x, y) { return x.inD < y.inD ? 1 : -1; });
+    if (a.length) return a[0]; return L.sort(function (x, y) { var p = x.inD || "9999", q = y.inD || "9999"; return p < q ? -1 : p > q ? 1 : 0; })[0]; };
+  return { E: pick("E"), P: pick("P") };
+}
+function layHalf(k, o, top, T) {
+  var inn = o && o.inD && o.inD <= T, stI = inn ? Math.max(0, o.st) : 0, fl = k === "E" && !top;
+  var h = el("button", "lhf" + (k === "E" ? " ef" : "") + (top ? " tp" : " bt") + (inn ? " on" : o ? " pre" : " off") + (fl ? " fl" : "")); h.type = "button";
+  if (inn) h.style.setProperty("--c", LAYC[stI]);
+  var hn = o && String(o.n).match(/#\s*\d+/);
+  var kl = el("span", "lhk"); kl.appendChild(el("span", "lhkf", (k === "E" ? "EFEM" : "PROCESS") + (hn ? " " + hn[0].replace(/\s/g, "") : ""))); kl.appendChild(el("span", "lhks", k === "E" ? "EFEM" : "PRO"));
+  var nm = el("span", "lhn" + (o && o.u ? " u" : "")), n0 = o ? laySplit(o.n)[0] : "", np = n0.match(/^([^-]+-)(.+)$/);
+  if (np) { nm.appendChild(el("span", "lhn1", np[1])); nm.appendChild(el("span", "lhn2", np[2])); nm.title = n0; } else nm.textContent = n0;
+  var dd = el("span", "lhd", o ? (inn ? LAYS[stI] : o.inD ? layMd(o.inD) + " 입고" : "입고 예정") : "자리");
+  if (fl) { h.appendChild(nm); h.appendChild(dd); h.appendChild(kl); } else { h.appendChild(kl); h.appendChild(nm); h.appendChild(dd); }
+  if (k === "E") h.appendChild(el("i", "lhb"));   // EFEM 고정 표시: 바깥쪽 굵은 선
+  if (inn) { var pb = el("i", "lhp"); pb.style.setProperty("--p", ((stI + 1) / 11 * 100).toFixed(0) + "%"); h.appendChild(pb); }
+  if (o) h.onclick = function (ev) { ev.stopPropagation(); openEquip(o.n); }; else h.disabled = true;
+  h.title = (k === "E" ? "EFEM (고정 자리)" : "PROCESS") + (o ? " · " + o.n : " · 비어 있음");
+  return h;
+}
+/* 2026-11-27 업체(시노드 · 동오정밀) 표기: 자리 번호 옆 · 한 자리에 업체가 둘이면 위 칸 업체는 위, 아래 칸 업체는 칸 아래 (동탄 대시보드와 같음) */
+var LVD = { "시노드": "s", "동오정밀": "d", "미지정": "n" }, LAYV = "all";
+try { LAYV = localStorage.getItem("layv") || "all"; } catch (e) {}
+function layVd(o) { var s = o ? String(o.v || "") + " " + String(o.p || "") : ""; return /시노/.test(s) ? "시노드" : /동오/.test(s) ? "동오정밀" : ""; }
+function layVd2(o) { return o ? layVd(o) || "미지정" : ""; }   // 2026-11-27 장비는 있는데 업체 · 담당이 비었으면 '미지정'
+function layLab(id, v, bt) { var t = el("span", "lti" + (bt ? " lbt" : "")); t.appendChild(document.createTextNode(id)); if (v) t.appendChild(el("span", "lvd " + LVD[v], v)); return t; }
 var LAYZ = false;   // 🔍 확대 보기 (가로로 크게 · 옆으로 밀어서 보기)
 try { LAYZ = localStorage.getItem("layz") === "1"; } catch (e) {}
 function renderLay() {
@@ -9853,17 +9946,33 @@ function renderLay() {
   h.appendChild(zb); cd.appendChild(h);
   if (!L) { cd.appendChild(el("div", "msg", SR.err ? SR.err : "배치도를 불러오는 중…")); box.appendChild(cd); return; }
   var T = SR.idx.today, SM = laySlots(L, T), used = 0, pre = 0, eqN = 0;
-  LAYP.forEach(function (pp) { var si = SM[pp.id] || {}; if (si.cur) { used++; eqN += 1 + (si.more || 0); } else if (si.next) pre++; });   // 한 자리에 2대면 장비는 2대로 셈
+  LAYP.forEach(function (pp) { var si = SM[pp.id] || {}; if (si.cur) { used++; eqN += 1 + (si.more || 0); } else if (si.next) pre++; });
+  var soloN = 0; LAYP.forEach(function (pp) { if (laySolo(SM[pp.id] || {}, T)) soloN++; });   // 한 자리에 2대면 장비는 2대로 셈
   var sm = el("div", "lays");
   [["장비", eqN + "대", "a"], ["사용 자리", used + " / " + LAYP.length, ""], ["빈 자리", LAYP.length - used, ""], ["입고 예정", pre, "b"]].forEach(function (k) { var c = el("span", k[2]); c.appendChild(document.createTextNode(k[0] + " ")); c.appendChild(el("b", null, String(k[1]))); sm.appendChild(c); });
   cd.appendChild(sm);
   // 가로 도면: 위 = B줄 (왼쪽 B9 → 오른쪽 B1) · 아래 = A줄 (A9 → A1, 한 칸 오른쪽으로 · B1 = A2 줄 맞춤) · 맨 오른쪽 = 출하장
-  var wrap = el("div", "lwrap" + (LAYZ ? " zm" : "")), fl = el("div", "lfl");
+  var wrap = el("div", "lwrap" + (LAYZ ? " zm" : "")), fl = el("div", "lfl"), vc = { "시노드": 0, "동오정밀": 0, "미지정": 0 };
   var tile = function (id, col, row) {
-    var si = SM[id] || {}, e = si.cur, nx = si.next, t = el("button", "lt" + (e ? " on" : nx ? " pre" : " off")); t.type = "button";
+    var si = SM[id] || {}, e = si.cur, nx = si.next, solo = laySolo(si, T);
+    if (solo) {   /* 단독 EFEM · PROCESS: 칸을 위아래로 나눔 · EFEM은 늘 같은 쪽 */
+      var sd = el("div", "lt solo"); sd.style.gridColumn = String(col); sd.style.gridRow = String(row);
+      var isB = id.charAt(0) === "B", oT = isB ? solo.E : solo.P, oB = isB ? solo.P : solo.E, vT = layVd2(oT), vB = layVd2(oB);
+      var la = layLab(id, vT); sd.appendChild(la);
+      var hT = layHalf(isB ? "E" : "P", oT, true, T), hB = layHalf(isB ? "P" : "E", oB, false, T); sd.appendChild(hT); sd.appendChild(hB);
+      var lb = vB && vB !== vT ? layLab(id, vB, true) : null; if (lb) sd.appendChild(lb);
+      if (LAYV !== "all") { var mT = vT === LAYV, mB = vB === LAYV; hT.classList.toggle("vdim", !mT); hB.classList.toggle("vdim", !mB); if (!mT && !mB) la.classList.add("vdim"); else if (lb) (mT ? lb : la).classList.add("vdim"); }
+      if (vT) vc[vT]++; if (vB) vc[vB]++;
+      return sd;
+    }
+    var t = el("button", "lt" + (e ? " on" : nx ? " pre" : " off")); t.type = "button";
     t.style.gridColumn = String(col); t.style.gridRow = String(row);
     var stI = e ? Math.max(0, e.st) : 0; if (e) t.style.setProperty("--c", LAYC[stI]);
-    t.appendChild(el("span", "lti", id));
+    var vl = [], vo = e ? [e].concat(si.others || []) : nx ? [nx] : []; vo.forEach(function (o) { var v = layVd(o); if (v && vl.indexOf(v) < 0) vl.push(v); }); if (!vl.length && vo.length) vl.push("미지정");
+    t.appendChild(layLab(id, vl[0] || ""));
+    if (vl[1]) t.appendChild(layLab(id, vl[1], true));
+    vl.forEach(function (v) { vc[v]++; });
+    if (LAYV !== "all" && vl.indexOf(LAYV) < 0) t.classList.add("vdim");
     if (e) {
       var all = [e].concat(si.others || []);
       if (all.length > 1) {   // 한 자리에 2대 이상 (같은 날 · 다른 날 들어온 것 모두): 이름을 줄마다 하나씩
@@ -9896,10 +10005,22 @@ function renderLay() {
   for (var j = 9; j >= 1; j--) fl.appendChild(tile("A" + j, 11 - j, 3));
   var cr = el("div", "lcr"); cr.appendChild(el("b", null, "CR4")); cr.appendChild(el("small", null, "CLEAN ROOM")); fl.appendChild(cr);
   var sh = el("div", "lsh"); sh.appendChild(el("b", null, "출하장")); sh.appendChild(el("span", null, "→")); fl.appendChild(sh);
-  wrap.appendChild(fl); cd.appendChild(wrap);
+  wrap.appendChild(fl);
+  if (vc["시노드"] || vc["동오정밀"] || vc["미지정"]) {   // 업체 거르기: 고른 업체가 아닌 칸은 흐리게
+    var vf = el("div", "layv"); vf.appendChild(el("b", null, "업체"));
+    [["all", "전체"], ["시노드", "시노드"], ["동오정밀", "동오정밀"]].concat(vc["미지정"] ? [["미지정", "미지정"]] : []).forEach(function (x) {
+      var b = el("button", LAYV === x[0] ? "on" : null); b.type = "button"; b.setAttribute("aria-pressed", LAYV === x[0] ? "true" : "false");
+      if (x[0] !== "all") b.appendChild(el("i", LVD[x[0]])); b.appendChild(document.createTextNode(x[1])); if (x[0] !== "all") b.appendChild(el("em", null, String(vc[x[0]])));
+      b.onclick = function () { LAYV = x[0]; try { localStorage.setItem("layv", LAYV); } catch (e) {} renderLay(); };
+      vf.appendChild(b);
+    });
+    cd.appendChild(vf);
+  }
+  cd.appendChild(wrap);
   if (LAYZ) cd.appendChild(el("div", "hint", "옆으로 밀어서 보십시오 · 칸을 누르면 장비 일정"));
   var lg = el("div", "layg"); LAYS.forEach(function (s, i2) { var sp = el("span"); var ii = el("i"); ii.style.background = LAYC[i2]; sp.appendChild(ii); sp.appendChild(document.createTextNode(s)); lg.appendChild(sp); });
   var lx = el("span", "lgx"); lx.appendChild(el("i")); lx.appendChild(document.createTextNode("같은 자리 연달아 입고 (같은 날 · 다음 날)")); lg.appendChild(lx);
+  var lf = el("span", "lgf"); lf.appendChild(el("i")); lf.appendChild(document.createTextNode("단독 EFEM 고정 자리 (B줄 위 · A줄 아래)")); lg.appendChild(lf);
   cd.appendChild(lg);
   box.appendChild(cd);
   if (sx) wrap.scrollLeft = sx;
@@ -9913,7 +10034,7 @@ function renderLay() {
     if (e) {
       [e].concat(si.others || []).forEach(function (o, k) {
         var b = el("b", k ? "two" : null); urgName(b, o.n, o.u); m.appendChild(b);
-        m.appendChild(el("small", null, [o.t, LAYS[Math.max(0, o.st)], o.inD ? layMd(o.inD) + " 입고" : ""].filter(Boolean).join(" · ")));
+        m.appendChild(el("small", null, [o.t, layVd(o), LAYS[Math.max(0, o.st)], o.inD ? layMd(o.inD) + " 입고" : ""].filter(Boolean).join(" · ")));
       });
       row.onclick = function () { layPick(pp.id, si.pick); };
     } else {
@@ -11774,10 +11895,15 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-11-23-8";
+var APP_VER = "2026-11-27-5";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-11-27-5", ["장비 화면에서 PJ 전환 표시를 눌러 PJ 전환으로 넘어가면 맨 위 '← 장비 이름' 버튼으로 그 장비 화면에 바로 돌아갈 수 있습니다"]],
+  ["2026-11-27-4", ["배치도: 장비는 있는데 업체 · 담당이 정해지지 않은 자리는 자리 번호에 '미지정'으로 보여 드립니다 · 업체 버튼으로 미지정 자리만 골라 볼 수 있습니다"]],
+  ["2026-11-27-3", ["앱 화면에서 오류가 나면 자동으로 알려져 더 빨리 고칠 수 있습니다"]],
+  ["2026-11-27-2", ["배치도: 자리 번호에 업체(시노드 · 동오정밀)를 같이 보여 드립니다 · 한 자리에 업체가 둘이면 위 칸 업체는 위에, 아래 칸 업체는 칸 아래에 표시합니다", "배치도: 업체 버튼으로 시노드 · 동오정밀 자리만 골라 볼 수 있습니다"]],
+  ["2026-11-27-1", ["배치도: 한 자리에 단독 EFEM · PROCESS 2대가 들어오면 칸을 위아래로 나눠 보여 드립니다 · EFEM은 고정 자리입니다 (B줄 위 · A줄 아래)"]],
   ["2026-11-23-8", ["출하명이 긴 장비에서 화면이 좌우로 밀리던 현상을 고쳤습니다"]],
   ["2026-11-23-7", ["(대체) 출하명을 배지로 크게 표시해 검색 결과 · 장비 상세 · 업로드 현황에서 한눈에 보입니다"]],
   ["2026-11-23-6", ["장비 검색에서 (대체) 출하명으로도 찾을 수 있고, 검색 결과 · 장비 상세 · 업로드 현황에 출하명이 함께 보입니다"]],
@@ -14433,7 +14559,7 @@ function instGate() {
   // 🔒 2026-10-23: 휴대폰(아이폰·안드로이드)은 브라우저로 절대 못 씀 → 홈 화면 앱만
   //    (예전엔 ?pc=1을 한 번 붙이면 그 브라우저가 계속 통과 → 휴대폰에서는 그 기억도 지움 · PC 개발용만 남김)
   if (!env.pc) { try { sdel("allowBrowser"); } catch (eA) {} }
-  if (env.standalone || (env.pc && sget("allowBrowser") === "1")) return false;
+  if (env.standalone || (env.pc && (PCX || sget("allowBrowser") === "1"))) return false;   // 💻 PC 화면은 브라우저에서 바로 (PIN · 기기 승인은 휴대폰과 같음)
 
   var W = $("igw"); W.innerHTML = "";
   function sv(p) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>'; }
@@ -14864,6 +14990,7 @@ function boot() {
   setTimeout(function () { idle(function () { if (nameDone()) devRegister(); }, "dev"); }, 6000);   // 📱 기기 목록 등록 (버전 바뀔 때 한 번, 화면 로딩 끝난 뒤)
   ONB.on = !nameDone();   // 🧭 처음 시작이면 시작 화면은 맨 끝(⑤)에 보여줌
   if (lockLeft() > 0) { showLocked(); splashHide(ONB.on); return; }
+  if (PCX && sget("pcKeep") !== "1") { var alive = ""; try { alive = sessionStorage.getItem(SP + "pcAlive") || ""; } catch (eS) {} if (!alive) { sdel("appPin"); sdel("editPin"); } }   // 💻 'PC 기억'을 안 켰으면 브라우저를 닫았다 열 때 PIN부터
   var p = getPin();
   if (p && viewOnly() && igEnv().pc) { sdel("appPin"); p = ""; }   // 💻 보기 전용은 PC에서 못 씀
   if (!p) { setGate("enter", "PIN을 입력해 주십시오."); splashHide(ONB.on); return; }
@@ -15628,8 +15755,14 @@ function pjCnt(code) {
   return { its: its, by: o, done: done, n: its.length, late: its.filter(pjLate).length };
 }
 
+function pjBackBtn(box) {   // 장비 화면의 PJ 전환 표시를 눌러 들어온 경우: 그 장비 화면으로 돌아가기
+  var b = PJ.back; if (!b || !b.n) return;
+  var k = el("button", "sback pjbk", "← " + b.n); k.type = "button";
+  k.onclick = function () { PJ.back = null; setTab(b.tab); openEquip(b.n); };
+  box.appendChild(k);
+}
 function renderPj() {
-  var box = $("pj"); box.innerHTML = "";
+  var box = $("pj"); box.innerHTML = ""; pjBackBtn(box);
   var D = pjCached();
   if (!D) {
     box.appendChild(heroX("PJ 전환", null, "", [], ""));
@@ -16092,7 +16225,7 @@ function pjEqChips(cps, name) {
   if (!PJ.data) { if (!PJ.tried && !PJ.ld) loadPj(false); return; }
   pjForEq(name).forEach(function (m) {
     var s = el("span", "pjx", m.t + " ›");
-    s.onclick = function () { closeSearch(true); PJ.lim = 60;
+    s.onclick = function () { var bt = cur; closeSearch(true); PJ.lim = 60; PJ.back = { n: name, tab: bt === 12 ? 0 : bt };   // 2026-11-27 PJ 화면에서 이 장비로 돌아가기
       if (m.code) { PJ.sub = "st"; PJ.f = { p: m.code, k: "", st: "", q: "" }; } else { PJ.sub = "map"; PJ.mq = String(m.q || "").replace(/\s+(EFEM|PROCESS)$/i, ""); } setTab(12); window.scrollTo(0, 0); };
     cps.appendChild(s);
   });
@@ -16122,5 +16255,6 @@ function pjEqChips(cps, name) {
   window.addEventListener("resize", function () { if (!tk) tk = requestAnimationFrame(chk); }, { passive: true });
 })();
 </script>
+<script>if (window.PCX) document.write('<script src="pc.js?v=' + Date.now().toString(36).slice(0, -5) + '"><\/script>');</script>
 </body>
 </html>
