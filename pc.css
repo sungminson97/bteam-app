@@ -300,3 +300,24 @@ html.pcx.pcauth #secov .secin>button[style*="none"]{display:none!important}
 .pcwait .pccd span{font-size:12.5px;color:#5f6f86}
 .pcwait .pccd b{font-size:34px;font-weight:820;letter-spacing:.08em;font-variant-numeric:tabular-nums;color:#dfe7ff}
 @media (prefers-reduced-motion:reduce){.pcwait .sp{animation:none}}
+
+/* 🔑 2026-11-30 PC 로그인: 이름 → 개인 PIN */
+html.pcx.pcauth #gate #pcnl{margin-top:26px}
+.pcnlg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pcnc{all:unset;box-sizing:border-box;height:52px;border-radius:11px;border:1px solid rgba(255,255,255,.12);background:#0f182a;color:#eef3fa;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 15px;cursor:pointer;font-family:inherit}
+.pcnc b{font-size:15px;font-weight:700;letter-spacing:-.01em}
+.pcnc i{width:16px;height:16px;border-radius:50%;border:1.5px solid rgba(255,255,255,.22);box-sizing:border-box}
+.pcnc:hover{background:#16223a;border-color:rgba(255,255,255,.2)}
+.pcnc:focus-visible{outline:2px solid #5b8cff;outline-offset:2px}
+.pcnc.on{border-color:#5b8cff;background:#1a2843}.pcnc.on i{border:5px solid #5b8cff}
+.pcnlw{font-size:13.5px;color:#93a3ba;line-height:1.65;white-space:pre-line;padding:18px 0}
+.pcnlr{all:unset;box-sizing:border-box;height:42px;padding:0 18px;border-radius:10px;border:1px solid rgba(255,255,255,.14);color:#eef3fa;font-size:13.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center}
+.pcwho{all:unset;box-sizing:border-box;margin-top:26px;display:flex;align-items:center;justify-content:space-between;height:52px;padding:0 16px;border-radius:11px;background:#0f182a;border:1px solid rgba(255,255,255,.1);cursor:pointer;font-family:inherit}
+.pcwho b{font-size:16px;font-weight:750;color:#eef3fa}
+.pcwho span{font-size:12.5px;font-weight:650;color:#8fb0ff}
+.pcwho:hover{background:#16223a}.pcwho:hover span{color:#b4caff}
+html.pcx.pcauth #gate .pcwho+.gpin{margin-top:18px}
+html.pcx.pcauth #gate #gmsg.bad{color:#ff8f8f}
+html.pcx.pcauth #gate .gdots>*:not(.f){background:transparent;border:1.5px solid rgba(255,255,255,.26);box-sizing:border-box}
+html.pcx.pcauth #gate .gdots>.c{border-color:#8fb0ff}
+html.pcx.pcauth #gate .gpin.bad .gdots>*{border-color:#ff8f8f}

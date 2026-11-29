@@ -47,41 +47,144 @@
     setTimeout(function () { requestAnimationFrame(f); }, 300);
   }
 
-  /* ───────── 2) 로그인 단말 ───────── */
-  function steps(n) {   // 1 PIN · 2 이름 · 3 PC 승인
+  /* ───────── 2) 로그인 단말: 이름 → 개인 PIN 6자리 (2026-11-30 · PC 기기 승인 없음) ───────── */
+  window.PIN6 = true;   // PC는 개인 PIN만 (점 6개 고정)
+  function steps(n, lb) {
     var s = E("div", "pcsteps");
-    ["PIN", "이름", "PC 승인"].forEach(function (t, i) { var x = E("span", i + 1 < n ? "dn" : i + 1 === n ? "on" : ""); x.appendChild(E("b", null, String(i + 1))); x.appendChild(D.createTextNode(t)); s.appendChild(x); });
+    (lb || ["이름", "개인 PIN"]).forEach(function (t, i) { var x = E("span", i + 1 < n ? "dn" : i + 1 === n ? "on" : ""); x.appendChild(E("b", null, String(i + 1))); x.appendChild(D.createTextNode(t)); s.appendChild(x); });
     return s;
   }
   function keep() { return sget("pcKeep") === "1"; }
-  function devLine(ok) {
-    var d = E("div", "pcdev"), a = E("span"); a.appendChild(D.createTextNode("이 PC · " + brw() + " · 기기 ")); a.appendChild(E("b", null, devId().toUpperCase())); d.appendChild(a);
-    d.appendChild(E("span", "pt" + (ok ? " ok" : ""), ok ? "승인된 PC" : "처음 쓰는 PC는 승인이 필요합니다")); return d;
-  }
   function brw() { var u = navigator.userAgent; return /Edg\//.test(u) ? "Edge" : /Whale/.test(u) ? "Whale" : /Chrome\//.test(u) ? "Chrome" : /Firefox/.test(u) ? "Firefox" : /Safari/.test(u) ? "Safari" : "브라우저"; }
-  var GT = { enter: "PIN을 입력합니다", loading: "확인하고 있습니다", error: "연결할 수 없습니다", locked: "잠시 잠겼습니다", denied: "PIN이 필요합니다" };
+  function devLine() {
+    var d = E("div", "pcdev"), a = E("span"); a.appendChild(D.createTextNode("이 PC · " + brw() + " · 기기 ")); a.appendChild(E("b", null, devId().toUpperCase())); d.appendChild(a);
+    var p = E("span", "pt ok"); p.id = "pckeept"; d.appendChild(p); keepTxt(p); return d;
+  }
+  function keepTxt(p) { p = p || D.getElementById("pckeept"); if (p) p.textContent = keep() ? "30일 동안 이 PC에서 로그인 유지" : "브라우저를 닫으면 로그아웃"; }
+  var PCL = { name: sget("pcName") || "", names: null, step: 0, busy: false, ask: 0 };
+  var GT = { loading: "확인하고 있습니다", error: "연결할 수 없습니다", locked: "잠시 잠겼습니다", denied: "로그인이 필요합니다" };
   function gateDeco() {
     var gb = q("#gate .gbox"); if (!gb || q(".pcsteps", gb)) return;
     gb.insertBefore(steps(1), gb.firstChild);
     var h = E("h2", "pch2"); h.id = "pcgh"; gb.insertBefore(h, q("#gmsg", gb));
+    var who = E("button", "pcwho"); who.type = "button"; who.id = "pcwho"; who.style.display = "none";
+    who.onclick = function () { pcNameStep(""); };
+    gb.insertBefore(who, q("#gpin", gb));
+    var nl = E("div", "pcnl"); nl.id = "pcnl"; nl.style.display = "none"; gb.insertBefore(nl, q("#gpin", gb));
     var row = E("div", "pcrow"), sw = E("label", "pcsw" + (keep() ? " on" : "")); sw.tabIndex = 0;
     sw.innerHTML = "<i></i><span><b>이 PC 기억</b><small>개인 PC에서만 켭니다</small></span>";
-    sw.onclick = function () { var on = !keep(); if (on) sset("pcKeep", "1"); else sdel("pcKeep"); sw.classList.toggle("on", on); };
+    sw.onclick = function () { var on = !keep(); if (on) sset("pcKeep", "1"); else sdel("pcKeep"); sw.classList.toggle("on", on); keepTxt(); };
     sw.onkeydown = function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); sw.onclick(); } };
-    row.appendChild(sw); var kb = E("span", "pckb"); kb.innerHTML = "키보드 숫자 · <kbd>Enter</kbd>"; row.appendChild(kb);
+    row.appendChild(sw); var kb = E("span", "pckb"); kb.id = "pckb"; kb.innerHTML = "키보드 숫자 · <kbd>Enter</kbd>"; row.appendChild(kb);
     gb.insertBefore(row, q("#gretry", gb));
-    gb.appendChild(devLine(false));
-    gateText();
+    gb.appendChild(devLine());
   }
-  function gateText() {
-    var h = D.getElementById("pcgh"); if (!h) return;
-    var m = (window.G && G.mode) || "enter"; h.textContent = GT[m] || "제조1-B";
-    var g = $("gmsg"); if (m === "enter" && /^B팀원은 개인톡으로/.test(g.textContent)) g.textContent = "팀원에게 안내된 편집 PIN입니다. 보기 전용 PIN으로는 PC에서 들어올 수 없습니다.";
+  function stepMark(n) { var s = q("#gate .pcsteps"); if (!s) return; [].forEach.call(s.children, function (x, i) { x.className = i + 1 < n ? "dn" : i + 1 === n ? "on" : ""; }); }
+  function title(t) { var h = D.getElementById("pcgh"); if (h) h.textContent = t; }
+  function msg(t, bad) { var m = $("gmsg"); m.textContent = t || ""; m.className = bad ? "bad" : ""; m.style.whiteSpace = "pre-line"; }
+  function show(id, on, how) { var e = $(id); if (e) e.style.display = on ? (how || "") : "none"; }
+  // 서버 문구를 PC 화면 말로
+  function pcMsg(t) {
+    t = String(t || "");
+    if (!t || /^PIN을 입력|^B팀원은 개인톡으로/.test(t)) return "";
+    if (/저장된 PIN이 맞지 않습니다/.test(t)) return "로그인 시간이 지났습니다. 개인 PIN을 다시 넣습니다.";
+    if (/보기 전용은 휴대폰/.test(t)) return "PC는 개인 PIN으로만 들어옵니다.";
+    return t.replace(/PIN을 다시 입력합니다/, "개인 PIN을 다시 넣습니다").replace(/PIN을 입력합니다/, "개인 PIN을 넣습니다");
+  }
+  function pcNameStep(note, bad) {
+    PCL.step = 1; stepMark(1);
+    title("이름을 고릅니다");
+    msg(note || "휴대폰 앱에서 개인 PIN을 만든 팀원만 보입니다.", bad);
+    show("pcwho", false); show("gpin", false); show("gkp", false); show("gbtns", false); show("pckb", false);
+    var nl = $("pcnl"); nl.style.display = "";
+    if (PCL.names) drawNames(); else { nl.innerHTML = ""; nl.appendChild(E("div", "pcnlw", "불러오는 중입니다")); loadNames(); }
+  }
+  function loadNames() {
+    if (PCL.ask) return; PCL.ask = 1;
+    rawCall("", "upNames", []).then(function (j) {
+      PCL.ask = 0;
+      var r = j && j.ok ? j.data : null;
+      if (!r || !r.names) { var nl = $("pcnl"); nl.innerHTML = ""; var w = E("div", "pcnlw", (j && j.error) || "이름 목록을 불러오지 못했습니다."); nl.appendChild(w); retryBtn(nl); return; }
+      PCL.names = r.names.slice().sort(function (a, b) { return a.localeCompare(b, "ko"); });
+      if (PCL.name && PCL.names.indexOf(PCL.name) < 0) { PCL.name = ""; sdel("pcName"); }
+      if (PCL.step === 1) drawNames();
+    }).catch(function () { PCL.ask = 0; var nl = $("pcnl"); if (!nl) return; nl.innerHTML = ""; nl.appendChild(E("div", "pcnlw", "서버에 연결할 수 없습니다. 네트워크를 확인합니다.")); retryBtn(nl); });
+  }
+  function retryBtn(nl) { var b = E("button", "pcnlr", "다시 불러오기"); b.type = "button"; b.onclick = function () { nl.innerHTML = ""; nl.appendChild(E("div", "pcnlw", "불러오는 중입니다")); loadNames(); }; nl.appendChild(b); }
+  function drawNames() {
+    var nl = $("pcnl"); nl.innerHTML = "";
+    if (!PCL.names.length) { nl.appendChild(E("div", "pcnlw", "아직 개인 PIN을 만든 팀원이 없습니다.\n휴대폰 앱을 열면 개인 PIN 만들기가 먼저 나옵니다.")); return; }
+    var g = E("div", "pcnlg");
+    PCL.names.forEach(function (n, i) {
+      var c = E("button", "pcnc" + (n === PCL.name ? " on" : "")); c.type = "button";
+      c.appendChild(E("b", null, n)); c.appendChild(E("i"));
+      c.onclick = function () { PCL.name = n; sset("pcName", n); pcPinStep(""); };
+      if (i < 9) c.title = "키보드 " + (i + 1);
+      g.appendChild(c);
+    });
+    nl.appendChild(g);
+  }
+  function pcPinStep(note, bad) {
+    if (!PCL.name) { pcNameStep(note, bad); return; }
+    PCL.step = 2; stepMark(2);
+    title("개인 PIN을 넣습니다");
+    msg(note || "휴대폰 앱에서 만든 숫자 6자리입니다.", bad);
+    var w = $("pcwho"); w.innerHTML = ""; w.appendChild(E("b", null, PCL.name)); w.appendChild(E("span", null, "다른 이름")); w.style.display = "";
+    show("pcnl", false); show("gpin", true); show("gkp", true); show("gbtns", true, "grid"); show("pckb", true); show("gno", false);
+    var go = $("ggo"); go.textContent = "들어가기";
+    $("gin").value = ""; gDots(true);
+    $("gpin").classList.toggle("bad", !!bad);
+  }
+  function pcRender() {   // setGate("enter") 뒤
+    gateDeco();
+    var m = pcMsg($("gmsg").textContent), bad = $("gmsg").className === "bad";
+    if (PCL.name) pcPinStep(m, bad && !!m); else pcNameStep(m, bad && !!m);
+  }
+  function pcSubmit() {
+    if (PCL.busy || PCL.step !== 2) return;
+    var v = $("gin").value;
+    if (!/^\d{6}$/.test(v)) { msg("숫자 6자리를 넣습니다.", true); return; }
+    PCL.busy = true; var go = $("ggo"); go.disabled = true; go.textContent = "확인하고 있습니다";
+    rawCall("", "upLogin", [PCL.name, v, keep() ? 1 : 0]).then(function (j) {
+      PCL.busy = false; go.disabled = false; go.textContent = "들어가기";
+      var r = j && j.ok ? j.data : null;
+      if (r && r.ok && r.tok) {
+        sset("appPin", r.tok); sset("editPin", r.tok);
+        var old = myName();
+        sset("myName", r.name); sset("nameOK", "1"); sset("pcName", r.name);
+        if (!sget("hoursName") || sget("hoursName") === old) sset("hoursName", r.name);
+        ["viewOnly", "vip", "vipEd", "vipEh", "voEd", "chiefPin", "pinFails", "lockUntil"].forEach(function (k) { sdel(k); });
+        if (old && old !== r.name) cwipe();
+        verify(r.tok, false);
+        return;
+      }
+      var e = (r && r.error) || (j && j.error) || "서버에 연결할 수 없습니다.";
+      if (/이름을 다시|아직 개인 PIN이 없|승인을 기다/.test(e)) { PCL.names = null; pcNameStep(e, true); return; }
+      $("gin").value = ""; gDots(true); $("gpin").classList.add("bad");
+      msg(e, true);
+    }).catch(function () { PCL.busy = false; go.disabled = false; go.textContent = "들어가기"; msg("서버에 연결할 수 없습니다. 네트워크를 확인하고 다시 넣습니다.", true); });
   }
   var _sg = window.setGate;
-  if (typeof _sg === "function") window.setGate = setGate = function () { var r = _sg.apply(this, arguments); try { gateDeco(); gateText(); } catch (e) {} return r; };
+  if (typeof _sg === "function") window.setGate = setGate = function (mode) {
+    var r = _sg.apply(this, arguments);
+    try {
+      gateDeco();
+      if (mode === "enter") pcRender();
+      else { show("pcnl", false); show("pcwho", false); title(GT[mode] || "제조1-B"); stepMark(PCL.name ? 2 : 1); }
+    } catch (e) { console.error(e); }
+    return r;
+  };
+  // 확인 버튼 · Enter → 개인 PIN 로그인 (팀 PIN 확인 대신)
+  (function () { var go = $("ggo"); if (go) go.onclick = pcSubmit; })();
+  try { var g0 = $("gate"); if (g0 && g0.style.display !== "none" && window.G && G.mode === "enter") pcRender(); } catch (e) {}   // 이 파일보다 먼저 뜬 PIN 화면도 PC 로그인으로
+  // 이름 단계: 키보드 1~9로 고르기
+  D.addEventListener("keydown", function (e) {
+    var g = $("gate"); if (!g || g.style.display === "none" || PCL.step !== 1 || !vis($("pcnl"))) return;
+    if (/^[1-9]$/.test(e.key)) { var b = $("pcnl").querySelectorAll(".pcnc")[+e.key - 1]; if (b) { e.preventDefault(); b.click(); } }
+  });
   // 키보드로 PIN (숫자 · Backspace · Enter)
   D.addEventListener("keydown", function (e) {
+    if (e.defaultPrevented) return;   // 앱 기본 키패드 처리와 겹치지 않게
     var g = $("gate"); if (!g || g.style.display === "none" || !vis(q("#gpin"))) return;
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.id !== "gin") return;
     var bs = [].slice.call(D.querySelectorAll("#gkp button")), b = null;
@@ -94,13 +197,13 @@
   // 이름 고르기 · 승인 대기: 단계 표시만 더함 + '폰' 말을 PC로
   function nameDeco() {
     var bx = q("#nmov .box"); if (!bx || q(".pcsteps", bx)) return;
-    bx.insertBefore(steps(2), bx.firstChild);
+    bx.insertBefore(steps(2, ["PIN", "이름", "승인"]), bx.firstChild);
   }
   function secDeco() {
     var bx = q("#secov .secin"); if (!bx) return;
-    if (!q(".pcsteps", bx)) { bx.insertBefore(steps(3), bx.firstChild);
+    if (!q(".pcsteps", bx)) { bx.insertBefore(steps(3, ["PIN", "이름", "승인"]), bx.firstChild);
       var w = E("div", "pcwait"); w.innerHTML = '<svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/><circle class="sp" cx="42" cy="42" r="38" fill="none" stroke="#7b8cff" stroke-width="3" stroke-linecap="round" stroke-dasharray="62 180"/></svg><div class="pccd"><span>기기 번호</span><b id="pcdevno"></b></div>';
-      bx.insertBefore(w, q("#secid", bx)); bx.appendChild(devLine(false)); }
+      bx.insertBefore(w, q("#secid", bx)); bx.appendChild(devLine()); }
     var n = D.getElementById("pcdevno"); if (n) n.textContent = devId().toUpperCase();
   }
   function pcWord(root) {   // 이 화면들의 '이 폰' → '이 PC'
@@ -128,14 +231,17 @@
   ["mousemove", "mousedown", "keydown", "wheel", "touchstart"].forEach(function (ev) { D.addEventListener(ev, function () { last = Date.now(); }, { passive: true, capture: true }); });
   try { sessionStorage.setItem(SP + "pcAlive", "1"); } catch (e) {}
   function appOn() { var a = $("app"); return a && a.style.display !== "none"; }
-  function lockNow(msg) { try { lockApp(msg || "PIN을 입력합니다."); } catch (e) {} last = Date.now(); }
+  function lockNow(msg) {
+    var p = getPin(); if (/^u_/.test(p)) { try { rawCall(p, "upLogout", []).catch(function () {}); } catch (e0) {} }   // 이 PC 로그인 열쇠는 서버에서도 지움
+    try { lockApp(msg || "개인 PIN을 넣습니다."); } catch (e) {} last = Date.now();
+  }
   setInterval(function () {
     if (!appOn()) { last = Date.now(); return; }
     var left = LOCK_MS - (Date.now() - last);
-    if (left <= 0) { lockNow("1시간 동안 사용하지 않아 잠겼습니다. PIN을 다시 입력합니다."); return; }
+    if (left <= 0) { lockNow("1시간 동안 사용하지 않아 잠겼습니다. 개인 PIN을 다시 넣습니다."); return; }
     var t = D.getElementById("pclk"); if (t) { var m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60; t.textContent = "자동 잠금 " + m + ":" + ("0" + s).slice(-2); }
   }, 1000);
-  D.addEventListener("visibilitychange", function () { if (!D.hidden && appOn() && Date.now() - last > LOCK_MS) lockNow("1시간 동안 사용하지 않아 잠겼습니다. PIN을 다시 입력합니다."); });
+  D.addEventListener("visibilitychange", function () { if (!D.hidden && appOn() && Date.now() - last > LOCK_MS) lockNow("1시간 동안 사용하지 않아 잠겼습니다. 개인 PIN을 다시 넣습니다."); });
 
   /* ───────── 4) 앱 틀: 왼쪽 메뉴 · 위 줄 ───────── */
   var NAV = [["오늘 작업", [[0, "금일"], [1, "명일"], [2, "업로드"]]], ["근태", [[3, "근무시간"], [4, "연차 현황"]]],
@@ -152,7 +258,7 @@
   var me = E("div", "me"); me.innerHTML = '<b id="pcme"></b><span id="pcmesub"></span><div class="lk"><span id="pclk">자동 잠금 60:00</span><div class="bts"><button type="button" id="pcmenu">메뉴</button><button type="button" id="pclock">잠그기</button></div></div>';
   rail.appendChild(me);
   D.body.appendChild(rail);
-  D.getElementById("pclock").onclick = function () { lockNow("잠갔습니다. PIN을 다시 입력합니다."); };
+  D.getElementById("pclock").onclick = function () { lockNow("잠갔습니다. 개인 PIN을 다시 넣습니다."); };
   D.getElementById("pcmenu").onclick = function () { var t = $("ttlbtn"); if (t) t.click(); };
   window.pcGo = function (k) {
     if (k === "ven") { try { openVendor(""); } catch (e) {} pcSync(); return; }
