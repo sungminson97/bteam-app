@@ -7620,10 +7620,11 @@ function loadMatList(force) {
     if (cur === 9 && !MT.prj) mtSoft();
   }).catch(function (e) { MT.ld = false; MT.lt = Date.now(); MT.err = errText(e); if (cur === 9) mtSoft(); return errText(e); });
 }
+var MT_FRESH = 600000;   // ⚡ 2026-11-30 속도 분석: 같은 장비를 2분마다 다시 물어보던 것 → 10분 (서버도 15분 동안은 같은 값)
 function loadMatTab(prj, force, hard) {
   var d = MT.data[prj];
-  if (!d) { var cc = cget("mt_" + prj); if (cc && cc.rows) d = MT.data[prj] = { rows: cc.rows, tabs: cc.tabs, at: cc.at, t: 1, old: 1 }; }   // 📱 폰에 기억해 둔 것 먼저 바로 보여 줌
-  if (!force && d && (d.ld || (d.t && Date.now() - d.t < 120000))) return Promise.resolve();
+  if (!d) { var cc = cget("mt_" + prj); if (cc && cc.rows) d = MT.data[prj] = { rows: cc.rows, tabs: cc.tabs, at: cc.at, t: cc.t && Date.now() - cc.t < MT_FRESH ? cc.t : 1, old: 1 }; }   // 📱 폰에 기억해 둔 것 먼저 바로 보여 줌 (10분 안에 받은 거면 다시 안 물어봄)
+  if (!force && d && (d.ld || (d.t && Date.now() - d.t < MT_FRESH))) return Promise.resolve();
   if (d && d.ld) return Promise.resolve();
   MT.data[prj] = Object.assign(d || {}, { ld: true });
   if (cur === 9 && MT.prj === prj) { if (d && d.rows) $("upd").textContent = (d.at ? d.at + " 기준 · " : "") + "새로 확인 중…"; else renderMat(); }
@@ -7920,7 +7921,7 @@ function renderMat() {
   var tm;
   si.oninput = function () { MT.s = si.value; clearTimeout(tm); tm = setTimeout(draw, 150); };
   draw();
-  if (!d.ld && d.t && Date.now() - d.t > 120000) loadMatTab(MT.prj, true);
+  if (!d.ld && d.t && Date.now() - d.t > MT_FRESH) loadMatTab(MT.prj, true);
 }
 function nfHist() { try { var a = JSON.parse(sget("nfHist") || "[]"); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
 function nfHistAdd(f) {
@@ -12590,7 +12591,7 @@ function refreshIfStale() {
   if (cur === 7) loadInsp(false); else if (cur === 8) loadNc(false); else setTimeout(function () { idle(qPrefetch, "qpf"); }, 4000);   // 수입검사·부적합도 최신으로 (뒤에서 하나씩)
   if (cur === 4) loadLeave(false);
   else if (cur === 5) loadStats(false);
-  else if (cur === 3 && !H.busy && !hoursLock() && Date.now() - (H.metaAt || 0) > 60000) idle(function () { return H.busy || hoursLock() ? null : loadHoursMeta(true); }, "hrel");   // 방금 자동 새로고침했으면 또 안 부름 · ⚡ 2026-11-23 금일/명일 먼저 끝나고 차례로
+  else if (cur === 3 && !H.busy && !hoursLock() && Date.now() - (H.metaAt || 0) > 60000) idle(function () { if (H.busy || hoursLock()) return null; hVerNeed().then(function (n) { if (n && cur === 3 && !H.busy && !hoursLock()) loadHoursMeta(true); }); }, "hrel");   // ⚡ 바뀌었을 때만   // 방금 자동 새로고침했으면 또 안 부름 · ⚡ 2026-11-23 금일/명일 먼저 끝나고 차례로
   if (dayChanged) toast("📅 날짜가 바뀌어서 오늘 기준으로 새로 불러왔습니다");
 }
 
@@ -12656,13 +12657,29 @@ $("chggo").onclick = function () {
  *  - 마지막으로 불러온 지 1분 안이면 안 함 · 입력 중(칸에 값 있음 · 덮어쓰기 확인 중 · 저장 중)이면 안 함
  *  - 서버는 캐시에서 바로 줌 (시트에서 고쳤을 때만 시트를 새로 읽음) · 내 화면 값이 바뀌었으면 초록 알림 */
 function hSig() { try { return JSON.stringify(H.meta && H.meta.grid && H.meta.grid.rows || null); } catch (e) { return ""; } }
+/* ⚡ 2026-11-30 속도 분석: 5분마다 · 돌아올 때마다 팀 전체 근무시간을 통째로 다시 받던 것 → '바뀐 시각'(수십 바이트)만 먼저 물어보고 바뀌었을 때만 받음
+ *  바뀐 시각 = 시트에서 직접 고친 시각 + 앱에서 저장한 시각 · 30분 넘게 안 받았으면 그냥 받음 (안전망) · 예전 서버면 예전처럼 */
+var HV = { v: "" };
+function hVerNeed() {
+  if (Date.now() - (H.metaAt || 0) > 1800000) return Promise.resolve(true);
+  return call("getEquipIndex", ["sig"]).then(function (r) {
+    if (!r || r.ha == null) return true;
+    var v = (r.h || "") + "|" + r.ha;
+    if (!HV.v) { HV.v = v; return false; }
+    if (v === HV.v) return false;
+    HV.v = v; return true;
+  }, function () { return false; });
+}
 function hAutoRefresh() {
   if (cur !== 3 || document.hidden || H.busy || !H.loaded || hoursLock()) return;
   if (String($("hval").value || "").trim() || H.confirm) return;
   if (Date.now() - (H.metaAt || 0) < 120000) return;
-  var sig = hSig();
-  var p = loadHoursMeta(true);
-  if (p && p.then) p.then(function () { var s2 = hSig(); if (sig && s2 && s2 !== sig) toast("🔄 근무시간이 바뀌어서 새로 반영했습니다"); });
+  hVerNeed().then(function (need) {
+    if (!need || cur !== 3 || H.busy || hoursLock() || String($("hval").value || "").trim() || H.confirm) return;
+    var sig = hSig();
+    var p = loadHoursMeta(true);
+    if (p && p.then) p.then(function () { var s2 = hSig(); if (sig && s2 && s2 !== sig) toast("🔄 근무시간이 바뀌어서 새로 반영했습니다"); });
+  });
 }
 setInterval(function () { idle(hAutoRefresh, "hauto"); }, 300000);   // 🚦 2026-11-12: 3분 → 5분 · 다른 요청 없을 때 (시트에서 고친 건 3분마다 변경 확인으로 바로 알려 줌)
 function onResume() { checkUpdate(); try { relCheck(); } catch (eR) {} refreshIfStale(); idle(chgCheck, "chg"); idle(hAutoRefresh, "hauto"); try { adminUI(); } catch (e) {} try { pushBar(); } catch (e2) {} }
