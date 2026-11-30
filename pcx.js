@@ -1195,12 +1195,13 @@
     var box = D.getElementById("pchg"); if (!box) return;
     var m = window.H && H.meta, g = m && m.grid;
     if (!g || !g.rows) { box.innerHTML = ""; box.appendChild(window.hoursLock && viewOnly() ? E("div", "pcempty", "보기 전용에서는 근무시간을 볼 수 없습니다.") : gridSkel()); var s0 = D.getElementById("pchs"); if (s0 && !s0.childNodes.length) s0.appendChild(homeSkel()); return; }
-    var sig = JSON.stringify(g.rows) + ":" + (HG.sel ? HG.sel.join() : "") + HG.msg + (HG.clr ? HG.clr.join() : ""); if (sig === HG.sig && box.childNodes.length) return; HG.sig = sig;
+    var gCur = g, pastG = HG.mon ? hgPast(HG.mon) : null; if (HG.mon && pastG && pastG.rows) g = pastG;   // 지난달 · 지지난달 보기
+    var sig = (HG.mon || "") + (HG.mon && !pastG ? "ld" : "") + JSON.stringify(g.rows) + ":" + (HG.sel ? HG.sel.join() : "") + HG.msg + (HG.clr ? HG.clr.join() : ""); if (sig === HG.sig && box.childNodes.length) return; HG.sig = sig;
     var today = m.today || todayY(), y = +today.slice(0, 4), mon = g.m || +today.slice(5, 7); if (mon > +today.slice(5, 7) + 1) y--;
     var nd = new Date(y, mon, 0).getDate(), pre = y + "-" + ("0" + mon).slice(-2) + "-", names = (m.names || Object.keys(g.rows)).filter(function (n) { return g.rows[n]; });
     var anim = HG.anim; HG.anim = false;
-    try { hrsSum(m, g, names, today, nd, pre); } catch (eS) { console.error(eS); }
-    var me = myName();
+    if (g === gCur) { try { hrsSum(m, g, names, today, nd, pre); } catch (eS) { console.error(eS); } }
+    var me = myName(), past = g !== gCur;
     box.innerHTML = "";
     /* 한 표에 다 담음: 주는 월~일로 묶고(주 52시간 체크와 같은 기준) 주 합계 칸 = 서버 주 합계(휴가 인정 · 지난달 포함) · 끝난 주만 색으로 판정 */
     var W = m.week && m.week.weeks ? m.week : null, lim = (W && W.limit) || 52, wrow = {}; if (W) (W.rows || []).forEach(function (r) { wrow[r.n] = r.h || []; });
@@ -1212,7 +1213,14 @@
     ph.appendChild(E("span", "sp"));
     var lgd = E("div", "hlgd"); [["q0", "8 이하"], ["q1", "9"], ["q2", "10"], ["q3", "11 이상"]].forEach(function (x) { var c = E("span"); c.appendChild(E("i", x[0])); c.appendChild(D.createTextNode(x[1])); lgd.appendChild(c); });
     var l2 = E("span", "wl"); l2.appendChild(E("i", "wun")); l2.appendChild(D.createTextNode(lim + " 미달")); lgd.appendChild(l2); var l3 = E("span", "wl"); l3.appendChild(E("i", "wov")); l3.appendChild(D.createTextNode(lim + " 넘음")); lgd.appendChild(l3);
-    ph.appendChild(lgd); box.appendChild(ph);
+    ph.appendChild(lgd);
+    var tm0 = +today.slice(5, 7), ty0 = +today.slice(0, 4), mseg = E("div", "pseg sm hms");   // 이번 달 · 지난달 · 지지난달
+    [2, 1, 0].forEach(function (back) { var mm = tm0 - back, yy = ty0; if (mm < 1) { mm += 12; yy--; } var ym = yy + "-" + ("0" + mm).slice(-2), on = back ? HG.mon === ym : !HG.mon;
+      var b = E("button", on ? "on" : "", mm + "월"); b.type = "button"; b.title = back ? mm + "월 근무시간을 봅니다 (보기만)" : "이번 달";
+      b.onclick = function () { HG.mon = back ? ym : null; HG.sel = null; HG.msg = ""; HG.sig = ""; hrsDraw(); }; mseg.appendChild(b); });
+    ph.insertBefore(mseg, ph.childNodes[1]); box.appendChild(ph);
+    if (HG.mon && !pastG) { box.appendChild(E("div", "pcempty", (+HG.mon.slice(5)) + "월 기록을 받는 중입니다")); return; }
+    if (past) box.appendChild(E("div", "hpnote", mon + "월은 보기만 합니다 · 고칠 때는 오른쪽 입력 칸에서 날짜를 골라 저장합니다 · 주 합계는 숫자로 넣은 시간만 더합니다"));
     var tw = E("div", "pchw"), t = E("table", "pchg v2"), th = E("thead"), h1 = E("tr", "hwb"), hr = E("tr");
     var cg0 = E("colgroup"); function col(w) { var c = E("col"); if (w) c.style.width = w + "px"; cg0.appendChild(c); } col(94); cols.forEach(function (c) { col(c.ws ? 42 : 0); }); col(52); t.appendChild(cg0);
     var nmh = E("th", "nm", "이름"); nmh.rowSpan = 2; h1.appendChild(nmh);
@@ -1228,7 +1236,7 @@
     th.appendChild(h1); th.appendChild(hr); t.appendChild(th);
     var tb = E("tbody"), order = names.slice();   // 팀 순서 그대로 (내 줄을 위로 올리지 않음)
     order.forEach(function (n, ri) {
-      var row = g.rows[n], v = row.v || [], mine = hrsMine(n), tr = E("tr", (n === me ? "mine" : "") + (mine ? " ed" : "")), ws = 0, tot = 0, wd = 0, unN = 0; tr.style.setProperty("--i", ri);
+      var row = g.rows[n], v = row.v || [], mine = hrsMine(n) && !past, tr = E("tr", (n === me ? "mine" : "") + (mine ? " ed" : "")), ws = 0, tot = 0, wd = 0, unN = 0; tr.style.setProperty("--i", ri);
       var nc = E("td", "nm" + (mine ? "" : " ro")); nc.appendChild(E("span", null, pnm(n))); if (n === me) nc.appendChild(E("em", null, "나"));
       if (mine) { nc.title = "입력 칸 열기"; nc.onclick = function () { pick(n, today); HG.sig = ""; hrsDraw(); }; } else nc.title = "다른 사람 근무시간은 보기만 합니다"; tr.appendChild(nc);
       cols.forEach(function (c) {
@@ -1242,7 +1250,7 @@
         if (/^(토|일|토요일|일요일)$/.test(raw)) raw = "";
         var nn = /^\d+(\.\d+)?$/.test(raw) ? +raw : 0; ws += nn; tot += nn; if (raw) wd++;
         var off = false; try { off = !!hOffDay(k); } catch (e) { off = we; }
-        var gap = !raw && !off && !we && k < today, fut = k > today;
+        var gap = !past && !raw && !off && !we && k < today, fut = k > today;
         var td = E("td", "c" + (we ? " we" : "") + (k === today ? " tdc" : "") + (nn ? (nn >= 11 ? " q3" : nn >= 10 ? " q2" : nn >= 9 ? " q1" : " q0") : "") + (isLv(raw) ? " lv" : "") + (gap ? " gap" : "") + (fut ? " qf" : ""));
         if (HG.sel && HG.sel[0] === n && HG.sel[1] === k) td.className += " sel"; if (HG.clr && HG.clr[0] === n && HG.clr[1] === k) td.className += " del";
         if (isLv(raw)) td.appendChild(E("span", null, raw.replace(/오전|오후/, "").replace("반반차", "반반").slice(0, 3)));
@@ -1257,7 +1265,7 @@
     t.appendChild(tb); tw.appendChild(t); box.appendChild(tw);
     if (anim) { box.classList.add("pa"); setTimeout(function () { box.classList.remove("pa"); }, 1400); }
     var oldW = D.getElementById("pcwk"); if (oldW && oldW.parentNode) oldW.parentNode.removeChild(oldW);
-    try { hrsYear(m, names, today, g); } catch (eY) { console.error(eY); }   // 주 52시간 표는 위 표의 주 합계 칸으로 합침
+    try { hrsYear(m, (m.names || Object.keys(gCur.rows)).filter(function (n) { return gCur.rows[n]; }), today, gCur); } catch (eY) { console.error(eY); }   // 주 52시간 표는 위 표의 주 합계 칸으로 합침
     var eb = E("div", "pcedb"); eb.id = "pchgbar";
     var a = E("span"); if (HG.sel) { a.appendChild(E("b", null, pnm(HG.sel[0]))); a.appendChild(D.createTextNode(" · " + md(HG.sel[1]) + " (" + WDK[dowOf(HG.sel[1])] + ")")); } else a.textContent = "내 줄 칸을 누르면 그 날짜로 입력합니다 · 다른 사람 줄은 보기만 합니다";
     eb.appendChild(a);
@@ -1322,6 +1330,21 @@
       };
       setTimeout(step, 600);
     }
+  }
+  /* 지난달 · 지지난달 표: 그 달 전원 값(getHoursCell의 grid)을 받아 이 PC에 기억 · 지난달 10분 · 그 전 1시간 뒤 다시 받음 */
+  var HGP = {};
+  function hgPast(ym) {
+    var o = HGP[ym]; if (!o) { try { var c = (hpgAll() || {})[ym]; if (c && c.rows) o = HGP[ym] = { g: c, at: c.at || 0 }; } catch (e) {} }
+    var tm = todayY().slice(0, 7), prev = (function () { var d = new Date(+tm.slice(0, 4), +tm.slice(5, 7) - 2, 1); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2); })();
+    var stale = !o || Date.now() - o.at > (ym === prev ? 600000 : 3600000);
+    if (stale && !HGP["_" + ym]) {
+      HGP["_" + ym] = 1;
+      call("getHoursCell", [myName() || (H.meta && H.meta.names ? H.meta.names[0] : ""), ym + "-01"]).then(function (r) {
+        HGP["_" + ym] = 0; if (r && r.grid && r.grid.rows) { r.grid.ym = r.grid.ym || ym; HGP[ym] = { g: r.grid, at: Date.now() }; try { hpgPut(r.grid); } catch (e) {} }
+        if (HG.mon === ym) { HG.sig = ""; hrsDraw(); }
+      }, function () { HGP["_" + ym] = 0; });
+    }
+    return o ? o.g : null;
   }
   function hrsMine(n) { var me = myName(); try { if (adminOn()) return true; } catch (e) {} return !!me && n === me; }   // 본인 줄만 입력 (관리자 모드는 모두)
   function hrsWeek(m, names, today) {   // 주 52시간 표 (월~일 · 끝난 주만 판정 · 휴가 인정 시간 포함은 서버 계산 그대로)
@@ -1401,11 +1424,10 @@
     if (window.cur !== 3 || HM.on || D.hidden || !appOn() || !window.H || !H.loaded || H.busy || H.confirm || HS.ing || HG.clr) return;
     try { if (hoursLock()) return; } catch (e) {}
     if (q("#pchg td.ed") || String(($("hval") || {}).value || "").trim()) return;
-    if (!force && Date.now() - HS.t < 9500) return; HS.t = Date.now(); HS.ing = true;
-    call("getEquipIndex", ["sig"]).then(function (r) {
-      if (!r || r.ha == null) return Date.now() - (H.metaAt || 0) > 60000;
-      var v = (r.h || "") + "|" + r.ha; if (!HS.v) { HS.v = v; return Date.now() - (H.metaAt || 0) > 25000; }   // 처음 확인: 받은 지 오래면 한 번 새로 받음
-      if (v === HS.v) return false; HS.v = v; return true;
+    if (!force && Date.now() - HS.t < 9500) return; if (HG.mon) return;   // 지난달 보는 중엔 안 받음
+    HS.t = Date.now(); HS.ing = true;
+    Promise.resolve(true).then(function () {   // 앱에서 저장한 값은 서버 표에 바로 들어가 있어서, 표를 그대로 다시 받아 비교 (작은 요청 1개)
+      return true;
     }, function () { return false; }).then(function (need) {
       if (!need || window.cur !== 3 || H.busy || q("#pchg td.ed") || HG.clr) { HS.ing = false; return; }
       var before = JSON.stringify(H.meta && H.meta.grid && H.meta.grid.rows || {}), p = loadHoursMeta(true);
@@ -1415,7 +1437,7 @@
       });
     }, function () { HS.ing = false; })["catch"](function () { HS.ing = false; });
   }
-  setInterval(function () { hrsLive(false); }, 3000);   // 3초마다 조건만 보고 · 실제 확인 요청은 10초에 한 번
+  setInterval(function () { hrsLive(false); }, 3000);   // 3초마다 조건만 보고 · 실제로 받는 건 10초에 한 번
   window.addEventListener("focus", function () { setTimeout(function () { hrsLive(true); }, 400); });
   function cellNow(n, k) { try { var r = H.meta.grid.rows[n]; return String((r.v || [])[+k.slice(8, 10) - 1] == null ? "" : r.v[+k.slice(8, 10) - 1]).trim(); } catch (e) { return ""; } }
   function save(n, k, v, after, again) {

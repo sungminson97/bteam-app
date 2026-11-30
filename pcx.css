@@ -1698,3 +1698,5 @@ html.pcx.pcpg #hours.pcw>#pcyr,html.pcx #hours.pcw>#pcyr{grid-column:1/-1}
 html.pcx #pcinsp #chips{gap:6px 0!important}
 html.pcx #pcinsp #chips .chip{margin:0 2px!important;padding:0!important;min-width:0!important;white-space:nowrap;overflow:visible}
 html.pcx #pcinsp #chips .chip:nth-child(n+8){font-size:11.5px!important;letter-spacing:-.06em!important}
+.pchg.v2+.x,#pchg .hpnote{margin:0 20px 10px;padding:8px 12px;border-radius:8px;background:var(--pcsoft);font-size:12px;color:var(--pcsub)}
+#pchg .pcph .hms{margin:0 4px 0 2px}
