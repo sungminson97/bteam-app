@@ -1194,7 +1194,11 @@
   function hrsDraw() {
     var box = D.getElementById("pchg"); if (!box) return;
     var m = window.H && H.meta, g = m && m.grid;
-    if (!g || !g.rows) { box.innerHTML = ""; box.appendChild(window.hoursLock && viewOnly() ? E("div", "pcempty", "보기 전용에서는 근무시간을 볼 수 없습니다.") : gridSkel()); var s0 = D.getElementById("pchs"); if (s0 && !s0.childNodes.length) s0.appendChild(homeSkel()); return; }
+    if (!g || !g.rows) {
+      var hd0 = D.getElementById("pchh"); if (hd0 && !hd0.childNodes.length) { hd0._s = ""; hd0.appendChild(pgHead("근무시간", "근무시간을 받는 중입니다", null)); }   // 제목은 바로
+      try { hrsPanel(pgPanel(3)); } catch (eP) {}
+      if (box.firstChild && /gsk|pcempty/.test(box.firstChild.className || "") && box.childNodes.length === 1) return;   // 받는 중 화면을 1.2초마다 다시 그리지 않음 (깜빡임)
+      box.innerHTML = ""; box.appendChild(window.hoursLock && viewOnly() ? E("div", "pcempty", "보기 전용에서는 근무시간을 볼 수 없습니다.") : gridSkel()); var s0 = D.getElementById("pchs"); if (s0 && !s0.childNodes.length) s0.appendChild(homeSkel()); return; }
     var gCur = g, pastG = HG.mon ? hgPast(HG.mon) : null; if (HG.mon && pastG && pastG.rows) g = pastG;   // 지난달 · 지지난달 보기
     var sig = (HG.mon || "") + (HG.mon && !pastG ? "ld" : "") + JSON.stringify(g.rows) + ":" + (HG.sel ? HG.sel.join() : "") + HG.msg + (HG.clr ? HG.clr.join() : ""); if (sig === HG.sig && box.childNodes.length) return; HG.sig = sig;
     var today = m.today || todayY(), y = +today.slice(0, 4), mon = g.m || +today.slice(5, 7); if (mon > +today.slice(5, 7) + 1) y--;
@@ -2002,6 +2006,9 @@
     if (p.firstChild !== ih) p.insertBefore(ih, p.firstChild);
     if (ih.nextSibling !== R) p.insertBefore(R, ih.nextSibling);
     if (R.nextSibling !== sum) p.insertBefore(sum, R.nextSibling);
+    var ld = !(window.H && H.meta && H.meta.grid); p.classList.toggle("hld", ld);   // 근무시간을 받기 전엔 빈 입력 칸 대신 '받는 중' 한 줄만
+    var nt = D.getElementById("pcihl"); if (!nt) { nt = E("div", "inote ipad"); nt.id = "pcihl"; nt.textContent = "근무시간을 받는 중입니다 · 받으면 바로 입력할 수 있습니다"; }
+    if (ih.nextSibling !== nt) p.insertBefore(nt, ih.nextSibling);
   }
   hrsArrange = function () {
     var hs = $("hours"), box = D.getElementById("pchg"); if (!hs || !box) return;

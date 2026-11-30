@@ -1709,3 +1709,6 @@ html.pcx #pcinsp #chips .chip:nth-child(n+8){font-size:11.5px!important;letter-s
 #pchg .hmn button.l{padding:0 12px;background:var(--pcpane);box-shadow:0 1px 2px rgba(0,0,0,.08);min-width:60px}
 #pchg .hmn button.l.past{color:var(--pcacc)}
 #pchg .hmn button:focus-visible{outline:2px solid var(--pcacc);outline-offset:1px}
+/* 근무시간 받기 전: 오른쪽 칸은 '받는 중' 한 줄만 (빈 입력 칸 · 뼈대 상자 안 보임) */
+#pcinsp .ipg.hld #pcR,#pcinsp .ipg.hld #pchs{display:none!important}
+#pcinsp .ipg:not(.hld) #pcihl{display:none}
