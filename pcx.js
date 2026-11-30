@@ -29,7 +29,7 @@
       var mm = window.matchMedia;
       window.matchMedia = function (qq) {
         var dk = /prefers-color-scheme\s*:\s*(dark|light)/.exec(String(qq));
-        if (dk) return { matches: dk[1] === "dark", media: qq, onchange: null, addListener: function () {}, removeListener: function () {}, addEventListener: function () {}, removeEventListener: function () {}, dispatchEvent: function () { return false; } };   // PC 화면은 늘 어두운 관제 화면
+        if (dk) return { matches: dk[1] === (H0.getAttribute("data-pct") === "light" ? "light" : "dark"), media: qq, onchange: null, addListener: function () {}, removeListener: function () {}, addEventListener: function () {}, removeEventListener: function () {}, dispatchEvent: function () { return false; } };   // PC 화면은 늘 어두운 관제 화면
         if (/prefers-reduced-motion/.test(String(qq))) return { matches: false, media: qq, onchange: null, addListener: function () {}, removeListener: function () {}, addEventListener: function () {}, removeEventListener: function () {}, dispatchEvent: function () { return false; } };
         return mm.call(window, qq);
       };
@@ -39,7 +39,8 @@
         var rr; try { rr = ss.cssRules; } catch (e) { return; }
         for (var i = rr.length - 1; i >= 0; i--) { var r = rr[i]; if (!r.media) continue; var mt = r.media.mediaText;
           if (/prefers-reduced-motion\s*:\s*reduce/.test(mt)) { try { ss.deleteRule(i); } catch (e2) {} continue; }
-          if (/prefers-color-scheme/.test(mt)) { try { r.media.mediaText = mt.replace(/\(\s*prefers-color-scheme\s*:\s*dark\s*\)/g, "(min-width: 0px)").replace(/\(\s*prefers-color-scheme\s*:\s*light\s*\)/g, "(max-width: 0px)"); } catch (e3) {} } }   // 휴대폰 화면의 어두운 색을 늘 씀 (윈도우가 밝은 테마여도)
+          if (/prefers-color-scheme/.test(mt)) { (window.PCMQ = window.PCMQ || []).push([r, mt]); }
+          if (/prefers-color-scheme/.test(mt) && false) { try { r.media.mediaText = mt.replace(/\(\s*prefers-color-scheme\s*:\s*dark\s*\)/g, "(min-width: 0px)").replace(/\(\s*prefers-color-scheme\s*:\s*light\s*\)/g, "(max-width: 0px)"); } catch (e3) {} } }   // 휴대폰 화면의 어두운 색을 늘 씀 (윈도우가 밝은 테마여도)
       });
     } catch (e) {}
   })();
@@ -1392,6 +1393,155 @@
       if ((S.mode === "gone" || S.mode === "") && H0.classList.contains("pcscene")) H0.classList.remove("pcscene");
     } catch (e2) {}
   }, 1000);
+
+  /* ════════ 12) 새 틀 (2026-11-30 · 디자인 툴 같은 작업 화면) ════════
+   *  위 줄(로고 · 오늘/내일 · 기준 시각 · 이름) · 왼쪽 번호 메뉴 · 가운데 캔버스 · 오른쪽 속성 칸(현황판) · 아래 떠 있는 도구 줄 · 둥근 창 틀
+   *  밝은 화면 / 어두운 화면 (도구 줄에서 바꿈 · 이 PC에 기억) */
+  function themeSet(t) {
+    t = t === "light" ? "light" : "dark"; H0.setAttribute("data-pct", t); try { sset("pcTheme", t); } catch (e) {}
+    (window.PCMQ || []).forEach(function (x) { try { x[0].media.mediaText = x[1].replace(/\(\s*prefers-color-scheme\s*:\s*dark\s*\)/g, t === "dark" ? "(min-width: 0px)" : "(max-width: 0px)").replace(/\(\s*prefers-color-scheme\s*:\s*light\s*\)/g, t === "light" ? "(min-width: 0px)" : "(max-width: 0px)"); } catch (e) {} });
+    var b = D.getElementById("pctheme"); if (b) b.textContent = t === "light" ? "어둡게" : "밝게";
+    try { var m = D.querySelector('meta[name="theme-color"]'); if (m) m.content = t === "light" ? "#ffffff" : "#000000"; } catch (e) {}
+  }
+  themeSet(sget("pcTheme") || "dark");
+  // 둥근 창 틀 (바깥 검정 + 가장자리 푸른 빛) · 위 줄
+  var frame = E("div"); frame.id = "pcframe"; D.body.appendChild(frame);
+  var top = E("div"); top.id = "pctop";
+  top.innerHTML = '<div class="l"><button type="button" class="lgc" id="pclogo"><img src="logo_dark.png" class="lgd" alt="NINEBELL"><img src="logo.png" class="lgl" alt="NINEBELL"><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span></button></div>' +
+    '<div class="c"><div class="pseg" id="pcday"><button type="button" data-d="0" class="on">오늘</button><button type="button" data-d="1">내일</button></div><div class="pchip"><span id="pcdate"></span><i></i><b id="pcupd2">-</b></div></div>' +
+    '<div class="r"><span class="dot"></span><span id="pclk2">자동 잠금 60:00</span><b id="pcme2"></b></div>';
+  D.body.appendChild(top);
+  D.getElementById("pclogo").onclick = function () { try { if (window.SR && SR.open) closeSearch(); } catch (e) {} pcGo("home"); };
+  qa("#pcday button").forEach(function (b) { b.onclick = function () { var d = +b.dataset.d; if (HM.on) { HM.day = d; homeRender(false); } else pcGo(d); topSync(); }; });
+  function topSync() {
+    var n = new Date(); D.getElementById("pcdate").textContent = (n.getMonth() + 1) + "월 " + n.getDate() + "일 " + WDK[n.getDay()] + "요일";
+    var d0 = window.store && store[HM.on ? HM.day || 0 : 0]; D.getElementById("pcupd2").textContent = d0 && d0.updated ? d0.updated + " 기준" : "받는 중";
+    var dd = HM.on ? HM.day || 0 : window.cur; qa("#pcday button").forEach(function (b) { b.classList.toggle("on", +b.dataset.d === dd && (HM.on || window.cur < 2)); });
+    var nm = myName(); D.getElementById("pcme2").textContent = nm ? pnm(nm) : "";
+    var lk = D.getElementById("pclk"); if (lk) D.getElementById("pclk2").textContent = lk.textContent;
+  }
+  setInterval(topSync, 1000);
+  // 왼쪽: 묶음 고르기 · 지금 화면 · 번호 메뉴
+  (function () {
+    var seg = E("div", "pseg rg"); [["all", "전체"], ["work", "작업"], ["qa", "장비 · 품질"]].forEach(function (x, i) { var b = E("button", i ? "" : "on", x[1]); b.type = "button"; b.dataset.g = x[0]; b.onclick = function () { qa("button", seg).forEach(function (y) { y.classList.toggle("on", y === b); }); rail.setAttribute("data-g", x[0]); }; seg.appendChild(b); });
+    var cur0 = E("div", "rcur"); cur0.innerHTML = '<b id="pccur">현황판</b><span>16개 화면</span>';
+    var br0 = q(".br", rail); rail.insertBefore(seg, br0.nextSibling); rail.insertBefore(cur0, seg.nextSibling); rail.insertBefore(E("hr"), cur0.nextSibling);
+    var i = 0, grp = "";
+    [].slice.call(rail.children).forEach(function (c) {
+      if (c.classList.contains("gp")) { grp = /오늘/.test(c.textContent) ? "work" : /근태/.test(c.textContent) ? "work" : "qa"; c.dataset.grp = grp; }
+      if (c.classList.contains("nv")) { i++; var sp = E("sup", null, (i < 10 ? "0" : "") + i); c.insertBefore(sp, c.firstChild); c.dataset.grp = grp; }
+    });
+  })();
+  // 아래 떠 있는 도구 줄
+  var tool = E("div"); tool.id = "pctool";
+  tool.innerHTML = '<button type="button" class="on" id="pctname">현황판</button><button type="button" id="pcfind">찾기 <kbd>Ctrl K</kbd></button><button type="button" id="pcref">새로고침</button><i></i><button type="button" id="pctheme">밝게</button><button type="button" id="pclock2">잠그기</button><button type="button" id="pcset">설정</button>';
+  D.body.appendChild(tool);
+  D.getElementById("pcfind").onclick = function () { var b = $("pcsrch"); if (b) b.click(); };
+  D.getElementById("pcref").onclick = function () { var b = $("ref"); if (b) b.click(); };
+  D.getElementById("pctheme").onclick = function () { themeSet(H0.getAttribute("data-pct") === "light" ? "dark" : "light"); try { if (HM.on) homeRender(false); } catch (e) {} };
+  D.getElementById("pclock2").onclick = function () { D.getElementById("pclock").click(); };
+  D.getElementById("pcset").onclick = function () { D.getElementById("pcmenu").click(); };
+  D.getElementById("pctname").onclick = function () { window.scrollTo({ top: 0, behavior: "smooth" }); };
+  themeSet(H0.getAttribute("data-pct"));
+  var _ps = pcSync; pcSync = window.pcSync = function () { _ps(); try { var t = $("ttlbtn"), nm = t ? t.firstChild.nodeValue : "현황판"; D.getElementById("pctname").textContent = nm; D.getElementById("pccur").textContent = nm; H0.classList.toggle("pcinsp", !!HM.on); topSync(); } catch (e) {} };
+
+  // 오른쪽 속성 칸 (현황판에서만)
+  var insp = E("aside"); insp.id = "pcinsp"; D.body.appendChild(insp);
+  function iRow(lab, val, cls, unit) { var r = E("div", "irow"); r.appendChild(E("span", null, lab)); var v = E("div", "iv" + (cls ? " " + cls : "")); v.appendChild(E("b", null, String(val))); if (unit) v.appendChild(E("small", null, unit)); r.appendChild(v); return r; }
+  function iSec(h, sub) { var s0 = E("section", "isec"); var hh = E("h4"); hh.appendChild(D.createTextNode(h)); if (sub) hh.appendChild(E("span", null, sub)); s0.appendChild(hh); return s0; }
+  function pickInfo() {
+    var d = store[HM.day || 0]; if (!d || !d.stages) return null; var hit = null;
+    d.stages.forEach(function (st, i) { st.items.forEach(function (x) { if (x.n === HM.pick) hit = [x, i, st.label]; }); });
+    return hit;
+  }
+  function inspRender() {
+    if (!HM.on) return; insp.innerHTML = "";
+    var f = E("div", "iseg"); [["", "전체"], ["동탄", "동탄"], ["성남", "성남"], ["u", "긴급만"]].forEach(function (x) { var b = E("button", (HM.site || "") === x[0] ? "on" : "", x[1]); b.type = "button"; b.onclick = function () { HM.site = x[0]; homeRender(false); }; f.appendChild(b); }); insp.appendChild(f);
+    var pk = pickInfo();
+    if (pk) {
+      var x = pk[0], s1 = iSec("선택한 장비", pk[2]); s1.classList.add("ipk");
+      s1.appendChild(E("div", "ipn", x.n)); s1.appendChild(E("div", "ipt", [x.t || "", x.u ? "긴급" : ""].filter(Boolean).join(" · ")));
+      s1.appendChild(iRow("자리", locTxt(x.loc)));
+      s1.appendChild(iRow("담당 · 업체", pnmTxt(x.v || x.owner || "") || "미지정", x.v || x.owner ? "" : "w"));
+      var sh = shipOf(x.n), dd0 = sh ? dday(sh) : null;
+      var r = E("div", "irow two"); r.appendChild(E("span", null, "출하")); var a1 = E("div", "iv"); a1.appendChild(E("b", null, sh ? md(sh) : "-")); r.appendChild(a1); var a2 = E("div", "iv " + (dd0 != null && dd0 <= 3 ? "r" : "")); a2.appendChild(E("b", null, dd0 == null ? "-" : dd0 === 0 ? "D-DAY" : dd0 < 0 ? "출하됨" : "D-" + dd0)); r.appendChild(a2); s1.appendChild(r);
+      var ir = idxRow(x.n), dts = ir && ir[5] ? ir[5] : [], STG = (window.SR && SR.idx && SR.idx.stages) || [], ref = (HM.day || 0) ? addY(todayY(), 1) : todayY();
+      if (dts.length) { var tl = E("div", "itl"); STG.forEach(function (sg, i) { var dt = dts[i] || "", st = dt && dt <= ref && (!dts[i + 1] || dts[i + 1] > ref) ? "c" : dt && dt < ref ? "d" : ""; var rr = E("div", st); rr.appendChild(E("i")); rr.appendChild(E("span", null, sg[1])); rr.appendChild(E("em", null, dt ? md(dt) + (dt === ref ? " 오늘" : "") : "-")); tl.appendChild(rr); }); s1.appendChild(tl); }
+      else s1.appendChild(E("div", "inote", window.SR && SR.loading ? "공정 일정을 받는 중입니다" : "공정 일정 정보가 없습니다"));
+      var ac = E("div", "iacts"), b1 = E("button", null, "장비 상세"), b2 = E("button", "p", "입고 불출 보기"); b1.type = b2.type = "button";
+      b1.onclick = function () { try { openEquip(x.n); } catch (e) {} }; b2.onclick = function () { try { pcGo(9); if (window.MT) { MT.prj = String(x.n).split(" ")[0]; renderMat(); } } catch (e) {} };
+      ac.appendChild(b1); ac.appendChild(b2); s1.appendChild(ac); insp.appendChild(s1);
+    }
+    var T = (store.ship && store.ship.today) || todayY(), wk = weekRange(T), s2 = iSec("출하 · 입고", "");
+    var sv = E("div", "irow"); sv.appendChild(E("span", null, "보기")); var sg2 = E("div", "iseg2"); [["out", "출하"], ["in", "입고"]].forEach(function (y) { var b = E("button", (HM.sk || "out") === y[0] ? "on" : "", y[1]); b.type = "button"; b.onclick = function () { HM.sk = y[0]; inspRender(); }; sg2.appendChild(b); }); sv.appendChild(sg2); s2.appendChild(sv);
+    var src = (HM.sk || "out") === "out" ? store.ship : store.sched;
+    s2.appendChild(iRow("오늘", cnt(daysOf(src, T, T)), "g", "대")); s2.appendChild(iRow("내일", cnt(daysOf(src, addY(T, 1), addY(T, 1))), "", "대")); s2.appendChild(iRow("이번 주", cnt(daysOf(src, wk[0], wk[1])), "", "대"));
+    if ((HM.sk || "out") === "in") s2.appendChild(iRow("자리 미배정 · 7일", cnt(daysOf(store.sched, T, addY(T, 6)), function (it) { return it.noLoc; }), "r", "대"));
+    insp.appendChild(s2);
+    var s3 = iSec("오늘 확인할 것", ""), n3 = 0;
+    var u0 = window.U && U.data && !U.data.error ? U.data.total || 0 : null; if (u0 != null) { s3.appendChild(iRow("검수 업로드", u0, u0 ? "r" : "", "대")); if (u0) n3++; }
+    if (window.NC && NC.data && !NC.data.error) { s3.appendChild(iRow("부적합 재납일 지남", NC.data.late || 0, NC.data.late ? "r" : "", "건")); if (NC.data.late) n3++; }
+    if (window.IN && IN.data && !IN.data.error) { var iu = 0; (IN.data.list || []).forEach(function (y) { iu += y.u || 0; }); s3.appendChild(iRow("수입검사 긴급", iu, iu ? "r" : "", "건")); if (iu) n3++; }
+    try { if (!viewOnly()) { var pm = prevMissing(); if (pm) { s3.appendChild(iRow("근무시간 미입력", pm.names.length ? pm.names.map(pnm).join(" · ") : "없음", pm.names.length ? "w" : "")); if (pm.names.length) n3++; } } } catch (e) {}
+    q("h4", s3).appendChild(E("span", null, n3 ? n3 + "가지" : "모두 정상"));
+    insp.appendChild(s3);
+    var L = store.leave; if (L) { var s4 = iSec("팀", ""); s4.appendChild(iRow("오늘 휴가", L.d0 && L.d0.length ? L.d0.map(function (y) { return pnm(y.n); }).join(" · ") : "없음", L.d0 && L.d0.length ? "" : "d")); s4.appendChild(iRow("내일 휴가", L.d1 && L.d1.length ? L.d1.map(function (y) { return pnm(y.n); }).join(" · ") : "없음", L.d1 && L.d1.length ? "" : "d")); insp.appendChild(s4); }
+  }
+
+  // 현황판 = 공정 보드 (공정마다 세로 칸 · 장비 카드 · 아래 이번 주)
+  homeRender = function (anim) {
+    var s0 = homeMount(); if (!HM.on) return;
+    var day = HM.day || 0, d0 = window.store && store[day];
+    if (!d0 || d0.error || !d0.stages) { s0.innerHTML = ""; s0.appendChild(homeSkel()); if (d0 && d0.error) s0.insertBefore(E("div", "warn", d0.error), s0.firstChild); return; }
+    var x0 = window.scrollX; s0.innerHTML = "";
+    var T = (store.ship && store.ship.today) || todayY(), all = [];
+    d0.stages.forEach(function (st) { st.items.forEach(function (x) { all.push(x); }); });
+    var fl = function (x) { return !HM.site || (HM.site === "u" ? x.u : siteOf(x) === HM.site); };
+    var urg = all.filter(function (x) { return x.u; }).length;
+    var hd = E("div", "bdh"); var hl = E("div"); hl.appendChild(E("h2", null, "공정 보드")); hl.appendChild(E("span", null, (day ? "내일 · " : "오늘 · ") + all.length + "대 · 공정 " + d0.stages.filter(function (x) { return x.items.length; }).length + "곳" + (urg ? " · 긴급 " + urg + "대" : ""))); hd.appendChild(hl);
+    var so = E("div", "pseg"); [["ship", "출하 빠른 순"], ["urg", "긴급 먼저"], ["loc", "자리 순"]].forEach(function (y) { var b = E("button", (HM.sort || "ship") === y[0] ? "on" : "", y[1]); b.type = "button"; b.onclick = function () { HM.sort = y[0]; homeRender(false); }; so.appendChild(b); }); hd.appendChild(so); s0.appendChild(hd);
+    var bd = E("div", "board"), first = "";
+    var srt = function (a, b) { var k = HM.sort || "ship"; var sa = shipOf(a.n) || "9999", sb = shipOf(b.n) || "9999"; if (k === "urg") return (b.u ? 1 : 0) - (a.u ? 1 : 0) || (sa < sb ? -1 : sa > sb ? 1 : 0); if (k === "loc") return locTxt(a.loc) < locTxt(b.loc) ? -1 : locTxt(a.loc) > locTxt(b.loc) ? 1 : 0; return (sa < sb ? -1 : sa > sb ? 1 : 0) || (b.u ? 1 : 0) - (a.u ? 1 : 0); };
+    d0.stages.forEach(function (st, si) {
+      var its = st.items.filter(fl).sort(srt), nu = st.items.filter(function (x) { return x.u; }).length;
+      var col = E("div", "bcol" + (its.length ? "" : " z")); col.style.setProperty("--c", stColor(st.label)); col.style.setProperty("--i", si);
+      var lb = E("div", "blb"); lb.appendChild(E("i")); lb.appendChild(E("b", null, st.label)); lb.appendChild(E("span", null, its.length + "대")); if (nu) lb.appendChild(E("em", null, "긴급 " + nu)); col.appendChild(lb);
+      var fr = E("div", "bfr");
+      if (!its.length) fr.appendChild(E("div", "bz", "장비 없음"));
+      its.forEach(function (x) {
+        if (!first) first = x.u ? x.n : first; var sh = shipOf(x.n), dd0 = sh ? dday(sh) : null;
+        var c = E("button", "bcd" + (x.n === HM.pick ? " pick" : "")); c.type = "button"; c.dataset.n = x.n;
+        if (x.u) c.appendChild(E("span", "bu", "긴급"));
+        c.appendChild(E("b", "bn", x.n)); c.appendChild(E("span", "bt", x.t || "-"));
+        var m = E("span", "bm"); m.appendChild(E("span", null, locTxt(x.loc))); var w = pnmTxt(x.v || x.owner || ""); m.appendChild(E("span", w ? "" : "un", w || "미지정")); m.appendChild(E("em", "bdd" + (dd0 != null && dd0 <= 1 ? " r" : dd0 != null && dd0 <= 3 ? " o" : ""), dd0 == null ? "-" : dd0 === 0 ? "D-DAY" : dd0 < 0 ? "출하됨" : "D-" + dd0)); c.appendChild(m);
+        c.onclick = function () { HM.pick = x.n; qa(".bcd.pick", bd).forEach(function (y) { y.classList.remove("pick"); }); c.classList.add("pick"); inspRender(); };
+        c.ondblclick = function () { try { openEquip(x.n); } catch (e) {} };
+        fr.appendChild(c);
+      });
+      col.appendChild(fr); bd.appendChild(col);
+    });
+    s0.appendChild(bd);
+    if (!HM.pick || !all.some(function (x) { return x.n === HM.pick; })) { HM.pick = first || (all[0] && all[0].n) || ""; var pc = HM.pick && bd.querySelector('.bcd[data-n="' + HM.pick.replace(/"/g, '\\"') + '"]'); if (pc) pc.classList.add("pick"); }
+    // 이번 주
+    var wk = weekRange(T), wf = E("div", "bwk"), wl = E("div", "blb2"); wl.appendChild(E("b", null, "이번 주")); wl.appendChild(E("span", null, md(wk[0]) + " ~ " + md(wk[1]) + " · 출하와 FRAME 입고 · 누르면 입출하 일정")); wf.appendChild(wl);
+    var wr = E("div", "bwr");
+    for (var i = 0; i < 7; i++) {
+      var k = addY(wk[0], i), sh2 = [], fi = []; daysOf(store.ship, k, k).forEach(function (d) { sh2 = sh2.concat(d.items); }); daysOf(store.sched, k, k).forEach(function (d) { fi = fi.concat(d.items); });
+      var c2 = E("button", "bwc" + (k === T ? " td" : k < T ? " ps" : "")); c2.type = "button";
+      var h2 = E("span", "h"); h2.appendChild(E("b", null, String(+k.slice(8, 10)))); h2.appendChild(E("span", null, WDK[dowOf(k)] + (k === T ? " · 오늘" : ""))); c2.appendChild(h2);
+      sh2.slice(0, 3).forEach(function (it) { c2.appendChild(E("em", "o" + (it.u ? " u" : ""), "출하 " + it.n)); });
+      fi.slice(0, 3).forEach(function (it) { c2.appendChild(E("em", "i" + (it.u ? " u" : ""), "입고 " + it.n)); });
+      if (sh2.length + fi.length > 6) c2.appendChild(E("span", "m", "외 " + (sh2.length + fi.length - 6) + "대"));
+      if (!sh2.length && !fi.length) c2.appendChild(E("span", "z", "일정 없음"));
+      c2.onclick = function () { pcGo(6); };
+      wr.appendChild(c2);
+    }
+    wf.appendChild(wr); s0.appendChild(wf);
+    if (anim) { s0.classList.add("pa"); clearTimeout(HM.aT); HM.aT = setTimeout(function () { s0.classList.remove("pa"); }, 1600); }
+    inspRender(); pcSync();
+  };
+  ["ship", "sched"].forEach(function () {});
+  setInterval(function () { if (HM.on && appOn()) inspRender(); }, 20000);
 
   /* 처음 한 번 */
   function first() {
