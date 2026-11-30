@@ -931,3 +931,10 @@ html.pcx #app #srch .sres>.it{margin:0;border:1px solid var(--pcline);border-rad
 html.pcx #app #srch .sres>.it:hover{border-color:#2f4070;background:linear-gradient(180deg,rgba(22,34,62,.9),rgba(12,20,37,.9))}
 html.pcx #app #srch .vsh{margin-top:8px;font-size:14px;font-weight:780;color:var(--pcink)}
 html.pcx #app #srch .sback{justify-self:start;width:auto}
+/* 끝 장면 (2026-11-30 고침): 웨이퍼 · 위 줄 · 아래 줄은 들어올 때 움직임이 값을 붙잡고 있어 사라지지 않고 남았음(잔상)
+   → 사라질 때도 움직임으로: 웨이퍼는 다가오며 흐려지고, 장면 전체가 함께 투명해짐 */
+@keyframes pcsWOut{from{transform:none;opacity:1}to{transform:scale(2.2);opacity:0}}
+@keyframes pcsOut{0%{opacity:1}35%{opacity:1}100%{opacity:0}}
+#pcs.out{animation:pcsOut .78s ease forwards}
+#pcs.out .pcs-wafer{animation:pcsWOut .78s cubic-bezier(.6,0,.4,1) forwards}
+#pcs.out .pcs-top,#pcs.out .pcs-dock,#pcs.out .pcs-ft{animation:pcsOut .35s ease forwards}
