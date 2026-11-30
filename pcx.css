@@ -491,3 +491,76 @@ html.pcx #upload{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-it
 html.pcx #upload>*{grid-column:1/-1;margin:0!important}
 html.pcx #upload>.card.up{grid-column:auto}
 html.pcx.pchm #upload{display:none!important}
+
+/* ════════ PC 전체 탭 공통 (2026-11-30 · 휴대폰 화면 부품을 PC 판으로) ════════ */
+/* 휴대폰 색 이름을 PC 색으로 → 모든 탭이 같은 PC 색 · 판 모양을 씀 */
+html.pcx,html.pcx #app{--bg:var(--pcbg);--card:var(--pcpane);--text:var(--pcink);--sub:var(--pcsub);--line:var(--pcline);--accent:var(--pcacc);--warn:var(--pcbad);--ok:var(--pcok);--grd:var(--pcacc);--grdsh:none;--csh:var(--pcsh);--cbd:var(--pcline)}
+html.pcx #app section,html.pcx #app main{animation:none}
+/* 넓게: 모든 탭을 현황판과 같은 폭 */
+html.pcx #upload,html.pcx #leave,html.pcx #stats,html.pcx #sched,html.pcx #insp,html.pcx #nc,html.pcx #mat,html.pcx #dash,html.pcx #lay,html.pcx #pj,html.pcx #ft,html.pcx #srch{max-width:1560px;padding:26px 32px 56px;gap:14px;align-content:start}
+/* 판(카드): 얇은 선 · 그림자 거의 없음 · 그라데이션 없음 */
+html.pcx #app .card{background:var(--pcpane);border:1px solid var(--pcline);border-radius:14px;box-shadow:var(--pcsh);margin:0}
+html.pcx #app .card.me,html.pcx #app .card.lv.me{border-color:color-mix(in srgb,var(--pcacc) 45%,var(--pcline))}
+html.pcx #app .hint{color:var(--pcmute);font-size:12.5px;line-height:1.6}
+html.pcx #app .warn{border-radius:12px}
+/* 여러 장 카드는 여러 줄로 */
+html.pcx #leave{grid-template-columns:repeat(auto-fill,minmax(330px,1fr))}
+html.pcx #leave>:not(.card.lv){grid-column:1/-1}
+html.pcx #upload{grid-template-columns:repeat(auto-fill,minmax(440px,1fr))}
+html.pcx #sched{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+html.pcx #sched>:not(.card.sday){grid-column:1/-1}
+html.pcx #sched>.card.sday{align-self:start}
+html.pcx #app .il{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px}
+html.pcx #app .il>*{margin:0!important}
+html.pcx #stats .sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html.pcx #lay{grid-template-columns:minmax(0,1fr) 380px;align-items:start}
+html.pcx #lay>.card.layc{grid-column:1}html.pcx #lay>.card.layl{grid-column:2;position:sticky;top:84px;max-height:calc(100vh - 104px);overflow-y:auto}
+html.pcx #lay>:not(.card){grid-column:1/-1}
+html.pcx #dash .dg{max-width:none}
+html.pcx #app .iq{max-width:640px}
+/* 버튼 · 고르기 칸: 그라데이션 대신 평평하게 */
+html.pcx #app .seg{background:var(--pcsoft);border:1px solid var(--pcline);border-radius:11px;padding:3px;box-shadow:none;max-width:520px}
+html.pcx #app .seg button{border-radius:8px;font-weight:700;color:var(--pcsub);background:transparent;box-shadow:none}
+html.pcx #app .seg button.on{background:var(--pcpane);color:var(--pcink);box-shadow:0 1px 2px rgba(0,0,0,.08),0 0 0 1px var(--pcline)}
+html.pcx #app .zvs{max-width:520px}
+html.pcx #app .zvs button.yon{background:var(--pcpane)!important;color:var(--pcink)!important;box-shadow:0 0 0 1px var(--pcline)!important}
+html.pcx #app .nfbtn{background:var(--pcacc)!important;box-shadow:none!important;max-width:520px;border-radius:11px}
+html.pcx #app .isort button,html.pcx #app .chip{border-radius:999px}
+html.pcx #app button{transition:background .15s,border-color .15s,color .15s}
+html.pcx #app input[type=text],html.pcx #app input[type=search],html.pcx #app input[type=date],html.pcx #app select,html.pcx #app textarea{border-radius:10px}
+html.pcx #app .iq{border-radius:11px;background:var(--pcpane);border:1px solid var(--pcline)}
+/* 목록 한 줄(장비 버튼 등): 마우스 올리면 */
+html.pcx #app .ie,html.pcx #app .layr,html.pcx #app .dk{border-radius:12px}
+html.pcx #app .ie:hover,html.pcx #app .layr:hover,html.pcx #app button.dk:hover{border-color:color-mix(in srgb,var(--pcacc) 40%,var(--pcline))}
+html.pcx #app .card.tap,html.pcx #app button.dk{cursor:pointer}
+
+/* ── 창(설정 · 장비 상세 · 확인): 아래에서 올라오는 휴대폰 창 대신 가운데 대화 상자 ── */
+html.pcx .ov.on{align-items:center!important;justify-content:center!important;padding:40px!important;background:rgba(8,12,20,.42)!important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+html.pcx .ov:not(.first)>.box{width:min(560px,92vw)!important;max-width:560px!important;max-height:86vh!important;border-radius:18px!important;padding:24px 24px 20px!important;margin:auto!important;background:var(--pcpane)!important;border:1px solid var(--pcline);box-shadow:0 30px 80px -20px rgba(0,0,0,.45)!important}
+html.pcx .ov.on:not(.first)>.box{animation:pcDlg .3s cubic-bezier(.2,.8,.2,1) both!important}
+@keyframes pcDlg{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+html.pcx .ov:not(.first)>.box::before{display:none!important}
+html.pcx .ov:not(.first) .box h3{font-size:19px;font-weight:820;letter-spacing:-.03em}
+html.pcx #eqov>.box,html.pcx #dlov>.box,html.pcx #usov>.box,html.pcx #wkov>.box{width:min(900px,94vw)!important;max-width:900px!important}
+/* 설정(메뉴) 창 */
+html.pcx #mnov>.box{width:min(640px,92vw)!important;max-width:640px!important;padding:26px 26px 20px!important}
+html.pcx #mnov .box h3{font-size:22px}
+html.pcx #mnov .mnl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}
+html.pcx #mnov .mnl>button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-height:78px;padding:14px 16px;border-radius:13px;border:1px solid var(--pcline);background:var(--pcsoft);cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+html.pcx #mnov .mnl>button:hover{background:var(--pcpane);border-color:color-mix(in srgb,var(--pcacc) 45%,var(--pcline));transform:translateY(-1px)}
+html.pcx #mnov .mnl>button span{font-size:14.5px;font-weight:750;color:var(--pcink)}
+html.pcx #mnov .mnl>button small{font-size:12px;font-weight:650;color:var(--pcsub);background:none;padding:0}
+html.pcx #mnov .mnl>button::after{display:none}
+html.pcx #mnov .mnl>.mnid{grid-column:1/-1;text-align:left;color:var(--pcmute);font-size:12px;margin-top:6px}
+html.pcx #mnov .box>button:last-child,html.pcx #mnov .ob button{border-radius:11px}
+
+/* ── PC 앱 설치 (왼쪽 메뉴 · 이름 위) ── */
+#pcrail .pcinst{all:unset;box-sizing:border-box;display:none;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px;padding:10px 12px;border-radius:11px;background:var(--pcaccS);color:var(--pcacc);cursor:pointer;transition:filter .15s}
+#pcrail .pcinst.on{display:flex}
+#pcrail .pcinst:hover{filter:brightness(1.04)}
+#pcrail .pcinst b{font-size:13px;font-weight:780}
+#pcrail .pcinst small{display:block;font-size:11px;font-weight:600;color:var(--pcsub);margin-top:1px}
+#pcrail .pcinst em{font-style:normal;font-size:11.5px;font-weight:750;border:1px solid color-mix(in srgb,var(--pcacc) 40%,transparent);border-radius:7px;padding:3px 8px;white-space:nowrap}
+.pcinstg{position:fixed;left:244px;bottom:96px;z-index:30;width:300px;background:var(--pcpane);border:1px solid var(--pcline);border-radius:14px;padding:16px 18px;box-shadow:0 20px 50px -18px rgba(0,0,0,.35);font-size:13px;color:var(--pcsub);line-height:1.65;animation:pcDlg .25s ease both}
+.pcinstg b{color:var(--pcink)}
+.pcinstg button{all:unset;margin-top:10px;font-size:12.5px;font-weight:700;color:var(--pcacc);cursor:pointer}

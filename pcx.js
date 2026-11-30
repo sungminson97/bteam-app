@@ -814,6 +814,52 @@
     } catch (e) {}
   }, 1500);
 
+  /* ───────── 9) 장식 그림 글자(이모지) 빼기: PC 화면은 글자만 (휴대폰 화면 코드의 ⚠️ · 📅 등) ───────── */
+  var EMO = /(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{2604}\u{2607}-\u{2712}\u{2719}-\u{27BF}\u{2B05}-\u{2B07}\u{2B1B}-\u{2B55}\u{23F0}-\u{23FA}][\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]*)+\s?/gu;
+  function emoClean(root) {
+    if (!root || root.nodeType === 3) { if (root && EMO.test(root.nodeValue)) { EMO.lastIndex = 0; root.nodeValue = root.nodeValue.replace(EMO, ""); } EMO.lastIndex = 0; return; }
+    if (root.nodeType !== 1 || root.closest && root.closest("#pcs,input,textarea,[contenteditable]")) return;
+    var w = D.createTreeWalker(root, NodeFilter.SHOW_TEXT), t, L = [], Ld = [];
+    while ((t = w.nextNode())) { EMO.lastIndex = 0; if (EMO.test(t.nodeValue)) L.push(t); if (LEADERS.indexOf(t.nodeValue.trim()) >= 0) Ld.push(t); }
+    L.forEach(function (x) { EMO.lastIndex = 0; var v = x.nodeValue.replace(EMO, ""); if (v !== x.nodeValue) x.nodeValue = v; });
+    Ld.forEach(function (x) { var p = x.parentNode; if (!p || /^(OPTION|SELECT|SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest("#pcs")) return; x.nodeValue = x.nodeValue.replace(/(\S+)/, "$1 팀장"); });   // 이름만 있는 칸은 '고현우 팀장'으로 (화면 표시만)
+  }
+  (function () {
+    var pend = [], sch = false;
+    function run() { sch = false; var L = pend; pend = []; L.forEach(function (n) { try { if (n.isConnected) emoClean(n); } catch (e) {} }); }
+    try {
+      new MutationObserver(function (ms) {
+        ms.forEach(function (m) { if (m.type === "characterData") pend.push(m.target); else m.addedNodes.forEach(function (n) { pend.push(n); }); });
+        if (!sch && pend.length) { sch = true; requestAnimationFrame(run); }
+      }).observe(D.body, { childList: true, subtree: true, characterData: true });
+    } catch (e) {}
+    emoClean(D.body);
+  })();
+
+  /* ───────── 10) PC 앱 설치 (왼쪽 메뉴 · 이름 위) ───────── */
+  (function () {
+    var me0 = q("#pcrail .me"); if (!me0) return;
+    var b = E("button", "pcinst"); b.type = "button";
+    b.innerHTML = "<span><b>PC 앱 설치</b><small>바탕화면에서 바로 엽니다</small></span><em>설치</em>";
+    me0.parentNode.insertBefore(b, me0);
+    function standalone() { try { return matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: minimal-ui)").matches || matchMedia("(display-mode: window-controls-overlay)").matches; } catch (e) { return false; } }
+    function sync() { var ok = !standalone() && !(window.IG && IG.installed) && !sget("pcInstDone"); b.classList.toggle("on", ok); q("em", b).textContent = window.IG && IG.prompt ? "설치" : "방법"; }
+    b.onclick = function () {
+      var g = q(".pcinstg"); if (g) { g.remove(); return; }
+      if (window.IG && IG.prompt) {
+        var pr = IG.prompt; IG.prompt = null;
+        try { pr.prompt(); pr.userChoice.then(function (c) { if (c && c.outcome === "accepted") { sset("pcInstDone", "1"); try { toast("PC 앱을 설치했습니다"); } catch (e) {} } sync(); }); } catch (e) {}
+        return;
+      }
+      g = E("div", "pcinstg");
+      g.innerHTML = "<b>PC 앱으로 설치합니다</b><br>크롬 · 엣지 주소창 오른쪽의 <b>설치</b> 표시를 누르거나, 오른쪽 위 점 세 개 메뉴에서 <b>앱 설치</b>를 누릅니다.<br>설치하면 바탕화면 · 작업 표시줄에서 바로 열립니다.";
+      var c = E("button", null, "닫기"); c.type = "button"; c.onclick = function () { g.remove(); }; g.appendChild(c);
+      D.body.appendChild(g);
+    };
+    try { IG.onPrompt = sync; IG.onInstalled = function () { sset("pcInstDone", "1"); sync(); }; } catch (e) {}
+    sync(); setInterval(sync, 4000);
+  })();
+
   /* 장면 지킴이: CSS를 못 받았거나(예전 파일이 섞임) 로딩이 12초 넘게 멈추면 장면을 걷어 앱을 바로 씀 (스크롤 막힘 방지) */
   setInterval(function () {
     try {
