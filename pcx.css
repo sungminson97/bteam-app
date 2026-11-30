@@ -909,3 +909,25 @@ html.pcx #app .updl .undo{all:unset;cursor:pointer;font-size:12px;font-weight:70
 .updl .undo:hover{color:var(--pcink)}
 .updl .undo.sure{color:var(--pcbad);border-color:var(--pcbad)}
 .pa .upg>.hkp>[data-a],.pa .upsp>*{animation:pcUp .5s cubic-bezier(.2,.7,.2,1) both}.pa .upsp>*+*{animation-delay:.08s}
+/* ── 수입검사 · 부적합 · 입고 불출 (PC: 목록 + 상세) ── */
+html.pcx #insp.mdw,html.pcx #nc.mdw,html.pcx #mat.mdw{grid-template-columns:minmax(0,1fr) minmax(460px,42%)!important;align-items:start;gap:16px}
+.mdL{display:grid;gap:14px;align-content:start;min-width:0}
+.mdR{position:sticky;top:84px;max-height:calc(100vh - 104px);overflow-y:auto;overscroll-behavior:contain;padding:18px 18px 20px;display:grid;gap:12px;align-content:start;min-width:0}
+.mdR.in{animation:pcDlg .32s cubic-bezier(.2,.8,.2,1) both}
+.mdR>*{margin:0!important}
+.mdz{display:grid;justify-items:center;gap:8px;padding:70px 20px;text-align:center}
+.mdz b{font-size:16px;font-weight:780;color:var(--pcink)}
+.mdz span{font-size:13px;color:var(--pcsub);line-height:1.6;max-width:300px;word-break:keep-all}
+html.pcx #app .mdR .ib.mdx{justify-self:end;width:auto;padding:5px 12px;border-radius:8px;border:1px solid var(--pcline);background:rgba(255,255,255,.03);font-size:12.5px;font-weight:700;color:var(--pcsub)}
+html.pcx #app .mdL .il{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+html.pcx #app .mdL .pcsel{border-color:var(--pcacc)!important;background:rgba(142,166,255,.1)!important;box-shadow:0 0 0 1px var(--pcacc),0 0 18px -6px var(--pcacc)!important}
+html.pcx #app .mdR .hx{padding:16px 18px}
+html.pcx #app .mdR .il,html.pcx #app .mdR .zil{grid-template-columns:1fr}
+@media (max-width:1360px){html.pcx #insp.mdw,html.pcx #nc.mdw,html.pcx #mat.mdw{grid-template-columns:minmax(0,1fr) 420px!important}}
+#pcrail .br{cursor:pointer;border-radius:10px;transition:background .15s}#pcrail .br:hover{background:rgba(142,166,255,.06)}#pcrail .br:focus-visible{outline:2px solid var(--pcacc)}
+/* ── 업체 현황 · 장비 검색 결과 (PC: 여러 줄 카드) ── */
+html.pcx #app #srch .sres{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px;background:none;border:0;box-shadow:none;padding:0}
+html.pcx #app #srch .sres>.it{margin:0;border:1px solid var(--pcline);border-radius:12px;background:var(--pcglass);padding:14px 16px;cursor:pointer;transition:border-color .15s,background .15s}
+html.pcx #app #srch .sres>.it:hover{border-color:#2f4070;background:linear-gradient(180deg,rgba(22,34,62,.9),rgba(12,20,37,.9))}
+html.pcx #app #srch .vsh{margin-top:8px;font-size:14px;font-weight:780;color:var(--pcink)}
+html.pcx #app #srch .sback{justify-self:start;width:auto}

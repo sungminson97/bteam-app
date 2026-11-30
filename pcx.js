@@ -327,6 +327,9 @@
   var NAME = {}; NAV.forEach(function (g) { g[1].forEach(function (x) { NAME[x[0]] = x[1]; }); });
   var rail = E("nav"); rail.id = "pcrail"; rail.setAttribute("aria-label", "메뉴");
   var br = E("div", "br"); br.innerHTML = '<img src="logo_dark.png" alt="NINEBELL"><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span>'; rail.appendChild(br);
+  br.setAttribute("role", "link"); br.tabIndex = 0; br.title = "현황판으로";
+  br.onclick = function () { try { if (window.SR && SR.open) closeSearch(); } catch (e) {} pcGo("home"); };   // 로고를 누르면 현황판 (기본 화면)
+  br.onkeydown = function (e) { if (e.key === "Enter") br.onclick(); };
   NAV.forEach(function (g) {
     rail.appendChild(E("div", "gp", g[0]));
     g[1].forEach(function (x) { var b = E("button", "nv"); b.type = "button"; b.dataset.k = String(x[0]); b.appendChild(E("span", null, x[1])); b.appendChild(E("em"));
@@ -1054,6 +1057,33 @@
     runNums(box, anim);
   }
 
+  /* ───────── 6-7) 수입검사 · 부적합 · 입고 불출 (PC 전용 · 왼쪽 장비 목록 + 오른쪽 상세 한 화면) ─────────
+   *  휴대폰은 목록 → 상세로 화면이 바뀜 · PC는 목록을 그대로 두고 오른쪽에 고른 장비 상세 (같은 그리기 · 같은 자료) */
+  function splitPc(id, key, getEq, setEq, orig, empty) {
+    var box = $(id); if (!box) return;
+    var eq = getEq(), L = E("div", "mdL"), R = E("div", "pcpane mdR");
+    try { setEq(""); orig(); } catch (e) { console.error(e); } finally { setEq(eq); }
+    while (box.firstChild) L.appendChild(box.firstChild);
+    if (eq) {
+      try { orig(); } catch (e2) { console.error(e2); }
+      while (box.firstChild) R.appendChild(box.firstChild);
+      qa(".ib", R).forEach(function (b) { if (/장비 목록|목록/.test(b.textContent)) { b.textContent = "닫기"; b.classList.add("mdx"); } });
+      qa("button", L).forEach(function (b) { var t = b.querySelector("b"); if (t && normQ(t.textContent) === normQ(eq)) b.classList.add("pcsel"); });
+    } else { var z = E("div", "mdz"); z.appendChild(E("b", null, "장비를 고릅니다")); z.appendChild(E("span", null, empty)); R.appendChild(z); }
+    box.appendChild(L); box.appendChild(R); box.classList.add("mdw");
+    if (eq && box._eq !== eq) { R.classList.remove("in"); void R.offsetWidth; R.classList.add("in"); }
+    box._eq = eq;
+  }
+  [["renderInsp", "insp", function () { return IN.eq; }, function (v) { IN.eq = v; }, "왼쪽 목록에서 장비를 누르면 여기에 검사 목록 · NG 이력이 나옵니다"],
+   ["renderNc", "nc", function () { return NC.eq; }, function (v) { NC.eq = v; }, "왼쪽 목록에서 장비를 누르면 여기에 부적합 기록이 나옵니다"],
+   ["renderMat", "mat", function () { return MT.prj; }, function (v) { MT.prj = v; }, "왼쪽에서 장비를 누르면 여기에 입고 · 불출 품목이 나옵니다"]].forEach(function (x) {
+    var o = window[x[0]]; if (typeof o !== "function") return;
+    var f = function () { var a = arguments, me = this; splitPc(x[1], x[0], x[2], x[3], function () { return o.apply(me, a); }, x[4]); };
+    window[x[0]] = f; try { if (x[0] === "renderInsp") renderInsp = f; else if (x[0] === "renderNc") renderNc = f; else renderMat = f; } catch (e) {}
+  });
+  // 상세를 열 때 휴대폰처럼 맨 위로 올리지 않음 (목록 자리 그대로)
+  ["inspOpen", "ncOpen"].forEach(function (fn) { var o = window[fn]; if (typeof o !== "function") return; var f = function () { var y = window.pageYOffset, r = o.apply(this, arguments); window.scrollTo(0, y); return r; }; window[fn] = f; try { if (fn === "inspOpen") inspOpen = f; else ncOpen = f; } catch (e) {} });
+
   /* ───────── 7) 근무시간: 위 요약 · 팀 한 장 표 (칸을 누르고 숫자 → Enter) · 사람별 막대 ───────── */
   var HG = { sel: null, sig: "", msg: "", anim: true };
   function hrsMount() {
@@ -1208,11 +1238,14 @@
   /* ───────── 9) 장식 그림 글자(이모지) 빼기: PC 화면은 글자만 (휴대폰 화면 코드의 ⚠️ · 📅 등) ───────── */
   var EMO = /(?:[\u{1F000}-\u{1FAFF}\u{2600}-\u{2604}\u{2607}-\u{2712}\u{2719}-\u{27BF}\u{2B05}-\u{2B07}\u{2B1B}-\u{2B55}\u{23F0}-\u{23FA}][\u{FE0F}\u{200D}\u{1F3FB}-\u{1F3FF}]*)+\s?/gu;
   function emoClean(root) {
+    if (root && root.nodeType === 3 && /십시오/.test(root.nodeValue) && !(root.parentNode && root.parentNode.closest && root.parentNode.closest("#pcs,textarea"))) root.nodeValue = root.nodeValue.replace(/해\s?주십시오/g, "합니다").replace(/주십시오/g, "줍니다").replace(/보십시오/g, "봅니다").replace(/하십시오/g, "합니다");
     if (!root || root.nodeType === 3) { if (root && EMO.test(root.nodeValue)) { EMO.lastIndex = 0; root.nodeValue = root.nodeValue.replace(EMO, ""); } EMO.lastIndex = 0; return; }
     if (root.nodeType !== 1 || root.closest && root.closest("#pcs,input,textarea,[contenteditable]")) return;
     var w = D.createTreeWalker(root, NodeFilter.SHOW_TEXT), t, L = [], Ld = [];
-    while ((t = w.nextNode())) { EMO.lastIndex = 0; if (EMO.test(t.nodeValue)) L.push(t); if (LEADERS.indexOf(t.nodeValue.trim()) >= 0) Ld.push(t); }
+    var Lp = [];
+    while ((t = w.nextNode())) { if (/십시오|드립니까/.test(t.nodeValue)) Lp.push(t); EMO.lastIndex = 0; if (EMO.test(t.nodeValue)) L.push(t); if (LEADERS.indexOf(t.nodeValue.trim()) >= 0) Ld.push(t); }
     L.forEach(function (x) { EMO.lastIndex = 0; var v = x.nodeValue.replace(EMO, ""); if (v !== x.nodeValue) x.nodeValue = v; });
+    Lp.forEach(function (x) { var v = x.nodeValue.replace(/해\s?주십시오/g, "합니다").replace(/주십시오/g, "줍니다").replace(/보십시오/g, "봅니다").replace(/하십시오/g, "합니다").replace(/드립니까\?/g, "드립니다"); if (v !== x.nodeValue) x.nodeValue = v; });   // 화면 문구는 '~니다'로
     Ld.forEach(function (x) { var p = x.parentNode; if (!p || /^(OPTION|SELECT|SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest("#pcs")) return; x.nodeValue = x.nodeValue.replace(/(\S+)/, "$1 팀장"); });   // 이름만 있는 칸은 '고현우 팀장'으로 (화면 표시만)
   }
   (function () {
