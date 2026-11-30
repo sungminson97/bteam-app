@@ -61,148 +61,105 @@
     clearTimeout(root._pinT); root._pinT = setTimeout(function () { root.classList.remove("pin"); }, 1400);
   }
 
-  /* ───────── 1) 로딩 화면 (PC용 한 장) ───────── */
-  var BT = { on: false, el: null, t0: 0, st: [0, 0, 0, 0], pct: 0, fresh: false, cache: false, hideT: 0 };
-  var BSTEP = ["서버 연결", "금일 · 명일", "장비 일정", "화면 준비"];
-  function bootBuild() {
-    var b = E("div"); b.id = "pcboot"; b.setAttribute("role", "status"); b.setAttribute("aria-live", "polite");
-    b.innerHTML = '<div class="bg"></div><div class="in"><img class="lg" src="logo_dark.png" alt="NINEBELL"><div class="tt"><b>제조1-B</b><span>제조1팀 B 업무 화면을 준비합니다</span></div>' +
-      '<div class="trk"><div class="ln"><i class="fl"></i></div><div class="nd"></div><div class="wf"></div></div>' +
-      '<div class="bft"><span class="msg">서버에 연결하고 있습니다</span><b class="pc">0%</b></div></div>' +
-      '<div class="bbt"><span>' + new Date().getFullYear() + '년 ' + (new Date().getMonth() + 1) + '월 ' + new Date().getDate() + '일 ' + WDK[new Date().getDay()] + '요일</span><span>Made by SON</span></div>';
-    var nd = q(".nd", b);
-    BSTEP.forEach(function (t, i) { var s = E("div", "bs"); s.style.setProperty("--x", (i / (BSTEP.length - 1) * 100) + "%"); s.appendChild(E("i")); s.appendChild(E("span", null, t)); nd.appendChild(s); });
-    D.body.appendChild(b); return b;
+  /* ───────── 1) 첫 장면: 웨이퍼 (로그인 → 로딩 → 앱이 한 장면으로 이어짐) ─────────
+   *  주소를 누르는 순간 head에서 그린 웨이퍼가 돌고 있음 (CSS 움직임이라 무거운 작업 중에도 안 끊김)
+   *  로그인: 가운데 = 이름 · 개인 PIN, 바깥 고리 6칸 = 넣은 자리 수 · 아래 = 이름 칸 / 숫자 줄
+   *  로딩: 바깥 고리 = 진행률 · 끝나면 웨이퍼가 앞으로 다가오며 사라지고 앱이 그 자리에 떠오름 */
+  var S = { el: null, mode: "", pin: "", name: sget("pcName") || "", names: null, step: 0, busy: false, ask: 0 };
+  var RING = 2 * Math.PI * 306;
+  function sc() {
+    if (S.el && S.el.parentNode) return S.el;
+    var e = D.getElementById("pcs");
+    if (!e && window.PCS_HTML) { var t = D.createElement("div"); t.innerHTML = PCS_HTML; e = t.firstChild; D.body.appendChild(e); }
+    S.el = e; return e;
   }
+  function sq(x) { return q(x, sc()); }
+  function ring(p, snap) {
+    var c = sq(".pcs-ring .pg"); if (!c) return;
+    if (snap) { c.style.transition = "none"; void c.getBBox(); }
+    c.style.strokeDasharray = RING.toFixed(1); c.style.strokeDashoffset = (RING * (1 - Math.max(0, Math.min(1, p)))).toFixed(1);
+    if (snap) setTimeout(function () { c.style.transition = ""; }, 30);
+  }
+  function ticks(n) { qa(".pcs-ring .tk rect", sc()).forEach(function (r, i) { r.classList.toggle("on", i < n); }); }
+  function core(k, t, m, bad) {
+    var e = sc(); if (!e) return;
+    var kk = sq(".pcs-core .k"), tt = sq(".pcs-core .t"), mm = sq(".pcs-core .m");
+    if (k != null) { if (typeof k === "string") kk.textContent = k; else { kk.innerHTML = ""; kk.appendChild(k); } }
+    if (t != null) tt.textContent = t;
+    if (m != null) { mm.textContent = m; mm.classList.toggle("bad", !!bad); }
+  }
+  function coreSwap() { var c = sq(".pcs-core"); if (!c) return; c.classList.remove("sw"); void c.offsetWidth; c.classList.add("sw"); }
+  function dock(node) { var d = sq(".pcs-dock"); if (!d) return; d.innerHTML = ""; if (node) d.appendChild(node); d.classList.remove("sw"); void d.offsetWidth; d.classList.add("sw"); }
+  function sMode(m) {
+    var e = sc(); if (!e) return; S.mode = m;
+    e.classList.remove("ld", "lg", "out", "gone", "busy", "ok");
+    e.classList.add(m); e.style.display = "";
+    H0.classList.toggle("pcauth", m === "lg"); H0.classList.toggle("pcscene", m !== "gone");
+  }
+  setInterval(function () { var c = sq(".pcs-clk"); if (c) { var d = new Date(); c.textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); } }, 5000);
+  function keep() { return sget("pcKeep") === "1"; }
+  function brw() { var u = navigator.userAgent; return /Edg\//.test(u) ? "Edge" : /Whale/.test(u) ? "Whale" : /Chrome\//.test(u) ? "Chrome" : /Firefox/.test(u) ? "Firefox" : /Safari/.test(u) ? "Safari" : "브라우저"; }
+  function footBuild() {   // 아래 줄: 이 PC 기억 · 이 PC 정보
+    var l = sq(".pcs-ft .l"); if (!l || l.childNodes.length) return;
+    var sw = E("button", "pcs-sw2" + (keep() ? " on" : "")); sw.type = "button";
+    sw.innerHTML = "<i></i><span><b>이 PC 기억</b><small>" + (keep() ? "30일 동안 로그인 유지" : "브라우저를 닫으면 로그아웃") + "</small></span>";
+    sw.onclick = function () { var on = !keep(); if (on) sset("pcKeep", "1"); else sdel("pcKeep"); sw.classList.toggle("on", on); q("small", sw).textContent = on ? "30일 동안 로그인 유지" : "브라우저를 닫으면 로그아웃"; };
+    l.appendChild(sw);
+    var dv = E("span", "pcs-dev"); dv.appendChild(D.createTextNode("이 PC · " + brw() + " · 기기 ")); dv.appendChild(E("b", null, devId().toUpperCase())); l.appendChild(dv);
+  }
+
+  /* 로딩 (로그인돼 있을 때 · 로그인 직후) */
+  var BT = { on: false, t0: 0, st: [0, 0, 0, 0], pct: 0, fresh: false, cache: false, dashAt: 0, net: 0 };
+  var BSTEP = ["서버 연결", "금일 · 명일", "장비 일정", "화면 준비"];
   function bootShow() {
     if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0]; BT.pct = 0; BT.fresh = false; BT.dashAt = 0; BT.net = 0;
-    if (!BT.el) BT.el = bootBuild(); BT.el.classList.remove("out"); BT.el.style.display = "";
-    H0.classList.add("pcbooting");
     try { var cd = cget("dash"), tdy = (new Date().getMonth() + 1) + "/" + new Date().getDate(); BT.cache = !!(cd && cd.d0 && String(cd.d0.label || "").indexOf(tdy + "(") === 0); } catch (e) { BT.cache = false; }
+    if (S.mode !== "ld") sMode("ld");
+    var nm = myName(); core(nm ? pnm(nm) : "제조1-B", "0%", "서버에 연결하고 있습니다"); var pv = sq(".pcs-core .pv"); if (pv) pv.innerHTML = ""; coreSwap(); ticks(0); ring(0, true);
+    var st = E("div", "pcs-steps"); BSTEP.forEach(function (t) { var x = E("span"); x.appendChild(E("i")); x.appendChild(D.createTextNode(t)); st.appendChild(x); }); dock(st);
+    footBuild();
     bootTick();
   }
-  function bootStep(i) { if (!BT.on || BT.st[i]) return; BT.st[i] = 1; }
   function bootTick() {
     if (!BT.on) return;
-    var el = BT.el, t = now() - BT.t0;
+    var t = now() - BT.t0;
     if (BT.net || BT.cache) BT.st[0] = 1;
     if (BT.fresh) { BT.st[0] = 1; BT.st[1] = 1; }
     if (window.SR && SR.idx && SR.idx.rows) BT.st[2] = 1;
     var done = BT.st.reduce(function (a, b) { return a + b; }, 0);
-    var target = Math.min(96, done / 4 * 100 + Math.min(18, t / 260));   // 기다리는 동안도 조금씩
+    var target = Math.min(96, done / 4 * 100 + Math.min(18, t / 260));
     if (BT.st[1] && !BT.dashAt) BT.dashAt = t;
-    if (BT.st[1] && (BT.st[2] || t - BT.dashAt > 600)) { BT.st[2] = 1; BT.st[3] = 1; target = 100; }   // 장비 일정은 금일 뒤 0.6초까지만 기다림 (늦으면 뒤에서 채움)
-    if (BT.cache && t > 650) { BT.st = [1, 1, BT.st[2] || 0, 1]; target = 100; }   // 오늘 받아 둔 화면이 있으면 기다리지 않음 (최신은 뒤에서 바로)
+    if (BT.st[1] && (BT.st[2] || t - BT.dashAt > 600)) { BT.st[2] = 1; BT.st[3] = 1; target = 100; }
+    if (BT.cache && t > 650) { BT.st = [1, 1, BT.st[2] || 0, 1]; target = 100; }
     if (t > 9000) target = 100;
-    BT.pct += (target - BT.pct) * (target === 100 ? 0.32 : 0.14); if (target === 100 && BT.pct > 98.5) BT.pct = 100;
-    var p = Math.round(BT.pct);
-    q(".pc", el).textContent = p + "%";
-    el.style.setProperty("--p", (BT.pct / 100).toFixed(4));
-    var seq = true; qa(".nd .bs", el).forEach(function (s, i) { var on = seq && !!BT.st[i]; s.classList.toggle("bon", on); s.classList.toggle("bcur", seq && !on); if (!on) seq = false; });   // 앞 단계가 끝나야 다음 단계 표시
-    var ci = BT.st.indexOf(0), MSG = ["서버에 연결하고 있습니다", "오늘 · 내일 공정을 받고 있습니다", "장비 일정을 맞추고 있습니다", "화면을 그리고 있습니다"];
-    q(".msg", el).textContent = p >= 100 ? "준비했습니다" : MSG[ci < 0 ? 3 : ci];
+    BT.pct += (target - BT.pct) * (target === 100 ? 0.3 : 0.12); if (target === 100 && BT.pct > 98.5) BT.pct = 100;
+    var p = Math.round(BT.pct), seq = true, ci = 3;
+    qa(".pcs-steps span", sc()).forEach(function (x, i) { var on = seq && !!BT.st[i]; x.className = on ? "son" : seq ? "scur" : ""; if (!on && seq) ci = i; if (!on) seq = false; });
+    var MSG = ["서버에 연결하고 있습니다", "오늘 · 내일 공정을 받고 있습니다", "장비 일정을 맞추고 있습니다", "화면을 그리고 있습니다"];
+    core(null, p + "%", p >= 100 ? "준비했습니다" : MSG[ci]); ring(BT.pct / 100);
     if (p >= 100) { bootHide(); return; }
     requestAnimationFrame(bootTick);
   }
   function bootHide(now0) {
-    if (!BT.on) return; BT.on = false;
-    var el = BT.el; if (!el) { H0.classList.remove("pcbooting"); return; }
-    if (now0) { el.style.display = "none"; H0.classList.remove("pcbooting"); return; }
+    if (!BT.on && !now0) return; BT.on = false;
+    if (now0) return;
+    var e = sc(); if (!e) return;
+    e.classList.add("ok");
     setTimeout(function () {
-      el.classList.add("out"); H0.classList.remove("pcbooting");
+      sMode("out");   // 웨이퍼가 앞으로 다가오며 사라짐 → 앱이 그 자리에서 떠오름
       pageEnter();
-      setTimeout(function () { if (!BT.on) el.style.display = "none"; }, 650);
-    }, 120);
+      setTimeout(function () { if (S.mode === "out") sMode("gone"); }, 900);
+    }, 260);
   }
-  // 서버 응답이 하나라도 오면 '서버 연결' 끝
   (function () { var o = window.rawCall; if (typeof o !== "function") return; window.rawCall = rawCall = function () { var p = o.apply(this, arguments); try { p.then(function () { BT.net = 1; }, function () {}); } catch (e) {} return p; }; })();
-  // 최신 금일 · 명일이 들어오면 로딩 단계 표시
   (function () {
     var o = window.applyDash; if (typeof o !== "function") return;
     window.applyDash = applyDash = function () { var r = o.apply(this, arguments); BT.fresh = true; try { if (HM.on) homeRender(false); } catch (e) {} return r; };
   })();
 
-  /* ───────── 2) 로그인 화면 ───────── */
-  // 왼쪽: 나인벨 로고 · EFEM 그림(로봇이 웨이퍼를 계속 옮김) · 오늘 날짜 · 시계
-  var art = E("div"); art.id = "pcart"; art.setAttribute("aria-hidden", "true");
-  var nw = new Date();
-  art.innerHTML = '<div class="atop"><img src="logo_dark.png" alt="NINEBELL"><i></i><span>제조1-B</span></div>' +
-    '<div class="art"><svg viewBox="0 0 760 420"><defs><radialGradient id="pcwg" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#e7eeff"/><stop offset=".55" stop-color="#8fb0ff"/><stop offset="1" stop-color="#6a7cff"/></radialGradient><filter id="pcbl"><feGaussianBlur stdDeviation="10"/></filter></defs>' +
-    '<path class="ln2" d="M20 372H740"/>' +
-    '<rect class="ln" x="40" y="96" width="120" height="96" rx="10"/><rect class="ln" x="40" y="212" width="120" height="96" rx="10"/>' +
-    '<path class="slot" d="M58 116h84M58 128h84M58 140h84M58 152h84M58 164h84M58 176h84M58 232h84M58 244h84M58 256h84M58 268h84M58 280h84M58 292h84"/>' +
-    '<path class="ln" d="M160 120h22M160 168h22M160 236h22M160 284h22"/><text class="lab" id="pcll" x="40" y="330">LOADPORT</text>' +
-    '<circle class="ln" cx="380" cy="300" r="44"/><circle class="ln2 rot" cx="380" cy="300" r="66" stroke-dasharray="3 7"/><text class="lab" x="342" y="392">EFEM ROBOT</text>' +
-    '<g id="pcarm"><path class="ln" d="M380 300 L290 228"/><path class="ln" d="M290 228 L214 216"/><circle class="ln" cx="380" cy="300" r="10"/><circle class="ln" cx="290" cy="228" r="8"/><path class="ln" d="M214 204v24M214 204h-18M214 228h-18"/><circle class="wf" id="pcwf" cx="200" cy="216" r="14"/></g>' +
-    '<rect class="ln" x="420" y="92" width="70" height="56" rx="8"/><circle class="ln2" cx="455" cy="120" r="16"/><text class="lab" x="420" y="78">ALIGNER</text>' +
-    '<rect class="ln" x="520" y="196" width="170" height="160" rx="14"/><circle class="ln2" cx="590" cy="276" r="52"/><path class="ln" d="M520 256v40" stroke-width="3"/>' +
-    '<circle id="pccg" cx="582" cy="276" r="44" fill="#5b8cff" opacity="0" filter="url(#pcbl)"/><circle id="pccw" class="wf" cx="582" cy="276" r="14" opacity="0"/><text class="lab" id="pccl" x="520" y="182">PROCESS CHAMBER</text></svg></div>' +
-    '<div class="ahd"><small>' + nw.getFullYear() + '년 ' + (nw.getMonth() + 1) + '월 ' + nw.getDate() + '일 ' + WDK[nw.getDay()] + '요일 · <span id="pcclk"></span></small><h1>제조1-B</h1>' +
-    '<p>금일 · 명일 공정, 근무시간, 장비 현황을 휴대폰 앱과 같은 자료로 봅니다. PC에서 입력한 내용은 휴대폰에도 바로 반영됩니다.</p></div>' +
-    '<div class="aft"><span>자동 잠금 · 1시간 동안 사용하지 않으면 잠깁니다</span><span>Made by SON</span></div>';
-  D.body.appendChild(art);
-  function clk() { var c = D.getElementById("pcclk"); if (!c) return; var d = new Date(); c.textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
-  clk(); setInterval(clk, 10000);
-  var ARM = { run: false };
-  function armLoop() {   // 로드포트 → 챔버 → 다시 로드포트 (7초마다 · 로그인 화면이 보일 때만)
-    if (ARM.run) return; ARM.run = true;
-    var arm = D.getElementById("pcarm"), cw = D.getElementById("pccw"), cg = D.getElementById("pccg"), wf = D.getElementById("pcwf"), cl = D.getElementById("pccl"), ll = D.getElementById("pcll");
-    var T = 7000, t0 = 0;
-    function ez(x) { return x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
-    function f(t) {
-      if (!H0.classList.contains("pcauth")) { ARM.run = false; return; }
-      if (!t0) t0 = t; var p = ((t - t0) % T) / T, a, w = 1, c = 0;
-      if (p < .32) { a = 148 * ez(p / .32); }                       // 챔버로
-      else if (p < .4) { a = 148; var k = (p - .32) / .08; w = 1 - k; c = k; }   // 웨이퍼 내려놓기
-      else if (p < .62) { a = 148; w = 0; c = 1; }                  // 공정 중
-      else if (p < .7) { a = 148; var k2 = (p - .62) / .08; w = k2; c = 1 - k2; }  // 다시 집기
-      else { a = 148 * (1 - ez((p - .7) / .3)); }                  // 로드포트로
-      arm.setAttribute("transform", "rotate(" + a.toFixed(2) + " 380 300)");
-      wf.style.opacity = w; cw.setAttribute("opacity", c); cg.setAttribute("opacity", (.38 * c * (0.75 + 0.25 * Math.sin(t / 260))).toFixed(3));
-      cl.classList.toggle("on", c > .5); ll.classList.toggle("on", a < 6);
-      requestAnimationFrame(f);
-    }
-    requestAnimationFrame(f);
-  }
-
-  window.PIN6 = true;   // PC는 개인 PIN만 (6자리 고정)
-  function steps(n, lb) {
-    var s = E("div", "pcsteps");
-    (lb || ["이름", "개인 PIN"]).forEach(function (t, i) { var x = E("span", i + 1 < n ? "dn" : i + 1 === n ? "on" : ""); x.appendChild(E("b", null, String(i + 1))); x.appendChild(D.createTextNode(t)); s.appendChild(x); });
-    return s;
-  }
-  function keep() { return sget("pcKeep") === "1"; }
-  function brw() { var u = navigator.userAgent; return /Edg\//.test(u) ? "Edge" : /Whale/.test(u) ? "Whale" : /Chrome\//.test(u) ? "Chrome" : /Firefox/.test(u) ? "Firefox" : /Safari/.test(u) ? "Safari" : "브라우저"; }
-  function devLine() {
-    var d = E("div", "pcdev"), a = E("span"); a.appendChild(D.createTextNode("이 PC · " + brw() + " · 기기 ")); a.appendChild(E("b", null, devId().toUpperCase())); d.appendChild(a);
-    var p = E("span", "pt ok"); p.id = "pckeept"; d.appendChild(p); keepTxt(p); return d;
-  }
-  function keepTxt(p) { p = p || D.getElementById("pckeept"); if (p) p.textContent = keep() ? "30일 동안 이 PC에서 로그인 유지" : "브라우저를 닫으면 로그아웃"; }
-  var PCL = { name: sget("pcName") || "", names: null, step: 0, busy: false, ask: 0 };
-  var GT = { loading: "확인하고 있습니다", error: "연결할 수 없습니다", locked: "잠시 잠겼습니다", denied: "로그인이 필요합니다" };
-  function gateDeco() {
-    var gb = q("#gate .gbox"); if (!gb || q(".pcsteps", gb)) return;
-    gb.insertBefore(steps(1), gb.firstChild);
-    var h = E("h2", "pch2"); h.id = "pcgh"; gb.insertBefore(h, q("#gmsg", gb));
-    var who = E("button", "pcwho"); who.type = "button"; who.id = "pcwho"; who.style.display = "none";
-    who.onclick = function () { pcNameStep(""); };
-    gb.insertBefore(who, q("#gpin", gb));
-    var nl = E("div", "pcnl"); nl.id = "pcnl"; nl.style.display = "none"; gb.insertBefore(nl, q("#gpin", gb));
-    var row = E("div", "pcrow"), sw = E("label", "pcsw" + (keep() ? " on" : "")); sw.tabIndex = 0;
-    sw.innerHTML = "<i></i><span><b>이 PC 기억</b><small>개인 PC에서만 켭니다</small></span>";
-    sw.onclick = function () { var on = !keep(); if (on) sset("pcKeep", "1"); else sdel("pcKeep"); sw.classList.toggle("on", on); keepTxt(); };
-    sw.onkeydown = function (e) { if (e.key === " " || e.key === "Enter") { e.preventDefault(); sw.onclick(); } };
-    row.appendChild(sw); var kb = E("span", "pckb"); kb.id = "pckb"; kb.innerHTML = "키보드 숫자 · <kbd>Enter</kbd>"; row.appendChild(kb);
-    gb.insertBefore(row, q("#gretry", gb));
-    gb.appendChild(devLine());
-  }
-  function stepMark(n) { var s = q("#gate .pcsteps"); if (!s) return; [].forEach.call(s.children, function (x, i) { x.className = i + 1 < n ? "dn" : i + 1 === n ? "on" : ""; }); }
-  function title(t) { var h = D.getElementById("pcgh"); if (h) h.textContent = t; }
-  function msg(t, bad) { var m = $("gmsg"); m.textContent = t || ""; m.className = bad ? "bad" : ""; m.style.whiteSpace = "pre-line"; }
-  function show(id, on, how) { var e = $(id); if (e) e.style.display = on ? (how || "") : "none"; }
-  function slide() { var gb = q("#gate .gbox"); if (!gb) return; gb.classList.remove("sl"); void gb.offsetWidth; gb.classList.add("sl"); }
-  // 서버 문구를 PC 화면 말로 (모두 '~습니다'로 끝나게)
-  function pcMsg(t) {
+  /* ───────── 2) 로그인: 이름 → 개인 PIN 6자리 (넣으면 바로 확인) ───────── */
+  window.PIN6 = true;
+  function pcMsg(t) {   // 서버 문구를 PC 화면 말로 (모두 '~습니다'로 끝나게)
     t = String(t || "");
     if (!t || /^PIN을 입력|^B팀원은 개인톡으로/.test(t)) return "";
     if (/저장된 PIN이 맞지 않습니다|PIN이 변경되었거나/.test(t)) return "로그인 시간이 지났습니다. 개인 PIN을 다시 넣습니다.";
@@ -210,70 +167,77 @@
     return t.replace(/입력해 주십시오\.?/g, "입력합니다.").replace(/시도해 주십시오\.?/g, "시도합니다.").replace(/확인해 주십시오\.?/g, "확인합니다.").replace(/주십시오/g, "줍니다")
       .replace(/PIN을 다시 입력합니다/, "개인 PIN을 다시 넣습니다").replace(/PIN을 입력합니다/, "개인 PIN을 넣습니다");
   }
-  function pcNameStep(note, bad) {
-    PCL.step = 1; stepMark(1); slide();
-    title("이름을 고릅니다");
-    msg(note || "휴대폰 앱에서 개인 PIN을 만든 팀원만 보입니다.", bad);
-    show("pcwho", false); show("gpin", false); show("gkp", false); show("gbtns", false); show("pckb", false);
-    var nl = $("pcnl"); nl.style.display = "";
-    if (PCL.names) drawNames(); else { nl.innerHTML = ""; nl.appendChild(skel(9)); loadNames(); }
+  function loginShow(note, bad) {
+    BT.on = false; sMode("lg"); footBuild(); ring(0, true); ticks(0);
+    if (S.name) pinStep(note, bad); else nameStep(note, bad);
   }
-  function skel(n) { var g = E("div", "pcnlg sk"); for (var i = 0; i < n; i++) g.appendChild(E("span", "pcnc")); return g; }
+  function nameStep(note, bad) {
+    S.step = 1; S.pin = ""; coreSwap();
+    core("제조1-B", "이름을 고릅니다", note || "휴대폰 앱에서 개인 PIN을 만든 팀원만 보입니다", bad);
+    sq(".pcs-core .pv").innerHTML = ""; ticks(0); ring(0);
+    if (S.names) drawNames(); else { dock(nameSkel()); loadNames(); }
+  }
+  function nameSkel() { var g = E("div", "pcs-names sk"); for (var i = 0; i < 10; i++) g.appendChild(E("span")); return g; }
   function loadNames() {
-    if (PCL.ask) return; PCL.ask = 1;
+    if (S.ask) return; S.ask = 1;
     rawCall("", "upNames", []).then(function (j) {
-      PCL.ask = 0;
+      S.ask = 0;
       var r = j && j.ok ? j.data : null;
-      if (!r || !r.names) { var nl = $("pcnl"); nl.innerHTML = ""; nl.appendChild(E("div", "pcnlw", pcMsg((j && j.error) || "이름 목록을 불러오지 못했습니다."))); retryBtn(nl); return; }
-      PCL.names = r.names.slice().sort(function (a, b) { var la = LEADERS.indexOf(a) >= 0, lb = LEADERS.indexOf(b) >= 0; return la !== lb ? (la ? -1 : 1) : a.localeCompare(b, "ko"); });
-      if (PCL.name && PCL.names.indexOf(PCL.name) < 0) { PCL.name = ""; sdel("pcName"); }
-      if (PCL.step === 1) drawNames();
-    }).catch(function () { PCL.ask = 0; var nl = $("pcnl"); if (!nl) return; nl.innerHTML = ""; nl.appendChild(E("div", "pcnlw", "서버에 연결할 수 없습니다. 네트워크를 확인합니다.")); retryBtn(nl); });
+      if (!r || !r.names) { var w = E("div", "pcs-wait"); w.appendChild(E("p", null, pcMsg((j && j.error) || "이름 목록을 불러오지 못했습니다."))); w.appendChild(retry()); dock(w); return; }
+      S.names = r.names.slice().sort(function (a, b) { var la = LEADERS.indexOf(a) >= 0, lb = LEADERS.indexOf(b) >= 0; return la !== lb ? (la ? -1 : 1) : a.localeCompare(b, "ko"); });
+      if (S.name && S.names.indexOf(S.name) < 0) { S.name = ""; sdel("pcName"); }
+      if (S.step === 1) drawNames();
+    }).catch(function () { S.ask = 0; var w = E("div", "pcs-wait"); w.appendChild(E("p", null, "서버에 연결할 수 없습니다. 네트워크를 확인합니다.")); w.appendChild(retry()); dock(w); });
   }
-  function retryBtn(nl) { var b = E("button", "pcnlr", "다시 불러오기"); b.type = "button"; b.onclick = function () { nl.innerHTML = ""; nl.appendChild(skel(9)); loadNames(); }; nl.appendChild(b); }
+  function retry() { var b = E("button", "pcs-btn", "다시 불러오기"); b.type = "button"; b.onclick = function () { dock(nameSkel()); loadNames(); }; return b; }
   function drawNames() {
-    var nl = $("pcnl"); nl.innerHTML = "";
-    if (!PCL.names.length) { nl.appendChild(E("div", "pcnlw", "아직 개인 PIN을 만든 팀원이 없습니다.\n휴대폰 앱을 열면 개인 PIN 만들기가 먼저 나옵니다.")); return; }
-    var g = E("div", "pcnlg");
-    PCL.names.forEach(function (n, i) {
-      var c = E("button", "pcnc" + (n === PCL.name ? " on" : "") + (LEADERS.indexOf(n) >= 0 ? " ld" : "")); c.type = "button"; c.style.setProperty("--i", i);
+    if (!S.names.length) { var w = E("div", "pcs-wait"); w.appendChild(E("p", null, "아직 개인 PIN을 만든 팀원이 없습니다. 휴대폰 앱을 열면 개인 PIN 만들기가 먼저 나옵니다.")); dock(w); return; }
+    var g = E("div", "pcs-names");
+    S.names.forEach(function (n, i) {
+      var c = E("button", n === S.name ? "on" : ""); c.type = "button"; c.style.setProperty("--i", i);
       var b = E("b", null, n); if (LEADERS.indexOf(n) >= 0) b.appendChild(E("em", null, " 팀장")); c.appendChild(b);
       if (i < 9) c.appendChild(E("kbd", null, String(i + 1)));
-      c.onclick = function () { PCL.name = n; sset("pcName", n); pcPinStep(""); };
+      c.onclick = function () { S.name = n; sset("pcName", n); pinStep(""); };
       g.appendChild(c);
     });
-    nl.appendChild(g);
+    dock(g);
   }
-  function pcPinStep(note, bad) {
-    if (!PCL.name) { pcNameStep(note, bad); return; }
-    PCL.step = 2; stepMark(2); slide();
-    title("개인 PIN을 넣습니다");
-    msg(note || "휴대폰 앱에서 만든 숫자 6자리입니다. 6자리를 넣으면 바로 확인합니다.", bad);
-    var w = $("pcwho"); w.innerHTML = ""; w.appendChild(E("b", null, pnm(PCL.name))); w.appendChild(E("span", null, "다른 이름")); w.style.display = "";
-    show("pcnl", false); show("gpin", true); show("gkp", true); show("gbtns", true, "grid"); show("pckb", true); show("gno", false);
-    var go = $("ggo"); go.textContent = "들어가기"; go.classList.remove("ok");
-    $("gin").value = ""; gDots(true);
-    $("gpin").classList.toggle("bad", !!bad);
+  function pinStep(note, bad) {
+    if (!S.name) { nameStep(note, bad); return; }
+    S.step = 2; S.pin = ""; coreSwap();
+    var k = E("button", "pcs-who"); k.type = "button"; k.appendChild(E("b", null, pnm(S.name))); k.appendChild(E("span", null, "다른 이름")); k.onclick = function () { nameStep(""); };
+    core(k, "개인 PIN", note || "숫자 6자리를 넣으면 바로 확인합니다", bad);
+    var pv = sq(".pcs-core .pv"); pv.innerHTML = ""; for (var i = 0; i < 6; i++) pv.appendChild(E("i"));
+    drawPin(); dock(keypad());
     if (bad) shake();
   }
-  function shake() { var p = $("gpin"); if (!p) return; p.classList.remove("shk"); void p.offsetWidth; p.classList.add("shk"); }
-  function pcRender() {   // setGate("enter") 뒤
-    gateDeco();
-    var m = pcMsg($("gmsg").textContent), bad = $("gmsg").className === "bad";
-    if (PCL.name) pcPinStep(m, bad && !!m); else pcNameStep(m, bad && !!m);
+  function keypad() {
+    var g = E("div", "pcs-keys");
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "del"].forEach(function (x) {
+      var b = E("button", x === "del" ? "del" : "", x === "del" ? "지우기" : x); b.type = "button"; b.dataset.k = x;
+      b.onclick = function () { press(x); }; g.appendChild(b);
+    });
+    return g;
   }
-  /* ⚡ 로그인 빠르게: 개인 PIN이 맞으면 확인 요청(ping)을 한 번 더 보내지 않고 바로 앱으로
-   *    금일 · 명일과 장비 일정은 그 순간 같이 요청 · 화면은 로딩 화면 뒤에서 한 번만 그림 */
-  function pcSubmit() {
-    if (PCL.busy || PCL.step !== 2) return;
-    var v = $("gin").value;
-    if (!/^\d{6}$/.test(v)) { msg("숫자 6자리를 넣습니다.", true); shake(); return; }
-    PCL.busy = true; G.busy = true; var go = $("ggo"); go.disabled = true; go.textContent = "확인하고 있습니다"; go.classList.add("ld");
-    rawCall("", "upLogin", [PCL.name, v, keep() ? 1 : 0]).then(function (j) {
-      PCL.busy = false; G.busy = false; go.disabled = false; go.classList.remove("ld");
+  function press(x) {
+    if (S.busy || S.step !== 2) return;
+    if (x === "del") S.pin = S.pin.slice(0, -1); else if (S.pin.length < 6) S.pin += x;
+    var m = sq(".pcs-core .m"); if (m && m.classList.contains("bad")) core(null, null, "숫자 6자리를 넣으면 바로 확인합니다");
+    drawPin();
+    var b = sq('.pcs-keys button[data-k="' + x + '"]'); if (b) { b.classList.remove("hit"); void b.offsetWidth; b.classList.add("hit"); }
+    if (S.pin.length === 6) setTimeout(submit, 160);
+  }
+  function drawPin() { qa(".pcs-core .pv i", sc()).forEach(function (x, i) { x.className = i < S.pin.length ? "f" : i === S.pin.length ? "c" : ""; }); ticks(S.pin.length); ring(S.pin.length / 6); }
+  function shake() { var pv = sq(".pcs-core .pv"); if (!pv) return; pv.classList.remove("shk"); void pv.offsetWidth; pv.classList.add("shk"); }
+  /* ⚡ 개인 PIN이 맞으면 확인 요청(ping) 없이 바로 · 금일 · 명일과 장비 일정을 같은 순간 요청 · 화면은 한 번만 그림 */
+  function submit() {
+    if (S.busy || S.step !== 2 || !/^\d{6}$/.test(S.pin)) return;
+    S.busy = true; G.busy = true; sc().classList.add("busy");
+    core(null, "확인하고 있습니다", ""); 
+    rawCall("", "upLogin", [S.name, S.pin, keep() ? 1 : 0]).then(function (j) {
+      S.busy = false; G.busy = false; sc().classList.remove("busy");
       var r = j && j.ok ? j.data : null;
       if (r && r.ok && r.tok) {
-        go.textContent = "확인했습니다"; go.classList.add("ok");
         sset("appPin", r.tok); sset("editPin", r.tok);
         var old = myName();
         sset("myName", r.name); sset("nameOK", "1"); sset("pcName", r.name);
@@ -281,89 +245,44 @@
         ["viewOnly", "vip", "vipEd", "vipEh", "voEd", "chiefPin", "pinFails", "lockUntil"].forEach(function (k) { sdel(k); });
         if (old && old !== r.name) cwipe();
         try { sessionStorage.setItem(SP + "pcAlive", "1"); } catch (eS) {}
-        enterApp(r.tok);
+        sc().classList.add("ok"); core(null, "확인했습니다", ""); 
+        setTimeout(function () { enterApp(r.tok); }, 380);
         return;
       }
-      go.textContent = "들어가기";
       var e = pcMsg((r && r.error) || (j && j.error) || "서버에 연결할 수 없습니다.");
-      if (/이름을 다시|아직 개인 PIN이 없|승인을 기다/.test(e)) { PCL.names = null; pcNameStep(e, true); return; }
-      $("gin").value = ""; gDots(true); $("gpin").classList.add("bad"); shake();
-      msg(e, true);
-    }).catch(function () { PCL.busy = false; G.busy = false; go.disabled = false; go.classList.remove("ld"); go.textContent = "들어가기"; msg("서버에 연결할 수 없습니다. 네트워크를 확인하고 다시 넣습니다.", true); });
+      if (/이름을 다시|아직 개인 PIN이 없|승인을 기다/.test(e)) { S.names = null; nameStep(e, true); return; }
+      S.pin = ""; drawPin(); core(null, "개인 PIN", e, true); shake();
+    }).catch(function () { S.busy = false; G.busy = false; sc().classList.remove("busy"); S.pin = ""; drawPin(); core(null, "개인 PIN", "서버에 연결할 수 없습니다. 네트워크를 확인하고 다시 넣습니다.", true); });
   }
   function enterApp(tok) {
-    bootShow(); BT.net = 1;   // 개인 PIN 확인 = 서버 연결 끝
+    bootShow(); BT.net = 1;
     var pre = rawCall(tok, "getDashboardAll", [false]).then(function (j) {
       if (j && !j.ok && j.code === "PIN") lockApp("로그인 시간이 지났습니다. 개인 PIN을 다시 넣습니다.");
       return j;
     }).catch(function () { return null; });
     HM.on = true; H0.classList.add("pchm");
     try { unlock(tok, pre); } catch (e) { console.error(e); }
-    try { loadEquipIndex(false); } catch (e2) {}   // 장비 일정도 같은 순간 (금일 다음에 따로 받던 것)
+    try { loadEquipIndex(false); } catch (e2) {}
     pre.then(function () { idleHours(); });
   }
+  // 원래 PIN 화면(setGate)이 뜨는 모든 경우 → 웨이퍼 장면의 로그인으로
   var _sg = window.setGate;
-  if (typeof _sg === "function") window.setGate = setGate = function (mode) {
+  if (typeof _sg === "function") window.setGate = setGate = function (mode, m0) {
     var r = _sg.apply(this, arguments);
-    try {
-      bootHide(true);
-      gateDeco();
-      if (mode === "enter") pcRender();
-      else { show("pcnl", false); show("pcwho", false); title(GT[mode] || "제조1-B"); stepMark(PCL.name ? 2 : 1); var gm = $("gmsg"); gm.textContent = pcMsg(gm.textContent); }
-    } catch (e) { console.error(e); }
+    try { var note = pcMsg($("gmsg").textContent); if (mode === "enter") loginShow(note, $("gmsg").className === "bad" && !!note); else { loginShow(""); core(null, mode === "loading" ? "확인하고 있습니다" : "연결할 수 없습니다", note, mode !== "loading"); } } catch (e) { console.error(e); }
     return r;
   };
-  (function () { var go = $("ggo"); if (go) go.onclick = pcSubmit; })();
-  // 6자리를 다 넣으면 바로 확인 (Enter 없이)
-  (function () {
-    var og = window.gDots; if (typeof og !== "function") return;
-    window.gDots = gDots = function () { var r = og.apply(this, arguments); try { var v = $("gin").value; qa("#gdots i").forEach(function (x, i) { x.style.setProperty("--i", i); }); if (PCL.step === 2 && /^\d{6}$/.test(v) && !PCL.busy && arguments[0] !== true) setTimeout(function () { if ($("gin").value === v) pcSubmit(); }, 140); } catch (e) {} return r; };
-  })();
-  try { var g0 = $("gate"); if (g0 && g0.style.display !== "none" && window.G && G.mode === "enter") pcRender(); } catch (e) {}
-  D.addEventListener("keydown", function (e) {   // 이름 단계: 키보드 1~9
-    var g = $("gate"); if (!g || g.style.display === "none" || PCL.step !== 1 || !vis($("pcnl"))) return;
-    if (/^[1-9]$/.test(e.key)) { var b = $("pcnl").querySelectorAll(".pcnc")[+e.key - 1]; if (b && b.tagName === "BUTTON") { e.preventDefault(); b.click(); } }
+  D.addEventListener("keydown", function (e) {   // 키보드: 이름 1~9 · PIN 숫자 · Backspace · Esc
+    if (S.mode !== "lg") return;
+    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (S.step === 1 && /^[1-9]$/.test(e.key)) { var b = qa(".pcs-names button", sc())[+e.key - 1]; if (b) { e.preventDefault(); b.click(); } return; }
+    if (S.step === 2) {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); press(e.key); }
+      else if (e.key === "Backspace") { e.preventDefault(); press("del"); }
+      else if (e.key === "Escape") { e.preventDefault(); nameStep(""); }
+      else if (e.key === "Enter") { e.preventDefault(); submit(); }
+    }
   });
-  D.addEventListener("keydown", function (e) {   // 키보드로 PIN (숫자 · Backspace · Enter)
-    if (e.defaultPrevented) return;
-    var g = $("gate"); if (!g || g.style.display === "none" || !vis(q("#gpin"))) return;
-    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName) && e.target.id !== "gin") return;
-    var bs = qa("#gkp button"), b = null;
-    if (/^[0-9]$/.test(e.key)) b = bs.filter(function (x) { return x.textContent.trim() === e.key; })[0];
-    else if (e.key === "Backspace") b = q("#gkp .kd");
-    else if (e.key === "Escape" && PCL.step === 2) { e.preventDefault(); pcNameStep(""); return; }
-    else if (e.key === "Enter") { e.preventDefault(); var go = $("ggo"); if (go && vis(go)) go.click(); return; }
-    if (b) { e.preventDefault(); b.click(); b.classList.add("pcp"); setTimeout(function () { b.classList.remove("pcp"); }, 120); }
-  });
-  // 이름 고르기 · 승인 대기 (예전 방식으로 들어온 경우): 단계 표시 + '폰' 말을 PC로
-  function nameDeco() { var bx = q("#nmov .box"); if (!bx || q(".pcsteps", bx)) return; bx.insertBefore(steps(2, ["PIN", "이름", "승인"]), bx.firstChild); }
-  function secDeco() {
-    var bx = q("#secov .secin"); if (!bx) return;
-    if (!q(".pcsteps", bx)) { bx.insertBefore(steps(3, ["PIN", "이름", "승인"]), bx.firstChild);
-      var w = E("div", "pcwait"); w.innerHTML = '<svg viewBox="0 0 84 84"><circle cx="42" cy="42" r="38" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="3"/><circle class="sp" cx="42" cy="42" r="38" fill="none" stroke="#7b8cff" stroke-width="3" stroke-linecap="round" stroke-dasharray="62 180"/></svg><div class="pccd"><span>기기 번호</span><b id="pcdevno"></b></div>';
-      bx.insertBefore(w, q("#secid", bx)); bx.appendChild(devLine()); }
-    var n = D.getElementById("pcdevno"); if (n) n.textContent = devId().toUpperCase();
-  }
-  function pcWord(root) {
-    if (!root) return; var w = D.createTreeWalker(root, NodeFilter.SHOW_TEXT), t;
-    while ((t = w.nextNode())) if (/폰|주십시오/.test(t.nodeValue)) t.nodeValue = pcMsg(t.nodeValue.replace(/이 폰/g, "이 PC").replace(/다른 폰/g, "다른 기기").replace(/휴대폰에서/g, "PC에서").replace("본인 이름을 골라 주십시오", "본인 이름을 고릅니다"));
-  }
-  var secAuto = 0;
-  function authTick() {
-    var g = $("gate"), nm = $("nmov"), sc = $("secov");
-    var gOn = g && g.style.display !== "none" && g.style.display !== "", nOn = nm && nm.classList.contains("on"), sOn = sc && sc.classList.contains("on") && !sc.classList.contains("blk");
-    if (g && g.style.display === "" && getComputedStyle(g).display !== "none") gOn = true;
-    var on = gOn || nOn || sOn;
-    H0.classList.toggle("pcauth", on);
-    if (!on) return;
-    if (BT.on) bootHide(true);
-    armLoop();
-    if (gOn) gateDeco();
-    if (nOn) { nameDeco(); pcWord(nm); }
-    if (sOn) { secDeco(); pcWord(sc);
-      if (Date.now() - secAuto > 20000) { secAuto = Date.now(); var re = $("secre"); if (re && secAuto > 0 && sc.dataset.pcw) re.click(); sc.dataset.pcw = "1"; } }
-  }
-  setInterval(authTick, 250); authTick();
 
   /* ───────── 3) 자동 잠금 (1시간) · 잠그기 · 로그아웃 ───────── */
   var LOCK_MS = 3600e3, last = Date.now();
@@ -373,9 +292,9 @@
   function tokOut() { var p = getPin(); if (/^u_/.test(p)) { try { rawCall(p, "upLogout", []).catch(function () {}); } catch (e0) {} } }
   function lockNow(m) { tokOut(); try { lockApp(m || "개인 PIN을 넣습니다."); } catch (e) {} last = Date.now(); }
   function logoutNow() {   // 로그아웃: 이 PC 열쇠를 지우고 이름 고르기부터
-    tokOut(); sdel("pcName"); PCL.name = ""; PCL.step = 0;
-    try { lockApp("로그아웃했습니다. 이름을 고르고 개인 PIN을 넣습니다."); } catch (e) {} last = Date.now();
-    setTimeout(function () { try { pcNameStep("로그아웃했습니다."); } catch (e) {} }, 0);
+    tokOut(); sdel("pcName"); S.name = "";
+    try { lockApp("로그아웃했습니다."); } catch (e) {} last = Date.now();
+    setTimeout(function () { try { nameStep("로그아웃했습니다"); } catch (e) {} }, 0);
   }
   setInterval(function () {
     if (!appOn()) { last = Date.now(); return; }
@@ -902,11 +821,11 @@
       var lastK = ""; try { lastK = sessionStorage.getItem(LASTK) || ""; } catch (e) {}
       if (lastK && lastK !== "home" && /^\d+$/.test(lastK)) { HM.on = false; H0.classList.remove("pchm"); } else { HM.on = true; H0.classList.add("pchm"); }
       if (!gOn && appOn()) { bootShow(); if (!HM.on && +lastK !== (window.cur || 0)) setTab(+lastK); }
-      else bootHide(true);
+      else loginShow(pcMsg($("gmsg").textContent), $("gmsg").className === "bad");
       pcLayout(window.cur || 0); pcSync();
       if (HM.on) homeRender(false); else if ((window.cur || 0) < 2 && store[window.cur || 0]) render();
       if (!gOn && appOn()) { try { loadEquipIndex(false); } catch (e) {} idleHours(); }
-    } catch (e) { console.error(e); bootHide(true); }
+    } catch (e) { console.error(e); try { sMode(appOn() ? "gone" : "lg"); } catch (e2) {} }
   }
   if (D.readyState === "loading") D.addEventListener("DOMContentLoaded", first); else first();
   setInterval(function () { if (appOn()) pcSync(); }, 5000);
