@@ -1846,3 +1846,39 @@ html.cusnrn #pcrail .nv sup{display:none!important}
 .pgcg.sun .dc.su,.pgcg.sun .dc.sa{background:transparent;box-shadow:inset 0 0 0 1px var(--pcline2)}
 .pgcg.sun .dc.su .dt b{color:var(--pcbad)}.pgcg.sun .dc.sa .dt b{color:var(--pcacc)}
 .pgcg.sun .dc.no{opacity:.25;cursor:default}
+/* 검색 칸 안쪽 상자 없애기 (칸 안에 또 칸처럼 보이던 것) */
+html.pcx #app .pgq input[type],html.pcx #app .pgq input,html.pcx .pgq input[type],html.pcx #app label.iq input[type],html.pcx #pcinsp label.iq input[type],html.pcx #pcinsp .pgq input[type]{background:transparent!important;border:0!important;box-shadow:none!important;outline:none!important;padding:0!important;margin:0!important;height:100%!important;min-width:0;flex:1;width:100%;font:inherit;font-size:13px!important;color:var(--pcink)!important;border-radius:0!important}
+html.pcx #app label.iq{display:flex!important;align-items:center;gap:8px;padding:0 12px!important;height:38px;box-sizing:border-box}
+html.pcx #app label.iq:focus-within{border-color:var(--pcacc)!important;box-shadow:0 0 0 3px var(--pcaccS)}
+html.pcx #app label.iq svg{width:15px;height:15px;flex:none;color:var(--pcmute)}
+/* 근무시간 TOP 3 (노란 1위 카드 대신) */
+html.pcx #pcinsp #htop,html.pcx #htop,html.pcx #hours #htop{display:none!important}
+.itop{display:grid;gap:4px}
+.itop .r{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:9px}
+.itop .r.f{background:var(--pcaccS)}
+.itop .k{width:22px;height:22px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:850;background:var(--pcsoft);color:var(--pcsub)}
+.itop .r.f .k{background:var(--pcacc);color:#fff}
+.itop .n{display:grid;gap:5px;min-width:0}
+.itop .n span{font-size:13px;font-weight:750;color:var(--pcink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.itop .r.me .n span{color:var(--pcacc)}
+.itop .n em{display:block;height:4px;border-radius:2px;background:var(--pcline2)}
+.itop .n em i{display:block;height:100%;border-radius:2px;background:color-mix(in srgb,var(--pcacc) 55%,transparent)}
+.itop .r.f .n em i{background:var(--pcacc)}
+.itop .h{display:flex;align-items:baseline;gap:2px}
+.itop .h b{font-size:17px;font-weight:850;font-variant-numeric:tabular-nums;color:var(--pcink)}
+.itop .h small{font-size:11px;color:var(--pcsub)}
+/* 필터로 보기 창 */
+#pcflt{position:fixed;inset:0;z-index:85;background:rgba(0,0,0,0);display:flex;align-items:center;justify-content:center;transition:background .2s}
+#pcflt.on{background:rgba(0,0,0,.4)}
+#pcflt .fm{width:min(980px,calc(100vw - 80px));max-height:calc(100vh - 100px);display:flex;flex-direction:column;border-radius:16px;background:var(--pcpane);border:1px solid var(--pcline);box-shadow:0 30px 80px rgba(0,0,0,.4);color:var(--pcink);transform:translateY(16px) scale(.98);opacity:0;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s}
+#pcflt.on .fm{transform:none;opacity:1}
+#pcflt .fh{display:flex;align-items:flex-start;gap:12px;padding:20px 24px 16px;border-bottom:1px solid var(--pcline2)}
+#pcflt .fh>div{flex:1}
+#pcflt .fh h3{margin:0;font-size:19px;font-weight:850;letter-spacing:-.03em}
+#pcflt .fh p{margin:4px 0 0;font-size:12.5px;color:var(--pcsub)}
+#pcflt .fx{all:unset;cursor:pointer;height:32px;padding:0 14px;border-radius:9px;border:1px solid var(--pcline);font-size:12.5px;font-weight:700;color:var(--pcsub)}
+#pcflt .fb{overflow:auto;padding:4px 8px 12px}
+#pcflt .fmt{width:100%}
+#pcflt .fmt tbody tr{cursor:pointer;animation:pcRowIn .4s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.08s + var(--ri,0) * 18ms)}
+#pcflt .fmt tbody tr:hover td{background:var(--pcaccS)}
+#pcflt .fmt th{position:sticky;top:0;background:var(--pcpane);z-index:1}
