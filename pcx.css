@@ -1289,7 +1289,7 @@ html.pcx #app .pj-map .pjw>div:not(.iq):not(.pjnote){display:grid!important;grid
 /* 수입검사 · 부적합 · 입고 불출 */
 html.pcx #app #insp.mdw,html.pcx #app #nc.mdw,html.pcx #app #mat.mdw{display:block;grid-template-columns:minmax(0,1fr)!important}
 .mdg{display:grid;grid-template-columns:minmax(300px,380px) minmax(0,1fr);gap:16px;align-items:start}
-html.pcx #app .mdg .mdL{display:flex;flex-direction:column;position:sticky;top:calc(var(--pct) + 26px);max-height:calc(100vh - var(--pct) - 140px);overflow:hidden;gap:0;padding:0}
+html.pcx #app .mdg .mdL{display:flex;flex-direction:column;position:sticky;top:calc(var(--pct) + var(--pcrh,0px) + 26px);max-height:calc(100vh - var(--pct) - var(--pcrh,0px) - 140px);overflow:hidden;gap:0;padding:0}
 .mdg .mdlb{overflow-y:auto;overscroll-behavior:contain;padding:10px;display:grid;gap:8px;align-content:start;scrollbar-width:thin}
 html.pcx #app .mdg .mdL .il{grid-template-columns:1fr!important;gap:6px}
 html.pcx #app .mdg .mdL .ie{border-radius:9px!important;padding:10px 12px!important}
@@ -1331,7 +1331,7 @@ html.pcx #app #pcL button.mis.ro{cursor:default;opacity:.75}
 
 /* ───────── PC 전용 표 화면 ───────── */
 .xg{display:grid;grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:16px;align-items:start}
-.xl{display:flex;flex-direction:column;position:sticky;top:calc(var(--pct) + 26px);max-height:calc(100vh - var(--pct) - 136px);overflow:hidden}
+.xl{display:flex;flex-direction:column;position:sticky;top:calc(var(--pct) + var(--pcrh,0px) + 26px);max-height:calc(100vh - var(--pct) - var(--pcrh,0px) - 136px);overflow:hidden}
 .xlh{display:grid;gap:10px;padding:14px 14px 10px;border-bottom:1px solid var(--pcline2)}
 .xlh .pgq{width:100%}
 .xsrt{display:flex;align-items:center;gap:4px;padding:8px 14px;border-bottom:1px solid var(--pcline2);font-size:11.5px;color:var(--pcmute)}
@@ -1347,8 +1347,8 @@ html.pcx #app #pcL button.mis.ro{cursor:default;opacity:.75}
 .pgbtn.p{background:var(--pcblue);border-color:var(--pcblue);color:#fff}
 .xrt{display:flex;align-items:center;gap:10px;padding:12px 20px;border-bottom:1px solid var(--pcline2);flex-wrap:wrap}
 .xrt .pgq{width:300px;margin-left:auto}.xrt .pgq.w{width:380px}
-.xrs{overflow:auto;max-height:calc(100vh - var(--pct) - 300px);scrollbar-width:thin}
-.xmts{max-height:calc(100vh - var(--pct) - 330px)}
+.xrs{overflow:auto;max-height:calc(100vh - var(--pct) - var(--pcrh,0px) - 300px);scrollbar-width:thin}
+.xmts{max-height:calc(100vh - var(--pct) - var(--pcrh,0px) - 330px)}
 .xnote{padding:10px 20px 14px;font-size:11.5px;color:var(--pcmute)}
 .xsub{padding:16px 20px 8px;font-size:13px;font-weight:780;color:var(--pcink);border-top:1px solid var(--pcline2)}
 .xch{display:flex;flex-wrap:wrap;gap:6px}
@@ -1531,7 +1531,7 @@ html.pcx[data-pct="dark"] .lyc .s{color:#94a3b8}
 /* PJ 표 화면은 바깥 상자 없이 */
 html.pcx #app .pjpg.pj-st,html.pcx #app .pjpg.pj-mfg,html.pcx #app .pjpg.pj-log{background:none;border:0;box-shadow:none;padding:0}
 html.pcx #app .pj-mfg .pjw,html.pcx #app .pj-log .pjw,html.pcx #app .pj-st .pjw{display:grid!important;gap:16px!important}
-html.pcx #app .pjx .xl{max-height:calc(100vh - var(--pct) - 150px)}
+html.pcx #app .pjx .xl{max-height:calc(100vh - var(--pct) - var(--pcrh,0px) - 150px)}
 .vmore{all:unset;cursor:pointer;text-align:center;font-size:11.5px;font-weight:700;color:var(--pcacc);padding:6px 0}
 
 html.pcx.pcpg #hours.pcw>#pcL{display:none!important}
@@ -1882,3 +1882,73 @@ html.pcx #pcinsp #htop,html.pcx #htop,html.pcx #hours #htop{display:none!importa
 #pcflt .fmt tbody tr{cursor:pointer;animation:pcRowIn .4s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.08s + var(--ri,0) * 18ms)}
 #pcflt .fmt tbody tr:hover td{background:var(--pcaccS)}
 #pcflt .fmt th{position:sticky;top:0;background:var(--pcpane);z-index:1}
+.stc .stbig .cu{font-size:40px;font-weight:850;letter-spacing:-.04em;line-height:1;color:var(--pcink);font-variant-numeric:tabular-nums}
+.stc .stml .cu{color:var(--pcink);font-weight:800}
+.stt b .cu{font-size:19px;font-weight:850}
+.sth2 .stpv .cu{font-size:22px;font-weight:850}
+.stk .cu{font-size:16px;font-weight:850;font-variant-numeric:tabular-nums}.stk.z .cu{color:var(--pcmute)}
+@media (max-width:1400px){.stc .stbig .cu{font-size:34px}}
+
+/* v38 · 아래 끝 마감: 양옆 칸은 끝에서 흐려지며 끝나고, 가운데는 바닥 띠로 닫음 */
+html.pcx #pcrail{padding-bottom:30px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent calc(100% - 4px));mask-image:linear-gradient(#000 calc(100% - 26px),transparent calc(100% - 4px))}
+html.pcx.pcinsp #pcinsp{padding-bottom:22px;-webkit-mask-image:linear-gradient(#000 calc(100% - 26px),transparent calc(100% - 4px));mask-image:linear-gradient(#000 calc(100% - 26px),transparent calc(100% - 4px))}
+#pcchin{display:none}
+html.pcx #pcchin{display:block;position:fixed;left:calc(10px + var(--pcr));right:10px;bottom:10px;height:12px;z-index:28;pointer-events:none;background:var(--pcbg);border-top:1px solid var(--pcline2)}
+html.pcx #pcchin::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:28px;background:linear-gradient(color-mix(in srgb,var(--pcbg) 0%,transparent),var(--pcbg));margin-bottom:1px}
+html.pcx.pcinsp #pcchin{right:calc(10px + var(--pci))}
+html.pcx.pcscene #pcchin{visibility:hidden}
+html.pcx #pctool{bottom:30px}
+html.pcx.pctmin #pctshow{bottom:26px}
+/* v38 · 업체 현황: 시작 전 버튼 · 들어올 때 차례로 */
+.vpre{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:baseline;gap:6px;height:36px;padding:0 14px;border-radius:10px;border:1px solid var(--pcline);background:var(--pcpane);color:var(--pcsub);font-size:12.5px;font-weight:700;transition:background .15s,border-color .15s;align-items:center}
+.vpre b{font-size:16px;font-weight:850;color:var(--pcink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.vpre small{font-size:11.5px;color:var(--pcmute);font-weight:650}
+.vpre:hover{background:var(--pcsoft);border-color:color-mix(in srgb,var(--pcacc) 40%,var(--pcline))}
+.vpre:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
+.pgw.pgin>*{animation:pcIn .55s cubic-bezier(.2,.75,.2,1) both}
+.pgw.pgin>*:nth-child(2){animation-delay:.08s}
+.vanim.pgin .vh,.vanim.pgin .vh0{animation:pcIn .4s cubic-bezier(.2,.75,.2,1) both;animation-delay:.12s}
+.vanim.pgin .vv{animation:pcRowIn .5s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.16s + var(--i,0) * 70ms)}
+.vanim.pgin .vq{animation:pcRowIn .5s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.24s + var(--i,0) * 70ms)}
+.vanim.pgin .vz,.vanim.pgin .vmore{animation:pcIn .4s ease both;animation-delay:.3s}
+@media (prefers-reduced-motion:reduce){.vanim.pgin .vh,.vanim.pgin .vh0,.vanim.pgin .vv,.vanim.pgin .vq,.vanim.pgin .vz,.pgw.pgin>*{animation:none}}
+/* v38 · 메뉴 자리 (꾸미기) · 오른쪽 */
+html.pcx.rpr #pcrail{left:auto;right:10px;border-right:0;border-left:1px solid var(--pcline);border-radius:0 0 18px 0}
+html.pcx.rpr #pcrail .nv::before{left:auto;right:-14px;border-radius:3px 0 0 3px}
+html.pcx.rpr.pcinsp #pcinsp{right:auto;left:10px;border-left:0;border-right:1px solid var(--pcline);border-radius:0 0 0 18px}
+html.pcx.rpr #app{padding-left:10px!important;padding-right:calc(10px + var(--pcr))!important}
+html.pcx.rpr.pcinsp #app{padding-left:calc(10px + var(--pci))!important}
+html.pcx.rpr #pctool{left:calc(10px + (100vw - 20px - var(--pcr)) / 2)}
+html.pcx.rpr.pcinsp #pctool{left:calc(10px + var(--pci) + (100vw - 20px - var(--pcr) - var(--pci)) / 2)}
+html.pcx.rpr.pctmin #pctshow,html.pcx.rpr.pctmin.pcinsp #pctshow{right:calc(var(--pcr) + 30px)}
+html.pcx.rpr #pcchin{left:10px;right:calc(10px + var(--pcr))}
+html.pcx.rpr.pcinsp #pcchin{left:calc(10px + var(--pci))}
+/* 위 · 아래: 가로 한 줄 */
+html.pcx.rpt,html.pcx.rpb{--pcrh:52px}
+html.pcx.rpt #pcrail,html.pcx.rpb #pcrail{left:10px;right:10px;width:auto;height:var(--pcrh);flex-direction:row;align-items:center;gap:2px;padding:0 14px;overflow-x:auto;overflow-y:hidden;border-right:0;scrollbar-width:none;-webkit-mask-image:none;mask-image:none;z-index:31}
+html.pcx.rpt #pcrail::-webkit-scrollbar,html.pcx.rpb #pcrail::-webkit-scrollbar{display:none}
+html.pcx.rpt #pcrail{top:calc(8px + var(--pct));bottom:auto;border-bottom:1px solid var(--pcline);border-radius:0}
+html.pcx.rpb #pcrail{top:auto;bottom:10px;border-top:1px solid var(--pcline);border-radius:0 0 18px 18px}
+html.pcx.rpt #pcrail>.br,html.pcx.rpb #pcrail>.br,html.pcx.rpt #pcrail>.rcur,html.pcx.rpb #pcrail>.rcur,html.pcx.rpt #pcrail>hr,html.pcx.rpb #pcrail>hr,html.pcx.rpt #pcrail .eqh,html.pcx.rpb #pcrail .eqh,html.pcx.rpt #pcrail>.sp,html.pcx.rpb #pcrail>.sp,html.pcx.rpt #pcrail>.pcinst,html.pcx.rpb #pcrail>.pcinst,html.pcx.rpt #pcrail>.me,html.pcx.rpb #pcrail>.me{display:none!important}
+html.pcx.rpt #pcrail .eqw,html.pcx.rpb #pcrail .eqw,html.pcx.rpt #pcrail .eqi,html.pcx.rpb #pcrail .eqi,html.pcx.rpt #pcfav,html.pcx.rpb #pcfav{display:contents}
+html.pcx.rpt #pcrail .eqw .nv,html.pcx.rpb #pcrail .eqw .nv{opacity:1;transform:none}
+html.pcx.rpt #pcrail .gp,html.pcx.rpb #pcrail .gp{flex:none;width:1px;height:20px;margin:0 8px;padding:0;font-size:0;background:var(--pcline);overflow:hidden}
+html.pcx.rpt #pcrail .rg,html.pcx.rpb #pcrail .rg{flex:none;margin:0 6px 0 0}
+html.pcx.rpt #pcrail .nv,html.pcx.rpb #pcrail .nv{flex:none;width:auto;gap:7px;padding:7px 11px;white-space:nowrap;justify-content:flex-start}
+html.pcx.rpt #pcrail .nv em,html.pcx.rpb #pcrail .nv em{margin-left:2px}
+html.pcx.rpt #pcrail .nv::before,html.pcx.rpb #pcrail .nv::before{left:10px;right:10px;top:auto;bottom:-9px;width:auto;height:3px;border-radius:3px 3px 0 0;transform:scaleX(0)}
+html.pcx.rpb #pcrail .nv::before{bottom:auto;top:-9px;border-radius:0 0 3px 3px}
+html.pcx.rpt #pcrail .nv.on::before,html.pcx.rpb #pcrail .nv.on::before{transform:scaleX(1)}
+html.pcx.rpt #app{padding-top:calc(8px + var(--pct) + var(--pcrh))!important;padding-left:10px!important}
+html.pcx.rpb #app{padding-left:10px!important;padding-bottom:calc(10px + var(--pcrh))!important}
+html.pcx.rpt header{top:calc(8px + var(--pct) + var(--pcrh))!important}
+html.pcx.rpt.pcinsp #pcinsp{top:calc(8px + var(--pct) + var(--pcrh))}
+html.pcx.rpb.pcinsp #pcinsp{bottom:calc(10px + var(--pcrh));border-radius:0;-webkit-mask-image:none;mask-image:none}
+html.pcx.rpt #pctool,html.pcx.rpb #pctool{left:calc(10px + (100vw - 20px) / 2)}
+html.pcx.rpt.pcinsp #pctool,html.pcx.rpb.pcinsp #pctool{left:calc(10px + (100vw - 20px - var(--pci)) / 2)}
+html.pcx.rpb #pctool{bottom:calc(22px + var(--pcrh))}
+html.pcx.rpb.pctmin #pctshow{bottom:calc(18px + var(--pcrh))}
+html.pcx.rpt #pcchin{left:10px}
+html.pcx.rpb #pcchin{display:none}
+html.pcx.rpt #pcrail,html.pcx.rpb #pcrail{padding-right:48px;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent calc(100% - 6px));mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent calc(100% - 6px))}
+#pcflt .fb .pcdd.b{color:var(--pcacc)}#pcflt .fb .pcdd.r{color:var(--pcbad)}#pcflt .fb tr.u{color:inherit}
