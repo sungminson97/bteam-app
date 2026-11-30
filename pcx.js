@@ -367,6 +367,7 @@
   function pcSync() {
     var vn = window.SR && SR.open && SR.ven != null, srch = window.SR && SR.open && !vn, k = vn ? "ven" : HM.on ? "home" : String(window.cur);
     qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b.dataset.k === k && !srch); });
+    if (window.pcEqOpen && q(".eqw .nv.on", rail)) window.pcEqOpen();
     var t = $("ttlbtn"); if (t) { var sm = q("small", t); t.firstChild.nodeValue = (vn ? "업체 현황" : srch ? "장비 검색" : (NAME[k] || "제조1-B")); if (sm) t.appendChild(sm); }
     if (HM.on && window.store && store[0] && !store[0].error) { try { $("upd").textContent = updTxt(store[0], "dash"); } catch (e) {} }
     var nm = myName(); D.getElementById("pcme").textContent = nm ? pnm(nm) : "이름 미선택";
@@ -1431,6 +1432,22 @@
       if (c.classList.contains("gp")) { grp = /오늘/.test(c.textContent) ? "work" : /근태/.test(c.textContent) ? "work" : "qa"; c.dataset.grp = grp; }
       if (c.classList.contains("nv")) { i++; var sp = E("sup", null, (i < 10 ? "0" : "") + i); c.insertBefore(sp, c.firstChild); c.dataset.grp = grp; }
     });
+    // 장비 묶음: 처음엔 접고, 머리를 누르면 한 번에 펼침
+    var eh = [].slice.call(rail.children).filter(function (c) { return c.classList.contains("gp") && /장비/.test(c.textContent); })[0];
+    if (eh) {
+      var wrap = E("div", "eqw"), inn = E("div", "eqi"), list = [], n = eh.nextElementSibling;
+      while (n && n.classList.contains("nv")) { list.push(n); n = n.nextElementSibling; }
+      wrap.dataset.grp = "qa"; wrap.appendChild(inn); eh.parentNode.insertBefore(wrap, eh.nextSibling);
+      list.forEach(function (b, j) { b.style.setProperty("--d", (j * 22) + "ms"); inn.appendChild(b); });
+      var hd = E("button", "gp eqh"); hd.type = "button"; hd.dataset.grp = "qa"; hd.setAttribute("aria-expanded", "false");
+      hd.innerHTML = '<span>장비</span><small><b>' + list.length + '</b><i>펼치기</i></small>';
+      eh.parentNode.replaceChild(hd, eh);
+      var setEq = function (o) { rail.classList.toggle("eqo", o); hd.setAttribute("aria-expanded", o ? "true" : "false"); q("i", hd).textContent = o ? "접기" : "펼치기"; };
+      setEq(false);
+      hd.onclick = function () { setEq(!rail.classList.contains("eqo")); };
+      window.pcEqOpen = function () { if (!rail.classList.contains("eqo")) setEq(true); };
+      qa("button", seg).forEach(function (sb) { if (sb.dataset.g === "qa") sb.addEventListener("click", window.pcEqOpen); });
+    }
   })();
   // 아래 떠 있는 도구 줄
   var tool = E("div"); tool.id = "pctool";

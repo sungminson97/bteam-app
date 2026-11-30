@@ -1108,3 +1108,18 @@ html.pcx #app .nfbtn{background:var(--pcblue)!important;color:#fff!important}
 .pcupd{background:var(--pcpane)!important;border-color:var(--pcline)!important}
 html.pcx[data-pct="light"] .hk.rd .v b,html.pcx[data-pct="light"] .dpb.r b{text-shadow:none}
 html.pcx[data-pct="light"] .hfc .hfb i,html.pcx[data-pct="light"] .dpst .bw i,html.pcx[data-pct="light"] .dpdb i,html.pcx[data-pct="light"] .spc .w i,html.pcx[data-pct="light"] .dpmc i,html.pcx[data-pct="light"] .hbr .t i,html.pcx[data-pct="light"] .dphb .t i,html.pcx[data-pct="light"] .lpb i.m,html.pcx[data-pct="light"] .pbar i{box-shadow:none!important}
+
+/* 장비 묶음 펼치기 · 접기 */
+#pcrail .eqh{all:unset;box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;width:100%;margin:12px 0 4px;padding:6px 12px;border-radius:8px;font-size:11px;font-weight:650;color:var(--pcmute);cursor:pointer;flex:none;transition:background .15s,color .15s}
+#pcrail .eqh:hover{background:var(--k2);color:var(--pcink)}
+#pcrail .eqh:focus-visible{outline:2px solid var(--pcblue);outline-offset:-2px}
+#pcrail .eqh small{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:650}
+#pcrail .eqh small b{font-weight:750;font-variant-numeric:tabular-nums;color:var(--pcsub)}
+#pcrail .eqh small i{font-style:normal;color:var(--pcblue);font-weight:700}
+#pcrail .eqw{display:grid;grid-template-rows:0fr;flex:none;transition:grid-template-rows .38s cubic-bezier(.2,.7,.2,1)}
+#pcrail .eqi{min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:2px}
+#pcrail.eqo .eqw{grid-template-rows:1fr}
+#pcrail .eqw .nv{opacity:0;transform:translateY(-6px);transition:opacity .2s ease,transform .26s cubic-bezier(.2,.7,.2,1),background .15s}
+#pcrail.eqo .eqw .nv{opacity:.86;transform:none;transition-delay:var(--d),var(--d),0s}
+#pcrail.eqo .eqw .nv:hover,#pcrail.eqo .eqw .nv.on{opacity:1}
+@media (prefers-reduced-motion:reduce){#pcrail .eqw,#pcrail .eqw .nv{transition:none}}
