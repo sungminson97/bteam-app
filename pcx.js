@@ -1227,6 +1227,11 @@
   setInterval(function () { if (window.cur === 3 && appOn() && !HM.on) { try { hrsArrange(); } catch (e) {} var a = D.activeElement; if (a && a.closest && a.closest("#pchg")) return; hrsDraw(); } }, 1200);
 
   /* ───────── 8) 스크롤 지킴이: 창이 닫혔는데 화면이 안 움직이는 경우를 풀어 줌 ───────── */
+  // 휴대폰 화면은 창(.ov)이 열리면 바탕을 고정(position:fixed)함 → PC에서 숨겨 둔 창(알림 켜기 등)이 '열림' 상태면 바탕이 계속 고정돼 스크롤이 안 됐음
+  function ovVis() { return qa(".ov.on").some(function (o) { var cs = getComputedStyle(o); return cs.display !== "none" && cs.visibility !== "hidden" && o.getClientRects().length > 0; }); }
+  (function () { var o = window.ovLock; if (typeof o !== "function") return; window.ovLock = ovLock = function (on) { return o.call(this, !!on && ovVis()); }; })();
+  function unfix() { try { if (D.body.style.position === "fixed" && !ovVis()) { var y = -parseInt(D.body.style.top || "0", 10) || 0; ["position", "top", "left", "right", "width"].forEach(function (k) { D.body.style[k] = ""; }); try { OVL.on = false; } catch (e) {} window.scrollTo(0, y); } } catch (e2) {} }
+  setInterval(unfix, 600); D.addEventListener("wheel", unfix, { passive: true, capture: true });
   setInterval(function () {
     try {
       if (H0.classList.contains("vrvon") && !(window.VRV && VRV.open)) H0.classList.remove("vrvon");
