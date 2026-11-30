@@ -860,6 +860,43 @@
     sync(); setInterval(sync, 4000);
   })();
 
+  /* ───────── 11) 새 버전: PC는 오른쪽 아래 안내 + [지금 업데이트] · 5분 지나면 자동 업데이트 ─────────
+   *  켜 둔 PC도 알 수 있게 2분마다 주소의 '바뀐 표시'(ETag · 몇십 바이트)만 확인 → 바뀌었으면 그때만 새 버전 번호를 읽음 */
+  var UP5 = { nv: "", t0: 0, el: null, tm: 0, tag: "" };
+  var UP_WAIT = 5 * 60000;
+  function upGo() {
+    clearInterval(UP5.tm);
+    var go = function () { try { sset("updFrom", APP_VER); } catch (e) {} location.replace(location.pathname + "?v=" + encodeURIComponent(UP5.nv)); };
+    var t0 = now(); (function w() { if (window.H && H.busy && now() - t0 < 20000) { setTimeout(w, 500); return; } go(); })();   // 근무시간 저장 중이면 끝난 뒤
+  }
+  function upCard(nv, notes) {
+    if (UP5.el) return; UP5.nv = nv; UP5.t0 = now();
+    var c = E("div", "pcupd"); c.setAttribute("role", "alert");
+    var h = E("div", "h"); h.appendChild(E("b", null, "새 버전이 나왔습니다")); h.appendChild(E("span", null, verLabel(APP_VER) + " → " + verLabel(nv))); c.appendChild(h);
+    if (notes && notes.length) { var ul = E("ul"); notes.slice(0, 3).forEach(function (n) { ul.appendChild(E("li", null, String(n).replace(EMO, ""))); }); if (notes.length > 3) ul.appendChild(E("li", "m", "외 " + (notes.length - 3) + "개")); c.appendChild(ul); }
+    var bar = E("div", "bar"); var bi = E("i"); bar.appendChild(bi); c.appendChild(bar);
+    var ft = E("div", "ft"), tx = E("span", "t"), b = E("button", null, "지금 업데이트"); b.type = "button"; b.onclick = function () { b.disabled = true; b.textContent = "업데이트하고 있습니다"; upGo(); };
+    ft.appendChild(tx); ft.appendChild(b); c.appendChild(ft);
+    D.body.appendChild(c); UP5.el = c;
+    function tick() { var left = Math.max(0, UP_WAIT - (now() - UP5.t0)); bi.style.width = (left / UP_WAIT * 100).toFixed(2) + "%"; tx.textContent = Math.floor(left / 60000) + ":" + ("0" + Math.floor(left / 1000) % 60).slice(-2) + " 뒤 자동 업데이트"; if (left <= 0) { tx.textContent = "업데이트하고 있습니다"; b.disabled = true; upGo(); } }
+    tick(); UP5.tm = setInterval(tick, 1000);
+  }
+  window.pcUpdCard = upCard;
+  if (window.PCX_UPD) { upCard(PCX_UPD[0], PCX_UPD[1]); window.PCX_UPD = null; }   // pcx.js보다 먼저 새 버전을 찾은 경우
+  function upPeek() {
+    if (UP5.el || D.hidden) return;
+    try {
+      fetch(location.pathname, { method: "HEAD", cache: "no-store" }).then(function (r) {
+        var tg = r.headers.get("etag") || r.headers.get("last-modified") || "";
+        if (!tg) { try { UPD.last = 0; checkUpdate(); } catch (e) {} return; }
+        if (!UP5.tag) { UP5.tag = tg; return; }
+        if (tg !== UP5.tag) { UP5.tag = tg; try { UPD.last = 0; checkUpdate(); } catch (e) {} }
+      }).catch(function () {});
+    } catch (e) {}
+  }
+  setTimeout(upPeek, 4000); setInterval(upPeek, 120000);
+  D.addEventListener("visibilitychange", function () { if (!D.hidden) setTimeout(upPeek, 800); });
+
   /* 장면 지킴이: CSS를 못 받았거나(예전 파일이 섞임) 로딩이 12초 넘게 멈추면 장면을 걷어 앱을 바로 씀 (스크롤 막힘 방지) */
   setInterval(function () {
     try {
