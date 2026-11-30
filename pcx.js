@@ -211,8 +211,11 @@
     S.step = 1; S.pin = ""; coreSwap();
     core("제조1-B", "이름을 고릅니다", note || "휴대폰 앱에서 개인 PIN을 만든 팀원만 보입니다", bad);
     sq(".pcs-core .pv").innerHTML = ""; ticks(0); ring(0);
-    if (S.names) drawNames(); else { dock(nameSkel()); loadNames(); }
+    if (!S.names) { try { var cn = JSON.parse(localStorage.getItem("pcNames") || "null"); if (cn && cn.length) S.names = senSort(cn); } catch (eC) {} }   // 지난번 명단으로 바로 보여 주고 뒤에서 새로 확인
+    if (S.names) { drawNames(); loadNames(); } else { dock(nameSkel()); loadNames(); }
   }
+  var SEN = ["고현우", "나영훈", "손성민", "김규태", "박제민", "최재혁", "김정준", "엄민식"];   // 입사 순 (개인 PIN이 없는 사람은 빠지고 앞으로 당겨짐)
+  function senSort(L) { return (L || []).slice().sort(function (a, b) { var x = SEN.indexOf(a), y = SEN.indexOf(b); if (x < 0) x = 900; if (y < 0) y = 900; return x - y || a.localeCompare(b, "ko"); }); }
   function nameSkel() { var g = E("div", "pcs-names sk"); for (var i = 0; i < 10; i++) g.appendChild(E("span")); return g; }
   function loadNames() {
     if (S.ask) return; S.ask = 1;
@@ -220,9 +223,10 @@
       S.ask = 0;
       var r = j && j.ok ? j.data : null;
       if (!r || !r.names) { var w = E("div", "pcs-wait"); w.appendChild(E("p", null, pcMsg((j && j.error) || "이름 목록을 불러오지 못했습니다."))); w.appendChild(retry()); dock(w); return; }
-      S.names = r.names.slice().sort(function (a, b) { var la = LEADERS.indexOf(a) >= 0, lb = LEADERS.indexOf(b) >= 0; return la !== lb ? (la ? -1 : 1) : a.localeCompare(b, "ko"); });
+      var nn = senSort(r.names), was = (S.names || []).join();
+      S.names = nn; try { localStorage.setItem("pcNames", JSON.stringify(nn)); } catch (eN) {}
       if (S.name && S.names.indexOf(S.name) < 0) { S.name = ""; sdel("pcName"); }
-      if (S.step === 1) drawNames();
+      if (S.step === 1 && was !== nn.join()) drawNames();
     }).catch(function () { S.ask = 0; var w = E("div", "pcs-wait"); w.appendChild(E("p", null, "서버에 연결할 수 없습니다. 네트워크를 확인합니다.")); w.appendChild(retry()); dock(w); });
   }
   function retry() { var b = E("button", "pcs-btn", "다시 불러오기"); b.type = "button"; b.onclick = function () { dock(nameSkel()); loadNames(); }; return b; }
@@ -425,6 +429,18 @@
   function lc(x) { if (!x) return ""; if (x.loc) return x.loc; var r = x.n ? idxRow(x.n) : null; return r && r[4] ? r[4] : ""; }
   /* 제조1-B = 동탄 장비만 · 예외는 TYPE이 TRACK인 장비 (PC 화면 전체 공통) */
   function isTrk(t) { return /TRACK/i.test(String(t || "")); }
+  /* 보기 거르기 (현황판 · 금일 · 명일 공통 · 이 PC에 기억): 사내업체(동오정밀 · 시노드)만 · TRACK 빼기 */
+  var VF = (function () { try { return JSON.parse(localStorage.getItem("pcVf") || "{}") || {}; } catch (e) { return {}; } })();
+  function vfSave() { try { localStorage.setItem("pcVf", JSON.stringify(VF)); } catch (e) {} }
+  window.PCVF = VF;
+  function inHouse(x) { var r = null; try { r = idxRow(x.n); } catch (e) {} var v = (r && r[8]) || x.v || ""; return /동오정밀|시노드/.test(v); }
+  function vfOk(x) { if (VF.in && !inHouse(x)) return false; if (VF.nt && isTrk(x.t)) return false; return true; }
+  function vfChips(redraw) {   // [사내업체] [TRACK 제외] 켜고 끄기
+    var w = E("div", "vfc"); [["in", "사내업체", "동오정밀 · 시노드 장비만 봅니다"], ["nt", "TRACK 제외", "TRACK 장비를 빼고 봅니다"]].forEach(function (o2) {
+      var b = E("button", "vfb" + (VF[o2[0]] ? " on" : ""), o2[1]); b.type = "button"; b.title = o2[2]; b.setAttribute("aria-pressed", VF[o2[0]] ? "true" : "false");
+      b.onclick = function () { VF[o2[0]] = !VF[o2[0]]; vfSave(); redraw(); }; w.appendChild(b); });
+    return w;
+  }
   function siteR(r) { if (typeof fltSite === "function") return fltSite(r); if (r[9] === "동탄" || r[9] === "성남") return r[9]; return /\(동탄\)/.test(r[4] || "") || !!r[8] ? "동탄" : "성남"; }
   function rOk(r) { return !!r && (isTrk(r[1]) || siteR(r) === "동탄"); }
   function eqKey(n) { var c = (String(n || "").toUpperCase().match(/[A-Z]{2}\d{2}-\d{3}/) || [])[0]; return c || normQ(n); }
@@ -675,8 +691,9 @@
     if (pb) lvL.appendChild(pb);
     if (false) { var lt = E("span", "lvp"); lt.textContent = (cur === 0 ? "오늘 휴가 " : "내일 휴가 ") + ls.map(function (x) { return pnm(x.n) + " " + (x.k || "연차"); }).join(" · "); lvL.appendChild(lt); }
     if (lvL.childNodes.length) wrap.appendChild(lvL);
-    var fl = E("div", "pcflow"), total = 0, mx = Math.max.apply(null, d.stages.map(function (s) { return s.items.length; }).concat([1]));
-    d.stages.forEach(function (s, i) { var n = s.items.length; total += n; var nu = s.items.filter(function (x) { return x.u; }).length;
+    var vfI = function (s) { return s.items.filter(vfOk); };   // 사내업체 · TRACK 제외를 위 숫자에도 같이
+    var fl = E("div", "pcflow"), total = 0, mx = Math.max.apply(null, d.stages.map(function (s) { return vfI(s).length; }).concat([1]));
+    d.stages.forEach(function (s, i) { var n = vfI(s).length; total += n; var nu = vfI(s).filter(function (x) { return x.u; }).length;
       var b = E("button", "st" + (DY.st === i ? " on" : "") + (n ? "" : " z")); b.type = "button"; b.style.setProperty("--c", stColor(s.label)); b.style.setProperty("--i", i);
       b.appendChild(E("span", null, s.label)); var bb = E("div", "nb"); bb.appendChild(num(n)); bb.appendChild(E("small", null, "대")); b.appendChild(bb);
       var gb = E("div", "gb"); var gi = E("i"); gi.dataset.g = (n / mx).toFixed(3); gb.appendChild(gi); b.appendChild(gb);
@@ -689,13 +706,13 @@
     ph.appendChild(E("span", "sp"));
     var chp = E("div", "pcchips");
     [["", "전체"], ["u", "긴급만"]].forEach(function (x) { var c = E("button", "pcchip" + (DY.site === x[0] ? " on" : ""), x[1]); c.type = "button"; c.onclick = function () { DY.site = x[0]; dayPc(); }; chp.appendChild(c); });
-    ph.appendChild(chp); pn.appendChild(ph);
+    ph.appendChild(vfChips(function () { DY.last = ""; dayPc(); })); ph.appendChild(chp); pn.appendChild(ph);
     var tb = E("table", "pctb"), th = E("thead"), hr = E("tr");
     ["PROJECT NO.", "TYPE", "자리", "담당 · 업체", "출하", "남은 날"].forEach(function (t) { hr.appendChild(E("th", null, t)); });
     th.appendChild(hr); tb.appendChild(th); var bd = E("tbody"), first = "", rows = 0;
     d.stages.forEach(function (s, i) {
       if (DY.st >= 0 && DY.st !== i) return;
-      var its = s.items.filter(function (x) { return (!DY.site || (DY.site === "u" ? x.u : siteOf(x) === DY.site)); }).map(function (x, j) { return [shipOf(x.n) || "9999", j, x]; }).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]; }).map(function (z) { return z[2]; });   // 공정마다 출하 빠른 순 (출하일 없는 장비는 맨 아래)
+      var its = s.items.filter(function (x) { return vfOk(x) && (!DY.site || (DY.site === "u" ? x.u : siteOf(x) === DY.site)); }).map(function (x, j) { return [shipOf(x.n) || "9999", j, x]; }).sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1]; }).map(function (z) { return z[2]; });   // 공정마다 출하 빠른 순 (출하일 없는 장비는 맨 아래)
       if (!its.length) return;
       var g = E("tr", "g"), gd = E("td"); gd.colSpan = 6; var gl = E("b", null, s.label); gl.style.setProperty("--c", stColor(s.label)); gd.appendChild(gl); gd.appendChild(D.createTextNode(its.length + "대")); g.appendChild(gd); bd.appendChild(g);
       its.forEach(function (x) {
@@ -1357,10 +1374,10 @@
   /* 지난달 · 지지난달 표: 그 달 전원 값(getHoursCell의 grid)을 받아 이 PC에 기억 · 지난달 10분 · 그 전 1시간 뒤 다시 받음 */
   var HGP = {};
   /* 팀 순서는 처음 받은 순서로 고정 (서버 · 저장해 둔 값이 순서를 다르게 줘도 줄이 왔다 갔다 하지 않게) */
-  var HGO = (function () { try { return JSON.parse(localStorage.getItem("pcHgOrd") || "[]") || []; } catch (e) { return []; } })();
+  var HGO = (function () { var a = []; try { a = JSON.parse(localStorage.getItem("pcHgOrd2") || "[]") || []; } catch (e) {} return a.length ? a : SEN.slice(); })();   // 처음엔 입사 순
   function hgNames(L) {
     var add = false; L.forEach(function (n) { if (HGO.indexOf(n) < 0) { HGO.push(n); add = true; } });
-    if (add) { try { localStorage.setItem("pcHgOrd", JSON.stringify(HGO)); } catch (e) {} }
+    if (add) { try { localStorage.setItem("pcHgOrd2", JSON.stringify(HGO)); } catch (e) {} }
     return L.slice().sort(function (a, b) { return HGO.indexOf(a) - HGO.indexOf(b); });
   }
   function hgOrd(n) { var i = HGO.indexOf(n); return i < 0 ? 999 : i; }
@@ -1680,6 +1697,7 @@
     '<div class="c"><div class="pseg" id="pcday"><button type="button" data-d="0" class="on">오늘</button><button type="button" data-d="1">내일</button></div><div class="pchip"><span id="pcdate"></span><i></i><b id="pcupd2">-</b></div></div>' +
     '<div class="r"><button type="button" id="pccusb" title="내 화면을 꾸밉니다">꾸미기</button><span class="dot"></span><span id="pclk2">자동 잠금 60:00</span><b id="pcme2"></b><button type="button" id="pcout2" class="tout">로그아웃</button></div>';
   D.body.appendChild(top);
+  setTimeout(function () { try { topSync(); } catch (e) {} }, 0);   // 이름 · 날짜를 바로 채움
   D.getElementById("pcout2").onclick = function () { var b = $("pcout"); if (b) b.click(); };   // 메뉴를 위 · 아래로 두면 이름 옆에서 로그아웃
   D.getElementById("pclogo").onclick = function () { try { if (window.SR && SR.open) closeSearch(); } catch (e) {} pcGo("home"); };
   qa("#pcday button").forEach(function (b) { b.onclick = function () { var d = +b.dataset.d; if (HM.on) { HM.day = d; homeRender(false); } else pcGo(d); topSync(); }; });
@@ -1808,12 +1826,12 @@
     if (!d0 || d0.error || !d0.stages) { s0.innerHTML = ""; HM.last = ""; s0.appendChild(homeSkel()); if (d0 && d0.error) s0.insertBefore(E("div", "warn", d0.error), s0.firstChild); return; }
     var real = s0; s0 = E("section");   // 따로 그린 뒤 바뀐 게 있을 때만 바꿔 끼움 (같은 자료로 다시 그려도 화면이 깜빡이거나 다시 움직이지 않음)
     var T = (bD(store.ship) && bD(store.ship).today) || todayY(), all = [];
-    d0.stages.forEach(function (st) { st.items.forEach(function (x) { all.push(x); }); });
-    var fl = function (x) { return !HM.site || (HM.site === "u" ? x.u : siteOf(x) === HM.site); };
+    d0.stages.forEach(function (st) { st.items.forEach(function (x) { if (vfOk(x)) all.push(x); }); });
+    var fl = function (x) { return vfOk(x) && (!HM.site || (HM.site === "u" ? x.u : siteOf(x) === HM.site)); };
     var urg = all.filter(function (x) { return x.u; }).length;
     var hd = E("div", "bdh"); var hl = E("div"); hl.appendChild(E("h2", null, "공정 보드")); hl.appendChild(E("span", null, (day ? "내일 · " : "오늘 · ") + all.length + "대 · 공정 " + d0.stages.filter(function (x) { return x.items.length; }).length + "곳" + (urg ? " · 긴급 " + urg + "대" : ""))); hd.appendChild(hl); hd.appendChild(dayChips(day));
     if (!HM.sort && window.PCCUS && PCCUS.sort) HM.sort = PCCUS.sort;
-    var so = E("div", "pseg"); [["ship", "출하 빠른 순"], ["urg", "긴급 먼저"], ["loc", "자리 순"]].forEach(function (y) { var b = E("button", (HM.sort || "ship") === y[0] ? "on" : "", y[1]); b.type = "button"; b.onclick = function () { HM.sort = y[0]; homeRender(false); }; so.appendChild(b); }); hd.appendChild(so); s0.appendChild(hd);
+    var so = E("div", "pseg"); [["ship", "출하 빠른 순"], ["urg", "긴급 먼저"], ["loc", "자리 순"]].forEach(function (y) { var b = E("button", (HM.sort || "ship") === y[0] ? "on" : "", y[1]); b.type = "button"; b.onclick = function () { HM.sort = y[0]; homeRender(false); }; so.appendChild(b); }); var hr0 = E("div", "bdr"); hr0.appendChild(vfChips(function () { HM.last = ""; homeRender(false); })); hr0.appendChild(so); hd.appendChild(hr0); s0.appendChild(hd);
     var bd = E("div", "board"), first = "";
     var srt = function (a, b) { var k = HM.sort || "ship"; var sa = shipOf(a.n) || "9999", sb = shipOf(b.n) || "9999"; if (k === "urg") return (b.u ? 1 : 0) - (a.u ? 1 : 0) || (sa < sb ? -1 : sa > sb ? 1 : 0); if (k === "loc") return locTxt(lc(a)) < locTxt(lc(b)) ? -1 : locTxt(lc(a)) > locTxt(lc(b)) ? 1 : 0; return (sa < sb ? -1 : sa > sb ? 1 : 0) || (b.u ? 1 : 0) - (a.u ? 1 : 0); };
     d0.stages.forEach(function (st, si) {
@@ -2537,6 +2555,25 @@
     qa(".sback", R).forEach(function (b) { if (/목록|결과/.test(b.textContent) && !/업체|필터/.test(b.textContent)) b.parentNode.removeChild(b); });
     R.classList.remove("in"); void R.offsetWidth; R.classList.add("in");
   }
+  /* 설정(메뉴) 창: PC는 묶음별 목록으로 (내 정보 · 알림 · 관리 · 앱) */
+  (function () {
+    var _om = window.openMenu; if (typeof _om !== "function") return;
+    window.openMenu = openMenu = function () {
+      _om.apply(this, arguments);
+      try {
+        var L = $("mnlist"); if (!L) return; var bs = qa("button", L), mid = q(".mnid", L);
+        var G = [["내 정보", /내 이름|편집 PIN/], ["알림", /알림/], ["관리", /관리자|공지|팀원/], ["앱", /새로 불러오기|Developer/]], used = [];
+        L.innerHTML = ""; L.classList.add("pcg");
+        G.forEach(function (g) {
+          var its = bs.filter(function (b) { return used.indexOf(b) < 0 && g[1].test(b.textContent); }); if (!its.length) return;
+          var w = E("div", "mng"); w.appendChild(E("h5", null, g[0])); var gl = E("div", "mngl"); its.forEach(function (b) { used.push(b); gl.appendChild(b); }); w.appendChild(gl); L.appendChild(w);
+        });
+        var rest = bs.filter(function (b) { return used.indexOf(b) < 0; }); if (rest.length) { var w2 = E("div", "mng"), gl2 = E("div", "mngl"); rest.forEach(function (b) { gl2.appendChild(b); }); w2.appendChild(gl2); L.appendChild(w2); }
+        if (mid) L.appendChild(mid);
+      } catch (e) { console.error(e); }
+    };
+  })();
+
   /* 대체 프로젝트: 장비 이름이 보이는 모든 곳에 '대체 ○○' 꼬리표 (Backlog에 있을 때만 · 서버 요청 없음 · 받아 둔 장비 목록으로) */
   var AM = { I: null, m: null };
   function altMap() { var I = window.SR && SR.idx; if (!I || !I.rows) return null; if (AM.I !== I) { var m = {}; I.rows.forEach(function (r) { if (r[12]) m[normQ(r[0])] = String(r[12]).trim(); }); AM = { I: I, m: m }; } return AM.m; }
@@ -2904,7 +2941,11 @@
       });
     };
     i.onfocus = function () { if (Date.now() - (MP.picked || 0) < 1500) return; fill(); open(true); };   // 고른 직후 다시 그릴 때 목록이 또 열리지 않게 i.onblur = function () { setTimeout(function () { open(false); }, 120); };
-    i.oninput = function () { MT.pq = i.value; fill(); open(true); };
+    i.oninput = function () { MT.pq = i.value; fill(); open(true);
+      clearTimeout(MP.nar); MP.nar = setTimeout(function () {   // 몇 글자 쳐서 후보가 3대 이하로 좁혀지면 누르기 전에 미리 받음 (누르면 바로 뜸)
+        var k = nfPrjKey(i.value); if (!k || !MT.list) return; var L = MT.list.filter(function (p) { return nfPrjKey(p).indexOf(k) >= 0 || k.indexOf(nfPrjKey(p)) === 0; });
+        if (L.length && L.length <= 3) L.forEach(function (p) { var d = MT.data[p]; if (!(d && (d.ld || (d.t && Date.now() - d.t < MT_FRESH)))) loadMatTab(p, false); });
+      }, 350); };
     i.onkeydown = function (e) { if (e.key === "Enter") { var b = q(".xpo", dd); if (b) b.onmousedown(e); } if (e.key === "Escape") { i.blur(); } };
     return w;
   }
@@ -3390,7 +3431,7 @@
     st.textContent = css;
     LOCK_MS = Math.max(5, Math.min(60, +CUS.lock || 60)) * 60000;
     if (CUS.theme === "auto" && CUS_MQ) themeSet(CUS_MQ.matches ? "dark" : "light"); else if (CUS.theme === "light" || CUS.theme === "dark") themeSet(CUS.theme); else if (CUS.theme === "mix") themeSet("light");
-    [q("#pctop .lgc span"), q("#pcrail .br span")].forEach(function (el) { if (!el) return; var x = q(".cust", el.parentNode); if (!CUS.title) { if (x) x.parentNode.removeChild(x); return; } if (!x) { x = E("em", "cust"); el.parentNode.insertBefore(x, el.nextSibling); } x.textContent = CUS.title; });   // 제조1-B는 그대로 · 오른쪽에 내가 정한 이름
+    cusTitle();   // 제조1-B는 그대로 · 오른쪽에 내가 정한 이름
     cusRail();
     if (redraw) { try { if (HM.on) { HM.last = ""; homeRender(false); } } catch (e) {} try { pcSync(); } catch (e2) {} }
   }
@@ -3399,6 +3440,9 @@
   }
   try { new MutationObserver(frTint).observe(H0, { attributes: true, attributeFilter: ["data-pct", "class"] }); } catch (e) {} setTimeout(frTint, 0);
   if (CUS_MQ && CUS_MQ.addEventListener) CUS_MQ.addEventListener("change", function () { if (CUS.theme === "auto") themeSet(CUS_MQ.matches ? "dark" : "light"); });
+  function cusTitle() {   // 이름표만 바꿈 (글자를 칠 때 화면 전체를 다시 적용하지 않아 깜빡이지 않음)
+    [q("#pctop .lgc span"), q("#pcrail .br span")].forEach(function (el) { if (!el) return; var x = q(".cust", el.parentNode); if (!CUS.title) { if (x) x.parentNode.removeChild(x); return; } if (!x) { x = E("em", "cust"); el.parentNode.insertBefore(x, el.nextSibling); } if (x.textContent !== CUS.title) x.textContent = CUS.title; });
+  }
   function cusRail() {   // 메뉴: 숨긴 화면 빼기 · '자주 쓰는 화면' 묶음을 맨 위에
     qa("#pcrail .nv").forEach(function (b) { if (!b.classList.contains("fv")) b.classList.toggle("cushide", CUS.hide.indexOf(b.dataset.k) >= 0); });
     var old = D.getElementById("pcfav"); if (old) old.parentNode.removeChild(old);
@@ -3458,7 +3502,7 @@
     s3.appendChild(tog("배경 점 무늬", CUS.dots, function (v) { set("dots", v); }));
     // 4) 앱 이름
     var s4 = sec("내 이름표", "왼쪽 위 '제조1-B' 오른쪽에 붙는 글자입니다 · 비우면 안 붙습니다");
-    var ti = E("input", "cin"); ti.type = "text"; ti.maxLength = 14; ti.placeholder = "예: 동탄 현장"; ti.value = CUS.title || ""; ti.oninput = function () { CUS.title = ti.value.trim(); cusSave(); cusApply(false); }; s4.appendChild(ti);
+    var ti = E("input", "cin"); ti.type = "text"; ti.maxLength = 14; ti.placeholder = "예: 동탄 현장"; ti.value = CUS.title || ""; ti.oninput = function () { CUS.title = ti.value.trim(); cusTitle(); clearTimeout(ti._t); ti._t = setTimeout(cusSave, 300); }; s4.appendChild(ti);
     // 5) 현황판
     var s5 = sec("현황판", "");
     s5.appendChild(E("div", "cl", "장비 카드 기본 정렬"));
@@ -3536,7 +3580,7 @@
     var nx = function () { var j = J.shift(); if (!j) { PF.ing = false; return; } var p; try { p = j(); } catch (e) { p = null; } Promise.resolve(p).then(function () { setTimeout(nx, 250); }, function () { setTimeout(nx, 250); }); };
     nx();
   }
-  setInterval(function () { if (!appOn() || PF.ing) return; if (!PF.go) { if (BT.on) return; PF.go = Date.now(); return; } if (Date.now() - PF.go < 6000) return; if (!PF.at || Date.now() - PF.at > 600000) pfRun(); }, 2000);
+  setInterval(function () { if (!appOn() || PF.ing) return; if (!PF.go) { if (BT.on) return; PF.go = Date.now(); return; } if (Date.now() - PF.go < 2500) return; if (!PF.at || Date.now() - PF.at > 600000) pfRun(); }, 2000);
 
   /* 처음 한 번 */
   function first() {

@@ -2243,3 +2243,60 @@ html.pcx[data-pct="light"] .pcalt{color:#0d9488}
 .pcalt.big{height:24px;padding:0 9px;font-size:12.5px;border-radius:7px;vertical-align:4px}
 .bcd .bn .pcalt,.vq>b .pcalt,.ili .t>b .pcalt{height:16px;font-size:10px;padding:0 5px;margin-left:5px}
 #pcftp .fmb{display:flex;flex-direction:column}#pcftp .fmb>*{flex:none}#pceqm .fmb{display:flex;flex-direction:column}#pceqm .fmb>*{flex:none}
+/* v41 · 설정 창들 PC 디자인 (메뉴 · PIN · Developer · 기기 목록 · 사용 실적 · 알림 현황 · 팀원 관리 · 공지 · 근무시간 확인 등) */
+html.pcx .ov:not(.first)>.box{padding:24px 26px 20px!important;border-radius:16px!important;box-shadow:0 30px 80px rgba(0,0,0,.35)!important;color:var(--pcink)}
+html.pcx .ov:not(.first) .box h3{margin:0 0 6px!important;font-size:19px!important;font-weight:850!important;letter-spacing:-.03em;color:var(--pcink)!important;text-align:left!important}
+html.pcx .ov:not(.first) .box>p,html.pcx .ov:not(.first) .box .sub{font-size:13px!important;line-height:1.6!important;color:var(--pcsub)!important;text-align:left!important;word-break:keep-all}
+html.pcx .ov:not(.first) .box .who{margin:16px 0 8px!important;font-size:12px!important;font-weight:750!important;color:var(--pcsub)!important;text-align:left!important}
+html.pcx .ov:not(.first) .box input[type=password],html.pcx .ov:not(.first) .box input[type=text],html.pcx .ov:not(.first) .box input[type=date],html.pcx .ov:not(.first) .box input[type=number],html.pcx .ov:not(.first) .box textarea{box-sizing:border-box!important;width:100%!important;height:44px;margin:14px 0 0!important;padding:0 14px!important;border-radius:10px!important;border:1px solid var(--pcline)!important;background:var(--k2)!important;color:var(--pcink)!important;font:inherit!important;font-size:14px!important;font-weight:600!important;letter-spacing:normal!important;text-align:left!important;box-shadow:none!important;outline:none}
+html.pcx .ov:not(.first) .box textarea{height:auto;min-height:92px;padding:12px 14px!important;resize:vertical;line-height:1.55!important}
+html.pcx .ov:not(.first) .box input::placeholder,html.pcx .ov:not(.first) .box textarea::placeholder{letter-spacing:normal!important;color:var(--pcmute)!important;font-weight:500!important}
+html.pcx .ov:not(.first) .box input:focus,html.pcx .ov:not(.first) .box textarea:focus{border-color:var(--pcacc)!important;box-shadow:0 0 0 3px var(--pcaccS)!important}
+html.pcx .ov:not(.first) .box .ob{display:flex!important;justify-content:flex-end;align-items:center;gap:8px!important;margin:22px -26px 0!important;padding:16px 26px 0!important;border-top:1px solid var(--pcline2);grid-template-columns:none!important}
+html.pcx .ov:not(.first) .box .ob button{all:unset;box-sizing:border-box;flex:none!important;height:38px!important;padding:0 18px!important;border-radius:9px!important;border:1px solid var(--pcline)!important;background:var(--pcpane)!important;color:var(--pcink)!important;font-size:13px!important;font-weight:700!important;cursor:pointer;display:inline-flex!important;align-items:center;justify-content:center;transition:background .15s,filter .15s;width:auto!important;min-height:0!important;box-shadow:none!important}
+html.pcx .ov:not(.first) .box .ob button:hover{background:var(--pcsoft)!important}
+html.pcx .ov:not(.first) .box .ob button.go{background:var(--pcblue)!important;border-color:var(--pcblue)!important;color:#fff!important}
+html.pcx .ov:not(.first) .box .ob button.go:hover{filter:brightness(1.08)}
+html.pcx .ov:not(.first) .box .ob button:disabled{opacity:.45;cursor:default}
+html.pcx .ov:not(.first) .box .ob button[id$="back"]{margin-right:auto;border-color:transparent!important;background:transparent!important;color:var(--pcsub)!important;padding:0 10px!important}
+html.pcx .ov:not(.first) .box .ob button[id$="back"]:hover{color:var(--pcink)!important;background:var(--pcsoft)!important}
+html.pcx .ov:not(.first) .box .ob button:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
+/* 묶음 목록 (메뉴 · Developer) */
+html.pcx #mnov>.box{width:min(520px,92vw)!important;max-width:520px!important}
+html.pcx #mnov .mnl.pcg{display:grid!important;grid-template-columns:none!important;gap:16px!important;margin-top:14px}
+html.pcx .mng h5{margin:0 0 6px 2px;font-size:11.5px;font-weight:750;color:var(--pcmute)}
+html.pcx .mngl,html.pcx #dvov .mnl{display:block!important;border:1px solid var(--pcline);border-radius:12px;overflow:hidden;background:var(--pcpane)}
+html.pcx .mngl>button,html.pcx #dvov .mnl>button,html.pcx #mnov .mnl.pcg .mngl>button{all:unset!important;box-sizing:border-box!important;position:relative!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;width:100%!important;min-height:0!important;padding:13px 40px 13px 16px!important;border-top:1px solid var(--pcline2)!important;cursor:pointer!important;font-size:13.5px!important;font-weight:650!important;color:var(--pcink)!important;transition:background .12s!important;transform:none!important}
+html.pcx .mngl>button:first-child,html.pcx #dvov .mnl>button:first-child{border-top:0!important}
+html.pcx .mngl>button:hover,html.pcx #dvov .mnl>button:hover{background:var(--pcsoft)!important}
+html.pcx .mngl>button:focus-visible,html.pcx #dvov .mnl>button:focus-visible{outline:2px solid var(--pcacc)!important;outline-offset:-2px}
+html.pcx .mngl>button span,html.pcx #dvov .mnl>button span{font-size:13.5px!important;font-weight:650!important;color:var(--pcink)!important}
+html.pcx .mngl>button small,html.pcx #dvov .mnl>button small{background:none!important;padding:0!important;font-size:12.5px!important;font-weight:600!important;color:var(--pcsub)!important;border-radius:0!important;white-space:nowrap}
+html.pcx .mngl>button::after,html.pcx #dvov .mnl>button::after{content:""!important;display:block!important;position:absolute!important;right:17px!important;top:50%!important;width:6px!important;height:6px!important;margin-top:-3px!important;border-right:1.6px solid var(--pcmute)!important;border-top:1.6px solid var(--pcmute)!important;transform:rotate(45deg)!important;opacity:1!important}
+html.pcx #mnov .mnl.pcg .mnid{margin:2px 2px 0!important;text-align:left!important;font-size:11.5px!important;color:var(--pcmute)!important}
+html.pcx #mnov .box>.ob{margin-top:18px!important}
+/* Developer */
+html.pcx #dvov>.box{width:min(560px,92vw)!important;max-width:560px!important}
+html.pcx #dvov .dvi{display:grid!important;grid-template-columns:auto 1fr;gap:0!important;padding:0!important;margin:14px 0 16px!important;border-radius:12px!important;background:var(--pcpane)!important;border:1px solid var(--pcline)!important;font-size:13px!important;overflow:hidden}
+html.pcx #dvov .dvi span,html.pcx #dvov .dvi b{padding:9px 16px;border-top:1px solid var(--pcline2)}
+html.pcx #dvov .dvi span:nth-child(1),html.pcx #dvov .dvi b:nth-child(2){border-top:0}
+html.pcx #dvov .dvi span{color:var(--pcsub)!important;font-weight:600}
+html.pcx #dvov .dvi b{color:var(--pcink)!important;font-weight:750;text-align:right}
+/* PIN 확인 창 */
+html.pcx #apov>.box,html.pcx #epov>.box{width:min(420px,92vw)!important;max-width:420px!important}
+/* 표 · 목록이 들어가는 창은 넓게 */
+html.pcx #dlov>.box,html.pcx #usov>.box,html.pcx #psov>.box,html.pcx #rsov>.box{width:min(760px,94vw)!important;max-width:760px!important}
+html.pcx #ntov>.box{width:min(560px,92vw)!important;max-width:560px!important}
+html.pcx .ov:not(.first) .dltab{display:flex!important;width:max-content;gap:0!important;padding:3px!important;margin:16px 0 12px;border-radius:10px!important;background:var(--k2)!important;border:1px solid var(--pcline2)!important}
+html.pcx .ov:not(.first) .dltab button{all:unset;cursor:pointer;height:30px;padding:0 16px;border-radius:7px;font-size:12.5px!important;font-weight:650!important;color:var(--pcsub)!important;display:flex;align-items:center}
+html.pcx .ov:not(.first) .dltab button.on{background:var(--k0)!important;color:var(--pcink)!important;box-shadow:0 1px 2px rgba(0,0,0,.12),inset 0 0 0 1px var(--pcline2)!important}
+html.pcx .ov:not(.first) .box .chips{gap:6px!important}
+html.pcx .ov:not(.first) .box .chips button{height:32px!important;padding:0 14px!important;border-radius:8px!important;font-size:12.5px!important;font-weight:700!important;min-height:0!important}
+/* v41 · 사내업체 · TRACK 제외 */
+.bdr{display:flex;align-items:center;gap:10px}
+.vfc{display:flex;gap:6px}
+.vfb{all:unset;box-sizing:border-box;cursor:pointer;height:32px;padding:0 13px;border-radius:9px;border:1px solid var(--pcline);background:var(--pcpane);font-size:12.5px;font-weight:700;color:var(--pcsub);display:inline-flex;align-items:center;transition:background .15s,color .15s,border-color .15s}
+.vfb:hover{color:var(--pcink);background:var(--pcsoft)}
+.vfb.on{background:var(--pcaccS);border-color:color-mix(in srgb,var(--pcacc) 45%,var(--pcline));color:var(--pcacc)}
+.vfb:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
+.pcph .vfc{margin-right:8px}
