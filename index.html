@@ -14,7 +14,8 @@ var PCX = false;
     PCX = !mob && !/[?&]pcv=0\b/.test(q) && (/[?&]pcv=1\b/.test(q) || (window.innerWidth || 0) >= 1100);
     if (PCX) {
       document.documentElement.classList.add("pcx");
-      document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="pc.css?v=' + Date.now().toString(36).slice(0, -5) + '">');
+      document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="pcx.css?v=' + Date.now().toString(36).slice(0, -5) + '">');
+      try { var tk = localStorage.getItem("t_appPin") || localStorage.getItem("appPin") || ""; if (/^u_/.test(tk)) document.documentElement.classList.add("pcbooting"); } catch (eB) {}   // 💻 로그인돼 있으면 첫 화면부터 PC 로딩 화면
     }
   } catch (e) {}
 })();
@@ -12065,10 +12066,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-11-30-3";
+var APP_VER = "2026-11-30-4";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-11-30-4", ["PC 화면을 PC에 맞게 새로 만들었습니다 · 금일 앞에 현황판을 두어 공정 흐름, 출하 · 입고 일정, 휴가, 검수 업로드, 근무시간을 한 화면에서 봅니다", "PC 로그인 화면에 나인벨 로고를 넣었습니다 · 개인 PIN 6자리를 넣으면 바로 확인하고, 로그인 뒤 화면을 한 번만 그려 더 빨리 들어갑니다", "PC 로딩 화면을 PC용으로 새로 만들었습니다 · 숫자와 막대 그래프가 부드럽게 움직입니다", "PC 근무시간은 미리 받아 두어 바로 열립니다 · 위에 팀 요약과 사람별 이번 달 근무시간 막대를 보여 줍니다", "PC 왼쪽 메뉴 아래에 로그아웃 버튼을 추가했습니다 · 팀장님은 고현우 팀장으로 보입니다"]],
   ["2026-11-30-3", ["배치도에서 한 자리에 단독 EFEM 2대 또는 PROCESS 2대가 함께 들어와 있으면 두 대 모두 보여 줍니다", "단독 장비 자리의 빈 칸은 다음에 들어올 장비를 입고 예정으로 보여 줍니다", "장비 이름 아래에 번호(#8 등)를 같이 보여 줘 MISC 장비도 구분할 수 있습니다 · 출하일이 오늘인 장비는 오늘까지 자리에 보입니다"]],
   ["2026-11-30-2", ["ACM 검수 공정을 추가했습니다 · 금일 · 명일, 장비 상세 공정 일정, 배치도에서 QC 검수 다음 · Packing 전에 보입니다"]],
   ["2026-11-30-1", ["PC에서도 제조1-B를 쓸 수 있습니다 · PC 크롬에서 같은 주소를 열고 이름을 고른 뒤 개인 PIN을 넣으면 들어옵니다", "개인 PIN(숫자 6자리)을 처음 한 번 만듭니다 · PC에서 들어올 때 씁니다", "PC 화면: 왼쪽 메뉴, 금일 · 명일 공정별 장비 표와 공정 일정, 근무시간 팀 표에서 바로 입력 · 1시간 동안 사용하지 않으면 자동으로 잠깁니다", "근무시간 · 입고 불출 화면을 더 빠르게 불러옵니다"]],
@@ -15225,7 +15227,7 @@ function boot() {
   try { pushInit(); } catch (ep) {}
   try { adminUI(); } catch (ea) {}   // 🔑 관리자 모드면 제목 빨강
   setTimeout(nameAsk, 300);   // 👤 이름 고르기가 제일 먼저
-  setTimeout(function () { idle(function () { if (nameDone()) devRegister(); }, "dev"); }, 6000);   // 📱 기기 목록 등록 (버전 바뀔 때 한 번, 화면 로딩 끝난 뒤)
+  setTimeout(function () { idle(function () { if (nameDone() && !PCX) devRegister(); }, "dev"); }, 6000);   // 💻 PC는 기기 목록에 안 올림 (서버도 건너뜀 · 요청 1개 줄임)   // 📱 기기 목록 등록 (버전 바뀔 때 한 번, 화면 로딩 끝난 뒤)
   ONB.on = !nameDone();   // 🧭 처음 시작이면 시작 화면은 맨 끝(⑤)에 보여줌
   if (lockLeft() > 0) { showLocked(); splashHide(ONB.on); return; }
   if (PCX && !/^u_/.test(sget("appPin") || "")) { sdel("appPin"); sdel("editPin"); }   // 💻 PC는 개인 PIN 열쇠만 (팀 PIN으로 들어온 적이 있으면 지움)
@@ -16494,6 +16496,6 @@ function pjEqChips(cps, name) {
   window.addEventListener("resize", function () { if (!tk) tk = requestAnimationFrame(chk); }, { passive: true });
 })();
 </script>
-<script>if (window.PCX) document.write('<script src="pc.js?v=' + Date.now().toString(36).slice(0, -5) + '"><\/script>');</script>
+<script>if (window.PCX) document.write('<script src="pcx.js?v=' + Date.now().toString(36).slice(0, -5) + '"><\/script>');</script>
 </body>
 </html>
