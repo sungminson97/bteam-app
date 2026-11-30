@@ -62,8 +62,10 @@
     if (anim) requestAnimationFrame(function () { requestAnimationFrame(function () { qa("[data-g]", root).forEach(function (x) { x.style.setProperty("--g", x.dataset.g); }); }); });
   }
   function enter(root) {   // 화면에 처음 들어올 때만 위로 살짝 떠오르며 나타남 (다시 그릴 때는 안 움직임)
-    if (!root) return; root.classList.remove("pin"); void root.offsetWidth; root.classList.add("pin");
-    clearTimeout(root._pinT); root._pinT = setTimeout(function () { root.classList.remove("pin"); }, 1400);
+    if (!root) return; root.classList.remove("pin", "pgin"); void root.offsetWidth; root.classList.add("pin", "pgin");
+    var tag = function () { var i = 0; qa("tbody tr, .lys, .bcd, .stc, .srr, .ie", root).forEach(function (x) { if (i < 48) x.style.setProperty("--ri", i++); }); };   // 줄 · 칸이 차례로 나타나게
+    tag(); requestAnimationFrame(tag); setTimeout(tag, 120);
+    clearTimeout(root._pinT); root._pinT = setTimeout(function () { root.classList.remove("pin", "pgin"); }, 1600);
   }
 
   /* ───────── 1) 첫 장면: 웨이퍼 (로그인 → 로딩 → 앱이 한 장면으로 이어짐) ─────────
@@ -447,7 +449,8 @@
     var o = cp(sv); o.days = sv.days.map(function (d) { var z = cp(d); z.items = (d.items || []).filter(bOk); return z; }).filter(function (d) { return d.items.length; });
     if (BW) BW.set(sv, { k: k, v: o }); return o;
   }
-  function idxRow(n) { var I = window.SR && SR.idx; if (!I || !I.rows) return null; if (!I._m) { I._m = {}; I.rows.forEach(function (r) { if (!I._m[r[0]]) I._m[r[0]] = r; }); } return I._m[n] || null; }
+  function idxRow(n) { var I = window.SR && SR.idx; if (!I || !I.rows) return null; if (!I._m || I._mr !== I.rows) { I._m = {}; I._mn = {}; I._mr = I.rows; I.rows.forEach(function (r) { var k2 = nKey(r[0]); if (!I._m[r[0]]) I._m[r[0]] = r; if (!I._mn[k2]) I._mn[k2] = r; }); } return I._m[n] || I._mn[nKey(n)] || null; }
+  function nKey(n) { return String(n || "").replace(/\s+/g, "").toUpperCase(); }   // 띄어쓰기 · 대소문자 달라도 같은 장비로 (출하일 못 찾아 "-"로 나오던 것)
   function shipI() { var S = (window.SR && SR.idx && SR.idx.stages) || [], k = -1; S.forEach(function (s, i) { if (s[0] === "ship") k = i; }); return k >= 0 ? k : S.length ? S.length - 1 : 10; }
   function shipOf(n) { var r = idxRow(n); return r && r[5] ? r[5][shipI()] || "" : ""; }
   function locTxt(l) { return String(l || "미배정").replace(/[()]/g, "").replace(/\s+/g, " ").trim(); }
@@ -1753,7 +1756,7 @@
       s1.appendChild(iRow("자리", locTxt(lc(x))));
       s1.appendChild(iRow("담당 · 업체", pnmTxt(x.v || x.owner || "") || "미지정", x.v || x.owner ? "" : "w"));
       var sh = shipOf(x.n), dd0 = sh ? dday(sh) : null;
-      var r = E("div", "irow two"); r.appendChild(E("span", null, "출하")); var a1 = E("div", "iv"); a1.appendChild(E("b", null, sh ? md(sh) : "-")); r.appendChild(a1); var a2 = E("div", "iv " + (dd0 != null && dd0 <= 3 ? "r" : "")); a2.appendChild(E("b", null, dd0 == null ? "-" : dd0 === 0 ? "D-DAY" : dd0 < 0 ? "출하됨" : "D-" + dd0)); r.appendChild(a2); s1.appendChild(r);
+      var r = E("div", "irow two"); r.appendChild(E("span", null, "출하")); var a1 = E("div", "iv"); a1.appendChild(E("b", null, sh ? md(sh) : "-")); r.appendChild(a1); var a2 = E("div", "iv " + (dd0 != null && dd0 <= 3 ? "r" : "")); a2.appendChild(E("b", null, dd0 == null ? "출하 미정" : dd0 === 0 ? "D-DAY" : dd0 < 0 ? "출하됨" : "D-" + dd0)); r.appendChild(a2); s1.appendChild(r);
       var ir = idxRow(x.n), dts = ir && ir[5] ? ir[5] : [], STG = (window.SR && SR.idx && SR.idx.stages) || [], ref = (HM.day || 0) ? addY(todayY(), 1) : todayY();
       if (dts.length) { var tl = E("div", "itl"); STG.forEach(function (sg, i) { var dt = dts[i] || "", st = dt && dt <= ref && (!dts[i + 1] || dts[i + 1] > ref) ? "c" : dt && dt < ref ? "d" : ""; var rr = E("div", st); rr.appendChild(E("i")); rr.appendChild(E("span", null, sg[1])); rr.appendChild(E("em", null, dt ? md(dt) + (dt === ref ? " 오늘" : "") : "-")); tl.appendChild(rr); }); s1.appendChild(tl); }
       else s1.appendChild(E("div", "inote", window.SR && SR.loading ? "공정 일정을 받는 중입니다" : "공정 일정 정보가 없습니다"));
@@ -1803,7 +1806,7 @@
         var c = E("button", "bcd" + (x.n === HM.pick ? " pick" : "")); c.type = "button"; c.dataset.n = x.n;
         if (x.u) c.appendChild(E("span", "bu", "긴급"));
         c.appendChild(E("b", "bn", x.n)); c.appendChild(E("span", "bt", x.t || "-"));
-        var m = E("span", "bm"); m.appendChild(E("span", null, locTxt(lc(x)))); var w = pnmTxt(x.v || x.owner || ""); m.appendChild(E("span", w ? "" : "un", w || "미지정")); m.appendChild(E("em", "bdd" + (dd0 != null && dd0 <= 1 ? " r" : dd0 != null && dd0 <= 3 ? " o" : ""), dd0 == null ? "-" : dd0 === 0 ? "D-DAY" : dd0 < 0 ? "출하됨" : "D-" + dd0)); c.appendChild(m);
+        var m = E("span", "bm"); m.appendChild(E("span", null, locTxt(lc(x)))); var w = pnmTxt(x.v || x.owner || ""); m.appendChild(E("span", w ? "" : "un", w || "미지정")); m.appendChild(E("em", "bdd" + (dd0 != null && dd0 <= 1 ? " r" : dd0 != null && dd0 <= 3 ? " o" : ""), dd0 == null ? "출하 미정" : dd0 === 0 ? "D-DAY" : dd0 < 0 ? "출하됨" : "D-" + dd0)); c.appendChild(m);
         c.onclick = function () { HM.pick = x.n; qa(".bcd.pick", bd).forEach(function (y) { y.classList.remove("pick"); }); c.classList.add("pick"); inspRender(); };
         c.ondblclick = function () { try { openEquip(x.n); } catch (e) {} };
         fr.appendChild(c);
@@ -1999,27 +2002,38 @@
 
   /* ── 입출하 일정: 가운데 = 6주 달력 · 오른쪽 = 앞으로 2주 숫자 · 고른 날 장비 ── */
   PGR[6] = function (p) { sdIns(p); };
+  try { window.schedData = schedData = function () { return bD(SC.kind === "out" ? store.ship : store.sched); }; } catch (eSd) {}   // 입출하도 동탄 장비만
   schedPc = function () {
     var box = $("sched"); box.innerHTML = ""; var anim = SD.anim; SD.anim = false;
     var out = SC.kind === "out", s = schedData();
     var g = E("div", "pgw");
     var seg = pgSeg([["in", "FRAME 입고"], ["out", "출하"]], SC.kind, function (k) { if (SC.kind !== k) { SC.kind = k; SC.sel = null; SD.sel = ""; sset("schedKind", k); SD.anim = true; schedPc(); } });
-    g.appendChild(pgHead(out ? "출하 일정" : "FRAME 입고 일정", out ? "Backlog 출하일 기준 · A팀 · B팀 · 미지정 모두" : "Backlog FRAME 입고일 기준 (ROBOT은 Module 작업일) · A팀 · B팀 · 미지정 모두", seg));
+    g.appendChild(pgHead(out ? "출하 일정" : "FRAME 입고 일정", out ? "Backlog 출하일 기준 · 동탄 장비 (TRACK 포함)" : "Backlog FRAME 입고일 기준 (ROBOT은 Module 작업일) · 동탄 장비 (TRACK 포함)", seg));
     if (!s) { g.appendChild(E("div", "pcempty", "일정을 불러오는 중입니다")); box.appendChild(g); sdIns(pgPanel(6)); return; }
     if (s.error) { g.appendChild(E("div", "warn", s.error)); box.appendChild(g); return; }
     if (bS(store[0]) && bS(store[0]).updated) $("upd").textContent = updTxt(bS(store[0]), "dash");
     var T = schedToday(s);
     if (!SD.sel || SD.sel < s.from || SD.sel > s.to) SD.sel = T;
-    var cal = pane("pgcal", "달력", "이번 주부터 6주 · 날짜를 누르면 오른쪽에 그날 장비", null);
-    var lg = E("div", "pglg"); lg.innerHTML = '<span><i class="b"></i>B팀</span><span><i class="a"></i>A팀</span><span><i class="u"></i>팀 · 담당 미지정</span><span><i class="r"></i>긴급</span>'; q(".pcph", cal).appendChild(lg);
-    var w0 = weekRange(T)[0], grid = E("div", "pgcg");
-    ["월", "화", "수", "목", "금", "토", "일"].forEach(function (d0, i) { grid.appendChild(E("div", "wh" + (i >= 5 ? " we" : ""), d0)); });
-    for (var i = 0; i < 42; i++) {
-      var k = addY(w0, i), dd = schedDaysIn(s, k, k)[0], its = dd ? urgFirst(dd.items) : [], inR = k >= s.from && k <= s.to;
-      var cell = E("button", "dc" + (k === T ? " td" : "") + (k < T ? " ps" : "") + (k === SD.sel ? " on" : "") + (dowOf(k) % 6 === 0 ? " we" : "") + (inR ? "" : " no")); cell.type = "button"; cell.style.setProperty("--i", i);
-      var top = E("div", "dt"); top.appendChild(E("b", null, (+k.slice(8, 10) === 1 || i === 0 ? +k.slice(5, 7) + "/" : "") + +k.slice(8, 10))); if (k === T) top.appendChild(E("span", "tdl", "오늘")); if (its.length) top.appendChild(E("em", null, its.length + "대")); cell.appendChild(top);
+    /* 진짜 달력: 한 달 · 일요일부터 · ‹ › 로 달 넘기기 (받은 일정 범위 안에서) */
+    var cm = SD.mon || T.slice(0, 7); SD.mon = cm;
+    var mFrom = (s.from || T).slice(0, 7), mTo = (s.to || T).slice(0, 7); if (cm < mFrom) cm = SD.mon = mFrom; if (cm > mTo) cm = SD.mon = mTo;
+    var cy = +cm.slice(0, 4), cmo = +cm.slice(5, 7), first = cm + "-01", nd = new Date(cy, cmo, 0).getDate(), lead = dowOf(first), rows = Math.ceil((lead + nd) / 7);
+    var mv2 = function (d) { var x = new Date(cy, cmo - 1 + d, 1); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2); };
+    var nav = E("div", "pcmn"), pb = E("button", "a", "‹"), nb = E("button", "a", "›"), lb = E("button", "l", cmo + "월" + (cm === T.slice(0, 7) ? " · 이번 달" : ""));
+    pb.type = nb.type = lb.type = "button"; pb.disabled = mv2(-1) < mFrom; nb.disabled = mv2(1) > mTo; lb.title = "이번 달로";
+    pb.onclick = function () { if (!pb.disabled) { SD.mon = mv2(-1); schedPc(); } }; nb.onclick = function () { if (!nb.disabled) { SD.mon = mv2(1); schedPc(); } }; lb.onclick = function () { SD.mon = T.slice(0, 7); schedPc(); };
+    nav.appendChild(pb); nav.appendChild(lb); nav.appendChild(nb);
+    var cal = pane("pgcal", cy + "년 " + cmo + "월", "날짜를 누르면 오른쪽에 그날 장비", null);
+    var ph0 = q(".pcph", cal); ph0.insertBefore(nav, ph0.childNodes[1]);
+    var lg = E("div", "pglg"); lg.innerHTML = '<span><i class="b"></i>B팀</span><span><i class="a"></i>A팀</span><span><i class="u"></i>팀 · 담당 미지정</span><span><i class="r"></i>긴급</span>'; ph0.appendChild(lg);
+    var w0 = addY(first, -lead), grid = E("div", "pgcg sun");
+    ["일", "월", "화", "수", "목", "금", "토"].forEach(function (d0, i) { grid.appendChild(E("div", "wh" + (i === 0 ? " su" : i === 6 ? " sa" : ""), d0)); });
+    for (var i = 0; i < rows * 7; i++) {
+      var k = addY(w0, i), inM = k.slice(0, 7) === cm, dd = inM ? schedDaysIn(s, k, k)[0] : null, its = dd ? urgFirst(dd.items) : [], dw = dowOf(k);
+      var cell = E(inM ? "button" : "div", "dc" + (k === T ? " td" : "") + (k < T ? " ps" : "") + (k === SD.sel ? " on" : "") + (dw === 0 ? " su" : dw === 6 ? " sa" : "") + (inM ? "" : " no")); if (inM) cell.type = "button"; cell.style.setProperty("--i", i);
+      var top = E("div", "dt"); top.appendChild(E("b", null, String(+k.slice(8, 10)))); if (k === T) top.appendChild(E("span", "tdl", "오늘")); if (its.length) top.appendChild(E("em", null, its.length + "대")); cell.appendChild(top);
       var chp = E("div", "ch"); its.slice(0, 4).forEach(function (it) { chp.appendChild(E("span", teamKey(it).toLowerCase() + (it.u ? " u" : ""), it.n)); }); if (its.length > 4) chp.appendChild(E("span", "m", "외 " + (its.length - 4) + "대")); cell.appendChild(chp);
-      (function (k) { cell.onclick = function () { SD.sel = k; qa(".pgcg .dc.on", box).forEach(function (x) { x.classList.remove("on"); }); this.classList.add("on"); sdIns(pgPanel(6)); }; })(k);
+      if (inM) (function (k) { cell.onclick = function () { SD.sel = k; qa(".pgcg .dc.on", box).forEach(function (x) { x.classList.remove("on"); }); this.classList.add("on"); sdIns(pgPanel(6)); }; })(k);
       grid.appendChild(cell);
     }
     cal.appendChild(grid); g.appendChild(cal);
@@ -3157,6 +3171,7 @@
     try { if (window.IN && !(IN.loaded && fresh(PF.in))) J.push(function () { PF.in = Date.now(); return loadInsp(false); }); } catch (e) {}
     try { if (window.NC && !(NC.loaded && fresh(PF.nc))) J.push(function () { PF.nc = Date.now(); return loadNc(false); }); } catch (e) {}
     try { if (window.FT && !fresh(FT.at)) J.push(function () { return loadFt(false); }); } catch (e) {}
+    try { if (typeof loadPj === "function" && !fresh(PF.pj)) J.push(function () { PF.pj = Date.now(); return loadPj(false); }); } catch (e) {}
     J.push(function () {   // 수입검사 · 부적합: 처음 열면 바로 보이는 맨 위 장비 2대의 검사 목록까지
       var wt = function () { return new Promise(function (r) { setTimeout(r, 1200); }); }, byL = function (a, b) { return a.l < b.l ? 1 : a.l > b.l ? -1 : 0; };
       try { if (IN.data && IN.data.list && !IN.data.error) inLV(IN.data).filter(function (x) { return x.p > 0; }).sort(byL).slice(0, 2).forEach(function (x) { inspLoadAll(x.e); }); } catch (e) {}

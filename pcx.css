@@ -1822,3 +1822,27 @@ html.cusnrc #pcrail .rcur{display:none!important}
 html.cusnrn #pcrail .nv sup{display:none!important}
 /* 내 이름표 */
 .cust{font-style:normal;margin-left:8px;padding:2px 8px;border-radius:6px;background:var(--pcaccS);color:var(--pcacc);font-size:11.5px;font-weight:800;white-space:nowrap}
+/* ── 탭 들어갈 때 움직임 (한 번만 · 자료가 다시 와도 다시 안 움직임) ── */
+@keyframes pcIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes pcRowIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes pcGrowY{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.pgin .pgw>*,#main.pgin .pcday>*,#hours.pgin>*,#leave.pgin>*{animation:pcIn .55s cubic-bezier(.2,.75,.2,1) both}
+.pgin .pgw>*:nth-child(2),#main.pgin .pcday>*:nth-child(2),#hours.pgin>*:nth-child(2),#leave.pgin>*:nth-child(2){animation-delay:.08s}
+.pgin .pgw>*:nth-child(3),#main.pgin .pcday>*:nth-child(3),#hours.pgin>*:nth-child(3),#leave.pgin>*:nth-child(3){animation-delay:.16s}
+.pgin .pgw>*:nth-child(4),#main.pgin .pcday>*:nth-child(4),#hours.pgin>*:nth-child(4),#leave.pgin>*:nth-child(4){animation-delay:.24s}
+.pgin .pgw>*:nth-child(n+5),#hours.pgin>*:nth-child(n+5){animation-delay:.3s}
+.pgin tbody tr,.pgin .lys,.pgin .bcd,.pgin .stc,.pgin .srr,.pgin .ie{animation:pcRowIn .45s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.16s + var(--ri,0) * 24ms)}
+.pgin .pgcg .dc{animation:pcRowIn .45s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.12s + var(--i,0) * 14ms)}
+.pgin .stbr i,.pgin .pgc .w i,.pgin .pcflow .gb i{transform-origin:bottom;animation:pcGrowY .7s cubic-bezier(.2,.8,.2,1) both;animation-delay:.25s}
+.pgin .pchg tbody tr{animation-delay:calc(.2s + var(--ri,0) * 40ms)}
+/* 달 넘기기 ‹ 11월 › (입출하 달력) */
+.pcmn{display:inline-flex;align-items:center;gap:2px;margin:0 8px 0 4px;padding:3px;border-radius:9px;background:var(--pcsoft);border:1px solid var(--pcline2);flex:none}
+.pcmn button{all:unset;box-sizing:border-box;cursor:pointer;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;font-size:12.5px;font-weight:750;color:var(--pcink);white-space:nowrap}
+.pcmn button.a{width:28px;font-size:17px;line-height:1;color:var(--pcsub)}
+.pcmn button.a:hover:not(:disabled){background:var(--pcpane);color:var(--pcink)}
+.pcmn button.a:disabled{opacity:.3;cursor:default}
+.pcmn button.l{padding:0 12px;background:var(--pcpane);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.pgcg.sun .wh.su{color:var(--pcbad)}.pgcg.sun .wh.sa{color:var(--pcacc)}
+.pgcg.sun .dc.su,.pgcg.sun .dc.sa{background:transparent;box-shadow:inset 0 0 0 1px var(--pcline2)}
+.pgcg.sun .dc.su .dt b{color:var(--pcbad)}.pgcg.sun .dc.sa .dt b{color:var(--pcacc)}
+.pgcg.sun .dc.no{opacity:.25;cursor:default}
