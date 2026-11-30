@@ -1266,7 +1266,7 @@
     box.appendChild(eb);
   }
   /* 올해 근무시간 순위: 지난달까지는 달마다 한 번 받아 이 PC에 기억 (지난달 1시간 · 그 전 달 하루) · 이번 달은 위 표 그대로 */
-  var HY = { d: {}, ing: false };
+  var HY = { d: {}, ing: false }, HY_FROM = 7;   // 근무시간을 앱으로 넣기 시작한 7월부터 셈 (그 전 기록은 사람 이름이 맞지 않는 줄이 있어서 뺌)
   function hyRowT(r) { if (!r) return 0; if (!r.v && typeof r.t === "number") return r.t; var t = 0; (r.v || []).forEach(function (x) { if (/^\d+(\.\d+)?$/.test(String(x).trim())) t += +x; }); return t; }
   function hyGet(ym) { if (HY.d[ym]) return HY.d[ym]; try { var o = JSON.parse(localStorage.getItem("pcHy_" + ym) || "null"); if (o) HY.d[ym] = o; return o; } catch (e) { return null; } }
   function hyPut(ym, o) { HY.d[ym] = o; try { localStorage.setItem("pcHy_" + ym, JSON.stringify(o)); } catch (e) {} }
@@ -1275,7 +1275,7 @@
     var pn = D.getElementById("pcyr"); if (!pn) { pn = E("div", "pcpane"); pn.id = "pcyr"; }
     if (pn.parentNode !== hs || pn.previousSibling !== gb) hs.insertBefore(pn, gb.nextSibling);
     var y = +today.slice(0, 4), tm = +today.slice(5, 7), gm = g.m || tm, yms = [], need = [];
-    for (var mo = 1; mo <= tm; mo++) { var ym = y + "-" + ("0" + mo).slice(-2); yms.push([mo, ym]); if (mo === gm) continue; var o = hyGet(ym), fresh = o && Date.now() - o.at < (mo === tm - 1 ? 3600000 : 86400000); if (!fresh) need.push(ym); }
+    for (var mo = HY_FROM; mo <= tm; mo++) { var ym = y + "-" + ("0" + mo).slice(-2); yms.push([mo, ym]); if (mo === gm) continue; var o = hyGet(ym), fresh = o && Date.now() - o.at < (mo === tm - 1 ? 3600000 : 86400000); if (!fresh) need.push(ym); }
     var data = {}, has = {};
     yms.forEach(function (x) {
       var rows = {};
@@ -1285,9 +1285,13 @@
     var shown = yms.filter(function (x) { return has[x[0]]; }).map(function (x) { return x[0]; }), first = shown[0];
     var sig = JSON.stringify([data, need.length, HY.ing, myName()]); if (pn._s === sig) return; pn._s = sig; pn.innerHTML = "";
     var ph = E("div", "pcph"); ph.appendChild(E("h2", null, y + "년 근무시간 순위"));
-    ph.appendChild(E("span", "c", "1월 ~ " + tm + "월 합계 · " + (need.length ? "지난 달 기록을 다 받으면 몇 월부터 기록이 있는지 나옵니다" : first ? first + "월부터 기록이 있습니다" + (first > 1 ? " (" + (first - 1 === 1 ? "1월" : "1월 ~ " + (first - 1) + "월") + "은 기록이 없습니다)" : "") : "기록을 받는 중입니다")));
-    ph.appendChild(E("span", "sp")); if (need.length && HY.ing) ph.appendChild(E("span", "c", "지난 달 기록을 받는 중입니다 · " + (yms.length - 1 - need.length) + " / " + (yms.length - 1)));
+    ph.appendChild(E("span", "c", HY_FROM + "월 ~ " + tm + "월 합계 · 근무시간을 앱으로 넣기 시작한 " + HY_FROM + "월부터 셉니다"));
     pn.appendChild(ph);
+    if (need.length) {   // 지난 달 기록을 다 받은 뒤에 한 번에 보여 줌 (받는 동안 숫자가 하나씩 늘어나 보이지 않게)
+      var lw = E("div", "hyld"); lw.appendChild(E("span", null, "지난 달 기록을 받는 중입니다 · " + (yms.length - 1 - need.length) + " / " + (yms.length - 1))); var bb = E("i"); bb.style.width = Math.round((yms.length - 1 - need.length) / Math.max(1, yms.length - 1) * 100) + "%"; var bw = E("div", "hyb2"); bw.appendChild(bb); lw.appendChild(bw); pn.appendChild(lw);
+    }
+
+    if (!need.length) {
     var L = names.map(function (n) { var t = 0, c = 0; shown.forEach(function (mo) { var v = data[n][mo] || 0; t += v; if (v) c++; }); return { n: n, t: t, c: c }; }).sort(function (a, b) { return b.t - a.t; });
     var mx = Math.max.apply(null, L.map(function (x) { return x.t; }).concat([1])), me = myName(), rk = 0, prev = null;
     var mmx = {}; shown.forEach(function (mo) { mmx[mo] = Math.max.apply(null, names.map(function (n) { return data[n][mo] || 0; })); });
@@ -1306,6 +1310,7 @@
     });
     t.appendChild(tb); var sw = E("div", "xrs"); sw.appendChild(t); pn.appendChild(sw);
     pn.appendChild(E("div", "xnote", "굵은 글자 = 그 달 1위 · 숫자로 넣은 근무시간만 더합니다 (연차 · 공가 글자는 빼고) · 이번 달은 위 표와 같습니다"));
+    }
     if (need.length && !HY.ing) {
       HY.ing = true; var nm = myName() || names[0];
       var step = function () {

@@ -1691,3 +1691,6 @@ html.pcx.pcpg #hours.pcw>#pcyr,html.pcx #hours.pcw>#pcyr{grid-column:1/-1}
 .pchg.v2 tr.mine td{border-bottom:1px solid var(--pcline)}
 /* 현황판 제목 줄 좁을 때 */
 .bdh{flex-wrap:wrap}.bdh>div:first-child{white-space:nowrap}.bdh .pcdc{flex-wrap:nowrap}
+#pcyr .hyld{display:flex;align-items:center;gap:14px;padding:18px 20px 22px;font-size:12.5px;color:var(--pcsub)}
+#pcyr .hyb2{flex:1;max-width:320px;height:6px;border-radius:3px;background:var(--pcsoft);overflow:hidden}
+#pcyr .hyb2 i{display:block;height:100%;background:var(--pcacc);transition:width .3s}
