@@ -814,6 +814,16 @@
     } catch (e) {}
   }, 1500);
 
+  /* 장면 지킴이: CSS를 못 받았거나(예전 파일이 섞임) 로딩이 12초 넘게 멈추면 장면을 걷어 앱을 바로 씀 (스크롤 막힘 방지) */
+  setInterval(function () {
+    try {
+      var e = D.getElementById("pcs"); if (!e) return;
+      if (getComputedStyle(e).position !== "fixed") { e.style.display = "none"; H0.classList.remove("pcscene", "pcauth"); return; }
+      if (S.mode === "ld" && appOn() && now() - BT.t0 > 12000) { BT.on = false; sMode("gone"); pageEnter(); }
+      if ((S.mode === "gone" || S.mode === "") && H0.classList.contains("pcscene")) H0.classList.remove("pcscene");
+    } catch (e2) {}
+  }, 1000);
+
   /* 처음 한 번 */
   function first() {
     try {
