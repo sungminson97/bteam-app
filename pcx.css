@@ -1,7 +1,7 @@
 /* 제조1-B PC 화면 v2 (PC에서 열 때만 불러옴 · 휴대폰은 이 파일을 받지 않음) */
-html.pcx{--pcr:232px;--pcbg:#f2f4f7;--pcpane:#fff;--pcink:#121a24;--pcsub:#5f6b7a;--pcmute:#97a1ae;--pcline:#e3e7ed;--pcline2:#eef1f4;--pcsoft:#f6f8fa;--pcacc:#2563eb;--pcaccS:#e8efff;--pcok:#16a34a;--pcokS:#e7f6ec;--pcbad:#e5484d;--pcbadS:#fdecec;--pcwarn:#cc7620;--pcwarnS:#fdf1e4;--pclv:#7c5cd6;--pclvS:#f0ebfc;--pchl:#fff8db;--pcA:#94a3b8;--pcB:#2563eb;--pcsh:0 1px 2px rgba(16,24,40,.04)}
-@media (prefers-color-scheme:dark){html.pcx{--pcbg:#0b1018;--pcpane:#121924;--pcink:#e8edf4;--pcsub:#94a1b2;--pcmute:#5f6c7d;--pcline:#222c3a;--pcline2:#1a2230;--pcsoft:#161e2a;--pcacc:#6b9bff;--pcaccS:#1a2a48;--pcok:#4cd08a;--pcokS:#14302a;--pcbad:#ff6b6f;--pcbadS:#3a1d22;--pcwarn:#f0a050;--pcwarnS:#3a2a18;--pclv:#b49bff;--pclvS:#2a2342;--pchl:#2a2614;--pcA:#5d6b80;--pcB:#6b9bff;--pcsh:none}}
-html.pcx body{font-family:"Pretendard Variable",Pretendard,"Malgun Gothic","Noto Sans KR",sans-serif;background:var(--pcbg);letter-spacing:-.01em;-webkit-font-smoothing:antialiased;padding-bottom:0}
+html.pcx{color-scheme:dark;--pcr:232px;--pcbg:#060a14;--pcpane:#0c1425;--pcink:#e8eef8;--pcsub:#8fa2c0;--pcmute:#56657e;--pcline:#1b2742;--pcline2:#141e34;--pcsoft:#101a2f;--pcacc:#8ea6ff;--pcaccS:#17223f;--pcok:#46d391;--pcokS:#11291f;--pcbad:#ff7b80;--pcbadS:#32161d;--pcwarn:#f2a65a;--pcwarnS:#2f2112;--pclv:#b9a2ff;--pclvS:#211b3d;--pchl:#1a2036;--pcA:#4a5873;--pcB:#8ea6ff;--pcsh:inset 0 1px 0 rgba(255,255,255,.035),0 24px 48px -36px rgba(0,0,0,.9);--pcglass:linear-gradient(180deg,rgba(18,28,50,.86),rgba(11,18,33,.86))}
+/* PC는 늘 어두운 관제 화면 (로그인 웨이퍼 장면과 같은 바탕이 앱까지 이어짐) */
+html.pcx body{font-family:"Pretendard Variable",Pretendard,"Malgun Gothic","Noto Sans KR",sans-serif;color:var(--pcink);background:radial-gradient(1200px 520px at 58% -160px,rgba(91,124,255,.17),transparent 70%),radial-gradient(900px 600px at 110% 110%,rgba(46,90,200,.08),transparent 70%),linear-gradient(rgba(255,255,255,.024) 1px,transparent 1px) 0 0/56px 56px,linear-gradient(90deg,rgba(255,255,255,.024) 1px,transparent 1px) 0 0/56px 56px,var(--pcbg);background-attachment:fixed;letter-spacing:-.01em;-webkit-font-smoothing:antialiased;padding-bottom:0}
 html.pcx .pcn,html.pcx .cu{font-variant-numeric:tabular-nums}
 html.pcx #splash{display:none!important}
 
@@ -581,3 +581,91 @@ html.pcx #mnov .box>button:last-child,html.pcx #mnov .ob button{border-radius:11
 .pcupd .ft button:hover{filter:brightness(1.08)}
 .pcupd .ft button:disabled{opacity:.7;cursor:default}
 .pcupd ul li{padding:1px 0!important;border:0!important;margin:0!important;list-style:disc;background:none!important;font-size:12.5px!important;color:var(--pcsub,#94a1b2)!important}
+
+/* ════════ 관제 화면 (2026-11-30 · 로그인 장면과 같은 결) ════════ */
+html.pcx #app{background:transparent}
+/* 왼쪽 메뉴: 격자 위 어두운 유리 · 지금 메뉴는 빛나는 선 */
+html.pcx #pcrail{background:rgba(7,11,22,.78);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-right:1px solid var(--pcline2)}
+#pcrail .br{padding-bottom:22px}
+#pcrail .br img{height:18px}
+#pcrail .br span{color:#7d8ca3}
+#pcrail .gp{color:#4a5872;font-size:11px;margin-top:16px}
+#pcrail .nv{color:#9aabc6;font-weight:600}
+#pcrail .nv:hover{background:rgba(142,166,255,.06);color:var(--pcink)}
+#pcrail .nv.on{background:linear-gradient(90deg,rgba(142,166,255,.16),rgba(142,166,255,.03));color:#f1f5fb}
+#pcrail .nv::before{background:var(--pcacc);box-shadow:0 0 12px 1px rgba(142,166,255,.75)}
+#pcrail .nv.on em{color:var(--pcacc)}
+#pcrail .me{border-top-color:var(--pcline2)}
+#pcrail .me button{background:rgba(255,255,255,.03);border-color:var(--pcline)}
+#pcrail .me button:hover{background:rgba(142,166,255,.08)}
+#pcrail .pcinst{background:rgba(142,166,255,.09);box-shadow:inset 0 0 0 1px rgba(142,166,255,.18)}
+/* 위 줄 */
+html.pcx header{background:rgba(6,10,20,.72);border-bottom-color:var(--pcline2)}
+html.pcx #pcsrch,html.pcx #app header #ref{background:rgba(255,255,255,.03);border-color:var(--pcline)}
+html.pcx #pcsrch:hover,html.pcx #app header #ref:hover{background:rgba(142,166,255,.07);border-color:#2a3a62}
+html.pcx #pcsrch kbd{background:rgba(255,255,255,.04);border-color:var(--pcline)}
+/* 판: 어두운 유리 한 장 (선 1px · 안쪽 위 가는 빛) */
+.pcpane,.hk,html.pcx #app .card,.pcflow{background:var(--pcglass);border-color:var(--pcline);box-shadow:var(--pcsh)}
+.pcph{border-bottom-color:var(--pcline2)}
+.pcph h2{color:#f1f5fb}
+button.hk:hover{border-color:#2f4070;background:linear-gradient(180deg,rgba(22,34,62,.9),rgba(12,20,37,.9))}
+/* 큰 숫자는 밝게 · 상태 숫자는 은은하게 빛남 */
+.hhd h1{color:#f4f7fc;font-size:34px}
+.hk .v b{color:#f4f7fc}
+.hk.rd .v b{color:var(--pcbad);text-shadow:0 0 22px rgba(255,123,128,.35)}
+.hk.gr .v b{color:var(--pcok);text-shadow:0 0 22px rgba(70,211,145,.32)}
+.hlg i{box-shadow:0 0 8px currentColor;color:var(--pcB)}.hlg i.sn{color:var(--pcA)}
+/* 공정 흐름: 막대가 공정 색으로 빛남 */
+.hfc .hfb{border-bottom-color:var(--pcline)}
+.hfc .hfb i{box-shadow:0 0 16px -4px var(--c);background:linear-gradient(180deg,var(--c),color-mix(in srgb,var(--c) 55%,#0c1425))}
+.hfc.z .hfb i{box-shadow:none;background:var(--pcline)}
+.hfc:hover{background:rgba(142,166,255,.05)}
+.hfc.on{background:color-mix(in srgb,var(--c) 11%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 30%,transparent)}
+.hfc.on .hfb i{box-shadow:0 0 26px -2px var(--c)}
+.mini.st i{box-shadow:0 0 8px -2px currentColor}
+.mini.wkc span.td i{box-shadow:0 0 0 2px #0c1425,0 0 0 3.5px var(--pcink),0 0 14px rgba(70,211,145,.5)}
+.mini.ls span{background:rgba(255,255,255,.03)}
+.pcflow .st.on{background:color-mix(in srgb,var(--c) 13%,#0c1425)}
+.pcflow .st .gb i{box-shadow:0 0 8px var(--c)}
+/* 표 */
+.pctb th{background:rgba(255,255,255,.025);color:#7d8ca3;border-bottom-color:var(--pcline)}
+.pctb tr.r:hover td{background:rgba(142,166,255,.05)}
+.pctb tr.sel td{background:rgba(142,166,255,.1)}
+.pcpr{background:#e5484d}
+.pcdd.b{background:rgba(142,166,255,.13)}
+.pcchip{background:rgba(255,255,255,.03)}
+.pcchip.on{background:var(--pcacc);border-color:var(--pcacc);color:#071026}
+.pcbtn{background:rgba(255,255,255,.03)}
+.pcbtn.pri{background:var(--pcacc);border-color:var(--pcacc);color:#071026;font-weight:750}
+.pctr.c i{box-shadow:0 0 0 4px rgba(142,166,255,.16),0 0 12px var(--pcacc)}
+.md.td .g{background:rgba(142,166,255,.08)}
+.md .g i.b{box-shadow:0 0 8px -2px var(--pcB)}
+.wr.td{background:rgba(142,166,255,.06)}
+.pbar i{box-shadow:0 0 10px var(--pcok)}
+.hbr .t i{background:linear-gradient(90deg,rgba(142,166,255,.35),var(--pcacc));box-shadow:0 0 12px -3px var(--pcacc)}
+.hbr.me .t i{background:linear-gradient(90deg,rgba(185,162,255,.35),#b9a2ff)}
+.pchg thead th{background:#0e1729}
+.pchg .nm,.pchg td.ws,.pchg td.ed{background:#0c1425}
+.pchg thead .nm{background:#0e1729}
+.pchg td.we{background:rgba(255,255,255,.018)}
+.pchg thead th.td{background:var(--pcacc);color:rgba(7,16,38,.7)}.pchg thead th.td b{color:#071026}
+.pcedb{background:rgba(255,255,255,.02)}
+/* 휴대폰 화면 부품 (다른 탭) */
+html.pcx #app .seg{background:rgba(255,255,255,.03)}
+html.pcx #app .seg button.on{background:#17223f;color:#f1f5fb;box-shadow:inset 0 0 0 1px #2a3a62}
+html.pcx #app .nfbtn{color:#071026!important}
+html.pcx #app input[type=text],html.pcx #app input[type=search],html.pcx #app input[type=date],html.pcx #app input[type=number],html.pcx #app input[type=password],html.pcx #app select,html.pcx #app textarea{background:#0a1222;color:var(--pcink);border-color:var(--pcline)}
+html.pcx .hx{background:var(--pcglass)!important}
+html.pcx .hx .tl div{background:rgba(255,255,255,.025)}
+/* 창(대화 상자) */
+html.pcx .ov.on{background:rgba(3,6,14,.62)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+html.pcx .ov:not(.first)>.box{background:linear-gradient(180deg,#111b31,#0b1324)!important;border-color:#22305180;box-shadow:0 40px 90px -30px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05)!important;color:var(--pcink)}
+html.pcx #mnov .mnl>button{background:rgba(255,255,255,.03)}
+html.pcx #mnov .mnl>button:hover{background:rgba(142,166,255,.08);border-color:#2f4070}
+.pcupd{background:linear-gradient(180deg,#121d35,#0b1324);border-color:#26355a;box-shadow:0 30px 70px -24px rgba(0,0,0,.9),0 0 0 1px rgba(142,166,255,.06)}
+.pcupd .ft button{color:#071026}
+.pcinstg{background:#0f182c}
+/* 불러오는 중 뼈대 */
+.hsk>*,.hsk .b i,.gsk i,.pcnlg.sk .pcnc{background:linear-gradient(90deg,#0d1628 0,#16213a 50%,#0d1628 100%) 0 0/800px 100%}
+/* 가운데 제목: 한 줄 (넘치면 글자 크기를 줄임) */
+.pcs-core .t{white-space:nowrap}

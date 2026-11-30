@@ -28,6 +28,8 @@
     try {
       var mm = window.matchMedia;
       window.matchMedia = function (qq) {
+        var dk = /prefers-color-scheme\s*:\s*(dark|light)/.exec(String(qq));
+        if (dk) return { matches: dk[1] === "dark", media: qq, onchange: null, addListener: function () {}, removeListener: function () {}, addEventListener: function () {}, removeEventListener: function () {}, dispatchEvent: function () { return false; } };   // PC 화면은 늘 어두운 관제 화면
         if (/prefers-reduced-motion/.test(String(qq))) return { matches: false, media: qq, onchange: null, addListener: function () {}, removeListener: function () {}, addEventListener: function () {}, removeEventListener: function () {}, dispatchEvent: function () { return false; } };
         return mm.call(window, qq);
       };
@@ -35,7 +37,9 @@
     try {
       [].forEach.call(D.styleSheets, function (ss) {
         var rr; try { rr = ss.cssRules; } catch (e) { return; }
-        for (var i = rr.length - 1; i >= 0; i--) { var r = rr[i]; if (r.media && /prefers-reduced-motion\s*:\s*reduce/.test(r.media.mediaText)) { try { ss.deleteRule(i); } catch (e2) {} } }
+        for (var i = rr.length - 1; i >= 0; i--) { var r = rr[i]; if (!r.media) continue; var mt = r.media.mediaText;
+          if (/prefers-reduced-motion\s*:\s*reduce/.test(mt)) { try { ss.deleteRule(i); } catch (e2) {} continue; }
+          if (/prefers-color-scheme/.test(mt)) { try { r.media.mediaText = mt.replace(/\(\s*prefers-color-scheme\s*:\s*dark\s*\)/g, "(min-width: 0px)").replace(/\(\s*prefers-color-scheme\s*:\s*light\s*\)/g, "(max-width: 0px)"); } catch (e3) {} } }   // 휴대폰 화면의 어두운 색을 늘 씀 (윈도우가 밝은 테마여도)
       });
     } catch (e) {}
   })();
@@ -85,8 +89,13 @@
     var e = sc(); if (!e) return;
     var kk = sq(".pcs-core .k"), tt = sq(".pcs-core .t"), mm = sq(".pcs-core .m");
     if (k != null) { if (typeof k === "string") kk.textContent = k; else { kk.innerHTML = ""; kk.appendChild(k); } }
-    if (t != null) tt.textContent = t;
+    if (t != null) { tt.textContent = t; fitT(tt); }
     if (m != null) { mm.textContent = m; mm.classList.toggle("bad", !!bad); }
+  }
+  function fitT(tt) {   // 가운데 제목은 한 줄로 (넘치면 글자를 줄임)
+    tt.style.fontSize = ""; var c = tt.parentNode; if (!c || !c.clientWidth) return;
+    var max = c.clientWidth * 0.86, w = tt.scrollWidth, fs = parseFloat(getComputedStyle(tt).fontSize);
+    if (w > max && fs) tt.style.fontSize = Math.max(18, Math.floor(fs * max / w)) + "px";
   }
   function coreSwap() { var c = sq(".pcs-core"); if (!c) return; c.classList.remove("sw"); void c.offsetWidth; c.classList.add("sw"); }
   function dock(node) { var d = sq(".pcs-dock"); if (!d) return; d.innerHTML = ""; if (node) d.appendChild(node); d.classList.remove("sw"); void d.offsetWidth; d.classList.add("sw"); }
@@ -130,7 +139,7 @@
     var target = Math.min(96, done / 4 * 100 + Math.min(18, t / 260));
     if (BT.st[1] && !BT.dashAt) BT.dashAt = t;
     if (BT.st[1] && (BT.st[2] || t - BT.dashAt > 600)) { BT.st[2] = 1; BT.st[3] = 1; target = 100; }
-    if (BT.cache && t > 650) { BT.st = [1, 1, BT.st[2] || 0, 1]; target = 100; }
+    if (BT.cache && t > 4500) { BT.st = [1, 1, BT.st[2] || 0, 1]; target = 100; }   // 최신을 받을 때까지 기다렸다가 한 번만 그림 (늦으면 4.5초에 받아 둔 화면으로)
     if (t > 9000) target = 100;
     BT.pct += (target - BT.pct) * (target === 100 ? 0.3 : 0.12); if (target === 100 && BT.pct > 98.5) BT.pct = 100;
     var p = Math.round(BT.pct), seq = true, ci = 3;
@@ -146,6 +155,7 @@
     var e = sc(); if (!e) return;
     e.classList.add("ok");
     setTimeout(function () {
+      if (S.mode !== "ld") return;   // 그사이 로그인 화면으로 바뀌었으면 걷지 않음
       sMode("out");   // 웨이퍼가 앞으로 다가오며 사라짐 → 앱이 그 자리에서 떠오름
       pageEnter();
       setTimeout(function () { if (S.mode === "out") sMode("gone"); }, 900);
@@ -257,7 +267,7 @@
   function enterApp(tok) {
     bootShow(); BT.net = 1;
     var pre = rawCall(tok, "getDashboardAll", [false]).then(function (j) {
-      if (j && !j.ok && j.code === "PIN") lockApp("로그인 시간이 지났습니다. 개인 PIN을 다시 넣습니다.");
+      if (j && !j.ok && j.code === "PIN" && getPin() === tok) lockApp("로그인 시간이 지났습니다. 개인 PIN을 다시 넣습니다.");
       return j;
     }).catch(function () { return null; });
     HM.on = true; H0.classList.add("pchm");
@@ -309,7 +319,7 @@
     ["장비", [[10, "대시보드"], [5, "장비통계"], [11, "배치도"], [12, "PJ 전환"], [6, "입출하 일정"], [7, "수입검사"], [9, "입고 불출"], [8, "부적합"], [13, "FT"], ["ven", "업체 현황"]]]];
   var NAME = {}; NAV.forEach(function (g) { g[1].forEach(function (x) { NAME[x[0]] = x[1]; }); });
   var rail = E("nav"); rail.id = "pcrail"; rail.setAttribute("aria-label", "메뉴");
-  var br = E("div", "br"); br.innerHTML = '<picture><source srcset="logo_dark.png" media="(prefers-color-scheme: dark)"><img src="logo.png" alt="NINEBELL"></picture><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span>'; rail.appendChild(br);
+  var br = E("div", "br"); br.innerHTML = '<img src="logo_dark.png" alt="NINEBELL"><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span>'; rail.appendChild(br);
   NAV.forEach(function (g) {
     rail.appendChild(E("div", "gp", g[0]));
     g[1].forEach(function (x) { var b = E("button", "nv"); b.type = "button"; b.dataset.k = String(x[0]); b.appendChild(E("span", null, x[1])); b.appendChild(E("em"));
@@ -870,7 +880,9 @@
     var t0 = now(); (function w() { if (window.H && H.busy && now() - t0 < 20000) { setTimeout(w, 500); return; } go(); })();   // 근무시간 저장 중이면 끝난 뒤
   }
   function upCard(nv, notes) {
-    if (UP5.el) return; UP5.nv = nv; UP5.t0 = now();
+    if (UP5.el) return;
+    if (S.mode === "ld" || S.mode === "out") { UP5.wait = [nv, notes]; clearTimeout(UP5.wt); UP5.wt = setTimeout(function () { upCard(nv, notes); }, 800); return; }   // 로딩 중이면 화면이 다 열린 뒤에 띄움
+    UP5.nv = nv; UP5.t0 = now();
     var c = E("div", "pcupd"); c.setAttribute("role", "alert");
     var h = E("div", "h"); h.appendChild(E("b", null, "새 버전이 나왔습니다")); h.appendChild(E("span", null, verLabel(APP_VER) + " → " + verLabel(nv))); c.appendChild(h);
     if (notes && notes.length) { var ul = E("ul"); notes.slice(0, 3).forEach(function (n) { ul.appendChild(E("li", null, String(n).replace(EMO, ""))); }); if (notes.length > 3) ul.appendChild(E("li", "m", "외 " + (notes.length - 3) + "개")); c.appendChild(ul); }
@@ -903,6 +915,8 @@
       var e = D.getElementById("pcs"); if (!e) return;
       if (getComputedStyle(e).position !== "fixed") { e.style.display = "none"; H0.classList.remove("pcscene", "pcauth"); return; }
       if (S.mode === "ld" && appOn() && now() - BT.t0 > 12000) { BT.on = false; sMode("gone"); pageEnter(); }
+      if (S.mode === "ld" && !BT.on && appOn() && !e.classList.contains("ok")) { sMode("gone"); pageEnter(); }   // 로딩이 끝났는데 장면이 남은 경우
+      if (S.mode === "lg" && !S.busy && appOn() && /^u_/.test(getPin())) bootShow();   // 앱이 열렸는데 로그인 장면이 덮고 있으면 → 로딩을 거쳐 걷음
       if ((S.mode === "gone" || S.mode === "") && H0.classList.contains("pcscene")) H0.classList.remove("pcscene");
     } catch (e2) {}
   }, 1000);
