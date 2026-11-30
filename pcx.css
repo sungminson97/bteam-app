@@ -669,3 +669,17 @@ html.pcx #mnov .mnl>button:hover{background:rgba(142,166,255,.08);border-color:#
 .hsk>*,.hsk .b i,.gsk i,.pcnlg.sk .pcnc{background:linear-gradient(90deg,#0d1628 0,#16213a 50%,#0d1628 100%) 0 0/800px 100%}
 /* 가운데 제목: 한 줄 (넘치면 글자 크기를 줄임) */
 .pcs-core .t{white-space:nowrap}
+/* ── 업데이트: 장면이 다시 덮이며 받기 → 다시 열기 · 다시 연 뒤 바뀐 점 ── */
+#pcs.upg{animation:pcsIn .45s ease both}
+.pcupd.bye{transition:opacity .3s,transform .3s;opacity:0;transform:translateY(10px)}
+.pcs-done{display:grid;justify-items:center;gap:16px;max-width:640px}
+.pcs-done ul{margin:0;padding:0;list-style:none;display:grid;gap:8px;width:100%}
+.pcs-done li{position:relative;padding:0 0 0 18px;font-size:14px;line-height:1.55;color:#c4d0e2;text-align:left;word-break:keep-all;animation:pcsSw .45s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(.1s + var(--i,0) * 70ms)}
+.pcs-done li::before{content:"";position:absolute;left:2px;top:.62em;width:6px;height:6px;border-radius:50%;background:#4cd08a;box-shadow:0 0 8px rgba(76,208,138,.7)}
+.pcs-done li.m{color:#7d8ca3;padding-left:18px}.pcs-done li.m::before{display:none}
+.pcs-done .act{display:flex;align-items:center;gap:12px}
+.pcs-done .act span{font-size:11.5px;color:#56657e;border:1px solid rgba(255,255,255,.1);border-radius:5px;padding:1px 6px}
+.pcs-btn.pri{background:#8ea6ff;border-color:#8ea6ff;color:#071026;height:42px;padding:0 26px;font-size:14px;font-weight:780;transition:filter .15s}
+.pcs-btn.pri:hover{filter:brightness(1.08)}
+.pcs-btn:focus-visible{outline:2px solid #c9d6ff;outline-offset:3px}
+#pcs.ok .pcs-core .t{color:#f4f7fc}

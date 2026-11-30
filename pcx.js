@@ -124,7 +124,8 @@
     if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0]; BT.pct = 0; BT.fresh = false; BT.dashAt = 0; BT.net = 0;
     try { var cd = cget("dash"), tdy = (new Date().getMonth() + 1) + "/" + new Date().getDate(); BT.cache = !!(cd && cd.d0 && String(cd.d0.label || "").indexOf(tdy + "(") === 0); } catch (e) { BT.cache = false; }
     if (S.mode !== "ld") sMode("ld");
-    var nm = myName(); core(nm ? pnm(nm) : "제조1-B", "0%", "서버에 연결하고 있습니다"); var pv = sq(".pcs-core .pv"); if (pv) pv.innerHTML = ""; coreSwap(); ticks(0); ring(0, true);
+    var nm = myName(), upd0 = ""; try { upd0 = sessionStorage.getItem("pcUpd") || ""; } catch (eU) {}
+    core(upd0 ? "새 버전 " + verLabel(APP_VER) : nm ? pnm(nm) : "제조1-B", "0%", "서버에 연결하고 있습니다"); var pv = sq(".pcs-core .pv"); if (pv) pv.innerHTML = ""; coreSwap(); ticks(0); ring(0, true);
     var st = E("div", "pcs-steps"); BSTEP.forEach(function (t) { var x = E("span"); x.appendChild(E("i")); x.appendChild(D.createTextNode(t)); st.appendChild(x); }); dock(st);
     footBuild();
     bootTick();
@@ -153,6 +154,11 @@
     if (!BT.on && !now0) return; BT.on = false;
     if (now0) return;
     var e = sc(); if (!e) return;
+    if (window.PCX_DONE) { doneStep(bootOut); return; }   // 업데이트 직후: 바뀐 점을 보여 준 뒤 앱으로
+    bootOut();
+  }
+  function bootOut() {
+    var e = sc(); if (!e) return;
     e.classList.add("ok");
     setTimeout(function () {
       if (S.mode !== "ld") return;   // 그사이 로그인 화면으로 바뀌었으면 걷지 않음
@@ -179,6 +185,7 @@
   }
   function loginShow(note, bad) {
     BT.on = false; sMode("lg"); footBuild(); ring(0, true); ticks(0);
+    if (window.PCX_DONE) { doneStep(function () { sc().classList.remove("ok"); ring(0, true); if (S.name) pinStep(note, bad); else nameStep(note, bad); }); return; }
     if (S.name) pinStep(note, bad); else nameStep(note, bad);
   }
   function nameStep(note, bad) {
@@ -874,10 +881,59 @@
    *  켜 둔 PC도 알 수 있게 2분마다 주소의 '바뀐 표시'(ETag · 몇십 바이트)만 확인 → 바뀌었으면 그때만 새 버전 번호를 읽음 */
   var UP5 = { nv: "", t0: 0, el: null, tm: 0, tag: "" };
   var UP_WAIT = 5 * 60000;
+  /* [지금 업데이트] · 5분 뒤: 웨이퍼 장면이 다시 덮이며 '새 버전 받기 → 화면 파일 받기 → 다시 열기'를 보여 주고 다시 엶
+   *  새 버전 파일을 미리 받아 두므로 다시 열 때 바로 뜸 · 로그인은 그대로 (같은 창) */
   function upGo() {
-    clearInterval(UP5.tm);
-    var go = function () { try { sset("updFrom", APP_VER); } catch (e) {} location.replace(location.pathname + "?v=" + encodeURIComponent(UP5.nv)); };
-    var t0 = now(); (function w() { if (window.H && H.busy && now() - t0 < 20000) { setTimeout(w, 500); return; } go(); })();   // 근무시간 저장 중이면 끝난 뒤
+    if (UP5.going) return; UP5.going = 1; clearInterval(UP5.tm);
+    var nv = UP5.nv, t0 = now();
+    (function w() { if (window.H && H.busy && now() - t0 < 20000) { setTimeout(w, 500); return; } run(); })();   // 근무시간 저장 중이면 끝난 뒤
+    function run() {
+      var c = UP5.el; if (c) { c.classList.add("bye"); setTimeout(function () { if (c.parentNode) c.parentNode.removeChild(c); }, 320); }
+      try { if (window.SR && SR.open) closeSearch(); } catch (e0) {}
+      BT.on = false; S.hold = true; sMode("ld"); var e = sc(); e.classList.add("upg");
+      var pv = sq(".pcs-core .pv"); if (pv) pv.innerHTML = "";
+      core("업데이트", "0%", verLabel(APP_VER) + " → " + verLabel(nv)); coreSwap(); ticks(0); ring(0, true);
+      var st = E("div", "pcs-steps"); ["새 버전 받기", "화면 파일 받기", "다시 열기"].forEach(function (t) { var x = E("span"); x.appendChild(E("i")); x.appendChild(D.createTextNode(t)); st.appendChild(x); }); dock(st);
+      var P = { st: [0, 0, 0], pct: 0, t0: now(), gone: false }, u = location.pathname + "?v=" + encodeURIComponent(nv);
+      fetch(u, { cache: "reload" }).then(function (r) { return r.text(); }).catch(function () {}).then(function () { P.st[0] = 1; });
+      Promise.all(["pcx.css", "pcx.js"].map(function (f) { return fetch(f + "?v=" + encodeURIComponent(nv), { cache: "reload" }).catch(function () {}); })).then(function () { P.st[1] = 1; });
+      var MSG = ["새 버전을 받고 있습니다", "화면 파일을 받고 있습니다", "새 버전으로 다시 엽니다"];
+      (function tick() {
+        if (P.gone) return;
+        var t = now() - P.t0, ready = P.st[0] && P.st[1] && t > 1300;
+        if (ready || t > 8000) P.st = [1, 1, 1];
+        var done = P.st[0] + P.st[1] + P.st[2], target = P.st[2] ? 100 : Math.min(92, done / 3 * 100 + Math.min(24, t / 60));
+        P.pct += (target - P.pct) * (target === 100 ? 0.22 : 0.1); if (target === 100 && P.pct > 98.5) P.pct = 100;
+        var seq = true, ci = 2; qa(".pcs-steps span", sc()).forEach(function (x, i) { var on = seq && !!P.st[i] && !(i === 2 && P.pct < 100); x.className = on ? "son" : seq ? "scur" : ""; if (!on && seq) ci = i; if (!on) seq = false; });
+        core(null, Math.round(P.pct) + "%", P.pct >= 100 ? "다시 엽니다" : MSG[ci]); ring(P.pct / 100);
+        if (P.pct >= 100) { P.gone = true; e.classList.add("ok"); setTimeout(go, 420); return; }
+        requestAnimationFrame(tick);
+      })();
+      function go() {
+        try { sset("updFrom", APP_VER); sessionStorage.setItem("pcUpd", "1"); sessionStorage.setItem(SP + "pcAlive", "1"); } catch (e1) {}
+        location.replace(u);
+      }
+    }
+  }
+  /* 업데이트 직후 (다시 연 뒤): 웨이퍼 가운데 '업데이트를 마쳤습니다' + 새 버전 번호 · 아래에 바뀐 점 · [시작합니다] (Enter) */
+  window.pcUpdDone = function (from, notes) { window.PCX_DONE = [from, notes]; };
+  function doneStep(next) {
+    var d = window.PCX_DONE; window.PCX_DONE = null; if (!d) { next(); return; }
+    try { sessionStorage.removeItem("pcUpd"); } catch (e0) {}
+    S.hold = true; var e = sc(); e.classList.remove("busy"); e.classList.add("ok"); ring(1); ticks(0);
+    var pv = sq(".pcs-core .pv"); if (pv) pv.innerHTML = "";
+    coreSwap(); core("업데이트를 마쳤습니다", verLabel(APP_VER), verLabel(d[0]) + " → " + verLabel(APP_VER) + " · 바뀐 점입니다");
+    var w = E("div", "pcs-done"), ul = E("ul"), list = (d[1] || []).map(function (n) { return String(n).replace(EMO, "").trim(); }).filter(Boolean);
+    if (!list.length) list = ["자잘한 개선과 오류 수정"];
+    list.slice(0, 4).forEach(function (n, i) { var li = E("li", null, n); li.style.setProperty("--i", i); ul.appendChild(li); });
+    if (list.length > 4) ul.appendChild(E("li", "m", "그 밖에 " + (list.length - 4) + "가지"));
+    w.appendChild(ul);
+    var b = E("button", "pcs-btn pri", "시작합니다"); b.type = "button"; var bar = E("div", "act"); bar.appendChild(b); bar.appendChild(E("span", null, "Enter")); w.appendChild(bar);
+    dock(w); setTimeout(function () { try { b.focus(); } catch (eF) {} }, 60);
+    var gone = false, tm = setTimeout(fin, 25000);
+    function key(ev) { if (ev.key === "Enter") { ev.preventDefault(); fin(); } }
+    function fin() { if (gone) return; gone = true; clearTimeout(tm); D.removeEventListener("keydown", key, true); S.hold = false; next(); }
+    b.onclick = fin; D.addEventListener("keydown", key, true);
   }
   function upCard(nv, notes) {
     if (UP5.el) return;
@@ -914,6 +970,7 @@
     try {
       var e = D.getElementById("pcs"); if (!e) return;
       if (getComputedStyle(e).position !== "fixed") { e.style.display = "none"; H0.classList.remove("pcscene", "pcauth"); return; }
+      if (S.hold) return;
       if (S.mode === "ld" && appOn() && now() - BT.t0 > 12000) { BT.on = false; sMode("gone"); pageEnter(); }
       if (S.mode === "ld" && !BT.on && appOn() && !e.classList.contains("ok")) { sMode("gone"); pageEnter(); }   // 로딩이 끝났는데 장면이 남은 경우
       if (S.mode === "lg" && !S.busy && appOn() && /^u_/.test(getPin())) bootShow();   // 앱이 열렸는데 로그인 장면이 덮고 있으면 → 로딩을 거쳐 걷음
