@@ -1299,3 +1299,32 @@ html.pcx #app .mdg .mdR{position:static;max-height:none;overflow:visible;padding
 html.pcx #app .pgr .iq{height:36px}
 html.pcx #app .pgr .iq input{font-size:13px!important;font-weight:600}
 html.pcx #app .pgr .iq{border-radius:10px;padding:0 12px}
+/* 근무시간: 다른 사람 줄은 보기만 */
+.pchg td.c.ro{cursor:default}
+.pchg td.c.ro:hover{background:transparent}
+.pchg td.c.ro.gap span{width:5px;height:5px;border:0;border-radius:50%;background:var(--pcwarn);opacity:.7}
+.pchg td.nm.ro{cursor:default}
+.ihb .r.ro{cursor:default}.ihb .r.ro:hover{background:transparent}
+
+/* 장비 검색 */
+html.pcx.pcpg[data-pg="srch"] #sbar{display:none!important}
+html.pcx.pcpg[data-pg="srch"] #srch{display:block!important}
+.pgq{display:flex;align-items:center;gap:8px;width:380px;height:36px;padding:0 12px;border-radius:10px;background:var(--k2);border:1px solid var(--pcline2);box-sizing:border-box}
+.pgq:focus-within{border-color:var(--pcacc);box-shadow:0 0 0 3px var(--pcaccS)}
+.pgq svg{width:15px;height:15px;color:var(--pcmute);flex:none}
+.pgq input{all:unset;flex:1;min-width:0;font-size:13px;font-weight:600;color:var(--pcink)}
+.pgq input::placeholder{color:var(--pcmute);font-weight:500}
+.pgq kbd{font:inherit;font-size:10.5px;color:var(--pcmute);border:1px solid var(--pcline);border-radius:5px;padding:1px 5px}
+.srl{display:grid;gap:4px}
+.srr{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:9px 11px;border-radius:9px;background:var(--k2);min-width:0;transition:box-shadow .15s}
+.srr:hover{box-shadow:inset 0 0 0 1px var(--pcline)}
+.srr.pcsel{box-shadow:0 0 0 1.5px var(--pcacc);background:var(--k0)}
+.srr b{font-size:13px;font-weight:750;color:var(--pcink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srr.u b{color:var(--pcbad)}
+.srr .tg{font-size:10.5px;font-weight:750;padding:2px 6px;border-radius:5px;align-self:center;white-space:nowrap}
+.srr .tg.b{background:var(--pcaccS);color:var(--pcacc)}.srr .tg.a{background:var(--k3);color:var(--pcsub)}.srr .tg.u{background:var(--pcwarnS);color:var(--pcwarn)}
+.srr .s{grid-column:1/-1;font-size:11.5px;color:var(--pcsub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srr .s2{grid-column:1/-1;font-size:11px;color:var(--pcmute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srmore{font-size:11.5px;color:var(--pcmute);text-align:center;padding:8px}
+#pcinsp .sfilt{margin:0;box-shadow:none;border:0;background:transparent;padding:0}
+html.pcx #app #pcL button.mis.ro{cursor:default;opacity:.75}
