@@ -330,10 +330,11 @@
   setInterval(function () {
     if (!appOn()) { last = Date.now(); return; }
     var left = LOCK_MS - (Date.now() - last);
-    if (left <= 0) { lockNow("1시간 동안 사용하지 않아 잠겼습니다. 개인 PIN을 다시 넣습니다."); return; }
+    if (left <= 0) { lockNow(lockMsg()); return; }
     var t = D.getElementById("pclk"); if (t) { var m = Math.floor(left / 60000), s = Math.floor(left / 1000) % 60; t.textContent = "자동 잠금 " + m + ":" + ("0" + s).slice(-2); }
   }, 1000);
-  D.addEventListener("visibilitychange", function () { if (!D.hidden && appOn() && Date.now() - last > LOCK_MS) lockNow("1시간 동안 사용하지 않아 잠겼습니다. 개인 PIN을 다시 넣습니다."); });
+  D.addEventListener("visibilitychange", function () { if (!D.hidden && appOn() && Date.now() - last > LOCK_MS) lockNow(lockMsg()); });
+  function lockMsg() { var mm = Math.round(LOCK_MS / 60000); return (mm >= 60 ? "1시간" : mm + "분") + " 동안 사용하지 않아 잠겼습니다. 개인 PIN을 다시 넣습니다."; }
 
   /* ───────── 4) 앱 틀: 왼쪽 메뉴 · 위 줄 ───────── */
   var NAV = [["오늘 작업", [["home", "현황판"], [0, "금일"], [1, "명일"], [2, "업로드"]]], ["근태", [[3, "근무시간"], [4, "연차 현황"]]],
@@ -1653,7 +1654,7 @@
   var top = E("div"); top.id = "pctop";
   top.innerHTML = '<div class="l"><button type="button" class="lgc" id="pclogo"><img src="logo_dark.png" class="lgd" alt="NINEBELL"><img src="logo.png" class="lgl" alt="NINEBELL"><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span></button></div>' +
     '<div class="c"><div class="pseg" id="pcday"><button type="button" data-d="0" class="on">오늘</button><button type="button" data-d="1">내일</button></div><div class="pchip"><span id="pcdate"></span><i></i><b id="pcupd2">-</b></div></div>' +
-    '<div class="r"><span class="dot"></span><span id="pclk2">자동 잠금 60:00</span><b id="pcme2"></b></div>';
+    '<div class="r"><button type="button" id="pccusb" title="내 화면을 꾸밉니다">꾸미기</button><span class="dot"></span><span id="pclk2">자동 잠금 60:00</span><b id="pcme2"></b></div>';
   D.body.appendChild(top);
   D.getElementById("pclogo").onclick = function () { try { if (window.SR && SR.open) closeSearch(); } catch (e) {} pcGo("home"); };
   qa("#pcday button").forEach(function (b) { b.onclick = function () { var d = +b.dataset.d; if (HM.on) { HM.day = d; homeRender(false); } else pcGo(d); topSync(); }; });
@@ -1698,7 +1699,7 @@
   D.body.appendChild(tool);
   D.getElementById("pcfind").onclick = function () { var b = $("pcsrch"); if (b) b.click(); };
   D.getElementById("pcref").onclick = function () { var b = $("ref"); if (b) b.click(); };
-  D.getElementById("pctheme").onclick = function () { themeSet(H0.getAttribute("data-pct") === "light" ? "dark" : "light"); try { if (HM.on) homeRender(false); } catch (e) {} };
+  D.getElementById("pctheme").onclick = function () { try { if (window.PCCUS && PCCUS.theme) { PCCUS.theme = ""; localStorage.setItem("pcCus_" + (sget("pcName") || ""), JSON.stringify(PCCUS)); } } catch (eC) {} themeSet(H0.getAttribute("data-pct") === "light" ? "dark" : "light"); try { if (HM.on) homeRender(false); } catch (e) {} };
   D.getElementById("pclock2").onclick = function () { D.getElementById("pclock").click(); };
   D.getElementById("pcset").onclick = function () { D.getElementById("pcmenu").click(); };
   D.getElementById("pctname").onclick = function () { window.scrollTo({ top: 0, behavior: "smooth" }); };
@@ -1785,6 +1786,7 @@
     var fl = function (x) { return !HM.site || (HM.site === "u" ? x.u : siteOf(x) === HM.site); };
     var urg = all.filter(function (x) { return x.u; }).length;
     var hd = E("div", "bdh"); var hl = E("div"); hl.appendChild(E("h2", null, "공정 보드")); hl.appendChild(E("span", null, (day ? "내일 · " : "오늘 · ") + all.length + "대 · 공정 " + d0.stages.filter(function (x) { return x.items.length; }).length + "곳" + (urg ? " · 긴급 " + urg + "대" : ""))); hd.appendChild(hl); hd.appendChild(dayChips(day));
+    if (!HM.sort && window.PCCUS && PCCUS.sort) HM.sort = PCCUS.sort;
     var so = E("div", "pseg"); [["ship", "출하 빠른 순"], ["urg", "긴급 먼저"], ["loc", "자리 순"]].forEach(function (y) { var b = E("button", (HM.sort || "ship") === y[0] ? "on" : "", y[1]); b.type = "button"; b.onclick = function () { HM.sort = y[0]; homeRender(false); }; so.appendChild(b); }); hd.appendChild(so); s0.appendChild(hd);
     var bd = E("div", "board"), first = "";
     var srt = function (a, b) { var k = HM.sort || "ship"; var sa = shipOf(a.n) || "9999", sb = shipOf(b.n) || "9999"; if (k === "urg") return (b.u ? 1 : 0) - (a.u ? 1 : 0) || (sa < sb ? -1 : sa > sb ? 1 : 0); if (k === "loc") return locTxt(lc(a)) < locTxt(lc(b)) ? -1 : locTxt(lc(a)) > locTxt(lc(b)) ? 1 : 0; return (sa < sb ? -1 : sa > sb ? 1 : 0) || (b.u ? 1 : 0) - (a.u ? 1 : 0); };
@@ -2964,11 +2966,131 @@
   // 고르면 도면 칸에도 표시
   var _lp2 = window.layPick; window.layPick = layPick = function (id, list) { _lp2(id, list); qa("#lay .lys.pk").forEach(function (x) { x.classList.remove("pk"); }); qa("#lay .lys").forEach(function (x) { var l = q(".lyl b", x); if (l && l.textContent === id) x.classList.add("pk"); }); };
 
+  /* ───────── 꾸미기: 나만의 제조1-B (이 PC · 내 이름별로 기억) ─────────
+   *  자주 쓰는 화면(메뉴 맨 위) · 메뉴에서 숨기기 · 시작 화면 · 강조 색 · 화면 크기 · 테마 · 앱 이름 · 현황판 구성 · 자동 잠금 · 도구 줄 · 배경 점 */
+  var CUS_DEF = { fav: [], hide: [], start: "home", color: "blue", size: "m", theme: "", title: "", sort: "", noEmpty: false, noWeek: false, noChips: false, lock: 60, dots: true };
+  var CUS = window.PCCUS = cusLoad(), CUSN = "";
+  function cusKey() { var n = ""; try { n = sget("pcName") || myName() || ""; } catch (e) {} return "pcCus_" + n; }
+  function cusLoad() { var o = {}; try { o = JSON.parse(localStorage.getItem(cusKey()) || "{}") || {}; } catch (e) {} var r = {}; for (var k in CUS_DEF) r[k] = o[k] != null ? o[k] : (Array.isArray(CUS_DEF[k]) ? CUS_DEF[k].slice() : CUS_DEF[k]); return r; }
+  function cusSave() { try { localStorage.setItem(cusKey(), JSON.stringify(CUS)); } catch (e) {} }
+  var CUS_COL = {   // [밝게 강조, 어둡게 글자, 어둡게 버튼]
+    blue: ["", "", ""], teal: ["#0d8a80", "#2dd4bf", "#0f9a8e"], violet: ["#6b45e0", "#a78bfa", "#7356ec"],
+    orange: ["#c2570c", "#fb923c", "#d2620f"], green: ["#15803d", "#4ade80", "#16a34a"], indigo: ["#4338ca", "#818cf8", "#5149e6"]
+  };
+  var CUS_COLN = { blue: "파랑", teal: "청록", violet: "보라", orange: "주황", green: "초록", indigo: "남색" };
+  var CUS_SZ = { s: [0.92, "작게"], m: [1, "보통"], l: [1.08, "크게"] };
+  var CUS_MQ = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  function cusApply(redraw) {
+    var st = D.getElementById("pccuscss"); if (!st) { st = E("style"); st.id = "pccuscss"; D.head.appendChild(st); }
+    var c = CUS_COL[CUS.color] || CUS_COL.blue, css = "";
+    if (c[0]) css += 'html.pcx[data-pct="light"]{--pcacc:' + c[0] + ';--pcblue:' + c[0] + ';--pcaccS:color-mix(in srgb,' + c[0] + ' 11%,transparent)}html.pcx[data-pct="dark"]{--pcacc:' + c[1] + ';--pcblue:' + c[2] + ';--pcaccS:color-mix(in srgb,' + c[1] + ' 15%,transparent)}';
+    var z = (CUS_SZ[CUS.size] || CUS_SZ.m)[0]; if (z !== 1) css += "html.pcx body{zoom:" + z + "}";
+    if (!CUS.dots) css += "html.pcx body,html.pcx[data-pct] body{background-image:none!important}";
+    st.textContent = css;
+    H0.classList.toggle("cusnz", !!CUS.noEmpty); H0.classList.toggle("cusnwk", !!CUS.noWeek); H0.classList.toggle("cusnch", !!CUS.noChips);
+    LOCK_MS = Math.max(5, Math.min(60, +CUS.lock || 60)) * 60000;
+    if (CUS.theme === "auto" && CUS_MQ) themeSet(CUS_MQ.matches ? "dark" : "light"); else if (CUS.theme === "light" || CUS.theme === "dark") themeSet(CUS.theme);
+    var tt = q("#pctop .lgc span"), rb = q("#pcrail .br span"), base = "제조1-B" + (IS_TEST ? " · 테스트" : ""); if (tt) tt.textContent = CUS.title ? CUS.title : base; if (rb) rb.textContent = CUS.title ? CUS.title : base;
+    cusRail();
+    if (redraw) { try { if (HM.on) { HM.last = ""; homeRender(false); } } catch (e) {} try { pcSync(); } catch (e2) {} }
+  }
+  if (CUS_MQ && CUS_MQ.addEventListener) CUS_MQ.addEventListener("change", function () { if (CUS.theme === "auto") themeSet(CUS_MQ.matches ? "dark" : "light"); });
+  function cusRail() {   // 메뉴: 숨긴 화면 빼기 · '자주 쓰는 화면' 묶음을 맨 위에
+    qa("#pcrail .nv").forEach(function (b) { if (!b.classList.contains("fv")) b.classList.toggle("cushide", CUS.hide.indexOf(b.dataset.k) >= 0); });
+    var old = D.getElementById("pcfav"); if (old) old.parentNode.removeChild(old);
+    var fav = CUS.fav.filter(function (k) { return NAME[k] || NAME[+k]; }); if (!fav.length) return;
+    var w = E("div"); w.id = "pcfav"; w.appendChild(E("div", "gp", "자주 쓰는 화면"));
+    fav.forEach(function (k) { var kk = /^\d+$/.test(k) ? +k : k, b = E("button", "nv fv"); b.type = "button"; b.dataset.k = String(k); b.appendChild(E("sup", null, "")); b.appendChild(E("span", null, NAME[kk])); b.appendChild(E("em")); b.onclick = function () { pcGo(kk); }; w.appendChild(b); });
+    var hr = q("#pcrail > hr"); if (hr) hr.parentNode.insertBefore(w, hr.nextSibling);
+  }
+  /* 꾸미기 창: 오른쪽에서 열림 · 바꾸면 바로 적용 · 이 PC에 내 이름으로 기억 */
+  function cusOpen() {
+    var ov = D.getElementById("pccus"); if (ov) { ov.parentNode.removeChild(ov); }
+    ov = E("div"); ov.id = "pccus"; var pn = E("aside", "cp"); pn.setAttribute("role", "dialog"); pn.setAttribute("aria-label", "꾸미기"); ov.appendChild(pn);
+    var hd = E("div", "ch"); var ht = E("div"); ht.appendChild(E("h3", null, "꾸미기")); ht.appendChild(E("p", null, "바꾸면 바로 적용됩니다 · 이 PC에 " + (myName() ? pnm(myName()) + " 이름으로" : "") + " 기억합니다")); hd.appendChild(ht);
+    var xb = E("button", "cx", "닫기"); xb.type = "button"; xb.onclick = close; hd.appendChild(xb); pn.appendChild(hd);
+    var bd = E("div", "cb"); pn.appendChild(bd);
+    function sec(t, sub) { var s0 = E("section", "cs"); var h = E("h4", null, t); s0.appendChild(h); if (sub) s0.appendChild(E("p", "csub", sub)); bd.appendChild(s0); return s0; }
+    function seg(opts, val, fn) { var w = E("div", "cseg"); opts.forEach(function (o) { var b = E("button", o[0] === val ? "on" : "", o[1]); b.type = "button"; b.onclick = function () { qa("button", w).forEach(function (x) { x.classList.toggle("on", x === b); }); fn(o[0]); }; w.appendChild(b); }); return w; }
+    function tog(lab, on, fn) { var r = E("label", "ctg"); var i = E("input"); i.type = "checkbox"; i.checked = !!on; i.onchange = function () { fn(i.checked); }; r.appendChild(i); r.appendChild(E("i")); r.appendChild(E("span", null, lab)); return r; }
+    function set(k, v) { CUS[k] = v; cusSave(); cusApply(true); }
+    var ALL = []; NAV.forEach(function (g) { g[1].forEach(function (x) { ALL.push([String(x[0]), x[1], g[0]]); }); });
+    // 1) 자주 쓰는 화면
+    var s1 = sec("자주 쓰는 화면", "메뉴 맨 위에 따로 모읍니다 · 최대 6개 · 끌어서 순서를 바꿉니다");
+    var favL = E("div", "cfl"); s1.appendChild(favL);
+    var pick = E("div", "cpk"); s1.appendChild(pick);
+    function drawFav() {
+      favL.innerHTML = "";
+      if (!CUS.fav.length) favL.appendChild(E("div", "cz", "아래에서 화면을 누르면 여기에 추가됩니다"));
+      CUS.fav.forEach(function (k, i) {
+        var it = ALL.filter(function (a) { return a[0] === k; })[0]; if (!it) return;
+        var r = E("div", "cfi"); r.draggable = true; r.dataset.i = i; r.appendChild(E("b", null, String(i + 1))); r.appendChild(E("span", null, it[1]));
+        var rm = E("button", null, "빼기"); rm.type = "button"; rm.onclick = function () { CUS.fav.splice(i, 1); set("fav", CUS.fav); drawFav(); }; r.appendChild(rm);
+        r.ondragstart = function (e) { e.dataTransfer.setData("text/plain", String(i)); r.classList.add("dg"); };
+        r.ondragend = function () { r.classList.remove("dg"); };
+        r.ondragover = function (e) { e.preventDefault(); r.classList.add("ov"); }; r.ondragleave = function () { r.classList.remove("ov"); };
+        r.ondrop = function (e) { e.preventDefault(); var a = +e.dataTransfer.getData("text/plain"), b = i; if (a === b || isNaN(a)) return drawFav(); var x = CUS.fav.splice(a, 1)[0]; CUS.fav.splice(b, 0, x); set("fav", CUS.fav); drawFav(); };
+        favL.appendChild(r);
+      });
+      pick.innerHTML = "";
+      ALL.forEach(function (a) { var on = CUS.fav.indexOf(a[0]) >= 0, b = E("button", on ? "on" : "", a[1]); b.type = "button"; b.disabled = !on && CUS.fav.length >= 6;
+        b.onclick = function () { var j = CUS.fav.indexOf(a[0]); if (j >= 0) CUS.fav.splice(j, 1); else if (CUS.fav.length < 6) CUS.fav.push(a[0]); set("fav", CUS.fav); drawFav(); }; pick.appendChild(b); });
+    }
+    drawFav();
+    // 2) 시작 화면
+    var s2 = sec("시작 화면", "앱을 켜면 처음 보이는 화면입니다");
+    var sel = E("select", "csel"); ALL.filter(function (a) { return a[0] === "home" || /^\d+$/.test(a[0]); }).forEach(function (a) { var o = E("option", null, a[1]); o.value = a[0]; if (a[0] === String(CUS.start)) o.selected = true; sel.appendChild(o); });
+    sel.onchange = function () { set("start", sel.value); }; s2.appendChild(sel);
+    // 3) 색 · 크기 · 테마
+    var s3 = sec("보기", "");
+    s3.appendChild(E("div", "cl", "강조 색"));
+    var cw = E("div", "ccol"); Object.keys(CUS_COL).forEach(function (k) { var b = E("button", CUS.color === k ? "on" : ""); b.type = "button"; b.title = CUS_COLN[k]; var sw = E("i"); sw.style.background = CUS_COL[k][0] || "#2f6fe6"; b.appendChild(sw); b.appendChild(E("span", null, CUS_COLN[k]));
+      b.onclick = function () { qa("button", cw).forEach(function (x) { x.classList.toggle("on", x === b); }); set("color", k); }; cw.appendChild(b); }); s3.appendChild(cw);
+    s3.appendChild(E("div", "cl", "화면 크기"));
+    s3.appendChild(seg([["s", "작게"], ["m", "보통"], ["l", "크게"]], CUS.size, function (v) { set("size", v); }));
+    s3.appendChild(E("div", "cl", "테마"));
+    s3.appendChild(seg([["", "직접 고름"], ["light", "밝게"], ["dark", "어둡게"], ["auto", "PC 설정 따라"]], CUS.theme, function (v) { set("theme", v); }));
+    s3.appendChild(tog("배경 점 무늬", CUS.dots, function (v) { set("dots", v); }));
+    // 4) 앱 이름
+    var s4 = sec("앱 이름", "왼쪽 위 로고 옆에 보이는 이름입니다 · 비우면 제조1-B");
+    var ti = E("input", "cin"); ti.type = "text"; ti.maxLength = 14; ti.placeholder = "제조1-B"; ti.value = CUS.title || ""; ti.oninput = function () { CUS.title = ti.value.trim(); cusSave(); cusApply(false); }; s4.appendChild(ti);
+    // 5) 현황판
+    var s5 = sec("현황판", "");
+    s5.appendChild(E("div", "cl", "장비 카드 기본 정렬"));
+    s5.appendChild(seg([["ship", "출하 빠른 순"], ["urg", "긴급 먼저"], ["loc", "자리 순"]], CUS.sort || "ship", function (v) { CUS.sort = v; HM.sort = v; set("sort", v); }));
+    s5.appendChild(tog("장비 없는 공정 칸 숨기기", CUS.noEmpty, function (v) { set("noEmpty", v); }));
+    s5.appendChild(tog("아래 이번 주 일정 숨기기", CUS.noWeek, function (v) { set("noWeek", v); }));
+    s5.appendChild(tog("휴가 · 근무시간 미입력 표시 숨기기", CUS.noChips, function (v) { set("noChips", v); }));
+    // 6) 메뉴에서 숨기기
+    var s6 = sec("메뉴에서 숨기기", "잘 안 쓰는 화면을 왼쪽 메뉴에서 뺍니다 · 찾기와 바로 가기로는 계속 열 수 있습니다");
+    var hw = E("div", "chd"); ALL.filter(function (a) { return a[0] !== "home"; }).forEach(function (a) { hw.appendChild(tog(a[1], CUS.hide.indexOf(a[0]) >= 0, function (v) { var j = CUS.hide.indexOf(a[0]); if (v && j < 0) CUS.hide.push(a[0]); if (!v && j >= 0) CUS.hide.splice(j, 1); set("hide", CUS.hide); })); }); s6.appendChild(hw);
+    // 7) 잠금 · 도구 줄
+    var s7 = sec("잠금 · 도구 줄", "");
+    s7.appendChild(E("div", "cl", "자동 잠금 (최대 1시간)"));
+    s7.appendChild(seg([["15", "15분"], ["30", "30분"], ["60", "1시간"]], String(CUS.lock || 60), function (v) { set("lock", +v); }));
+    s7.appendChild(tog("아래 도구 줄 숨기기", H0.classList.contains("pctmin"), function (v) { H0.classList.toggle("pctmin", v); try { localStorage.setItem("pctoolMin", v ? "1" : ""); } catch (e) {} }));
+    // 아래: 되돌리기
+    var ft = E("div", "cf"); var rs = E("button", "crs", "처음 설정으로 되돌리기"); rs.type = "button";
+    rs.onclick = function () { if (!rs.classList.contains("ask")) { rs.classList.add("ask"); rs.textContent = "한 번 더 누르면 되돌립니다"; setTimeout(function () { rs.classList.remove("ask"); rs.textContent = "처음 설정으로 되돌리기"; }, 3000); return; }
+      CUS = window.PCCUS = cusLoad(); for (var k in CUS_DEF) CUS[k] = Array.isArray(CUS_DEF[k]) ? CUS_DEF[k].slice() : CUS_DEF[k]; cusSave(); cusApply(true); cusOpen(); };
+    ft.appendChild(rs); var dn = E("button", "cdn", "다 했습니다"); dn.type = "button"; dn.onclick = close; ft.appendChild(dn); pn.appendChild(ft);
+    D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
+    ov.onmousedown = function (e) { if (e.target === ov) close(); };
+    function key(e) { if (e.key === "Escape") close(); }
+    D.addEventListener("keydown", key, true);
+    function close() { D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
+  }
+  D.getElementById("pccusb").onclick = cusOpen;
+  cusApply(false);
+  setInterval(function () { var k = cusKey(); if (k !== CUSN) { var f = CUSN !== ""; CUSN = k; if (f) { CUS = window.PCCUS = cusLoad(); cusApply(true); } } }, 1500);   // 다른 사람이 로그인하면 그 사람 설정으로
+  CUSN = cusKey();
+
   /* 처음 한 번 */
   function first() {
     try {
       var g = $("gate"), gOn = g && getComputedStyle(g).display !== "none";
       var lastK = ""; try { lastK = sessionStorage.getItem(LASTK) || ""; } catch (e) {}
+      if (!lastK && CUS && CUS.start && CUS.start !== "home" && /^\d+$/.test(CUS.start)) lastK = CUS.start;   // 꾸미기: 시작 화면
       if (lastK && lastK !== "home" && /^\d+$/.test(lastK)) { HM.on = false; H0.classList.remove("pchm"); } else { HM.on = true; H0.classList.add("pchm"); }
       if (!gOn && appOn()) { bootShow(); if (!HM.on && +lastK !== (window.cur || 0)) setTab(+lastK); }
       else loginShow(pcMsg($("gmsg").textContent), $("gmsg").className === "bad");
