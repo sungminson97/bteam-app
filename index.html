@@ -2782,13 +2782,16 @@ html.xmas #sched .card.sday .hd .ttl{position:relative}
 .layv button{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--sub);font-size:12px;font-weight:800;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .layv button.on{background:var(--text);border-color:var(--text);color:var(--card)}
 .layv i{width:7px;height:7px;border-radius:50%}.layv i.s{background:#0ea5e9}.layv i.d{background:#f97316}.layv i.n{background:#ef4444}.layv em{font-style:normal;font-size:11px;opacity:.8}
-.lhf{all:unset;box-sizing:border-box;position:relative;flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 1px 5px;border-radius:7px;border:1.5px dashed var(--line);background:var(--card);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lhf{all:unset;box-sizing:border-box;position:relative;flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 1px 5px;border-radius:7px;border:1.5px dashed var(--line);background:var(--card);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lhf.on{border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 13%,var(--card))}
 .lhf.pre{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.lhf.off{cursor:default;opacity:.7}
 .lhf.fl{justify-content:flex-end;padding:4px 1px 7px}
 .lhk{font-size:7px;font-weight:900;letter-spacing:-.02em;color:var(--sub);white-space:nowrap}.lhf.on .lhk{color:var(--c)}
 .lhn{font-size:7px;letter-spacing:-.04em;font-weight:800;line-height:1.2;color:var(--text);white-space:nowrap;max-width:100%;overflow:hidden;text-align:center}.lhn1,.lhn2{display:block}.lhks{display:inline}.lhkf{display:none}.lhf .lhd{display:none}.lhn.u{color:var(--warn)}.lhf.pre .lhn{color:var(--sub)}
 .lhd{font-size:7px;font-weight:700;color:var(--sub);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.lhs{display:block;font-size:7px;font-weight:800;letter-spacing:-.03em;color:var(--text);opacity:.85;max-width:100%;overflow:hidden;text-overflow:ellipsis}.lhf.pre .lhs{color:var(--sub);opacity:1}
+.lhf .lhd.lhq,.lhf .lhd.lhe{display:block}.lhqx{display:none}.lhf.pre .lhk{color:var(--sub)}
+.lhsf{display:none}.lwrap.zm .lhsf{display:inline}.lwrap.zm .lhss{display:none}.lwrap.zm .lhs{display:inline;font-size:12px;margin-left:3px}.lwrap.zm .lhqx{display:inline}
 .lhb{position:absolute;left:4px;right:4px;height:2px;border-radius:1px;background:var(--text);opacity:.75}.lhf.tp .lhb{top:2px}.lhf.bt .lhb{bottom:2px}
 .lhp{position:absolute;left:2px;bottom:4px;width:2.5px;height:calc((100% - 10px) * var(--p) / 100);background:var(--c);border-radius:2px}
 .lhf.ef.bt .lhp{bottom:6px}
@@ -10008,7 +10011,7 @@ function layPick(id, list) {
   if (!ov) { ov = el("div", "ov"); ov.id = "layov"; ov.onclick = function (e) { if (e.target === ov) ov.className = "ov"; }; document.body.appendChild(ov); }
   ov.innerHTML = "";
   var bx = el("div", "box"); bx.appendChild(el("h3", null, id + " 자리 장비 " + list.length + "대"));
-  bx.appendChild(el("p", "laypp", "볼 장비를 골라 주십시오"));
+  bx.appendChild(el("p", "laypp", "장비를 누르면 일정을 볼 수 있습니다"));
   var ml = el("div", "mnl");
   list.forEach(function (o) {
     var b = el("button"); b.type = "button";
@@ -10037,7 +10040,7 @@ function laySlots(L, T) {
   var g = {}, out = {};
   L.forEach(function (e) { (g[e.loc] = g[e.loc] || []).push(e); });
   Object.keys(g).forEach(function (k) {
-    var A = g[k], live = function (e) { return !(e.out && e.out <= T); };   // 출하일이 지났으면 나간 장비
+    var A = g[k], live = function (e) { return !(e.out && e.out < T); };   // 출하일이 지났으면 나간 장비 · 2026-11-30 출하일이 오늘이면 아직 자리에 있음 (동탄 대시보드와 같음)
     var cur = A.filter(function (e) { return live(e) && e.inD && e.inD <= T; }).sort(function (a, b) { return a.inD < b.inD ? 1 : a.inD > b.inD ? -1 : 0; });
     var nx = A.filter(function (e) { return live(e) && (!e.inD || e.inD > T); }).sort(function (a, b) { var x = a.inD || "9999", y = b.inD || "9999"; return x < y ? -1 : x > y ? 1 : 0; });
     var lv = A.filter(live), dup = layDup(cur.concat(nx.slice(0, 1)), lv, T);
@@ -10053,25 +10056,41 @@ function laySolo(si, T) {
   var lv = si.live || [], inn = lv.filter(function (e) { return e.inD && e.inD <= T; }), base = inn.length ? inn : si.next ? [si.next] : [];
   if (!base.length || base.some(function (e) { return laySoloK(e) === "S"; })) return null;
   lv = lv.filter(function (e) { return laySoloK(e) !== "S"; });
-  var pick = function (k) { var L = lv.filter(function (e) { return laySoloK(e) === k; }); if (!L.length) return null;
-    var a = L.filter(function (e) { return e.inD && e.inD <= T; }).sort(function (x, y) { return x.inD < y.inD ? 1 : -1; });
-    if (a.length) return a[0]; return L.sort(function (x, y) { var p = x.inD || "9999", q = y.inD || "9999"; return p < q ? -1 : p > q ? 1 : 0; })[0]; };
-  return { E: pick("E"), P: pick("P") };
+  var byIn = function (a, b) { var x = a.inD || "9999", y = b.inD || "9999"; return x < y ? -1 : x > y ? 1 : 0; };
+  /* 2026-11-30 지금 들어와 있는 장비를 먼저 앉힘 · 같은 종류 2대(EFEM 2대 · PROCESS 2대)면 남는 칸에 같이 (예전엔 1대가 빠졌음) · 3대 이상이면 칸을 나누지 않고 'N대' */
+  var cur = lv.filter(function (e) { return e.inD && e.inD <= T; }).sort(byIn);
+  if (cur.length > 2) return null;
+  var out = { E: null, P: null }, left = [];
+  cur.forEach(function (e) { var k = laySoloK(e); if (!out[k]) out[k] = e; else left.push(e); });
+  left.forEach(function (e) { if (!out.E) out.E = e; else if (!out.P) out.P = e; });
+  /* 빈 칸 = 이 자리에 다음으로 들어올 장비 (종류 상관없이 · SET이 올 수도, EFEM 2대가 올 수도 있음 → 'PROCESS 자리'로 못 박지 않음) · EFEM이 오면 EFEM 칸부터 */
+  (si.live || []).filter(function (e) { return !(e.inD && e.inD <= T); }).sort(byIn).forEach(function (e) {
+    if (out.E && out.P) return;
+    var k = laySoloK(e);
+    if (k === "E" && !out.E) out.E = e; else if (k === "P" && !out.P) out.P = e; else if (!out.P) out.P = e; else if (!out.E) out.E = e;
+  });
+  return out;
 }
+// 2026-11-30 칸 이름: 앞 부분(MISC-12CH)만으로는 구별이 안 돼서 나머지(HIZ #8 · #4 · BS #10)를 한 줄 더 · EFEM · PROCESS 글자는 위 종류 표시와 겹쳐 뺌
+function laySub(n) { return laySplit(n)[1].replace(/\b(EFEM|PROCESS)\b/gi, " ").replace(/\s+/g, " ").trim(); }
 function layHalf(k, o, top, T) {
-  var inn = o && o.inD && o.inD <= T, stI = inn ? Math.max(0, o.st) : 0, fl = k === "E" && !top;
-  var h = el("button", "lhf" + (k === "E" ? " ef" : "") + (top ? " tp" : " bt") + (inn ? " on" : o ? " pre" : " off") + (fl ? " fl" : "")); h.type = "button";
+  var inn = o && o.inD && o.inD <= T, stI = inn ? Math.max(0, o.st) : 0, lk = o ? laySoloK(o) : k, fx = !!o && k === "E" && lk === "E", fl = fx && !top;   // 칸에 적는 종류는 실제 장비 기준
+  var h = el("button", "lhf" + (fx ? " ef" : "") + (top ? " tp" : " bt") + (inn ? " on" : o ? " pre" : " off") + (fl ? " fl" : "")); h.type = "button";
   if (inn) h.style.setProperty("--c", LAYC[stI]);
-  var hn = o && String(o.n).match(/#\s*\d+/);
-  var kl = el("span", "lhk"); kl.appendChild(el("span", "lhkf", (k === "E" ? "EFEM" : "PROCESS") + (hn ? " " + hn[0].replace(/\s/g, "") : ""))); kl.appendChild(el("span", "lhks", k === "E" ? "EFEM" : "PRO"));
-  var nm = el("span", "lhn" + (o && o.u ? " u" : "")), n0 = o ? laySplit(o.n)[0] : "", np = n0.match(/^([^-]+-)(.+)$/);
-  if (np) { nm.appendChild(el("span", "lhn1", np[1])); nm.appendChild(el("span", "lhn2", np[2])); nm.title = n0; } else nm.textContent = n0;
-  var dd = el("span", "lhd", o ? (inn ? LAYS[stI] : o.inD ? layMd(o.inD) + " 입고" : "입고 예정") : "자리");
+  if (!o) { h.appendChild(el("span", "lhd lhe", "비어 있음")); h.disabled = true; h.title = "비어 있음"; return h; }
+  var kn = lk === "E" ? "EFEM" : lk === "P" ? "PROCESS" : "SET";
+  var kl = el("span", "lhk"); kl.appendChild(el("span", "lhkf", kn)); kl.appendChild(el("span", "lhks", lk === "P" ? "PRO" : kn));
+  var nm = el("span", "lhn" + (o.u ? " u" : "")), n0 = laySplit(o.n)[0], np = n0.match(/^([^-]+-)(.+)$/), sb = laySub(o.n);
+  if (np) { nm.appendChild(el("span", "lhn1", np[1])); nm.appendChild(el("span", "lhn2", np[2])); } else nm.textContent = n0;
+  if (sb) { var hs = el("span", "lhs"), hn = sb.match(/#\s*\d+/); hs.appendChild(el("span", "lhsf", sb)); hs.appendChild(el("span", "lhss", hn ? hn[0].replace(/\s/g, "") : sb)); nm.appendChild(hs); }   // 한눈에 = 번호만 (#8) · 확대 = 전부 (HIZ #8)
+  nm.title = o.n;
+  var dd = el("span", "lhd" + (inn ? "" : " lhq"));
+  if (inn) dd.textContent = LAYS[stI]; else { dd.appendChild(el("span", null, o.inD ? layMd(o.inD) : "")); dd.appendChild(el("span", "lhqx", o.inD ? " 입고 예정" : "입고 예정")); }
   if (fl) { h.appendChild(nm); h.appendChild(dd); h.appendChild(kl); } else { h.appendChild(kl); h.appendChild(nm); h.appendChild(dd); }
-  if (k === "E") h.appendChild(el("i", "lhb"));   // EFEM 고정 표시: 바깥쪽 굵은 선
+  if (fx) h.appendChild(el("i", "lhb"));   // EFEM 고정 표시: 바깥쪽 굵은 선 (실제 EFEM이 있을 때만)
   if (inn) { var pb = el("i", "lhp"); pb.style.setProperty("--p", ((stI + 1) / 11 * 100).toFixed(0) + "%"); h.appendChild(pb); }
-  if (o) h.onclick = function (ev) { ev.stopPropagation(); openEquip(o.n); }; else h.disabled = true;
-  h.title = (k === "E" ? "EFEM (고정 자리)" : "PROCESS") + (o ? " · " + o.n : " · 비어 있음");
+  h.onclick = function (ev) { ev.stopPropagation(); openEquip(o.n); };
+  h.title = (fx ? "EFEM (고정 자리)" : kn) + " · " + o.n + (inn ? "" : " · " + (o.inD ? layMd(o.inD) + " " : "") + "입고 예정");
   return h;
 }
 /* 2026-11-27 업체(시노드 · 동오정밀) 표기: 자리 번호 옆 · 한 자리에 업체가 둘이면 위 칸 업체는 위, 아래 칸 업체는 칸 아래 (동탄 대시보드와 같음) */
@@ -10167,7 +10186,7 @@ function renderLay() {
     cd.appendChild(vf);
   }
   cd.appendChild(wrap);
-  if (LAYZ) cd.appendChild(el("div", "hint", "옆으로 밀어서 보십시오 · 칸을 누르면 장비 일정"));
+  if (LAYZ) cd.appendChild(el("div", "hint", "옆으로 밀어서 볼 수 있습니다 · 칸을 누르면 장비 일정이 보입니다"));
   var lg = el("div", "layg"); LAYS.forEach(function (s, i2) { var sp = el("span"); var ii = el("i"); ii.style.background = LAYC[i2]; sp.appendChild(ii); sp.appendChild(document.createTextNode(s)); lg.appendChild(sp); });
   var lx = el("span", "lgx"); lx.appendChild(el("i")); lx.appendChild(document.createTextNode("같은 자리 연달아 입고 (같은 날 · 다음 날)")); lg.appendChild(lx);
   var lf = el("span", "lgf"); lf.appendChild(el("i")); lf.appendChild(document.createTextNode("단독 EFEM 고정 자리 (B줄 위 · A줄 아래)")); lg.appendChild(lf);
@@ -12046,10 +12065,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-11-30-2";
+var APP_VER = "2026-11-30-3";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-11-30-3", ["배치도에서 한 자리에 단독 EFEM 2대 또는 PROCESS 2대가 함께 들어와 있으면 두 대 모두 보여 줍니다", "단독 장비 자리의 빈 칸은 다음에 들어올 장비를 입고 예정으로 보여 줍니다", "장비 이름 아래에 번호(#8 등)를 같이 보여 줘 MISC 장비도 구분할 수 있습니다 · 출하일이 오늘인 장비는 오늘까지 자리에 보입니다"]],
   ["2026-11-30-2", ["ACM 검수 공정을 추가했습니다 · 금일 · 명일, 장비 상세 공정 일정, 배치도에서 QC 검수 다음 · Packing 전에 보입니다"]],
   ["2026-11-30-1", ["PC에서도 제조1-B를 쓸 수 있습니다 · PC 크롬에서 같은 주소를 열고 이름을 고른 뒤 개인 PIN을 넣으면 들어옵니다", "개인 PIN(숫자 6자리)을 처음 한 번 만듭니다 · PC에서 들어올 때 씁니다", "PC 화면: 왼쪽 메뉴, 금일 · 명일 공정별 장비 표와 공정 일정, 근무시간 팀 표에서 바로 입력 · 1시간 동안 사용하지 않으면 자동으로 잠깁니다", "근무시간 · 입고 불출 화면을 더 빠르게 불러옵니다"]],
   ["2026-11-27-5", ["장비 화면에서 PJ 전환 표시를 눌러 PJ 전환으로 넘어가면 맨 위 '← 장비 이름' 버튼으로 그 장비 화면에 바로 돌아갈 수 있습니다"]],
