@@ -1214,10 +1214,15 @@
     var lgd = E("div", "hlgd"); [["q0", "8 이하"], ["q1", "9"], ["q2", "10"], ["q3", "11 이상"]].forEach(function (x) { var c = E("span"); c.appendChild(E("i", x[0])); c.appendChild(D.createTextNode(x[1])); lgd.appendChild(c); });
     var l2 = E("span", "wl"); l2.appendChild(E("i", "wun")); l2.appendChild(D.createTextNode(lim + " 미달")); lgd.appendChild(l2); var l3 = E("span", "wl"); l3.appendChild(E("i", "wov")); l3.appendChild(D.createTextNode(lim + " 넘음")); lgd.appendChild(l3);
     ph.appendChild(lgd);
-    var tm0 = +today.slice(5, 7), ty0 = +today.slice(0, 4), mseg = E("div", "pseg sm hms");   // 이번 달 · 지난달 · 지지난달
-    [2, 1, 0].forEach(function (back) { var mm = tm0 - back, yy = ty0; if (mm < 1) { mm += 12; yy--; } var ym = yy + "-" + ("0" + mm).slice(-2), on = back ? HG.mon === ym : !HG.mon;
-      var b = E("button", on ? "on" : "", mm + "월"); b.type = "button"; b.title = back ? mm + "월 근무시간을 봅니다 (보기만)" : "이번 달";
-      b.onclick = function () { HG.mon = back ? ym : null; HG.sel = null; HG.msg = ""; HG.sig = ""; hrsDraw(); }; mseg.appendChild(b); });
+    /* 달 넘기기 ‹ 10월 › : 7월(앱으로 넣기 시작한 달)부터 이번 달까지 */
+    var tm0 = +today.slice(5, 7), ty0 = +today.slice(0, 4), curYm = ty0 + "-" + ("0" + tm0).slice(-2), viewYm = HG.mon || curYm, firstYm = ty0 + "-" + ("0" + (typeof HY_FROM === "number" ? HY_FROM : 7)).slice(-2);
+    var mv = function (ym, d) { var x = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + d, 1); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2); };
+    var go = function (ym) { HG.mon = ym === curYm ? null : ym; HG.sel = null; HG.msg = ""; HG.sig = ""; hrsDraw(); };
+    var mseg = E("div", "hmn"), pb = E("button", "a", "‹"), nb2 = E("button", "a", "›"), lb2 = E("button", "l" + (HG.mon ? " past" : ""), (+viewYm.slice(5)) + "월" + (HG.mon ? "" : " · 이번 달"));
+    pb.type = nb2.type = lb2.type = "button"; pb.title = "이전 달"; nb2.title = "다음 달"; lb2.title = HG.mon ? "누르면 이번 달로 돌아갑니다" : "이번 달";
+    pb.disabled = viewYm <= firstYm; nb2.disabled = viewYm >= curYm;
+    pb.onclick = function () { if (!pb.disabled) go(mv(viewYm, -1)); }; nb2.onclick = function () { if (!nb2.disabled) go(mv(viewYm, 1)); }; lb2.onclick = function () { go(curYm); };
+    mseg.appendChild(pb); mseg.appendChild(lb2); mseg.appendChild(nb2);
     ph.insertBefore(mseg, ph.childNodes[1]); box.appendChild(ph);
     if (HG.mon && !pastG) { box.appendChild(E("div", "pcempty", (+HG.mon.slice(5)) + "월 기록을 받는 중입니다")); return; }
     if (past) box.appendChild(E("div", "hpnote", mon + "월은 보기만 합니다 · 고칠 때는 오른쪽 입력 칸에서 날짜를 골라 저장합니다 · 주 합계는 숫자로 넣은 시간만 더합니다"));
