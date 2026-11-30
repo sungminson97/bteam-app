@@ -1638,3 +1638,47 @@ html.pcx[data-pct="dark"] .lyc .ml2 b{color:#f1f5f9}.lyc .ml2 b.u{color:#dc2626}
 .lylg .q2 i{width:16px;height:4px;border-radius:1px;background:linear-gradient(90deg,#94a3b8 0 60%,#3b82f6 60%)}
 .lys{grid-template-columns:minmax(0,1fr)}.lyst{min-width:0}.lyc{width:100%;overflow:hidden}
 .lyc .lt2 .k{min-width:0;overflow:hidden;white-space:nowrap}.lyc .lt2 em{flex-shrink:0;margin-left:auto}
+/* 도구 줄 접기 */
+#pctshow{display:none}
+html.pcx.pctmin #pctool{display:none}
+html.pcx.pctmin #pctshow{all:unset;box-sizing:border-box;display:flex;align-items:center;position:fixed;bottom:18px;right:calc(26px);z-index:35;height:34px;padding:0 14px;border-radius:10px;background:#0b0b0c;color:#d4d4d8;font-size:12.5px;font-weight:700;cursor:pointer;border:1px solid rgba(255,255,255,.12);box-shadow:0 10px 26px rgba(0,0,0,.28)}
+html.pcx.pctmin.pcinsp #pctshow{right:calc(var(--pci) + 30px)}
+html.pcx.pctmin #pctshow:hover{background:#1c1c1f}
+#pctool #pctmin{color:#a1a1aa}
+/* 오늘 휴가 · 근무시간 미입력 */
+.pcdc{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.pcdc>span,.bdh .pcdc>span{display:inline-flex;align-items:center;gap:7px;height:28px;padding:0 11px;border-radius:8px;font-size:12px;font-weight:650;color:var(--pcink);background:var(--pcsoft);border:1px solid var(--pcline2);white-space:nowrap}
+.pcdc>span b{font-size:11px;font-weight:800}
+.pcdc .lv b{color:var(--pclv)}
+.pcdc .lv{background:var(--pclvS);border-color:transparent}
+.pcdc .ms b{color:var(--pcwarn)}
+.pcdc .ms:not(.z){background:var(--pcwarnS);border-color:transparent;cursor:pointer}
+.pcdc .z{background:transparent!important;border-color:var(--pcline2)!important;color:var(--pcmute)}
+.pcdc .z b{color:var(--pcsub)!important}
+.bdh .pcdc{margin-left:auto}
+#pctoday{display:inline-flex;margin-left:14px;vertical-align:middle;font-size:12px}
+html.pcx #app header h1 #pctoday .pcdc{flex-wrap:nowrap}
+/* 52 판정 색: 미달 = 주황 옅은 칸 / 넘음 = 빨강 꽉 찬 칸 (한눈에 구별) */
+.pchg.v2 td.ws.wun b{color:#b45309;background:#fdecc8}
+html.pcx[data-pct="dark"] .pchg.v2 td.ws.wun b{color:#fbbf24;background:rgba(251,191,36,.14)}
+.pchg.v2 td.ws.wov b{color:#fff;background:#dc2626}
+html.pcx[data-pct="dark"] .pchg.v2 td.ws.wov b{color:#fff;background:#e5484d}
+.hlgd i.wun{background:#fdecc8;border-color:#e8b45a}.hlgd i.wov{background:#dc2626;border-color:#dc2626}
+html.pcx #htop{display:none!important}
+/* 올해 근무시간 순위 */
+html.pcx.pcpg #hours.pcw>#pcyr,html.pcx #hours.pcw>#pcyr{grid-column:1/-1}
+#pcyr .hyr{table-layout:fixed;width:100%}
+#pcyr .hyr th,#pcyr .hyr td{padding:9px 10px;font-variant-numeric:tabular-nums}
+#pcyr .hyr th.hynow,#pcyr .hyr td.hynow{background:var(--pcaccS)}
+#pcyr .hyr td.hyrk b{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;font-size:12px;font-weight:850;background:var(--pcsoft);color:var(--pcsub)}
+#pcyr .hyr td.hyrk b.r1{background:var(--pcblue,var(--pcacc));color:#fff}
+#pcyr .hyr td.hyrk b.r2,#pcyr .hyr td.hyrk b.r3{background:var(--pcaccS);color:var(--pcacc)}
+#pcyr .hyr td.hypn{font-weight:750}
+#pcyr .hyr tr.hyme td.hypn{color:var(--pcacc)}
+#pcyr .hyr td.hymx{font-weight:850;color:var(--pcink)}
+#pcyr .hyr td.hytt{font-weight:850;font-size:13.5px}
+#pcyr .hyr td.hyb{padding-right:16px}
+#pcyr .hyr td.hyb i{display:block;height:8px;border-radius:4px;background:color-mix(in srgb,var(--pcacc) 45%,transparent)}
+#pcyr .hyr tr.hy3 td.hyb i{background:var(--pcacc)}
+#pcyr .xnote{padding:10px 16px 14px}
+.bdh .pcdc .lv{background:var(--pclvS);border-color:transparent}.bdh .pcdc .ms:not(.z){background:var(--pcwarnS);border-color:transparent}

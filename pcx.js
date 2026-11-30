@@ -652,7 +652,7 @@
     var pb = null; try { if (cur === 0) pb = prevBanner(); } catch (e) {}
     var lvL = E("div", "pcbn"), L = store.leave, ls = L ? (cur === 0 ? L.d0 : L.d1) : [];
     if (pb) lvL.appendChild(pb);
-    if (ls && ls.length) { var lt = E("span", "lvp"); lt.textContent = (cur === 0 ? "오늘 휴가 " : "내일 휴가 ") + ls.map(function (x) { return pnm(x.n) + " " + (x.k || "연차"); }).join(" · "); lvL.appendChild(lt); }
+    if (false) { var lt = E("span", "lvp"); lt.textContent = (cur === 0 ? "오늘 휴가 " : "내일 휴가 ") + ls.map(function (x) { return pnm(x.n) + " " + (x.k || "연차"); }).join(" · "); lvL.appendChild(lt); }
     if (lvL.childNodes.length) wrap.appendChild(lvL);
     var fl = E("div", "pcflow"), total = 0, mx = Math.max.apply(null, d.stages.map(function (s) { return s.items.length; }).concat([1]));
     d.stages.forEach(function (s, i) { var n = s.items.length; total += n; var nu = s.items.filter(function (x) { return x.u; }).length;
@@ -1242,13 +1242,67 @@
     });
     t.appendChild(tb); tw.appendChild(t); box.appendChild(tw);
     if (anim) { box.classList.add("pa"); setTimeout(function () { box.classList.remove("pa"); }, 1400); }
-    var oldW = D.getElementById("pcwk"); if (oldW && oldW.parentNode) oldW.parentNode.removeChild(oldW);   // 주 52시간 표는 위 표의 주 합계 칸으로 합침
+    var oldW = D.getElementById("pcwk"); if (oldW && oldW.parentNode) oldW.parentNode.removeChild(oldW);
+    try { hrsYear(m, names, today, g); } catch (eY) { console.error(eY); }   // 주 52시간 표는 위 표의 주 합계 칸으로 합침
     var eb = E("div", "pcedb"); eb.id = "pchgbar";
     var a = E("span"); if (HG.sel) { a.appendChild(E("b", null, pnm(HG.sel[0]))); a.appendChild(D.createTextNode(" · " + md(HG.sel[1]) + " (" + WDK[dowOf(HG.sel[1])] + ")")); } else a.textContent = "내 줄 칸을 누르면 그 날짜로 입력합니다 · 다른 사람 줄은 보기만 합니다";
     eb.appendChild(a);
     var kb = E("span"); kb.innerHTML = "숫자 입력 후 <kbd>Enter</kbd> 저장 · <kbd>Tab</kbd> 다음 날 · <kbd>Esc</kbd> 취소 · 숫자를 지우고 <kbd>Enter</kbd>면 지울지 묻습니다 · 연차 · 반차는 오른쪽 입력 칸에서"; eb.appendChild(kb);
     eb.appendChild(E("span", "sp")); if (HG.msg) eb.appendChild(E("span", /실패|못|없|만/.test(HG.msg) ? "er" : "ok", HG.msg));
     box.appendChild(eb);
+  }
+  /* 올해 근무시간 순위: 지난달까지는 달마다 한 번 받아 이 PC에 기억 (지난달 1시간 · 그 전 달 하루) · 이번 달은 위 표 그대로 */
+  var HY = { d: {}, ing: false };
+  function hyRowT(r) { if (!r) return 0; if (!r.v && typeof r.t === "number") return r.t; var t = 0; (r.v || []).forEach(function (x) { if (/^\d+(\.\d+)?$/.test(String(x).trim())) t += +x; }); return t; }
+  function hyGet(ym) { if (HY.d[ym]) return HY.d[ym]; try { var o = JSON.parse(localStorage.getItem("pcHy_" + ym) || "null"); if (o) HY.d[ym] = o; return o; } catch (e) { return null; } }
+  function hyPut(ym, o) { HY.d[ym] = o; try { localStorage.setItem("pcHy_" + ym, JSON.stringify(o)); } catch (e) {} }
+  function hrsYear(m, names, today, g) {
+    var hs = $("hours"), gb = D.getElementById("pchg"); if (!hs || !gb) return;
+    var pn = D.getElementById("pcyr"); if (!pn) { pn = E("div", "pcpane"); pn.id = "pcyr"; }
+    if (pn.parentNode !== hs || pn.previousSibling !== gb) hs.insertBefore(pn, gb.nextSibling);
+    var y = +today.slice(0, 4), tm = +today.slice(5, 7), gm = g.m || tm, yms = [], need = [];
+    for (var mo = 1; mo <= tm; mo++) { var ym = y + "-" + ("0" + mo).slice(-2); yms.push([mo, ym]); if (mo === gm) continue; var o = hyGet(ym), fresh = o && Date.now() - o.at < (mo === tm - 1 ? 3600000 : 86400000); if (!fresh) need.push(ym); }
+    var data = {}, has = {};
+    yms.forEach(function (x) {
+      var rows = {};
+      if (x[0] === gm) names.forEach(function (n) { rows[n] = hyRowT(g.rows[n]); }); else { var o = hyGet(x[1]); if (o && o.rows) rows = o.rows; }
+      names.forEach(function (n) { var v = +rows[n] || 0; (data[n] = data[n] || {})[x[0]] = v; if (v) has[x[0]] = 1; });
+    });
+    var shown = yms.filter(function (x) { return has[x[0]]; }).map(function (x) { return x[0]; }), first = shown[0];
+    var sig = JSON.stringify([data, need.length, HY.ing, myName()]); if (pn._s === sig) return; pn._s = sig; pn.innerHTML = "";
+    var ph = E("div", "pcph"); ph.appendChild(E("h2", null, y + "년 근무시간 순위"));
+    ph.appendChild(E("span", "c", "1월 ~ " + tm + "월 합계 · " + (first ? first + "월부터 기록이 있습니다" + (first > 1 ? " (" + (first - 1 === 1 ? "1월" : "1월 ~ " + (first - 1) + "월") + "은 기록이 없습니다)" : "") : "기록을 받는 중입니다")));
+    ph.appendChild(E("span", "sp")); if (need.length && HY.ing) ph.appendChild(E("span", "c", "지난 달 기록을 받는 중입니다 · " + (yms.length - 1 - need.length) + " / " + (yms.length - 1)));
+    pn.appendChild(ph);
+    var L = names.map(function (n) { var t = 0, c = 0; shown.forEach(function (mo) { var v = data[n][mo] || 0; t += v; if (v) c++; }); return { n: n, t: t, c: c }; }).sort(function (a, b) { return b.t - a.t; });
+    var mx = Math.max.apply(null, L.map(function (x) { return x.t; }).concat([1])), me = myName(), rk = 0, prev = null;
+    var mmx = {}; shown.forEach(function (mo) { mmx[mo] = Math.max.apply(null, names.map(function (n) { return data[n][mo] || 0; })); });
+    var t = E("table", "pctb hyr"), cg = E("colgroup"); [52, 110].forEach(function (w) { var c = E("col"); c.style.width = w + "px"; cg.appendChild(c); }); shown.forEach(function () { cg.appendChild(E("col")); }); [70, 64, 0].forEach(function (w) { var c = E("col"); if (w) c.style.width = w + "px"; else c.style.width = "22%"; cg.appendChild(c); }); t.appendChild(cg);
+    var hd = E("thead"), hr = E("tr"); hr.appendChild(E("th", "nm", "순위")); hr.appendChild(E("th", null, "이름")); shown.forEach(function (mo) { hr.appendChild(E("th", "nm" + (mo === tm ? " hynow" : ""), mo + "월")); }); hr.appendChild(E("th", "nm", "합계")); hr.appendChild(E("th", "nm", "월 평균")); hr.appendChild(E("th", null, "")); hd.appendChild(hr); t.appendChild(hd);
+    var tb = E("tbody");
+    L.forEach(function (x, i) {
+      if (prev === null || x.t !== prev) rk = i + 1; prev = x.t;
+      var tr = E("tr", (x.n === me ? "hyme" : "") + (rk <= 3 && x.t ? " hy3" : ""));
+      var rc = E("td", "nm hyrk"); rc.appendChild(E("b", "r" + (x.t ? Math.min(rk, 4) : 4), x.t ? String(rk) : "-")); tr.appendChild(rc);
+      tr.appendChild(E("td", "hypn", pnm(x.n)));
+      shown.forEach(function (mo) { var v = data[x.n][mo] || 0; tr.appendChild(E("td", "nm" + (v && v === mmx[mo] ? " hymx" : "") + (v ? "" : " mut") + (mo === tm ? " hynow" : ""), v ? fmtN(v) : "-")); });
+      tr.appendChild(E("td", "nm hytt", fmtN(x.t))); tr.appendChild(E("td", "nm mut", x.c ? fmtN(Math.round(x.t / x.c * 10) / 10) : "-"));
+      var bc = E("td", "hyb"), bi = E("i"); bi.style.width = (x.t / mx * 100).toFixed(1) + "%"; bc.appendChild(bi); tr.appendChild(bc);
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); var sw = E("div", "xrs"); sw.appendChild(t); pn.appendChild(sw);
+    pn.appendChild(E("div", "xnote", "굵은 글자 = 그 달 1위 · 숫자로 넣은 근무시간만 더합니다 (연차 · 공가 글자는 빼고) · 이번 달은 위 표와 같습니다"));
+    if (need.length && !HY.ing) {
+      HY.ing = true; var nm = myName() || names[0];
+      var step = function () {
+        var ym = need.shift(); if (!ym || window.cur !== 3) { HY.ing = false; pn._s = ""; try { hrsYear(H.meta, names, today, H.meta.grid); } catch (e) {} return; }
+        call("getHoursCell", [nm, ym + "-01"]).then(function (r) {
+          var rows = {}, ok = !!(r && r.grid && r.grid.rows); if (ok) { Object.keys(r.grid.rows).forEach(function (n) { rows[n] = hyRowT(r.grid.rows[n]); }); try { hpgPut(r.grid); } catch (e) {} }
+          hyPut(ym, { at: Date.now(), rows: rows, ok: ok });
+        }, function () {}).then(function () { pn._s = ""; try { hrsYear(H.meta, names, today, H.meta.grid); } catch (e) {} setTimeout(step, 120); });
+      };
+      setTimeout(step, 600);
+    }
   }
   function hrsMine(n) { var me = myName(); try { if (adminOn()) return true; } catch (e) {} return !!me && n === me; }   // 본인 줄만 입력 (관리자 모드는 모두)
   function hrsWeek(m, names, today) {   // 주 52시간 표 (월~일 · 끝난 주만 판정 · 휴가 인정 시간 포함은 서버 계산 그대로)
@@ -1598,8 +1652,32 @@
   D.getElementById("pclock2").onclick = function () { D.getElementById("pclock").click(); };
   D.getElementById("pcset").onclick = function () { D.getElementById("pcmenu").click(); };
   D.getElementById("pctname").onclick = function () { window.scrollTo({ top: 0, behavior: "smooth" }); };
+  /* 도구 줄 숨기기: 표 아래쪽을 가릴 때 접어 둠 · 오른쪽 아래 '도구' 버튼으로 다시 엶 · 이 PC에 기억 */
+  (function () {
+    var hb = E("button"); hb.type = "button"; hb.id = "pctmin"; hb.textContent = "숨기기"; hb.title = "도구 줄을 접습니다"; var sep = E("i"); tool.appendChild(sep); tool.appendChild(hb);
+    var sh = E("button", null, "도구"); sh.type = "button"; sh.id = "pctshow"; sh.title = "도구 줄을 다시 엽니다"; D.body.appendChild(sh);
+    function set(m) { H0.classList.toggle("pctmin", m); try { localStorage.setItem("pctoolMin", m ? "1" : ""); } catch (e) {} }
+    hb.onclick = function () { set(true); }; sh.onclick = function () { set(false); };
+    try { if (localStorage.getItem("pctoolMin") === "1") H0.classList.add("pctmin"); } catch (e) {}
+  })();
   themeSet(H0.getAttribute("data-pct"));
-  var _ps = pcSync; pcSync = window.pcSync = function () { _ps(); try { var t = $("ttlbtn"), nm = t ? t.firstChild.nodeValue : "현황판"; D.getElementById("pctname").textContent = nm; D.getElementById("pccur").textContent = nm; var pk0 = pgKey(); H0.classList.toggle("pcinsp", !!HM.on || (pk0 != null && !PGN[pk0])); pgShow(); topSync(); } catch (e) {} };
+  /* 오늘 휴가 · 근무시간 미입력: 금일 · 명일은 위 시각 오른쪽, 현황판은 제목 줄에 */
+  function dayChips(day) {
+    var w = E("div", "pcdc"), L = window.store && store.leave, ls = L ? (day ? L.d1 : L.d0) : [];
+    var a = E("span", "lv"); a.appendChild(E("b", null, day ? "내일 휴가" : "오늘 휴가")); a.appendChild(E("span", null, ls && ls.length ? ls.map(function (x) { return pnm(x.n) + " " + (x.k || "연차"); }).join(" · ") : "없음")); if (!(ls && ls.length)) a.classList.add("z"); w.appendChild(a);
+    var ms = window.H && H.meta && H.meta.missing;
+    if (ms && ms.names) { var b = E("span", "ms" + (ms.names.length ? "" : " z")); b.appendChild(E("b", null, "근무시간 미입력" + (ms.label ? " " + ms.label : ""))); b.appendChild(E("span", null, ms.names.length ? ms.names.map(pnm).join(" · ") : "모두 입력")); if (ms.names.length) { b.title = "누르면 근무시간으로 갑니다"; b.onclick = function () { pcGo(3); }; } w.appendChild(b); }
+    return w;
+  }
+  function todaySync() {
+    var h1 = q("#app header h1"); if (!h1) return; var el = D.getElementById("pctoday");
+    var on = !HM.on && (window.cur || 0) < 2 && appOn();
+    if (!on) { if (el) el.style.display = "none"; return; }
+    if (!el) { el = E("span"); el.id = "pctoday"; h1.appendChild(el); }
+    var c = dayChips(window.cur || 0), sg = c.innerHTML; el.style.display = "";
+    if (el._s !== sg) { el._s = sg; el.innerHTML = ""; el.appendChild(c); }
+  }
+  var _ps = pcSync; pcSync = window.pcSync = function () { _ps(); try { todaySync(); var t = $("ttlbtn"), nm = t ? t.firstChild.nodeValue : "현황판"; D.getElementById("pctname").textContent = nm; D.getElementById("pccur").textContent = nm; var pk0 = pgKey(); H0.classList.toggle("pcinsp", !!HM.on || (pk0 != null && !PGN[pk0])); pgShow(); topSync(); } catch (e) {} };
 
   // 오른쪽 속성 칸 (현황판에서만)
   var insp = E("aside"); insp.id = "pcinsp"; D.body.appendChild(insp);
@@ -1656,7 +1734,7 @@
     d0.stages.forEach(function (st) { st.items.forEach(function (x) { all.push(x); }); });
     var fl = function (x) { return !HM.site || (HM.site === "u" ? x.u : siteOf(x) === HM.site); };
     var urg = all.filter(function (x) { return x.u; }).length;
-    var hd = E("div", "bdh"); var hl = E("div"); hl.appendChild(E("h2", null, "공정 보드")); hl.appendChild(E("span", null, (day ? "내일 · " : "오늘 · ") + all.length + "대 · 공정 " + d0.stages.filter(function (x) { return x.items.length; }).length + "곳" + (urg ? " · 긴급 " + urg + "대" : ""))); hd.appendChild(hl);
+    var hd = E("div", "bdh"); var hl = E("div"); hl.appendChild(E("h2", null, "공정 보드")); hl.appendChild(E("span", null, (day ? "내일 · " : "오늘 · ") + all.length + "대 · 공정 " + d0.stages.filter(function (x) { return x.items.length; }).length + "곳" + (urg ? " · 긴급 " + urg + "대" : ""))); hd.appendChild(hl); hd.appendChild(dayChips(day));
     var so = E("div", "pseg"); [["ship", "출하 빠른 순"], ["urg", "긴급 먼저"], ["loc", "자리 순"]].forEach(function (y) { var b = E("button", (HM.sort || "ship") === y[0] ? "on" : "", y[1]); b.type = "button"; b.onclick = function () { HM.sort = y[0]; homeRender(false); }; so.appendChild(b); }); hd.appendChild(so); s0.appendChild(hd);
     var bd = E("div", "board"), first = "";
     var srt = function (a, b) { var k = HM.sort || "ship"; var sa = shipOf(a.n) || "9999", sb = shipOf(b.n) || "9999"; if (k === "urg") return (b.u ? 1 : 0) - (a.u ? 1 : 0) || (sa < sb ? -1 : sa > sb ? 1 : 0); if (k === "loc") return locTxt(lc(a)) < locTxt(lc(b)) ? -1 : locTxt(lc(a)) > locTxt(lc(b)) ? 1 : 0; return (sa < sb ? -1 : sa > sb ? 1 : 0) || (b.u ? 1 : 0) - (a.u ? 1 : 0); };
@@ -1888,7 +1966,7 @@
     var L = D.getElementById("pcL"); if (!L) { L = E("div"); L.id = "pcL"; } if (L.parentNode !== hs) hs.appendChild(L);
     var R = D.getElementById("pcR"), hero = $("hhero"); if (hero && hero.parentNode !== R) R.insertBefore(hero, R.firstChild);
     [].slice.call(hs.children).forEach(function (c) {
-      if (c === box || c === L || c === hd || c.id === "pchs" || c.id === "pcwk") return;
+      if (c === box || c === L || c === hd || c.id === "pchs" || c.id === "pcwk" || c.id === "pcyr") return;
       if (c.classList.contains("form") || (c.classList.contains("hsec") && c.id !== "hsecTeam")) R.appendChild(c); else L.appendChild(c);
     });
     qa("#pcL button.mis").forEach(function (b) { var ok = hrsMine(b.textContent.trim()); b.disabled = !ok; b.classList.toggle("ro", !ok); if (!ok) b.title = "다른 사람 근무시간은 보기만 합니다"; });   // 미입력 이름도 본인만 누름
@@ -1906,6 +1984,7 @@
     s1.appendChild(iRow("팀 합계", fmtN(all), "", "시간")); s1.appendChild(iRow("1인 평균", names.length ? fmtN(all / names.length) : "0", "", "시간 · " + names.length + "명"));
     s1.appendChild(iRow("오늘 입력", inN + " / " + names.length, inN >= names.length ? "g" : "", "명"));
     s1.appendChild(iRow("주 52시간 넘은 주", over, over ? "r" : "d", "번"));
+    if (m.top && m.top.names && m.top.names.length) s1.appendChild(iRow(mon + "월 1위", m.top.names.map(pnm).join(" · ") + " " + m.top.hours, "", "시간"));
     sum.appendChild(s1);
     if (miss.length) { var sm = iSec("오늘 미입력", miss.length + "명"), cw = E("div", "ichips"); miss.forEach(function (n) { cw.appendChild(E("span", n === me ? "me" : "", pnm(n))); }); sm.appendChild(cw); sum.appendChild(sm); }
     if (me && g.rows[me]) {   // 내 근무시간
@@ -2362,16 +2441,16 @@
     tb.appendChild(xq("PART NO. · 품명 · 업체", IN.s, function (v) { IN.s = v; renderInsp(); })); rp.appendChild(tb);
     var Q = zq(IN.s), L = A.filter(function (x) { var k = inSt(x); if (IN.f === "wait" && !(k === "wait" || k === "urg")) return false; if (IN.f !== "all" && IN.f !== "wait" && k !== IN.f) return false; return zhit(Q, [x[6], x[7], x[9], x[10], x[5], x[4], x[3], x[11]].join(" ")); });
     var od = { urg: 0, wait: 1, ng: 2, ok: 3 }; L.sort(function (a, b) { return (od[inSt(a)] - od[inSt(b)]) || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0); });
-    var t = tb0([["상태", "", "84px"], ["요청일", "", "62px"], ["PART NO.", ""], ["품명", ""], ["수량", "nm", "50px"], ["업체", ""], ["품목", ""], ["의뢰", ""], ["검사자", ""], ["완료일", "", "62px"], ["결과", ""], ["곳", "", "48px"]]);
-    L.forEach(function (x) { var k = inSt(x), tr = E("tr", "z-" + k); td(tr, pill(IN_ST[k][0], IN_ST[k][1])); td(tr, inspDate(x[1]), "mut"); td(tr, x[6], "pn"); td(tr, x[7], "xw"); td(tr, x[8], "nm"); td(tr, x[9]); td(tr, x[10], "mut"); td(tr, x[3], "mut"); td(tr, x[11], "mut"); td(tr, x[12] ? inspDate(x[12]) : "", "mut"); td(tr, x[15] || x[13] || "", /NG/i.test((x[15] || "") + (x[13] || "")) ? "r b" : ""); td(tr, x[0], "mut"); t[1].appendChild(tr); });
+    var t = tb0([["상태", "", "84px"], ["요청일", "", "62px"], ["PART NO.", ""], ["품명", ""], ["수량", "nm", "50px"], ["업체", ""], ["품목", ""], ["의뢰", ""], ["검사자", ""], ["완료일", "", "62px"], ["결과", ""]].concat(st ? [] : [["사업장", "", "56px"]]));   // 동탄 장비는 모두 동탄이라 사업장 칸 뺌 (TRACK 장비만 표시)
+    L.forEach(function (x) { var k = inSt(x), tr = E("tr", "z-" + k); td(tr, pill(IN_ST[k][0], IN_ST[k][1])); td(tr, inspDate(x[1]), "mut"); td(tr, x[6], "pn"); td(tr, x[7], "xw"); td(tr, x[8], "nm"); td(tr, x[9]); td(tr, x[10], "mut"); td(tr, x[3], "mut"); td(tr, x[11], "mut"); td(tr, x[12] ? inspDate(x[12]) : "", "mut"); td(tr, x[15] || x[13] || "", /NG/i.test((x[15] || "") + (x[13] || "")) ? "r b" : ""); if (!st) td(tr, x[0], "mut"); t[1].appendChild(tr); });
     var w = E("div", "xrs"); if (L.length) w.appendChild(t[0]); else w.appendChild(E("div", "pcempty", all === "ld" || all == null ? "검사 목록을 받는 중입니다" : "해당하는 검사가 없습니다")); rp.appendChild(w);
     if (!Array.isArray(all)) rp.appendChild(E("div", "xnote", all && all.err ? "완료 기록을 받지 못했습니다 · " + all.err : "검사 대기만 먼저 보입니다 · 완료 기록을 받는 중입니다"));
     var EN = (d.ngl || []).filter(function (x) { return x[18] === eq && (!st || x[2] === st); }).sort(ngSort);
     if (EN.length) { rp.appendChild(E("div", "xsub", "이 장비 NG 이력 " + EN.length + "건")); rp.appendChild(ngTable(EN, false)); }
   }
   function ngTable(L, showEq) {
-    var t = tb0([["상태", "", "70px"], ["등록일", "", "58px"]].concat(showEq ? [["장비", ""]] : [], [["품번", ""], ["품명", ""], ["업체", ""], ["NG", "nm", "40px"], ["불량유형", ""], ["불량내용", ""], ["조치", ""], ["조치완료", "", "62px"], ["재검사", ""], ["곳", "", "44px"]]));
-    L.forEach(function (x) { var dn = ngDone(x), tr = E("tr", showEq ? "r" : ""); td(tr, pill(dn ? "완료" : x[17] || "조치 중", dn ? "g" : "r")); td(tr, inspDate(x[1]), "mut"); if (showEq) td(tr, x[18], "pn"); td(tr, x[5], "pn"); td(tr, x[6], "xw"); td(tr, x[7]); td(tr, x[10], "nm"); td(tr, x[12]); td(tr, x[13], "xw"); td(tr, x[14], "xw"); td(tr, x[15] ? inspDate(x[15]) : "", "mut"); td(tr, x[16], /NG/i.test(x[16] || "") ? "r b" : ""); td(tr, x[2], "mut");
+    var t = tb0([["상태", "", "70px"], ["등록일", "", "58px"]].concat(showEq ? [["장비", ""]] : [], [["품번", ""], ["품명", ""], ["업체", ""], ["NG", "nm", "40px"], ["불량유형", ""], ["불량내용", ""], ["조치", ""], ["조치완료", "", "62px"], ["재검사", ""]]));
+    L.forEach(function (x) { var dn = ngDone(x), tr = E("tr", showEq ? "r" : ""); td(tr, pill(dn ? "완료" : x[17] || "조치 중", dn ? "g" : "r")); td(tr, inspDate(x[1]), "mut"); if (showEq) td(tr, x[18], "pn"); td(tr, x[5], "pn"); td(tr, x[6], "xw"); td(tr, x[7]); td(tr, x[10], "nm"); td(tr, x[12]); td(tr, x[13], "xw"); td(tr, x[14], "xw"); td(tr, x[15] ? inspDate(x[15]) : "", "mut"); td(tr, x[16], /NG/i.test(x[16] || "") ? "r b" : "");
       if (showEq && x[18]) tr.onclick = function () { IN.ngv = false; IN.eq = x[18]; IN.f = "all"; inspLoadAll(x[18]); renderInsp(); };
       t[1].appendChild(tr); });
     var w = E("div", "xrs"); w.appendChild(t[0]); return w;
@@ -2474,12 +2553,15 @@
     if (!MT.list && !MT.ld && !MT.lt) loadMatList(false);
     mtPre();
   };
-  function mtPre() {   // 오늘 · 내일 일정 장비 3대를 뒤에서 미리 받아 둠 → 누르면 바로
-    if (MP.pfing || !MT.list) return; var c = mtSug().slice(0, 3).map(function (x) { return x[0]; }).filter(function (p) { var d = MT.data[p], c0 = d && d.t > 1 ? d.t : ((cget("mt_" + p) || {}).t || 0); return !(d && d.ld) && Date.now() - c0 > MT_FRESH; });
+  function mtPre(nMax) {   // 오늘 · 내일 일정 장비 3대를 뒤에서 미리 받아 둠 → 누르면 바로
+    if (MP.pfing || !MT.list) return; var c = mtSug().slice(0, nMax || 16).map(function (x) { return x[0]; }).filter(function (p) { var d = MT.data[p], c0 = d && d.t > 1 ? d.t : ((cget("mt_" + p) || {}).t || 0); return !(d && d.ld) && Date.now() - c0 > MT_FRESH; });
     if (!c.length) return; MP.pfing = true;
-    var nx = function () { var p = c.shift(); if (!p) { MP.pfing = false; return; } loadMatTab(p, false).then(function () { setTimeout(nx, 400); }, function () { setTimeout(nx, 400); }); };
-    setTimeout(nx, 900);
+    var run = 0, nx = function () { var p = c.shift(); if (!p) { if (--run <= 0) MP.pfing = false; return; } loadMatTab(p, false).then(function () { setTimeout(nx, 150); }, function () { setTimeout(nx, 150); }); };
+    setTimeout(function () { run = Math.min(3, c.length); for (var k = 0; k < run; k++) nx(); }, 300);   // 오늘 · 내일 일정 장비를 3개씩 나란히 미리 받음
   }
+  setTimeout(function () {   // 앱을 켜고 15초 뒤(화면이 다 뜬 뒤) 오늘 · 내일 일정 장비 6대 품목을 미리 받아 둠 → 입고 불출을 열면 바로
+    try { if (!appOn() || viewOnly()) return; var go2 = function () { if (MT.list) mtPre(6); }; if (MT.list) go2(); else if (!MT.ld) { var p = loadMatList(false); if (p && p.then) p.then(go2); } } catch (e) {}
+  }, 15000);
   function mtIn(n) { if (!MT.list) return ""; var k = nfPrjKey(n), i; for (i = 0; i < MT.list.length; i++) if (nfPrjKey(MT.list[i]) === k) return MT.list[i]; var c = (String(n || "").toUpperCase().match(/[A-Z]{2}\d{2}-\d{3}/) || [])[0]; if (c) { c = nfPrjKey(c); for (i = 0; i < MT.list.length; i++) if (nfPrjKey(MT.list[i]).indexOf(c) === 0) return MT.list[i]; } return ""; }
   function mtSug() {
     var seen = {}, out = [];
@@ -2501,11 +2583,11 @@
       rows.forEach(function (x, j) {
         var b = E("button", "xpo" + (j === 0 && k ? " hi" : "")); b.type = "button"; b.appendChild(E("b", null, x[0])); b.appendChild(E("span", null, [x[2], x[3], mtSum(x[1])].filter(Boolean).join(" · ")));
         b.onmouseenter = function () { clearTimeout(MP.hov); MP.hov = setTimeout(function () { var d = MT.data[x[1]]; if (!(d && (d.ld || (d.t && Date.now() - d.t < MT_FRESH)))) loadMatTab(x[1], false); }, 220); };   // 마우스를 올리면 미리 받음
-        b.onmousedown = function (e) { e.preventDefault(); MT.pq = ""; open(false); openMat(x[1], x[2]); };
+        b.onmousedown = function (e) { e.preventDefault(); MT.pq = ""; MP.picked = Date.now(); open(false); try { i.blur(); } catch (eB) {} openMat(x[1], x[2]); };
         dd.appendChild(b);
       });
     };
-    i.onfocus = function () { fill(); open(true); }; i.onblur = function () { setTimeout(function () { open(false); }, 120); };
+    i.onfocus = function () { if (Date.now() - (MP.picked || 0) < 1500) return; fill(); open(true); };   // 고른 직후 다시 그릴 때 목록이 또 열리지 않게 i.onblur = function () { setTimeout(function () { open(false); }, 120); };
     i.oninput = function () { MT.pq = i.value; fill(); open(true); };
     i.onkeydown = function (e) { if (e.key === "Enter") { var b = q(".xpo", dd); if (b) b.onmousedown(e); } if (e.key === "Escape") { i.blur(); } };
     return w;
@@ -2740,6 +2822,7 @@
     p.appendChild(s2);
   }
 
+  function layKind(o) { var t = String((o && o.t) || "").toUpperCase(); return /EFEM/.test(t) ? "EFEM" : /PROCESS/.test(t) ? "PROCESS" : "SET"; }   // 종류는 TYPE 기준 · EFEM · PROCESS가 없으면 SET
   function LSN(i) { var t = LAYS[i] || ""; return t === "배선" ? "FRAME 배선" : t; }   // '배선' 단독 표기 안 함
   /* ── 배치도: 동탄 대시보드 도면처럼 크게 (위 B줄 · 아래 A줄 · 오른쪽 출하장) ── */
   window.renderLay = renderLay = function () {
@@ -2759,7 +2842,7 @@
     function card(o, kind, si, id) {   // 칸 하나 = 장비 하나 · 글자는 가로로만 (이름 · 공정 · 출하 D-day · 공정 진행 칸)
       var inn = o && o.inD && o.inD <= T, stI = inn ? Math.max(0, o.st) : 0, c = E("button", "lyc" + (inn ? " on" : " pre") + (kind ? " half" : " full") + (o.u ? " u" : "")); c.type = "button";
       c.style.setProperty("--c", inn ? LAYC[stI] : "#94a3b8");
-      var kd = kind || (o.t && /EFEM|PROCESS/i.test(o.t) ? String(o.t).toUpperCase().match(/EFEM|PROCESS/)[0] : "");
+      var kd = layKind(o);
       var r = idxRow(o.n), sh = r && r[5] ? r[5][shipI()] : "", dd = sh ? dday(sh) : null, hasD = dd != null && dd >= 0 && dd <= 14;
       var top = E("div", "lt2"); top.appendChild(E("span", "k", hasD ? "" : kd));   // 출하 D-day가 있으면 종류는 이름 아래로
       if (hasD) top.appendChild(E("em", dd <= 1 ? "r" : dd <= 3 ? "o" : "", dd === 0 ? "D-DAY" : "D-" + dd));
@@ -2770,7 +2853,7 @@
       bt.appendChild(E("span", "s", inn ? LSN(stI) : (o.inD ? layMd(o.inD) + " 입고" : "입고 예정")));
       c.appendChild(bt);
       c.title = o.n + " · " + (o.t || "") + " · " + (inn ? LSN(stI) : (o.inD ? layMd(o.inD) + " 입고 예정" : "입고 예정")) + (sh ? " · 출하 " + md(sh) : "");
-      c.onclick = function (e) { e.stopPropagation(); layPick(id, si.pick && si.pick.length ? si.pick : [o]); };
+      c.onclick = function (e) { e.stopPropagation(); var L0 = (si.pick || []).filter(function (y) { return y.n !== o.n; }); layPick(id, [o].concat(L0)); };   // 누른 장비를 맨 위에 (입고 예정 장비도 눌림)
       return c;
     }
     function slot(id, col, row) {
@@ -2780,7 +2863,7 @@
         var isB = id.charAt(0) === "B", oT = isB ? solo.E : solo.P, oB = isB ? solo.P : solo.E;
         w.appendChild(lab(id, vd(oT || oB)));
         var st2 = E("div", "lyst two");
-        [[oT, isB ? "EFEM" : "PROCESS"], [oB, isB ? "PROCESS" : "EFEM"]].forEach(function (z) { if (z[0]) { st2.appendChild(card(z[0], laySoloK(z[0]) === "E" ? "EFEM" : "PROCESS", si, id)); vs.push(vd(z[0])); } else st2.appendChild(E("div", "lyc emp half", "빈 자리")); });
+        [[oT, isB ? "EFEM" : "PROCESS"], [oB, isB ? "PROCESS" : "EFEM"]].forEach(function (z) { if (z[0]) { st2.appendChild(card(z[0], layKind(z[0]), si, id)); vs.push(vd(z[0])); } else st2.appendChild(E("div", "lyc emp half", "빈 자리")); });
         w.appendChild(st2);
         w.appendChild(oB && vd(oB) !== vd(oT) ? lab(id, vd(oB), true) : E("div", "lyl bt"));
       } else {
