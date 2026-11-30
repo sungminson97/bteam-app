@@ -56,7 +56,7 @@ html.pcx #pushov,html.pcx #pushov.on{display:none!important}
 
 /* ── 금일 · 명일 ── */
 .pcday{display:grid;gap:18px}
-.pcflow{background:var(--pcpane);border:1px solid var(--pcline);border-radius:12px;display:grid;grid-template-columns:repeat(11,minmax(0,1fr));overflow:hidden}
+.pcflow{background:var(--pcpane);border:1px solid var(--pcline);border-radius:12px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);overflow:hidden}
 .pcflow .st{all:unset;box-sizing:border-box;position:relative;padding:12px 12px 11px;cursor:pointer;border-right:1px solid var(--pcline2);display:grid;gap:2px;min-width:0}
 .pcflow .st:last-child{border-right:0}
 .pcflow .st:hover{background:var(--pcsoft)}

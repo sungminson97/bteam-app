@@ -296,6 +296,7 @@
     if (cur > 1) return _render.apply(this, arguments);
     try { return dayPc(); } catch (e) { console.error(e); return _render.apply(this, arguments); }
   };
+  function shipI() { var S = (window.SR && SR.idx && SR.idx.stages) || [], k = -1; S.forEach(function (s, i) { if (s[0] === "ship") k = i; }); return k >= 0 ? k : S.length ? S.length - 1 : 10; }   // 출하 칸 (공정 추가에도 키로)
   function idxRow(n) { var I = window.SR && SR.idx; if (!I || !I.rows) return null; for (var i = 0; i < I.rows.length; i++) if (I.rows[i][0] === n) return I.rows[i]; return null; }
   function siteOf(x) { return /동탄/.test(x.loc || "") ? "동탄" : "성남"; }
   function dayPc() {
@@ -335,7 +336,7 @@
       var g = E("tr", "g"), gd = E("td"); gd.colSpan = 6; gd.appendChild(E("b", null, s.label)); gd.appendChild(D.createTextNode(its.length + "대")); g.appendChild(gd); bd.appendChild(g);
       its.forEach(function (x) {
         rows++; if (!first) first = x.n;
-        var r = E("tr", "r" + (DY.sel === x.n ? " sel" : "")), ir = idxRow(x.n), sh = ir && ir[5] ? ir[5][10] : "";
+        var r = E("tr", "r" + (DY.sel === x.n ? " sel" : "")), ir = idxRow(x.n), sh = ir && ir[5] ? ir[5][shipI()] : "";
         var c1 = E("td"); c1.appendChild(E("span", "pn" + (x.u ? " u" : ""), x.n)); if (x.u) { c1.appendChild(D.createTextNode(" ")); c1.appendChild(E("span", "pcpr", "긴급")); } r.appendChild(c1);
         r.appendChild(E("td", "ty", x.t || "-"));
         r.appendChild(E("td", null, String(x.loc || "-").replace(/[()]/g, "").replace(/^(\S+)\s/, "$1 ")));
@@ -364,7 +365,7 @@
     if (k.childNodes.length) h.appendChild(k);
     h.appendChild(E("h3", null, x.n)); h.appendChild(E("p", null, (x.t || "") + (ir && ir[2] ? " · 대체 프로젝트 " + ir[2] : ""))); p.appendChild(h);
     var kv = E("div", "pckv");
-    [["담당 · 업체", x.v || x.owner || "▲미지정"], ["지금 공정", d.stages[sg].label], ["출하", dts[10] ? md(dts[10]) : "-"]].forEach(function (a) { var c = E("div"); c.appendChild(E("span", null, a[0])); c.appendChild(E("b", null, a[1])); kv.appendChild(c); });
+    [["담당 · 업체", x.v || x.owner || "▲미지정"], ["지금 공정", d.stages[sg].label], ["출하", dts[shipI()] ? md(dts[shipI()]) : "-"]].forEach(function (a) { var c = E("div"); c.appendChild(E("span", null, a[0])); c.appendChild(E("b", null, a[1])); kv.appendChild(c); });
     p.appendChild(kv);
     var tl = E("div", "pctl"); tl.appendChild(E("h4", null, "공정 일정"));
     var lab = STG.length ? STG.map(function (s) { return s[1]; }) : d.stages.map(function (s) { return s.label; });
