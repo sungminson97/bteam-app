@@ -3403,7 +3403,7 @@
 
   /* ───────── 꾸미기: 나만의 제조1-B (이 PC · 내 이름별로 기억) ─────────
    *  자주 쓰는 화면(메뉴 맨 위) · 메뉴에서 숨기기 · 시작 화면 · 강조 색 · 화면 크기 · 테마 · 앱 이름 · 현황판 구성 · 자동 잠금 · 도구 줄 · 배경 점 */
-  var CUS_DEF = { fav: [], hide: [], start: "home", color: "blue", size: "m", theme: "", title: "", sort: "", noEmpty: false, lock: 60, dots: true, rSeg: true, rCur: true, rNum: true, rEq: false, rW: "m", rPos: "l" };
+  var CUS_DEF = { fav: [], hide: [], start: "home", color: "blue", size: "m", theme: "", title: "", sort: "", noEmpty: false, lock: 60, dots: true, rSeg: true, rCur: true, rNum: true, rEq: false, rW: "m", rPos: "l", xm: true };
   var CUS = window.PCCUS = cusLoad(), CUSN = "";
   function cusKey() { var n = ""; try { n = sget("pcName") || myName() || ""; } catch (e) {} return "pcCus_" + n; }
   function cusLoad() { var o = {}; try { o = JSON.parse(localStorage.getItem(cusKey()) || "{}") || {}; } catch (e) {} var r = {}; for (var k in CUS_DEF) r[k] = o[k] != null ? o[k] : (Array.isArray(CUS_DEF[k]) ? CUS_DEF[k].slice() : CUS_DEF[k]); return r; }
@@ -3431,7 +3431,7 @@
     st.textContent = css;
     LOCK_MS = Math.max(5, Math.min(60, +CUS.lock || 60)) * 60000;
     if (CUS.theme === "auto" && CUS_MQ) themeSet(CUS_MQ.matches ? "dark" : "light"); else if (CUS.theme === "light" || CUS.theme === "dark") themeSet(CUS.theme); else if (CUS.theme === "mix") themeSet("light");
-    cusTitle();   // 제조1-B는 그대로 · 오른쪽에 내가 정한 이름
+    cusTitle(); try { xmApply(); } catch (eX) {}   // 제조1-B는 그대로 · 오른쪽에 내가 정한 이름
     cusRail();
     if (redraw) { try { if (HM.on) { HM.last = ""; homeRender(false); } } catch (e) {} try { pcSync(); } catch (e2) {} }
   }
@@ -3439,6 +3439,38 @@
     try { var c = getComputedStyle(H0).getPropertyValue("--pcfr").trim(); if (/var\(/.test(c) || !c) c = H0.getAttribute("data-pct") === "light" && !H0.classList.contains("pcmix") ? "#ffffff" : "#000000"; var m = D.querySelector('meta[name="theme-color"]'); if (m && m.getAttribute("content") !== c) m.setAttribute("content", c); } catch (e) {}
   }
   try { new MutationObserver(frTint).observe(H0, { attributes: true, attributeFilter: ["data-pct", "class"] }); } catch (e) {} setTimeout(frTint, 0);
+  /* 크리스마스 (11/23 ~ 12/31): 소나무 초록 · 금색 강조 · 위 줄 전구 줄 · 눈 내림 (위 줄 · 로그인 · 로딩 장면) · 꾸미기에서 끌 수 있음 */
+  function xmSeason() { var d = new Date(), m = d.getMonth(), n = d.getDate(), on = (m === 10 && n >= 23) || m === 11; try { if (localStorage.getItem("xmasPreview") === "1") on = true; } catch (e) {} return on; }
+  function xmApply() {
+    var on = xmSeason() && CUS.xm !== false; H0.classList.toggle("pcxm", on);
+    if (on) { snowOn(D.getElementById("pcs")); snowOn(D.getElementById("pctop")); garland(); }
+  }
+  var SNOW = [];
+  function snowOn(host) {
+    if (!host || host._snow) return; var cv = D.createElement("canvas"); cv.className = "pcsnow"; cv.setAttribute("aria-hidden", "true"); if (host.id === "pcs") host.appendChild(cv); else host.insertBefore(cv, host.firstChild); host._snow = 1;
+    var ctx = cv.getContext("2d"), F = [], W = 0, Hh = 0, dpr = Math.min(2, window.devicePixelRatio || 1), last = 0, still = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function size() { var r = cv.getBoundingClientRect(); W = r.width; Hh = r.height; cv.width = Math.max(1, W * dpr); cv.height = Math.max(1, Hh * dpr); var want = Math.round(W * Hh / (host.id === "pcs" ? 9000 : 2600)); want = Math.min(host.id === "pcs" ? 220 : 60, want); while (F.length < want) F.push(flake(true)); F.length = want; }
+    function flake(any) { return { x: Math.random() * W, y: any ? Math.random() * Hh : -6, r: .6 + Math.random() * (host.id === "pcs" ? 2.2 : 1.4), s: .25 + Math.random() * .7, w: Math.random() * 6.28, a: .35 + Math.random() * .55 }; }
+    function draw(t) {
+      if (!H0.classList.contains("pcxm")) { ctx.clearRect(0, 0, cv.width, cv.height); return; }
+      if (D.hidden || !cv.offsetParent && host.id !== "pcs") return;
+      if (t - last < 33) return; var dt = Math.min(3, (t - last) / 16.7); last = t;
+      if (cv.width !== Math.round(cv.getBoundingClientRect().width * dpr)) size();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, Hh);
+      var col = H0.getAttribute("data-pct") === "light" && host.id !== "pcs" && !H0.classList.contains("pcmix") ? "150,170,205" : "255,255,255";
+      F.forEach(function (f) { if (!still) { f.w += .02 * dt; f.y += f.s * dt; f.x += Math.sin(f.w) * .35 * dt; if (f.y > Hh + 6) { var n = flake(false); f.x = n.x; f.y = n.y; f.r = n.r; f.s = n.s; f.a = n.a; } } ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fillStyle = "rgba(" + col + "," + f.a + ")"; ctx.fill(); });
+    }
+    size(); SNOW.push(draw); try { new ResizeObserver(size).observe(cv); } catch (e) {}
+    if (SNOW.length === 1) (function loop(t) { SNOW.forEach(function (fn) { try { fn(t || 0); } catch (e) {} }); requestAnimationFrame(loop); })();
+  }
+  function garland() {   // 위 줄 아래 끝에 전구 줄 (빨강 · 금 · 초록 · 흰색 번갈아 · 천천히 반짝)
+    var top = D.getElementById("pctop"); if (!top) return; var g = D.getElementById("pcgar"); if (!g) { g = E("div"); g.id = "pcgar"; g.setAttribute("aria-hidden", "true"); top.appendChild(g); }
+    var n = Math.max(12, Math.round((top.getBoundingClientRect().width || 1400) / 34)); if (g.children.length === n) return; g.innerHTML = "";
+    for (var i = 0; i < n; i++) { var b = E("i", "c" + (i % 4)); b.style.setProperty("--i", i); b.style.left = ((i + .5) / n * 100).toFixed(3) + "%"; b.style.setProperty("--y", (Math.sin((i + .5) / n * Math.PI * 6) * 2.5 + 3).toFixed(2) + "px"); g.appendChild(b); }
+  }
+  window.addEventListener("resize", function () { if (H0.classList.contains("pcxm")) garland(); });
+  setInterval(function () { if (!H0.classList.contains("pcxm")) return; var p = D.getElementById("pcs"); if (p && !p._snow) snowOn(p); var t = D.getElementById("pctop"); if (t && !t._snow) { snowOn(t); garland(); } }, 1500);
+  setInterval(function () { var on = xmSeason() && CUS.xm !== false; if (on !== H0.classList.contains("pcxm")) xmApply(); }, 60000);   // 12/31 지나면 저절로 꺼짐
   if (CUS_MQ && CUS_MQ.addEventListener) CUS_MQ.addEventListener("change", function () { if (CUS.theme === "auto") themeSet(CUS_MQ.matches ? "dark" : "light"); });
   function cusTitle() {   // 이름표만 바꿈 (글자를 칠 때 화면 전체를 다시 적용하지 않아 깜빡이지 않음)
     [q("#pctop .lgc span"), q("#pcrail .br span")].forEach(function (el) { if (!el) return; var x = q(".cust", el.parentNode); if (!CUS.title) { if (x) x.parentNode.removeChild(x); return; } if (!x) { x = E("em", "cust"); el.parentNode.insertBefore(x, el.nextSibling); } if (x.textContent !== CUS.title) x.textContent = CUS.title; });
@@ -3500,6 +3532,7 @@
     s3.appendChild(seg([["light", "밝게"], ["dark", "어둡게"], ["mix", "섞기"], ["auto", "PC 설정 따라"]], CUS.theme || (H0.getAttribute("data-pct") === "light" ? "light" : "dark"), function (v) { set("theme", v); }));
     s3.appendChild(E("p", "csub", "섞기 = 메뉴와 위 줄은 어둡게, 가운데 화면은 밝게"));
     s3.appendChild(tog("배경 점 무늬", CUS.dots, function (v) { set("dots", v); }));
+    if (xmSeason()) s3.appendChild(tog("크리스마스 꾸밈 (12월 31일까지)", CUS.xm !== false, function (v) { set("xm", v); }));
     // 4) 앱 이름
     var s4 = sec("내 이름표", "왼쪽 위 '제조1-B' 오른쪽에 붙는 글자입니다 · 비우면 안 붙습니다");
     var ti = E("input", "cin"); ti.type = "text"; ti.maxLength = 14; ti.placeholder = "예: 동탄 현장"; ti.value = CUS.title || ""; ti.oninput = function () { CUS.title = ti.value.trim(); cusTitle(); clearTimeout(ti._t); ti._t = setTimeout(cusSave, 300); }; s4.appendChild(ti);

@@ -2300,3 +2300,42 @@ html.pcx .ov:not(.first) .box .chips button{height:32px!important;padding:0 14px
 .vfb.on{background:var(--pcaccS);border-color:color-mix(in srgb,var(--pcacc) 45%,var(--pcline));color:var(--pcacc)}
 .vfb:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
 .pcph .vfc{margin-right:8px}
+/* ===== v41 · 크리스마스 (html.pcxm · 11/23 ~ 12/31 · 꾸미기에서 끄기) ===== */
+html.pcxm{--xg:#17784f;--xg2:#0f5c3c;--xgold:#d6a43a;--xred:#c8323f}
+html.pcxm[data-pct="light"]{--pcacc:#17784f;--pcblue:#17784f;--pcaccS:rgba(23,120,79,.1)}
+html.pcxm:not([data-pct="light"]){--pcacc:#3fcf8e;--pcblue:#1f8f5f;--pcaccS:rgba(63,207,142,.14)}
+html.pcxm.pcmix #pcrail,html.pcxm.pcmix #pctop,html.pcxm.pcmix #pctool{--pcacc:#3fcf8e;--pcblue:#1f8f5f;--pcaccS:rgba(63,207,142,.14)}
+.pcsnow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none}
+html.pcxm .pcsnow{display:block}
+html.pcxm #pctop{overflow:visible}
+html.pcxm #pctop>.pcsnow{border-radius:18px 18px 0 0;z-index:0}
+html.pcxm #pctop>*:not(.pcsnow):not(#pcgar){position:relative;z-index:1}
+html.pcxm #pctop{background:linear-gradient(180deg,color-mix(in srgb,var(--xg) 9%,var(--k0)),var(--k0) 85%)}
+html.pcxm.pcmix #pctop,html.pcxm:not([data-pct="light"]) #pctop{background:linear-gradient(180deg,#07150f,var(--k0) 90%)}
+/* 전구 줄 */
+#pcgar{display:none}
+html.pcxm #pcgar{display:block;position:absolute;left:18px;right:18px;bottom:-7px;height:14px;pointer-events:none;z-index:31}
+html.pcxm #pcgar::before{content:"";position:absolute;left:0;right:0;top:2px;height:8px;border-top:1px solid color-mix(in srgb,var(--pcink) 22%,transparent);border-radius:50%/0 0 100% 100%;opacity:.6}
+html.pcxm #pcgar i{position:absolute;top:var(--y,3px);width:6px;height:9px;margin-left:-3px;border-radius:50% 50% 45% 45%;background:var(--bc);box-shadow:0 0 6px 1px color-mix(in srgb,var(--bc) 70%,transparent);animation:pcBulb 2.8s ease-in-out infinite;animation-delay:calc(var(--i) * -.37s)}
+html.pcxm #pcgar i::before{content:"";position:absolute;left:1px;right:1px;top:-2px;height:2px;border-radius:1px;background:color-mix(in srgb,var(--pcink) 40%,transparent)}
+html.pcxm #pcgar i.c0{--bc:#e5404f}html.pcxm #pcgar i.c1{--bc:#f2c14e}html.pcxm #pcgar i.c2{--bc:#3fcf8e}html.pcxm #pcgar i.c3{--bc:#e9f1ff}
+html.pcxm[data-pct="light"]:not(.pcmix) #pcgar i.c3{--bc:#7fb6ff}
+@keyframes pcBulb{0%,100%{opacity:1;filter:brightness(1.1)}50%{opacity:.45;filter:brightness(.8)}}
+/* 위 줄 · 메뉴 · 도구 줄 */
+html.pcxm #pctop .lgc span::after{content:"Merry Christmas";margin-left:10px;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--xgold) 16%,transparent);color:var(--xgold);font-size:11px;font-weight:800;letter-spacing:.02em}
+html.pcxm #pcrail .nv.on{background:var(--pcaccS);color:var(--pcacc)}
+html.pcxm #pcrail .nv.on::before{background:linear-gradient(180deg,var(--xred),var(--xgold))}
+html.pcxm #pctool button.on{background:linear-gradient(135deg,var(--xg),var(--xg2));color:#fff}
+html.pcxm .pcupd{border-color:color-mix(in srgb,var(--xgold) 40%,var(--pcline))}
+/* 로그인 · 로딩 · 업데이트 장면: 금빛 웨이퍼 + 눈 */
+html.pcxm #pcs>.pcsnow{position:absolute!important;inset:0;z-index:5;opacity:.75}
+
+html.pcxm #pcsdie rect{fill:rgba(255,214,140,.12)}
+html.pcxm .pcs-hot rect{fill:#ffd27a;opacity:.12}
+html.pcxm .pcs-ring .pg{stroke:#e8b54a;filter:drop-shadow(0 0 8px rgba(232,181,74,.75))}
+html.pcxm .pcs-ring .tk rect.on{fill:#ff6b78}
+html.pcxm #pcs.ok .pcs-ring .pg{stroke:#3fcf8e;filter:drop-shadow(0 0 10px rgba(63,207,142,.8))}
+html.pcxm .pcs-core .k{color:#e8b54a}
+html.pcxm .pcs-core .k::after{content:" · Merry Christmas";color:#f3d48a;font-weight:700}
+@media (prefers-reduced-motion:reduce){html.pcxm #pcgar i{animation:none}}
+html.pcxm .sa,html.pcxm th.sa,html.pcxm .su ~ .sa{--pcacc:#4b8bff}html.pcxm[data-pct="light"] .sa{--pcacc:#2f6fe6}
