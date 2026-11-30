@@ -1812,3 +1812,13 @@ html.cusnch .pcdc{display:none!important}
 .strl{font-size:10.5px;color:var(--pcmute)}
 @media (max-width:1400px){.stc .stbig b{font-size:34px}.stcg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .stk span{letter-spacing:-.03em}
+/* 꾸미기: 섞기 (메뉴 · 위 줄 · 도구 줄만 어둡게) */
+html.pcx.pcmix #pcrail,html.pcx.pcmix #pctop,html.pcx.pcmix #pctool{--pcbg:#0b0b0c;--pcpane:#121214;--pcink:#f2f2f3;--pcsub:#a1a1a8;--pcmute:#5f5f67;--pcline:rgba(255,255,255,.09);--pcline2:rgba(255,255,255,.055);--pcsoft:#1a1a1d;--pcacc:#4b8bff;--pcaccS:rgba(75,139,255,.15);--pcblue:#2f74e8;--pcok:#34d27b;--pcokS:rgba(52,210,123,.14);--pcbad:#ff5b4a;--pcbadS:rgba(255,91,74,.14);--pcwarn:#f2a55a;--pcwarnS:rgba(242,165,90,.14);--pclv:#b9a2ff;--pclvS:rgba(185,162,255,.14);--pchl:rgba(75,139,255,.08);--pcA:#5d5d66;--pcB:#4b8bff;--pcsh:none;--pcglass:#121214;--k0:#000;--k1:#0b0b0c;--k2:#161618;--k3:#1f1f22;color-scheme:dark;color:var(--pcink)}
+html.pcx.pcmix #pctop .lgc .lgd{display:block!important}html.pcx.pcmix #pctop .lgc .lgl{display:none!important}
+html.pcx.pcmix #pcrail .br img{filter:none}
+/* 꾸미기: 왼쪽 메뉴 */
+html.cusnrs #pcrail .rg{display:none!important}
+html.cusnrc #pcrail .rcur{display:none!important}
+html.cusnrn #pcrail .nv sup{display:none!important}
+/* 내 이름표 */
+.cust{font-style:normal;margin-left:8px;padding:2px 8px;border-radius:6px;background:var(--pcaccS);color:var(--pcacc);font-size:11.5px;font-weight:800;white-space:nowrap}

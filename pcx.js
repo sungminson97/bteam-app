@@ -120,9 +120,11 @@
 
   /* 로딩 (로그인돼 있을 때 · 로그인 직후) */
   var BT = { on: false, t0: 0, st: [0, 0, 0, 0], pct: 0, fresh: false, cache: false, dashAt: 0, net: 0 };
-  var BSTEP = ["서버 연결", "금일 · 명일", "장비 일정", "화면 준비"];
+  var BSTEP = ["서버 연결", "금일 · 명일", "장비 일정", "근무시간 · 업로드", "화면 준비"];
   function bootShow() {
-    if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0]; BT.pct = 0; BT.fresh = false; BT.dashAt = 0; BT.net = 0;
+    if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0, 0]; BT.w0 = Date.now();
+    try { if (!(window.U && U.data) && !viewOnly() && typeof loadUpload === "function") loadUpload(false); } catch (eU) {}   // 업로드 현황도 처음부터 같이 (나란히 받음)
+    BT.hDone = 0; try { if (hoursLock()) BT.hDone = 1; else { var hp = loadHoursMeta(true); Promise.resolve(hp).then(function () { BT.hDone = 1; }, function () { BT.hDone = 1; }); } } catch (eH) { BT.hDone = 1; }   // 근무시간(미입력 · 휴가)도 로딩 안에서 최신으로 BT.pct = 0; BT.fresh = false; BT.dashAt = 0; BT.net = 0;
     try { var cd = cget("dash"), tdy = (new Date().getMonth() + 1) + "/" + new Date().getDate(); BT.cache = !!(cd && cd.d0 && String(cd.d0.label || "").indexOf(tdy + "(") === 0); } catch (e) { BT.cache = false; }
     if (S.mode !== "ld") sMode("ld");
     var nm = myName(), upd0 = ""; try { upd0 = sessionStorage.getItem("pcUpd") || ""; } catch (eU) {}
@@ -149,17 +151,17 @@
     if (BT.net || BT.cache) BT.st[0] = 1;
     if (BT.fresh) { BT.st[0] = 1; BT.st[1] = 1; }
     if (window.SR && SR.idx && SR.idx.rows) BT.st[2] = 1;
+    var hOk = false, uOk = false; try { hOk = !!BT.hDone || hoursLock(); } catch (e1) {} try { uOk = viewOnly() || !!(window.U && U.data); } catch (e2) {}
+    if (hOk && uOk) BT.st[3] = 1;
     var done = BT.st.reduce(function (a, b) { return a + b; }, 0);
-    var target = Math.min(96, done / 4 * 100 + Math.min(18, t / 260));
-    if (BT.st[1] && !BT.dashAt) BT.dashAt = t;
-    if (BT.st[1] && (BT.st[2] || t - BT.dashAt > 600)) { BT.st[2] = 1; BT.st[3] = 1; target = 100; }
-    if (BT.cache && t > 4500) { BT.st = [1, 1, BT.st[2] || 0, 1]; target = 100; }   // 최신을 받을 때까지 기다렸다가 한 번만 그림 (늦으면 4.5초에 받아 둔 화면으로)
-    if (t > 9000) target = 100;
+    var target = Math.min(96, done / 5 * 100 + Math.min(14, t / 300));
+    if (BT.st[1] && BT.st[2] && BT.st[3]) { BT.st[4] = 1; target = 100; }   // 최신을 다 받아야 메인으로 (받아 둔 옛 화면으로 먼저 넘어가지 않음)
+    if (t > 25000) target = 100;   // 서버가 아예 답을 안 줄 때만
     BT.pct += (target - BT.pct) * (target === 100 ? 0.3 : 0.12); if (target === 100 && BT.pct > 98.5) BT.pct = 100;
-    var p = Math.round(BT.pct), seq = true, ci = 3;
+    var p = Math.round(BT.pct), seq = true, ci = 4;
     if (BT.hold) { if (p >= 100) { BT.ready = true; BT.on = false; return; } requestAnimationFrame(bootTick); return; }   // 바뀐 점 화면을 보는 동안은 뒤에서만 받음
     qa(".pcs-steps span", sc()).forEach(function (x, i) { var on = seq && !!BT.st[i]; x.className = on ? "son" : seq ? "scur" : ""; if (!on && seq) ci = i; if (!on) seq = false; });
-    var MSG = ["서버에 연결하고 있습니다", "오늘 · 내일 공정을 받고 있습니다", "장비 일정을 맞추고 있습니다", "화면을 그리고 있습니다"];
+    var MSG = ["서버에 연결하고 있습니다", "오늘 · 내일 공정을 받고 있습니다", "장비 일정을 맞추고 있습니다", "근무시간 · 휴가 · 업로드를 받고 있습니다", "화면을 그리고 있습니다"];
     core(null, p + "%", p >= 100 ? "준비했습니다" : MSG[ci]); ring(BT.pct / 100);
     if (p >= 100) { bootHide(); return; }
     requestAnimationFrame(bootTick);
@@ -1695,7 +1697,7 @@
   })();
   // 아래 떠 있는 도구 줄
   var tool = E("div"); tool.id = "pctool";
-  tool.innerHTML = '<button type="button" class="on" id="pctname">현황판</button><button type="button" id="pcfind">찾기 <kbd>Ctrl K</kbd></button><button type="button" id="pcref">새로고침</button><i></i><button type="button" id="pctheme">밝게</button><button type="button" id="pclock2">잠그기</button><button type="button" id="pcset">설정</button>';
+  tool.innerHTML = '<button type="button" class="on" id="pctname">현황판</button><button type="button" id="pcfind">찾기 <kbd>Ctrl K</kbd></button><button type="button" id="pcref">새로고침</button><i></i><button type="button" id="pctheme" style="display:none">밝게</button><button type="button" id="pclock2">잠그기</button><button type="button" id="pcset">설정</button>';
   D.body.appendChild(tool);
   D.getElementById("pcfind").onclick = function () { var b = $("pcsrch"); if (b) b.click(); };
   D.getElementById("pcref").onclick = function () { var b = $("ref"); if (b) b.click(); };
@@ -3015,7 +3017,7 @@
 
   /* ───────── 꾸미기: 나만의 제조1-B (이 PC · 내 이름별로 기억) ─────────
    *  자주 쓰는 화면(메뉴 맨 위) · 메뉴에서 숨기기 · 시작 화면 · 강조 색 · 화면 크기 · 테마 · 앱 이름 · 현황판 구성 · 자동 잠금 · 도구 줄 · 배경 점 */
-  var CUS_DEF = { fav: [], hide: [], start: "home", color: "blue", size: "m", theme: "", title: "", sort: "", noEmpty: false, noWeek: false, noChips: false, lock: 60, dots: true };
+  var CUS_DEF = { fav: [], hide: [], start: "home", color: "blue", size: "m", theme: "", title: "", sort: "", noEmpty: false, lock: 60, dots: true, rSeg: true, rCur: true, rNum: true, rEq: false, rW: "m" };
   var CUS = window.PCCUS = cusLoad(), CUSN = "";
   function cusKey() { var n = ""; try { n = sget("pcName") || myName() || ""; } catch (e) {} return "pcCus_" + n; }
   function cusLoad() { var o = {}; try { o = JSON.parse(localStorage.getItem(cusKey()) || "{}") || {}; } catch (e) {} var r = {}; for (var k in CUS_DEF) r[k] = o[k] != null ? o[k] : (Array.isArray(CUS_DEF[k]) ? CUS_DEF[k].slice() : CUS_DEF[k]); return r; }
@@ -3033,11 +3035,16 @@
     if (c[0]) css += 'html.pcx[data-pct="light"]{--pcacc:' + c[0] + ';--pcblue:' + c[0] + ';--pcaccS:color-mix(in srgb,' + c[0] + ' 11%,transparent)}html.pcx[data-pct="dark"]{--pcacc:' + c[1] + ';--pcblue:' + c[2] + ';--pcaccS:color-mix(in srgb,' + c[1] + ' 15%,transparent)}';
     var z = (CUS_SZ[CUS.size] || CUS_SZ.m)[0]; if (z !== 1) css += "html.pcx body{zoom:" + z + "}";
     if (!CUS.dots) css += "html.pcx body,html.pcx[data-pct] body{background-image:none!important}";
+    H0.classList.toggle("cusnz", !!CUS.noEmpty);
+    H0.classList.toggle("cusnrs", !CUS.rSeg); H0.classList.toggle("cusnrc", !CUS.rCur); H0.classList.toggle("cusnrn", !CUS.rNum);
+    var rw = { s: 232, m: 0, l: 300 }[CUS.rW] || 0; if (rw) css += "html.pcx{--pcr:" + rw + "px}";
+    if (CUS.rEq && window.pcEqOpen) window.pcEqOpen();
+    H0.classList.toggle("pcmix", CUS.theme === "mix");   // 섞기: 왼쪽 메뉴 · 위 줄은 어둡게, 가운데는 밝게
+    if (CUS.theme === "mix" && c[0]) css += "html.pcx.pcmix #pcrail,html.pcx.pcmix #pctop,html.pcx.pcmix #pctool{--pcacc:" + c[1] + ";--pcblue:" + c[2] + ";--pcaccS:color-mix(in srgb," + c[1] + " 15%,transparent)}";
     st.textContent = css;
-    H0.classList.toggle("cusnz", !!CUS.noEmpty); H0.classList.toggle("cusnwk", !!CUS.noWeek); H0.classList.toggle("cusnch", !!CUS.noChips);
     LOCK_MS = Math.max(5, Math.min(60, +CUS.lock || 60)) * 60000;
-    if (CUS.theme === "auto" && CUS_MQ) themeSet(CUS_MQ.matches ? "dark" : "light"); else if (CUS.theme === "light" || CUS.theme === "dark") themeSet(CUS.theme);
-    var tt = q("#pctop .lgc span"), rb = q("#pcrail .br span"), base = "제조1-B" + (IS_TEST ? " · 테스트" : ""); if (tt) tt.textContent = CUS.title ? CUS.title : base; if (rb) rb.textContent = CUS.title ? CUS.title : base;
+    if (CUS.theme === "auto" && CUS_MQ) themeSet(CUS_MQ.matches ? "dark" : "light"); else if (CUS.theme === "light" || CUS.theme === "dark") themeSet(CUS.theme); else if (CUS.theme === "mix") themeSet("light");
+    [q("#pctop .lgc span"), q("#pcrail .br span")].forEach(function (el) { if (!el) return; var x = q(".cust", el.parentNode); if (!CUS.title) { if (x) x.parentNode.removeChild(x); return; } if (!x) { x = E("em", "cust"); el.parentNode.insertBefore(x, el.nextSibling); } x.textContent = CUS.title; });   // 제조1-B는 그대로 · 오른쪽에 내가 정한 이름
     cusRail();
     if (redraw) { try { if (HM.on) { HM.last = ""; homeRender(false); } } catch (e) {} try { pcSync(); } catch (e2) {} }
   }
@@ -3096,18 +3103,26 @@
     s3.appendChild(E("div", "cl", "화면 크기"));
     s3.appendChild(seg([["s", "작게"], ["m", "보통"], ["l", "크게"]], CUS.size, function (v) { set("size", v); }));
     s3.appendChild(E("div", "cl", "테마"));
-    s3.appendChild(seg([["", "직접 고름"], ["light", "밝게"], ["dark", "어둡게"], ["auto", "PC 설정 따라"]], CUS.theme, function (v) { set("theme", v); }));
+    s3.appendChild(seg([["light", "밝게"], ["dark", "어둡게"], ["mix", "섞기"], ["auto", "PC 설정 따라"]], CUS.theme || (H0.getAttribute("data-pct") === "light" ? "light" : "dark"), function (v) { set("theme", v); }));
+    s3.appendChild(E("p", "csub", "섞기 = 왼쪽 메뉴와 위 줄은 어둡게, 가운데 화면은 밝게"));
     s3.appendChild(tog("배경 점 무늬", CUS.dots, function (v) { set("dots", v); }));
     // 4) 앱 이름
-    var s4 = sec("앱 이름", "왼쪽 위 로고 옆에 보이는 이름입니다 · 비우면 제조1-B");
-    var ti = E("input", "cin"); ti.type = "text"; ti.maxLength = 14; ti.placeholder = "제조1-B"; ti.value = CUS.title || ""; ti.oninput = function () { CUS.title = ti.value.trim(); cusSave(); cusApply(false); }; s4.appendChild(ti);
+    var s4 = sec("내 이름표", "왼쪽 위 '제조1-B' 오른쪽에 붙는 글자입니다 · 비우면 안 붙습니다");
+    var ti = E("input", "cin"); ti.type = "text"; ti.maxLength = 14; ti.placeholder = "예: 성민 작업실"; ti.value = CUS.title || ""; ti.oninput = function () { CUS.title = ti.value.trim(); cusSave(); cusApply(false); }; s4.appendChild(ti);
     // 5) 현황판
     var s5 = sec("현황판", "");
     s5.appendChild(E("div", "cl", "장비 카드 기본 정렬"));
     s5.appendChild(seg([["ship", "출하 빠른 순"], ["urg", "긴급 먼저"], ["loc", "자리 순"]], CUS.sort || "ship", function (v) { CUS.sort = v; HM.sort = v; set("sort", v); }));
     s5.appendChild(tog("장비 없는 공정 칸 숨기기", CUS.noEmpty, function (v) { set("noEmpty", v); }));
-    s5.appendChild(tog("아래 이번 주 일정 숨기기", CUS.noWeek, function (v) { set("noWeek", v); }));
-    s5.appendChild(tog("휴가 · 근무시간 미입력 표시 숨기기", CUS.noChips, function (v) { set("noChips", v); }));
+
+    // 5-2) 왼쪽 메뉴 모양
+    var s5b = sec("왼쪽 메뉴", "");
+    s5b.appendChild(E("div", "cl", "메뉴 폭"));
+    s5b.appendChild(seg([["s", "좁게"], ["m", "보통"], ["l", "넓게"]], CUS.rW || "m", function (v) { set("rW", v); }));
+    s5b.appendChild(tog("위 고르기 줄 (전체 · 작업 · 장비 · 품질)", CUS.rSeg, function (v) { set("rSeg", v); }));
+    s5b.appendChild(tog("지금 보는 화면 칸", CUS.rCur, function (v) { set("rCur", v); }));
+    s5b.appendChild(tog("메뉴 번호 (01 · 02 …)", CUS.rNum, function (v) { set("rNum", v); }));
+    s5b.appendChild(tog("장비 묶음 늘 펼쳐 두기", CUS.rEq, function (v) { set("rEq", v); }));
     // 6) 메뉴에서 숨기기
     var s6 = sec("메뉴에서 숨기기", "잘 안 쓰는 화면을 왼쪽 메뉴에서 뺍니다 · 찾기와 바로 가기로는 계속 열 수 있습니다");
     var hw = E("div", "chd"); ALL.filter(function (a) { return a[0] !== "home"; }).forEach(function (a) { hw.appendChild(tog(a[1], CUS.hide.indexOf(a[0]) >= 0, function (v) { var j = CUS.hide.indexOf(a[0]); if (v && j < 0) CUS.hide.push(a[0]); if (!v && j >= 0) CUS.hide.splice(j, 1); set("hide", CUS.hide); })); }); s6.appendChild(hw);
