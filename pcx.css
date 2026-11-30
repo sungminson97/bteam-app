@@ -1682,3 +1682,12 @@ html.pcx.pcpg #hours.pcw>#pcyr,html.pcx #hours.pcw>#pcyr{grid-column:1/-1}
 #pcyr .hyr tr.hy3 td.hyb i{background:var(--pcacc)}
 #pcyr .xnote{padding:10px 16px 14px}
 .bdh .pcdc .lv{background:var(--pclvS);border-color:transparent}.bdh .pcdc .ms:not(.z){background:var(--pcwarnS);border-color:transparent}
+/* 근무시간 표 선: 가로줄 또렷하게 · 날짜 사이 옅은 세로줄 · 주 경계는 진한 세로줄 */
+.pchg.v2 tbody td{border-bottom:1px solid var(--pcline)}
+.pchg.v2 td.c,.pchg.v2 thead tr:not(.hwb) th:not(.ws){border-left:1px solid var(--pcline2)}
+.pchg.v2 td.ws,.pchg.v2 thead tr:not(.hwb) th.ws{border-left:1px solid var(--pcline);border-right:1.5px solid color-mix(in srgb,var(--pcsub) 35%,transparent)}
+.pchg.v2 td.nm{border-right:1px solid var(--pcline)}
+.pchg.v2 tbody tr:hover td.c:not(.sel):not(.del),.pchg.v2 tbody tr:hover td.nm{background-color:color-mix(in srgb,var(--pcacc) 5%,transparent)}
+.pchg.v2 tr.mine td{border-bottom:1px solid var(--pcline)}
+/* 현황판 제목 줄 좁을 때 */
+.bdh{flex-wrap:wrap}.bdh>div:first-child{white-space:nowrap}.bdh .pcdc{flex-wrap:nowrap}

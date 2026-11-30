@@ -127,10 +127,22 @@
     if (S.mode !== "ld") sMode("ld");
     var nm = myName(), upd0 = ""; try { upd0 = sessionStorage.getItem("pcUpd") || ""; } catch (eU) {}
     core(upd0 ? "새 버전 " + verLabel(APP_VER) : nm ? pnm(nm) : "제조1-B", "0%", "서버에 연결하고 있습니다"); var pv = sq(".pcs-core .pv"); if (pv) pv.innerHTML = ""; coreSwap(); ticks(0); ring(0, true);
-    var st = E("div", "pcs-steps"); BSTEP.forEach(function (t) { var x = E("span"); x.appendChild(E("i")); x.appendChild(D.createTextNode(t)); st.appendChild(x); }); dock(st);
+    bootDock();
     footBuild();
+    BT.hold = false; BT.ready = false;
+    if (window.PCX_DONE) bootDone();   // 업데이트 직후: 바뀐 점을 먼저 바로 보여 주고, 공정 받기는 뒤에서 이어감
     bootTick();
   }
+  function bootDock() { var st = E("div", "pcs-steps"); BSTEP.forEach(function (t) { var x = E("span"); x.appendChild(E("i")); x.appendChild(D.createTextNode(t)); st.appendChild(x); }); dock(st); }
+  function bootDone() {
+    if (BT.hold) return; BT.hold = true;
+    doneStep(function () {
+      BT.hold = false;
+      if (BT.ready) { bootOut(); return; }   // 그사이 다 받았으면 바로 앱으로
+      var e = sc(); if (e) e.classList.remove("ok"); BT.on = true; coreSwap(); core(nmLabel(), Math.round(BT.pct) + "%", "화면을 준비하고 있습니다"); var pv = sq(".pcs-core .pv"); if (pv) pv.innerHTML = ""; bootDock(); requestAnimationFrame(bootTick);
+    });
+  }
+  function nmLabel() { var nm = myName(); return nm ? pnm(nm) : "제조1-B"; }
   function bootTick() {
     if (!BT.on) return;
     var t = now() - BT.t0;
@@ -145,6 +157,7 @@
     if (t > 9000) target = 100;
     BT.pct += (target - BT.pct) * (target === 100 ? 0.3 : 0.12); if (target === 100 && BT.pct > 98.5) BT.pct = 100;
     var p = Math.round(BT.pct), seq = true, ci = 3;
+    if (BT.hold) { if (p >= 100) { BT.ready = true; BT.on = false; return; } requestAnimationFrame(bootTick); return; }   // 바뀐 점 화면을 보는 동안은 뒤에서만 받음
     qa(".pcs-steps span", sc()).forEach(function (x, i) { var on = seq && !!BT.st[i]; x.className = on ? "son" : seq ? "scur" : ""; if (!on && seq) ci = i; if (!on) seq = false; });
     var MSG = ["서버에 연결하고 있습니다", "오늘 · 내일 공정을 받고 있습니다", "장비 일정을 맞추고 있습니다", "화면을 그리고 있습니다"];
     core(null, p + "%", p >= 100 ? "준비했습니다" : MSG[ci]); ring(BT.pct / 100);
@@ -1009,6 +1022,7 @@
   var LP = { anim: true, open: "" };
   var _rLeave = window.renderLeave;
   if (typeof _rLeave === "function") window.renderLeave = renderLeave = function (d) { try { return leavePc(d); } catch (e) { console.error(e); return _rLeave.apply(this, arguments); } };
+  function tOrd(n) { var L = (window.H && H.meta && H.meta.names) || []; var i = L.indexOf(n); return i < 0 ? 999 : i; }
   function fn1(x) { return x == null || x === "" ? "-" : String(Math.round(+x * 10) / 10); }
   function leavePc(d) {
     var box = $("leave"); box.innerHTML = ""; var anim = LP.anim; LP.anim = false;
@@ -1022,10 +1036,10 @@
     var kp = E("div", "hkp h4"); [["팀 남은 연차", Math.round(tr * 10) / 10, "일", P.length + "명 합계", ""], ["팀 사용", Math.round(tu * 10) / 10, "일", "예정 " + fn1(tpl) + "일", ""], ["오늘 휴가", store.leave ? store.leave.d0.length : 0, "명", store.leave && store.leave.d0.length ? store.leave.d0.map(function (x) { return pnm(x.n); }).join(" · ") : "없음", ""], ["2일 이하 남음", tl, "명", tl ? P.filter(function (p) { return p.remain != null && p.remain <= 2; }).map(function (p) { return pnm(p.name); }).join(" · ") : "없음", tl ? "rd" : ""]].forEach(function (x) { var c = E("div", "hk " + x[4]); c.setAttribute("data-a", ""); c.appendChild(E("span", "l", x[0])); var v = E("div", "v"); v.appendChild(num(x[1], "", x[1] % 1 ? 1 : 0)); v.appendChild(E("small", null, x[2])); c.appendChild(v); c.appendChild(E("span", "s", x[3])); kp.appendChild(c); });
     g.appendChild(kp);
     var sp = E("div", "lpsp");
-    var pn = pane("", "사람별 연차", "남은 연차 많은 순", null), t = E("table", "pctb lptb"), hr = E("tr");
+    var pn = pane("", "사람별 연차", "팀 순서", null), t = E("table", "pctb lptb"), hr = E("tr");
     ["이름", "남은 연차", "", "생성", "사용", "예정", "입사 · 근속"].forEach(function (x, i) { hr.appendChild(E("th", i >= 3 && i <= 5 ? "nm" : null, x)); }); var th0 = E("thead"); th0.appendChild(hr); t.appendChild(th0); var tb = E("tbody");
     var me = myName(), mxg = Math.max.apply(null, P.map(function (p) { return +p.gen || 0; }).concat([1]));
-    P.slice().sort(function (a, b) { return (+b.remain || 0) - (+a.remain || 0); }).forEach(function (p, i) {
+    P.slice().sort(function (a, b) { return tOrd(a.name || a.n) - tOrd(b.name || b.n) || P.indexOf(a) - P.indexOf(b); }).forEach(function (p, i) {   // 팀 순서(근무시간 표와 같은 순서) 그대로
       var low = p.remain != null && p.remain <= 2, r = E("tr", "r" + (low ? " low" : "") + (p.name === me ? " me" : "") + (LP.open === p.name ? " sel" : "")); r.style.setProperty("--i", i);
       r.appendChild(E("td", "pn", pnm(p.name)));
       var rv = E("td", "lrv"); rv.appendChild(E("b", null, fn1(p.remain))); rv.appendChild(E("small", null, "일")); r.appendChild(rv);
@@ -1212,7 +1226,7 @@
     var toth = E("th", "tot", "합계"); toth.rowSpan = 2; h1.appendChild(toth);
     cols.forEach(function (c) { if (c.ws) { hr.appendChild(E("th", "ws", "주 합계")); return; } var k = pre + ("0" + c.d).slice(-2), x2 = E("th", (c.w === 0 ? "su" : c.w === 6 ? "sa" : "") + (k === today ? " td" : "")); x2.appendChild(E("b", null, String(c.d))); x2.appendChild(D.createTextNode(WDK[c.w])); hr.appendChild(x2); });
     th.appendChild(h1); th.appendChild(hr); t.appendChild(th);
-    var tb = E("tbody"), order = names.slice(); if (me && order.indexOf(me) > 0) { order.splice(order.indexOf(me), 1); order.unshift(me); }
+    var tb = E("tbody"), order = names.slice();   // 팀 순서 그대로 (내 줄을 위로 올리지 않음)
     order.forEach(function (n, ri) {
       var row = g.rows[n], v = row.v || [], mine = hrsMine(n), tr = E("tr", (n === me ? "mine" : "") + (mine ? " ed" : "")), ws = 0, tot = 0, wd = 0, unN = 0; tr.style.setProperty("--i", ri);
       var nc = E("td", "nm" + (mine ? "" : " ro")); nc.appendChild(E("span", null, pnm(n))); if (n === me) nc.appendChild(E("em", null, "나"));
@@ -1271,7 +1285,7 @@
     var shown = yms.filter(function (x) { return has[x[0]]; }).map(function (x) { return x[0]; }), first = shown[0];
     var sig = JSON.stringify([data, need.length, HY.ing, myName()]); if (pn._s === sig) return; pn._s = sig; pn.innerHTML = "";
     var ph = E("div", "pcph"); ph.appendChild(E("h2", null, y + "년 근무시간 순위"));
-    ph.appendChild(E("span", "c", "1월 ~ " + tm + "월 합계 · " + (first ? first + "월부터 기록이 있습니다" + (first > 1 ? " (" + (first - 1 === 1 ? "1월" : "1월 ~ " + (first - 1) + "월") + "은 기록이 없습니다)" : "") : "기록을 받는 중입니다")));
+    ph.appendChild(E("span", "c", "1월 ~ " + tm + "월 합계 · " + (need.length ? "지난 달 기록을 다 받으면 몇 월부터 기록이 있는지 나옵니다" : first ? first + "월부터 기록이 있습니다" + (first > 1 ? " (" + (first - 1 === 1 ? "1월" : "1월 ~ " + (first - 1) + "월") + "은 기록이 없습니다)" : "") : "기록을 받는 중입니다")));
     ph.appendChild(E("span", "sp")); if (need.length && HY.ing) ph.appendChild(E("span", "c", "지난 달 기록을 받는 중입니다 · " + (yms.length - 1 - need.length) + " / " + (yms.length - 1)));
     pn.appendChild(ph);
     var L = names.map(function (n) { var t = 0, c = 0; shown.forEach(function (mo) { var v = data[n][mo] || 0; t += v; if (v) c++; }); return { n: n, t: t, c: c }; }).sort(function (a, b) { return b.t - a.t; });
@@ -1523,7 +1537,7 @@
     }
   }
   /* 업데이트 직후 (다시 연 뒤): 웨이퍼 가운데 '업데이트를 마쳤습니다' + 새 버전 번호 · 아래에 바뀐 점 · [시작합니다] (Enter) */
-  window.pcUpdDone = function (from, notes) { window.PCX_DONE = [from, notes]; };
+  window.pcUpdDone = function (from, notes) { window.PCX_DONE = [from, notes]; if (BT.on && !BT.hold) bootDone(); };
   function doneStep(next) {
     var d = window.PCX_DONE; window.PCX_DONE = null; if (!d) { next(); return; }
     try { sessionStorage.removeItem("pcUpd"); } catch (e0) {}
@@ -1569,7 +1583,7 @@
       }).catch(function () {});
     } catch (e) {}
   }
-  setTimeout(upPeek, 4000); setInterval(upPeek, 120000);
+  setTimeout(upPeek, 2500); setInterval(upPeek, 30000);   // 새 버전 확인: 30초마다 (주소 머리만 확인 · 아주 가벼움)
   D.addEventListener("visibilitychange", function () { if (!D.hidden) setTimeout(upPeek, 800); });
 
   /* 장면 지킴이: CSS를 못 받았거나(예전 파일이 섞임) 로딩이 12초 넘게 멈추면 장면을 걷어 앱을 바로 씀 (스크롤 막힘 방지) */
