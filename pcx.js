@@ -2793,7 +2793,7 @@
     ft.appendChild(steps); ft.appendChild(E("span", "sp"));
     var EXT = otExt(), bErp = E("button", "pcbtn", "신청서 양식 열기"), bT = E("button", "pcbtn", "제목 복사"), bB = E("button", "pcbtn" + (EXT ? "" : " pri otgo"), "본문 복사"), bA = E("button", "pcbtn pri otgo", "전자결재에 자동 입력");
     [bErp, bT, bB].concat(EXT ? [bA] : []).forEach(function (b) { b.type = "button"; ft.appendChild(b); });
-    if (EXT && EXT < "1.2.0") { var up = E("button", "otext", "확장 프로그램을 한 번만 새로 받아야 합니다 (이후로는 자동으로 최신이 됩니다)"); up.type = "button"; up.onclick = otExtGuide; ft.insertBefore(up, ft.children[1]); }
+    if (EXT && EXT < "1.3.0") { var up = E("button", "otext", "확장 프로그램을 한 번만 새로 받아야 합니다 (이후로는 자동으로 최신이 됩니다)"); up.type = "button"; up.onclick = otExtGuide; ft.insertBefore(up, ft.children[1]); }
     if (EXT) { steps.innerHTML = ""; ["전자결재에 자동 입력을 누릅니다", "열린 양식에 제목 · 본문 · 수신및참조가 자동으로 채워집니다 · 로그인 화면이 나오면 로그인만 합니다", "미리 들어가 있는 결재선과 내용을 확인하고 상신합니다"].forEach(function (t) { steps.appendChild(E("li", null, t)); }); }
     else { var ex = E("button", "otext", "확장 프로그램을 설치하면 버튼 하나로 자동 입력됩니다"); ex.type = "button"; ex.onclick = otExtGuide; ft.insertBefore(ex, ft.children[1]); }
     bx.appendChild(ft);

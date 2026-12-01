@@ -1,5 +1,14 @@
-// 전자결재 양식 페이지 안에서 실행: 양식이 다 뜨면 제목 · 본문을 채우고 위에 안내 띠를 띄움 (상신은 사람이 직접)
-(function () {
+// 예비본: GitHub의 최신 hub.js를 못 받을 때만 실행됨
+window.__nbLocalHub = function () {
+// 제조1-B 전자결재 · ERP 자동 입력 — 실제로 일하는 코드 (확장 프로그램은 다리 역할만 하고, 매번 이 코드를 GitHub에서 최신으로 받아 씀)
+// → 기능을 고치거나 새로 넣을 때 이 파일만 바꾸면 모든 PC에 바로 반영됨 (확장 다시 설치 필요 없음)
+// 확장과 주고받는 말: {nb:"get"|"set"|"del", key, value, id} / 답: {nb:"got", id, value}
+if (!window.__nbHub) { window.__nbHub = 1; (function () {
+  var NB = window.NB = { ver: "2026-12-02-1" }, seq = 0, wait = {};
+  window.addEventListener("message", function (e) { if (e.source !== window || !e.data || e.data.nb !== "got") return; var cb = wait[e.data.id]; if (cb) { delete wait[e.data.id]; cb(e.data.value); } });
+  NB.get = function (key) { return new Promise(function (r) { var id = ++seq; wait[id] = r; window.postMessage({ nb: "get", id: id, key: key }, location.origin); setTimeout(function () { if (wait[id]) { delete wait[id]; r(undefined); } }, 3000); }); };
+  NB.set = function (key, value) { window.postMessage({ nb: "set", key: key, value: value }, location.origin); };
+  NB.del = function (key) { window.postMessage({ nb: "del", key: key }, location.origin); };
   function ed() { var f = document.querySelector("iframe[id^='editorView']") || document.querySelector("iframe"); return f && f.contentWindow; }
   function titleInput() {
     var a = [].slice.call(document.querySelectorAll("input[maxlength='200']"));
@@ -46,7 +55,7 @@
       skipTemp();
       var w = ed(), ti = titleInput(), ok = false;
       try { ok = !!(w && w.fnSetEditorHTMLCode && w.fnGetEditorHTMLCode && ti && w.fnGetEditorHTMLCode(false, 0).length > 500); } catch (e) {}
-      if (!ok) { if (Date.now() - t0 < 30000) return setTimeout(wait, 400); window.postMessage({ type: "NB_FILL_FAIL" }, location.origin); banner("양식을 다 불러오지 못해 자동 입력을 못 했습니다. 새로고침하면 다시 채웁니다.", true); return; }
+      if (!ok) { if (Date.now() - t0 < 30000) return setTimeout(wait, 400); NB._fail && NB._fail(); banner("양식을 다 불러오지 못해 자동 입력을 못 했습니다. 새로고침하면 다시 채웁니다.", true); return; }
       setTimeout(function () {   // 양식 기본 내용이 다 들어온 다음에 덮어씀
         try {
           setVal(ti, d.title);
@@ -57,22 +66,34 @@
             var miss = [];
             for (var i = 0; i < (d.refs || []).length; i++) { var ok2 = false; try { ok2 = await addRef(d.refs[i]); } catch (e3) {} if (!ok2) miss.push(d.refs[i].label); }
             try { ti.focus(); ti.blur(); } catch (e4) {}
-            window.postMessage({ type: "NB_FILL_DONE" }, location.origin);
+            NB._done && NB._done();
             banner(miss.length ? "제목과 본문을 채웠습니다. 수신및참조 " + miss.join(" · ") + "은(는) 직접 넣어야 합니다." : "제조1-B에서 제목 · 본문 · 수신및참조를 자동으로 채웠습니다. 결재선과 내용을 확인한 뒤 상신합니다.", miss.length > 0);
           }, 1500);
-        } catch (e) { window.postMessage({ type: "NB_FILL_FAIL" }, location.origin); banner("자동 입력 중 문제가 생겼습니다. 앱의 본문 복사로 붙여 넣습니다.", true); }
+        } catch (e) { NB._fail && NB._fail(); banner("자동 입력 중 문제가 생겼습니다. 앱의 본문 복사로 붙여 넣습니다.", true); }
       }, 700);
     })();
   }
-  // 최신 채우기 코드를 GitHub에서 불러옴 (확장 프로그램을 다시 설치하지 않아도 고친 내용이 바로 반영) · 못 불러오면 확장 안의 코드로 채움
-  function run(d) {
-    if (window.NB_FILL) { try { window.NB_FILL(d); return; } catch (e) {} }
-    var done = false, sc = document.createElement("script"); sc.charset = "utf-8";
-    sc.src = "https://sungminson97.github.io/bteam-app/ext/fill.js?v=" + Math.floor(Date.now() / 60000);
-    sc.onload = function () { if (done) return; done = true; try { (window.NB_FILL || fill)(d); } catch (e) { fill(d); } };
-    sc.onerror = function () { if (done) return; done = true; fill(d); };
-    setTimeout(function () { if (!done) { done = true; fill(d); } }, 6000);
-    (document.head || document.documentElement).appendChild(sc);
+
+  // ── 1) 연장근로 등: 앱에서 넘긴 신청서를 양식에 채움 · 로그인 뒤엔 그 양식으로 이동 ──
+  var busy = false;
+  function formId() { var m = String(location.hash).match(/formId=(\d+)/); return m ? m[1] : ""; }
+  function isNewDoc() { return /callComp=UBAP001/.test(location.hash) && !/docID=/.test(location.hash); }
+  function loggedIn() { var t = document.body ? document.body.innerText : ""; return t.length > 0 && !/LOG IN/.test(t); }
+  async function pending() {
+    var p = await NB.get("nbPending"); if (!p || busy) return;
+    if (Date.now() - p.at > 15 * 60000) { NB.del("nbPending"); return; }
+    var host = location.hostname;
+    if (host.indexOf("uc.") === 0 && formId() === String(p.formId) && isNewDoc()) {
+      busy = true; NB._done = function () { NB.del("nbPending"); }; NB._fail = function () { busy = false; };
+      fill(p); return;
+    }
+    if (!p.url) return;
+    if (host.indexOf("uc.") === 0 && !/#\/popup/.test(location.hash) && loggedIn()) { location.href = p.url; return; }
+    if (host.indexOf("erp.") === 0) { var n = 0; (function chk() { if (/전자결재/.test(document.body ? document.body.innerText : "") && loggedIn()) { location.href = p.url; return; } if (++n < 600) setTimeout(chk, 1000); })(); }
   }
-  window.addEventListener("message", function (ev) { if (ev.source === window && ev.data && ev.data.type === "NB_FILL_DO") run(ev.data); });
-})();
+  window.addEventListener("hashchange", function () { busy = false; setTimeout(pending, 300); });
+  pending();
+  // ── 2) 다음 자동화(법인카드 등)는 여기에 이어서 추가 ──
+})(); }
+
+};
