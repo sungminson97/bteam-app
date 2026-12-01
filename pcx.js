@@ -1076,7 +1076,7 @@
       r.appendChild(E("td", "pn", pnm(p.name)));
       var rv = E("td", "lrv"); rv.appendChild(E("b", null, fn1(p.remain))); rv.appendChild(E("small", null, p.gen == null && !p.m ? "생성 미입력" : p.m && !past ? "일 · 월차 " + fn1(p.m.left) + " 포함" : "일")); if (!past && p.name === me && p.gen != null && !LV.ge && typeof lvCanGen === "function" && lvCanGen(d)) { var gx = E("button", "lpgx", "생성 고치기"); gx.type = "button"; gx.onclick = function (ev) { ev.stopPropagation(); LV.ge = true; leavePc(LV.data); }; rv.appendChild(gx); } r.appendChild(rv);
       var bc = E("td", "bc"), bar = E("span", "lpb"), u = E("i", "u"), rm = E("i", "m"); u.dataset.g = ((+p.used || 0) / mxg).toFixed(3); rm.dataset.g = ((+p.remain || 0) / mxg).toFixed(3); bar.appendChild(u); bar.appendChild(rm); bar.title = "사용 " + fn1(p.used) + "일 · 남음 " + fn1(p.remain) + "일 / 생성 " + fn1(p.gen) + "일"; bc.appendChild(bar); r.appendChild(bc);
-      r.appendChild(E("td", "nm", fn1(p.gen))); r.appendChild(E("td", "nm", fn1(p.used))); r.appendChild(E("td", "nm", fn1(p.planned)));
+      [p.gen, p.used, p.planned].forEach(function (v) { var td = E("td", "nm"); td.appendChild(E("b", null, fn1(v))); if (v != null && v !== "") td.appendChild(E("small", null, "일")); r.appendChild(td); });   // 2026-12-01 일수 단위
       var tyc = E("td", "ty", [p.hire ? "입사 " + p.hire : "", p.tenure || ""].filter(Boolean).join(" · ") || "-");
       if (p.m && !past) tyc.appendChild(E("small", "lpm", "월차 " + fn1(p.m.gen) + "일 생김 · " + lvMd(p.m.end) + " 소멸"));   // 🗓 1년 미만
       r.appendChild(tyc);
