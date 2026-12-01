@@ -1105,18 +1105,19 @@
     if (!d) { box.appendChild(homeSkel()); return; }
     if (d.error) { box.appendChild(E("div", "warn", d.error)); return; }
     $("upd").textContent = updTxt(d, "up"); try { setBadge(d.total); } catch (eB) {}
+    try { upSort(d); } catch (eS) {}   // 🚚 2026-12-01 출하 빠른 순
     var g = E("div", "upg");
     if (U.msg) { var mm = E("div", U.msg.err ? "warn" : "okmsg", String(U.msg.t).replace(EMO, "")); mm.style.whiteSpace = "pre-line"; g.appendChild(mm); U.msg = null; }
     var who = 0, noOp = 0, noSite = 0, old = 0; (d.people || []).forEach(function (p) { if (p.name !== "(작업자 미입력)") who++; p.items.forEach(function (it) { if (it.noOp || p.name === "(작업자 미입력)") noOp++; if (!it.site) noSite++; if (it.sheets.some(function (x) { return x.age >= (window.UP_STALE || 3); })) old++; }); });
-    var hd = E("div", "sphd"); var h1 = E("div"); h1.appendChild(E("h1", null, "검수 업로드")); h1.appendChild(E("p", null, "서버에 올린 검수를 누르면 완료 처리 · 작업자가 비어 있으면 이름까지 넣어야 목록에서 빠집니다")); hd.appendChild(h1); g.appendChild(hd);
+    var hd = E("div", "sphd"); var h1 = E("div"); h1.appendChild(E("h1", null, "검수 업로드")); h1.appendChild(E("p", null, "출하 빠른 순 · 서버에 올린 검수를 누르면 완료 처리 · 작업자가 비어 있으면 이름까지 넣어야 목록에서 빠집니다")); hd.appendChild(h1); g.appendChild(hd);
     var kp = E("div", "hkp h4"); [["업로드 필요", d.total || 0, "대", (d.total ? "" : "올릴 것이 없습니다"), d.total ? "rd" : "gr"], ["담당자", who, "명", "작업자 기준"], ["작업자 미입력", noOp, "대", "이름을 넣어야 빠짐", noOp ? "rd" : ""], ["SITE 빈칸", noSite, "대", old ? "오래된 검수 " + old + "대" : "동탄 · 본사 고르기", noSite ? "rd" : ""]].forEach(function (x) { var c = E("div", "hk " + (x[4] || "")); c.setAttribute("data-a", ""); c.appendChild(E("span", "l", x[0])); var v = E("div", "v"); v.appendChild(num(x[1])); v.appendChild(E("small", null, x[2])); c.appendChild(v); c.appendChild(E("span", "s", x[3])); kp.appendChild(c); }); g.appendChild(kp);
     var sp = E("div", "upsp" + (d.done && d.done.length ? "" : " one"));
     var pn = pane("", "업로드할 장비", (d.total || 0) + "대 · 사람별", null);
     if (!d.total) pn.appendChild(E("div", "pcempty", "업로드할 장비가 없습니다"));
     else {
-      var t = E("table", "pctb uptb"), hr = E("tr"); ["PROJECT NO.", "SITE", "올릴 검수", "작업자"].forEach(function (x) { hr.appendChild(E("th", null, x)); }); var th0 = E("thead"); th0.appendChild(hr); t.appendChild(th0); var tb = E("tbody"), k = 0;
+      var t = E("table", "pctb uptb"), hr = E("tr"); ["PROJECT NO.", "SITE", "출하", "올릴 검수", "작업자"].forEach(function (x) { hr.appendChild(E("th", x === "출하" ? "upshh" : null, x)); }); var th0 = E("thead"); th0.appendChild(hr); t.appendChild(th0); var tb = E("tbody"), k = 0;
       d.people.forEach(function (p) {
-        var gr = E("tr", "g"), gd = E("td"); gd.colSpan = 4; var gb = E("div", "upgh"); gb.appendChild(E("b", null, p.name === "(작업자 미입력)" ? "작업자 미입력" : pnm(p.name))); gb.appendChild(E("span", null, p.items.length + "대"));
+        var gr = E("tr", "g"), gd = E("td"); gd.colSpan = 5; var gb = E("div", "upgh"); gb.appendChild(E("b", null, p.name === "(작업자 미입력)" ? "작업자 미입력" : pnm(p.name))); gb.appendChild(E("span", null, p.items.length + "대"));
         if (p.name !== "(작업자 미입력)") { var pen = E("button", "pclink", "작업자 바꾸기"); pen.type = "button"; pen.onclick = function () { try { openOpCard(p, d.opNames); } catch (e) {} }; gb.appendChild(pen); }
         gd.appendChild(gb); gr.appendChild(gd); tb.appendChild(gr);
         p.items.forEach(function (it) {
@@ -1124,6 +1125,7 @@
           var c1 = E("td"); var nb = E("button", "upn", it.n); nb.type = "button"; nb.onclick = function () { try { openEquip(it.n); } catch (e) {} }; c1.appendChild(nb);
           var sub = [it.t || ""]; try { var sn = upSn(it.n); if (sn) sub.push("출하명 " + sn); } catch (eS) {} if (it.un) sub.push("Backlog 담당자 미지정"); c1.appendChild(E("div", "sub", sub.filter(Boolean).join(" · "))); tr.appendChild(c1);
           var c2 = E("td"), sb = E("button", "upsite" + (it.site ? (it.site === "동탄" ? "" : " hq") : " empty"), it.site || "SITE 빈칸"); sb.type = "button"; sb.onclick = function () { try { openSite(it); } catch (e) {} }; c2.appendChild(sb); tr.appendChild(c2);
+          var cS = E("td", "upsh"), shp = null; try { shp = upShipTxt(it.n); } catch (eP) {} if (shp) { cS.appendChild(E("span", "d", shp.l)); cS.appendChild(E("em", shp.c, shp.t)); } else cS.appendChild(E("span", "mut", "-")); tr.appendChild(cS);
           var c3 = E("td", "upk"); it.sheets.forEach(function (x) { var b = E("button", "upb" + (x.age >= (window.UP_STALE || 3) ? " old" : x.age >= 1 ? " mid" : "")); b.type = "button"; b.appendChild(E("b", null, x.label)); b.appendChild(E("span", null, x.age >= 1 ? x.age + "일 지남" : "오늘")); b.title = x.label + " 업로드를 마쳤으면 눌러 완료 처리합니다"; b.onclick = function () { try { openConfirm(it, x); } catch (e) {} }; c3.appendChild(b); }); if (it.done1) c3.appendChild(E("span", "updn", "1차검수 완료")); tr.appendChild(c3);
           var c4 = E("td"); if (it.noOp) { var ob = E("button", "upop", "작업자 넣기"); ob.type = "button"; ob.onclick = function () { try { openOp(it, d.opNames); } catch (e) {} }; c4.appendChild(ob); } else c4.appendChild(E("span", "mut", p.name === "(작업자 미입력)" ? "-" : pnm(p.name))); tr.appendChild(c4);
           tb.appendChild(tr);

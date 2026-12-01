@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-01-7";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-01-8";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -1931,6 +1931,25 @@ body.kb #tabbar{transform:translateY(140%)}
 .ov:not(.first) .ob button:active{transform:scale(.97)}
 .ov:not(.first) .ob .go{background:var(--grd)!important;border:0!important;color:#fff;box-shadow:var(--grdsh)}
 .ov:not(.first) .ob .go[style*="warn"]{background:linear-gradient(120deg,#ff7a7e,var(--warn))!important;box-shadow:0 12px 24px -14px var(--warn)}
+
+/* 🚚 2026-12-01 업로드: 출하일 · 완료 처리 창 */
+#upload .ush{width:max-content;align-self:flex-start;justify-self:start;display:inline-flex;align-items:center;gap:3px;margin:5px 0 0;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;color:var(--sub);background:color-mix(in srgb,var(--text) 5%,transparent);white-space:nowrap;vertical-align:1px}
+#upload .ush b{font-weight:900;color:var(--accent)}#upload .ush.o b{color:#ea7a12}#upload .ush.r b{color:var(--warn)}
+#cfov .cfeq{display:grid;gap:2px}
+#cfov .cfeq .who{font-size:17px!important;font-weight:900!important;color:var(--text)!important;letter-spacing:-.01em!important}
+#cfov .cfeq span{font-size:12.5px;font-weight:700;color:var(--sub)}#cfov .cfeq span:empty{display:none}
+#cfov .cfkv{display:grid;gap:0;border-radius:14px;background:color-mix(in srgb,var(--text) 4%,transparent);padding:4px 14px}
+#cfov .cfkv .r{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;font-size:13.5px}
+#cfov .cfkv .r+.r{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+#cfov .cfkv .k{color:var(--sub);font-weight:700}
+#cfov .cfkv .v{font-weight:800;color:var(--text);display:inline-flex;align-items:center;gap:6px}
+#cfov .cfkv .v.mut{color:var(--sub)}#cfov .cfkv .v.warn{color:#d97706}
+#cfov .cfkv em{font-style:normal;font-size:11.5px;font-weight:800;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent);color:var(--accent)}
+#cfov .cfkv em.mid{background:color-mix(in srgb,#ea7a12 14%,transparent);color:#ea7a12}#cfov .cfkv em.old,#cfov .cfkv em.dd.r{background:color-mix(in srgb,var(--warn) 13%,transparent);color:var(--warn)}
+#cfov .cfkv em.new{background:color-mix(in srgb,var(--ok) 13%,transparent);color:var(--ok)}#cfov .cfkv em.dd.o{background:color-mix(in srgb,#ea7a12 14%,transparent);color:#ea7a12}
+#cfov .cflead{font-size:15px!important;font-weight:700}
+#cfov .cfop{color:#d97706!important;font-weight:700}
+#cfov .cfnote{font-size:12.5px!important;color:var(--sub)}
 #cfov .ob .go{background:linear-gradient(120deg,#16a34a,#22c55e)!important;box-shadow:0 12px 24px -14px #16a34a}
 .ov:not(.first) .ob button:disabled{opacity:.45;box-shadow:none}
 .ov:not(.first) .chips{gap:7px}
@@ -4537,13 +4556,14 @@ SPX.start();
 <div class="ov" id="cfov">
   <div class="box">
     <h3>업로드 완료 처리</h3>
-    <div class="who" id="cfwho"></div>
-    <p><b id="cfsheet"></b> 시트 업로드를 마치셨습니까?</p>
-    <p class="sub" id="cfop" style="display:none;color:#d97706;font-weight:700">👷 이 장비는 작업자가 비어 있습니다. 완료 후에도 작업자 이름을 적을 때까지 목록에 남습니다.</p>
-    <p class="sub">'완료로 기록'을 누르면 시트에 <b style="color:var(--ok)">완료</b>로 저장됩니다.<br>잘못 눌렀을 땐 시트에서 직접 수정해야 합니다.</p>
+    <div class="cfeq"><b class="who" id="cfwho"></b><span id="cft"></span></div>
+    <div class="cfkv" id="cfkv"></div>
+    <p class="cflead"><b id="cfsheet"></b> 업로드를 완료로 기록합니다.</p>
+    <p class="sub cfop" id="cfop" style="display:none">작업자가 비어 있습니다. 완료 후에도 작업자 이름을 넣어야 목록에서 빠집니다.</p>
+    <p class="sub cfnote">완료로 기록하면 목록에서 바로 빠집니다. 잘못 눌렀으면 알림의 되돌리기로 되돌릴 수 있습니다.</p>
     <div class="ob">
       <button id="cfno" type="button">취소</button>
-      <button id="cfgo" type="button" class="go">✔ 완료로 기록</button>
+      <button id="cfgo" type="button" class="go">완료로 기록</button>
     </div>
   </div>
 </div>
@@ -6321,14 +6341,46 @@ function appBadge(n) {
   } catch (e) {}
 }
 
+/* 🚚 2026-12-01 업로드 목록: 출하 빠른 순 (장비 목록에서 출하일 · 서버 요청 없음) */
+var UPSH = { r: null, m: null };
+function upShip(n) {
+  try {
+    var I = eqIdx(); if (!I || !I.rows) return "";
+    if (UPSH.r !== I.rows) {
+      var k = -1; (I.stages || []).forEach(function (x, i) { if (x[0] === "ship") k = i; }); if (k < 0) k = (I.stages || []).length ? I.stages.length - 1 : 10;
+      UPSH.r = I.rows; UPSH.m = {}; I.rows.forEach(function (r) { var q = normQ(r[0]); if (!(q in UPSH.m)) UPSH.m[q] = (r[5] && r[5][k]) || ""; });
+    }
+    return UPSH.m[normQ(n)] || "";
+  } catch (e) { return ""; }
+}
+function upSort(d) {   // 장비는 출하 빠른 순 (출하일 없으면 맨 아래) · 사람 묶음도 가장 빠른 출하 순
+  if (!d || !d.people) return d;
+  if (!eqIdx() && !UPSH.try) {   // 장비 목록이 아직 없으면 한 번 받아 와서 다시 정렬 (보통은 폰에 이미 있음)
+    UPSH.try = true;
+    try { loadEquipIndex().then(function () { if (eqIdx() && U.data) { if (cur === 2) renderUpload(U.data); } }); } catch (e) {}
+  }
+  var key = function (it) { return upShip(it.n) || "9999-99-99"; };
+  d.people.forEach(function (p) { p.items.forEach(function (it) { it._who = p.name; }); p.items.sort(function (a, b) { var x = key(a), y = key(b); return x < y ? -1 : x > y ? 1 : 0; }); });
+  var first = function (p) { return p.items.length ? key(p.items[0]) : "9999-99-99"; };
+  d.people.sort(function (a, b) { var x = first(a), y = first(b); return x < y ? -1 : x > y ? 1 : 0; });
+  return d;
+}
+function upShipTxt(n) { var sh = upShip(n); if (!sh) return null; var dd = ymdDiff(ymdLocal(), sh); return { d: sh, l: (+sh.slice(5, 7)) + "/" + (+sh.slice(8, 10)), dd: dd, t: dd === 0 ? "D-DAY" : dd > 0 ? "D-" + dd : "D+" + -dd, c: dd <= 1 ? "r" : dd <= 3 ? "o" : "b" }; }
 function openConfirm(it, s) {
   CF.it = it; CF.s = s;
-  $("cfwho").textContent = it.n + (it.t ? " (" + it.t + ")" : "");
+  $("cfwho").textContent = it.n;
+  $("cft").textContent = it.t || "";
   $("cfsheet").textContent = s.label;
   $("cfop").style.display = it.noOp ? "block" : "none";
+  var kv = $("cfkv"); kv.innerHTML = "";
+  var row = function (k, v, cls) { var r = el("div", "r"); r.appendChild(el("span", "k", k)); var b = el("span", "v" + (cls ? " " + cls : "")); if (typeof v === "string") b.textContent = v; else b.appendChild(v); r.appendChild(b); kv.appendChild(r); };
+  var sv = el("span"); sv.appendChild(el("b", null, s.label)); sv.appendChild(el("em", s.age >= UP_STALE ? "old" : s.age >= 1 ? "mid" : "new", s.age >= 1 ? s.age + "일 지남" : "오늘")); row("올릴 검수", sv);
+  row("SITE", it.site || "빈칸", it.site ? "" : "mut");
+  row("작업자", it.noOp || !it._who || it._who === "(작업자 미입력)" ? "미입력" : it._who, it.noOp ? "warn" : "");
+  var sh = upShipTxt(it.n); if (sh) { var shv = el("span"); shv.appendChild(document.createTextNode(sh.l + " ")); shv.appendChild(el("em", "dd " + sh.c, sh.t)); row("출하", shv); }
   var go = $("cfgo");
   go.disabled = false;
-  go.textContent = "✔ 완료로 기록";
+  go.textContent = "완료로 기록";
   $("cfno").disabled = false;
   $("cfov").className = "ov on";
 }
@@ -6346,7 +6398,7 @@ $("cfgo").onclick = function () {
   $("cfgo").textContent = "처리 중…";
   callEdit("markUploadDone", [it.row, s.col, it.n])
     .then(function (r) {
-      var m = (r && r.error) ? { err: true, t: r.error } : { err: false, t: it.n + " " + s.label + " → 완료 ✔" };
+      var m = (r && r.error) ? { err: true, t: r.error } : { err: false, t: it.n + " " + s.label + " 완료로 기록했습니다" };
       U.msg = m;
       if (!m.err) upLocal(it, s, false);   // ⚡ 서버 저장 성공 → 화면에서 바로 빼기 (U.msg는 화면 그릴 때 비워지니 m으로 알림)
       toast((m.err ? "⚠️ " : "✔ ") + m.t, m.err, m.err ? null : { label: "되돌리기", fn: function () { upUndo({ row: it.row, col: s.col, n: it.n, label: s.label }); } });
@@ -6452,6 +6504,7 @@ function renderUpload(d) {
 
   $("upd").textContent = updTxt(d, "up");
   setBadge(d.total);
+  upSort(d);
 
   if (U.msg) {
     box.appendChild(el("div", U.msg.err ? "warn" : "okmsg", U.msg.t));
@@ -6473,7 +6526,7 @@ function renderUpload(d) {
   if (d.total) sum.appendChild(el("b", null, d.total + "대"));
   box.appendChild(sum);
 
-  if (d.total) box.appendChild(el("div", "hint", "서버 업로드를 마친 시트를 누르면 완료 처리 확인창이 열립니다. 작업자가 비어 있는 장비는 작업자 이름까지 입력해야 목록에서 사라집니다."));
+  if (d.total) box.appendChild(el("div", "hint", "출하 빠른 순입니다. 서버 업로드를 마친 검수를 누르면 완료 처리 확인창이 열립니다. 작업자가 비어 있는 장비는 작업자 이름까지 입력해야 목록에서 사라집니다."));
   if (d.people.some(function (p) { return p.items.some(function (it) { return it.un; }); })) box.appendChild(el("div", "hint", "Backlog 담당자 미지정은 Backlog에 팀과 담당자가 아직 없는 장비입니다. Backlog에서 지정해 주십시오."));
 
   d.people.forEach(function (p) {
@@ -6499,6 +6552,7 @@ function renderUpload(d) {
       eqn.onclick = function () { openEquip(it.n); };   // 장비명을 누르면 일정
       un.appendChild(eqn);
       if (it.t) un.appendChild(el("span", "ut", it.t));
+      var shp = upShipTxt(it.n); if (shp) { var shc = el("span", "ush " + shp.c, "출하 " + shp.l + " "); shc.appendChild(el("b", null, shp.t)); un.appendChild(shc); }   // 🚚 출하 빠른 순 정렬 기준
       uh.appendChild(un);
       // SITE (E열): 누르면 동탄/본사 고르기
       var sb = el("button", "us" + (it.site ? (it.site === "동탄" ? "" : " hq") : " empty"), it.site || "SITE 빈칸"); sb.type = "button";
@@ -12250,10 +12304,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-01-7";
+var APP_VER = "2026-12-01-8";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-01-8", ["업로드: 출하 빠른 순으로 정렬하고 장비마다 출하일(D-n)을 보여 줍니다", "업로드 완료 처리 창을 새로 정리했습니다 · 장비 · 올릴 검수 · SITE · 작업자 · 출하를 한눈에 확인합니다"]],
   ["2026-12-01-7", ["연차: 새해 첫 실행 때 본인 생성연차 입력 창이 뜹니다 · 입력하기 전까지는 앱을 열 때마다 다시 안내합니다", "연차: 생성연차를 확인하는 곳(휴가신청서의 부여일수)을 함께 안내합니다"]],
   ["2026-12-01-6", ["연차: 위에서 해를 바꿔 지난해 연차(쓴 날 · 안 쓴 연차)를 볼 수 있습니다", "연차: 새해에는 본인 생성연차를 한 번만 입력하면 남은 연차가 저절로 계산됩니다", "연차: 12월에 미리 넣은 내년 연차도 예정과 달력에 보입니다"]],
   ["2026-12-01-5", ["근무시간: 12월에도 내년 1월 연차 · 반차 · 공가를 미리 넣을 수 있습니다", "근무시간: 해가 바뀌어도 1~2월엔 지난해 12월 기록을 고칠 수 있습니다", "PC 근무시간 표를 ‹로 넘겨 지난해 달까지 보고, 순위도 연도별로 넘겨 봅니다"]],

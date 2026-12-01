@@ -2379,3 +2379,32 @@ html.pcx #lvgov .lvgp{color:var(--pcsub);font-weight:500}
 html.pcx #lvgov .lvgf input{height:44px;border-radius:10px;border-color:var(--pcline);background:var(--pcbg);color:var(--pcink);font-size:16px}
 html.pcx #lvgov .lvgf input:focus{border-color:var(--pcacc);box-shadow:0 0 0 3px var(--pcaccS)}
 html.pcx #lvgov .lvgf span{color:var(--pcsub)}
+/* 🚚 2026-12-01 업로드: 출하 열 · 완료 처리 창 (PC) */
+html.pcx .uptb th.upshh,html.pcx .uptb td.upsh{width:118px;white-space:nowrap}
+html.pcx .uptb td.upsh .d{font-weight:750;color:var(--pcink);font-variant-numeric:tabular-nums}
+html.pcx .uptb td.upsh em{margin-left:7px;font-style:normal;font-size:11px;font-weight:750;padding:2px 7px;border-radius:999px;background:var(--pcaccS);color:var(--pcacc);font-variant-numeric:tabular-nums}
+html.pcx .uptb td.upsh em.o{background:var(--pcwarnS);color:var(--pcwarn)}
+html.pcx .uptb td.upsh em.r{background:var(--pcbadS);color:var(--pcbad)}
+html.pcx .uptb td.upsh .mut{color:var(--pcmute)}
+html.pcx #cfov .box{gap:14px!important;width:min(480px,92vw)!important}
+html.pcx #cfov .box h3{font-size:15px!important;font-weight:750!important;color:var(--pcsub)!important;letter-spacing:0!important}
+html.pcx #cfov .cfeq .who{font-size:22px!important;font-weight:820!important;color:var(--pcink)!important;letter-spacing:-.02em!important}
+html.pcx #cfov .cfeq span{color:var(--pcsub);font-size:13px;font-weight:600}
+html.pcx #cfov .cfkv{background:var(--pcsoft);border:1px solid var(--pcline2);border-radius:12px;padding:2px 16px}
+html.pcx #cfov .cfkv .r{padding:10px 0;font-size:13.5px}
+html.pcx #cfov .cfkv .r+.r{border-top:1px solid var(--pcline2)}
+html.pcx #cfov .cfkv .k{color:var(--pcsub);font-weight:600}
+html.pcx #cfov .cfkv .v{color:var(--pcink);font-weight:700}
+html.pcx #cfov .cfkv .v.mut{color:var(--pcmute)}html.pcx #cfov .cfkv .v.warn{color:var(--pcwarn)}
+html.pcx #cfov .cfkv em{background:var(--pcaccS);color:var(--pcacc)}
+html.pcx #cfov .cfkv em.mid,html.pcx #cfov .cfkv em.dd.o{background:var(--pcwarnS);color:var(--pcwarn)}
+html.pcx #cfov .cfkv em.old,html.pcx #cfov .cfkv em.dd.r{background:var(--pcbadS);color:var(--pcbad)}
+html.pcx #cfov .cfkv em.new{background:var(--pcokS);color:var(--pcok)}
+html.pcx #cfov .cflead{font-size:15px!important;color:var(--pcink);font-weight:650!important;margin-top:2px!important}
+html.pcx #cfov .cfop{color:var(--pcwarn)!important;font-size:13px!important}
+html.pcx #cfov .cfnote{font-size:12.5px!important;color:var(--pcsub)!important;margin-top:-6px!important}
+html.pcx #cfov .ob{display:flex!important;justify-content:flex-end;gap:8px;margin-top:6px;padding-top:16px;border-top:1px solid var(--pcline2)}
+html.pcx #cfov .ob button{flex:none;min-width:96px;height:40px;padding:0 18px!important;font-size:14px!important;border-radius:10px!important}
+html.pcx #cfov .ob .go{background:var(--pcok)!important;border-color:var(--pcok)!important;color:#fff!important;box-shadow:none!important;background-image:none!important}
+html.pcx #cfov .box h3+.cfeq{margin-top:-4px}
+html.pcx #cfov #cfsheet{color:var(--pcok)}
