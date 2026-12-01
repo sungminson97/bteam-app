@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-01-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-01-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -11313,15 +11313,20 @@ function loadHoursMeta(silent) {
 }
 
 // 📅 근무시간: 올해 1월 ~ 이번 달 보기·입력 · 다음 달은 연차·반차·공가만 미리 (시트 AE1 달이 아니면 서버가 '근무_데이터'·schedule에 바로 저장)
-function hMonthInfo(d) {
-  var today = (H.meta && H.meta.today) || ymdLocal();
-  var y = +String(d).slice(0, 4), m = +String(d).slice(5, 7), ty = +today.slice(0, 4), tm = +today.slice(5, 7), nx = Math.min(12, tm + 1);
-  var view = y === ty && m >= 1 && m <= nx;
-  return { view: view, edit: view, leaveOnly: view && m > tm, m: m, tm: tm, nx: nx, cur: m === tm };
+/* 🗓 2026-12-01 해 넘김: 고를 수 있는 날 = 올해 1/1(1~2월엔 두 달 전 1일까지 · 작년 12월 포함) ~ 다음 달 말일(12월이면 내년 1월) · 2026-07-01 전은 안 됨 */
+function hRange_() {
+  var today = (H.meta && H.meta.today) || ymdLocal(), ty = +today.slice(0, 4), tm = +today.slice(5, 7);
+  var f = function (y, m, d) { var x = new Date(y, m - 1, d); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); };
+  var lo = f(ty, 1, 1), lo2 = f(ty, tm - 2, 1); if (lo2 < lo) lo = lo2; if (typeof HP_FROM === "string" && lo < HP_FROM) lo = HP_FROM;
+  return { lo: lo, hi: f(ty, tm + 2, 0), curYm: today.slice(0, 7), nxYm: f(ty, tm + 1, 1).slice(0, 7) };
 }
-function hDateRange() {   // 날짜 고르기: 올해 1/1 ~ 다음 달 말일
-  var today = (H.meta && H.meta.today) || ymdLocal(), y = +today.slice(0, 4), m = Math.min(12, +today.slice(5, 7) + 1);
-  var i = $("hdate"); i.min = y + "-01-01"; i.max = y + "-" + ("0" + m).slice(-2) + "-" + ("0" + new Date(y, m, 0).getDate()).slice(-2);
+function hMonthInfo(d) {
+  var R = hRange_(), ds = String(d).slice(0, 10), m = +ds.slice(5, 7), tm = +R.curYm.slice(5, 7), nx = +R.nxYm.slice(5, 7);
+  var view = /^\d{4}-\d{2}-\d{2}$/.test(ds) && ds >= R.lo && ds <= R.hi;
+  return { view: view, edit: view, leaveOnly: view && ds.slice(0, 7) > R.curYm, m: m, tm: tm, nx: nx, cur: ds.slice(0, 7) === R.curYm };
+}
+function hDateRange() {   // 날짜 고르기 범위 (hRange_)
+  var R = hRange_(), i = $("hdate"); i.min = R.lo; i.max = R.hi;
 }
 function checkMonth() {
   var w = $("hwarn");
@@ -12094,10 +12099,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-01-4";
+var APP_VER = "2026-12-01-5";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-01-5", ["근무시간: 12월에도 내년 1월 연차 · 반차 · 공가를 미리 넣을 수 있습니다", "근무시간: 해가 바뀌어도 1~2월엔 지난해 12월 기록을 고칠 수 있습니다", "PC 근무시간 표를 ‹로 넘겨 지난해 달까지 보고, 순위도 연도별로 넘겨 봅니다"]],
   ["2026-12-01-4", ["PC 화면을 조금 더 다듬었습니다"]],
   ["2026-12-01-3", ["PC 현황판 · 금일 · 명일에 사내업체(동오정밀 · 시노드)만 보기와 TRACK 제외를 넣었습니다", "PC 설정 창을 PC 화면에 맞게 목록으로 새로 정리했습니다", "PC 로그인 이름을 입사 순으로 보여 주고 바로 뜹니다", "PC 내 이름표를 칠 때 위 줄이 깜빡이던 것을 고쳤습니다", "PC 장비통계를 더 일찍 미리 받아 바로 열립니다", "PC 입고 불출에서 장비를 몇 글자 치면 누르기 전에 미리 받아 바로 열립니다"]],
   ["2026-12-01-2", ["PC 달이 바뀌면 근무시간 표가 바로 이번 달로 바뀝니다", "PC 근무시간 표가 열 때 두 번 새로 그려지던 것과 줄 순서가 바뀌던 것을 고쳤습니다", "PC FT 작업자별 실적을 표로 새로 만들었습니다 · 올해 출하 · 진행 중 · 월별 출하를 한눈에 봅니다", "PC FT 작업자별 실적에서 이름을 누르면 창으로 그 사람의 진행 중 · 출하 장비를 봅니다", "PC FT 작업자별 실적을 미리 받아 두어 바로 열립니다", "PC 장비 이름 옆에 대체 프로젝트가 있으면 함께 보입니다"]],
