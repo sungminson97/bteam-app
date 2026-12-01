@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-01-17";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-01-18";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -5076,6 +5076,8 @@ function aiSpdRec(fn, ms) {
 function aiPrefetch() {
   try { pjPrefetch(); } catch (ePf) {}
   if (viewOnly()) return;
+  // ⚡ 2026-12-01 연차 현황: 받아 둔 지 10분이 넘었으면 첫 화면 뒤에 미리 받아 둠 (연차 현황을 눌렀을 때 바로 뜨게)
+  try { if (!LV.loaded && !R.leave && Date.now() - (+sget("lvAt") || 0) > 600000) idle(function () { return LV.loaded ? null : loadLeave(); }, "lv_bg"); } catch (eLv) {}
   var o = aiSpdGet(), jobs = [];
   Object.keys(o).forEach(function (k) {
     if (!o[k].on) return;
@@ -9507,12 +9509,18 @@ function renderLeave(d0) {
     (past ? "반차는 0.5일 · 반반차는 0.25일로 셉니다." : "잔여 2일 이하는 빨간색으로 표시됩니다.")));
 }
 
+// ⚡ 2026-12-01 연차가 바뀌면 폰에 받아 둔 연차는 지우지 않고(바로 보이게) 4초 뒤 뒤에서 새로 받아 둠 → 연차 현황을 눌렀을 때 기다리지 않음
+function lvStale() {
+  LV.loaded = false;
+  try { sset("lvAt", "0"); } catch (e0) {}
+  setTimeout(function () { if (!LV.loaded && !R.leave) idle(function () { return LV.loaded ? null : loadLeave(); }, "lv_bg"); }, 4000);
+}
 function loadLeave(force) {
   LV.loaded = true;
   R.leave = true;
   return call("getLeaveData", [!!force])
     .then(function (d) {
-      var old = LV.data; R.leave = false; LV.data = d; if (!d.error) cset("leave", d); lvNorm(d);
+      var old = LV.data; R.leave = false; LV.data = d; if (!d.error) { cset("leave", d); sset("lvAt", String(Date.now())); } lvNorm(d);
       setTimeout(function () { try { lvNag(); } catch (eN) {} }, 300);
       if (cur === 4) { if (!d.error && old && !old.error && sameData(old, d) && $("leave").querySelector(".hx, .card")) $("upd").textContent = updTxt(d, "leave"); else renderLeave(d); }
       return d.error || "";
@@ -10025,8 +10033,8 @@ function setTab(n) {
   else if (n === 11) { renderLay(); loadEquipIndex(false).then(function () { if (cur === 11 && !SR.open) renderLay(); }); }
   else if (n === 6) renderSched();
   else if (n === 2) { renderUpload(U.data); if (!U.loaded) loadUpload(); }
-  else if (n === 3) { $("upd").textContent = ""; hmFold(true); try { $("hteam").open = false; } catch (eT) {} if (!hoursLock()) { updLock(); if (!H.loaded) loadHoursMeta(); else idle(hAutoRefresh, "hauto"); } }
-  else if (n === 4) { renderLeave(LV.data); if (!LV.loaded) loadLeave(); }
+  else if (n === 3) { $("upd").textContent = ""; hMeFirst(); hmFold(true); try { $("hteam").open = false; } catch (eT) {} if (!hoursLock()) { updLock(); if (!H.loaded) loadHoursMeta(); else idle(hAutoRefresh, "hauto"); } }
+  else if (n === 4) { renderLeave(LV.data); if (!LV.loaded && !R.leave) { loadLeave(); if (LV.data && !LV.data.error) $("upd").textContent = "최신 확인 중…"; } }
   else { renderStats(ST.data); if (!ST.loaded) loadStats(); }
   moreSync();
   demoBar();
@@ -11285,7 +11293,7 @@ function ymdLocal() {
 function applyMeta(m, fromCache) {
   H.meta = m;
   var sel = $("hname");
-  var keep = sel.value || sget("hoursName") || myName() || "";
+  var keep = sel.value || myName() || sget("hoursName") || "";   // 👤 앱을 다시 열면 항상 본인 이름부터
   sel.innerHTML = "";
   m.names.forEach(function (n) {
     var o = el("option", null, n); o.value = n; sel.appendChild(o);
@@ -11532,6 +11540,14 @@ function hoursHero() {
 }
 
 // 근무시간 탭: 지난번 화면을 먼저 바로 보여주고, 서버 한 번 호출로 셀·달력까지 갱신
+// 👤 근무시간 탭에 다시 들어오면 이름을 본인으로 되돌림 (다른 사람 것을 대신 입력한 뒤에도)
+function hMeFirst() {
+  if (H.keepName) { H.keepName = 0; return; }
+  var me = myName(), s = $("hname"); if (!me || !s || s.value === me || !H.loaded) return;
+  var ok = false; for (var i = 0; i < s.options.length; i++) if (s.options[i].value === me) ok = true;
+  if (!ok) return;
+  s.value = me; try { s.onchange(); } catch (e) {}
+}
 function loadHoursMeta(silent) {
   var drew = !!H.meta && $("hmon").style.display !== "none";   // 이미 달력이 그려져 있으면 "불러오는 중"으로 가리지 않음
   if (!H.meta) {
@@ -11545,7 +11561,7 @@ function loadHoursMeta(silent) {
     }
     else $("hmonth").textContent = "기준 월 확인 중…";
   }
-  var name0 = $("hname").value || sget("hoursName") || "";
+  var name0 = $("hname").value || myName() || sget("hoursName") || "";
   var date0 = $("hdate").value || "";
   var t = ++H.token;
   H.metaAt = Date.now();   // 🔄 자동 새로고침 간격 (요청 시작 기준)
@@ -12057,7 +12073,7 @@ function doRangeSave(kind, note, force) {
       toast("✔ 저장 완료 · " + what);
       res.appendChild(el("div", "okmsg", "저장 완료 ✔ " + what));
       dd.forEach(function (d) { prevDone(name, d); });
-      LV.loaded = false; sdel("c_leave");
+      lvStale();
       try { var g = hpgAll(); dd.forEach(function (d) { delete g[d.slice(0, 7)]; }); cset("hpg", g); } catch (eg) {}
     }
     if (tot.fail.length) res.appendChild(el("div", "warn", "못 넣은 날 " + tot.fail.length + "일: " + tot.fail.map(function (x) { return md(x.d) + " (" + x.e + ")"; }).join(", ")));
@@ -12179,7 +12195,7 @@ function doSave(value, force, delForce) {
         $("hres").appendChild(el("div", "okmsg", "저장 완료 ✔ " + what));
         if (scMsg) $("hres").appendChild(el("div", "okmsg", scMsg));
         if (sc && sc.error) $("hres").appendChild(el("div", "warn", sc.error));
-        if (sc && sc.ok && sc.action !== "없음") { LV.loaded = false; sdel("c_leave"); }   // 연차 탭 다시 불러오기
+        if (sc && sc.ok && sc.action !== "없음") { lvStale(); }   // 연차 탭 다시 불러오기
         $("hval").value = ""; $("hnote").value = ""; $("hdel").checked = false; H.half = ""; updNote();
         sset("hoursName", name);
         if (r.cur !== "") prevDone(name, date);   // ⏰ 어제 미입력에서 빼기
@@ -12299,7 +12315,7 @@ function hSaveFast(name, date, v, sendV, note, leave, ow) {
       if (!r.ok) return;
       resetConfirm();
       var sc = r.sched;
-      if (sc && sc.ok && sc.action !== "없음" && sc.action !== "그대로") { LV.loaded = false; sdel("c_leave"); }   // 연차 탭 다시 불러오기
+      if (sc && sc.ok && sc.action !== "없음" && sc.action !== "그대로") { lvStale(); }   // 연차 탭 다시 불러오기
       if (r.quick && r.schedTxt != null) { try { if (H.lastCell && H.lastCell.name === name && H.lastCell.ymd === date) H.curSched = r.schedTxt; } catch (eS) {} }
       if (r.cur !== "" && $("hname").value === name && $("hdate").value === date) { res.innerHTML = ""; res.appendChild(el("div", "okmsg", "저장 완료 · " + name + " " + md + " → " + r.cur)); if (sc && sc.error) res.appendChild(el("div", "warn", sc.error)); }
       if (sc && sc.error) toast("⚠️ 근무시간은 저장됐지만 " + sc.error, true);
@@ -12358,10 +12374,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-01-17";
+var APP_VER = "2026-12-01-18";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-01-18", ["근무시간: 다른 팀원 것을 대신 입력한 뒤에도 근무시간 탭에 다시 들어오면 이름이 본인으로 돌아옵니다", "연차 현황: 휴가를 입력한 뒤에도 받아 둔 연차를 바로 보여 주고 최신 내용은 뒤에서 받아 와 더 빨리 뜹니다"]],
   ["2026-12-01-17", ["PC 입고 · 불출: 장비 찾기 목록이 열린 채 빈 곳을 누르면 바로 닫힙니다", "PC 입고 · 불출: 상태 색을 자재팀 현황판과 같은 색으로 맞췄습니다 (부적합은 빨간 테두리 · 성남 입고는 노란 테두리)"]],
   ["2026-12-01-16", ["현황판 · 금일 · 명일: 17:30 전에는 어제 근무시간 미입력, 17:30부터는 오늘 미입력을 보여 줍니다 (달이 바뀐 날도 지난달 마지막 근무일 기준으로 보여 줍니다)", "오늘 · 내일 휴가에 같은 사람이 두 번 나오던 것을 고쳤습니다"]],
   ["2026-12-01-15", ["입고 · 불출: 장비명을 몇 글자 치면 후보 장비를 미리 받아 두고, 누르는 순간 바로 받기 시작해 더 빨리 뜹니다", "PC 근무시간 오른쪽 미입력도 17:30 전에는 지난 근무일(어제) 기준으로 보여 줍니다"]],
@@ -13735,7 +13752,7 @@ function prevMissCalc() {
   return { ymd: ymd, label: (back === 1 ? "어제" : "지난 " + wd + "요일") + "(" + m + "/" + day + " " + wd + ")", names: names, off: [], calc: 1 };
 }
 function goPrevInput(name, ymd) {
-  setTab(3);
+  H.keepName = 1; setTab(3);
   var go = function () {
     if (!H.meta) { setTimeout(go, 300); return; }
     if (H.meta.names.indexOf(name) >= 0) $("hname").value = name;
