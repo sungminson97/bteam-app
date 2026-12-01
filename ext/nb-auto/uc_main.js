@@ -64,5 +64,15 @@
       }, 700);
     })();
   }
-  window.addEventListener("message", function (ev) { if (ev.source === window && ev.data && ev.data.type === "NB_FILL_DO") fill(ev.data); });
+  // 최신 채우기 코드를 GitHub에서 불러옴 (확장 프로그램을 다시 설치하지 않아도 고친 내용이 바로 반영) · 못 불러오면 확장 안의 코드로 채움
+  function run(d) {
+    if (window.NB_FILL) { try { window.NB_FILL(d); return; } catch (e) {} }
+    var done = false, sc = document.createElement("script"); sc.charset = "utf-8";
+    sc.src = "https://sungminson97.github.io/bteam-app/ext/fill.js?v=" + Math.floor(Date.now() / 60000);
+    sc.onload = function () { if (done) return; done = true; try { (window.NB_FILL || fill)(d); } catch (e) { fill(d); } };
+    sc.onerror = function () { if (done) return; done = true; fill(d); };
+    setTimeout(function () { if (!done) { done = true; fill(d); } }, 6000);
+    (document.head || document.documentElement).appendChild(sc);
+  }
+  window.addEventListener("message", function (ev) { if (ev.source === window && ev.data && ev.data.type === "NB_FILL_DO") run(ev.data); });
 })();

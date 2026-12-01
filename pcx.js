@@ -2661,13 +2661,6 @@
     return out;
   }
   function otWork(rows) { return rows.reduce(function (s, r) { return s + (r.brk ? 0 : r.b - r.a); }, 0) / 60; }
-  function otCell(name, k) {   // 앱 근무시간 기록 (그 달 표) → 숫자 · 휴가 글자 · 빈칸
-    try {
-      var ym = k.slice(0, 7), day = +k.slice(8, 10), G = window.H && H.meta && H.meta.grid, ty = String((H.meta && H.meta.today) || "").slice(0, 4);
-      var g = G && G.rows && (G.ym ? G.ym === ym : (+G.m === +k.slice(5, 7) && ty === k.slice(0, 4))) ? G : (hpgAll() || {})[ym];
-      var r = g && g.rows && g.rows[name]; return r ? String((r.v || [])[day - 1] || "").trim() : null;
-    } catch (e) { return null; }
-  }
   function otWeek(k) { var w = dowOf(k), mon = addY(k, -((w + 6) % 7)), a = []; for (var i = 0; i < 7; i++) a.push(addY(mon, i)); return a; }
   function otDw(k) { return WDK[dowOf(k)]; }
   // 본문 HTML (기결문서 서식 그대로 · 붙여 넣으면 표 · 색 · 글꼴이 같게 들어감)
@@ -2703,7 +2696,7 @@
     o.push('<p style="' + OTS.pl + '"><span style="' + f + 'font-size:11pt;">&nbsp; &nbsp; &nbsp;12시~13시: 휴게시간 표기, 18시~18시30분: 휴게시간 표기</span></p>');
     o.push('<table style="' + OTS.tb + 'width:712px;"><colgroup><col style="width:164px;"><col style="width:364px;"><col style="width:183px;"></colgroup><tbody>');
     o.push('<tr style="height:36px;">' + otTd("구분", 147, 31, 1) + otTd("업무내용", 347, 31, 1) + otTd("비고", 166, 31, 1) + '</tr>');
-    S.rows.forEach(function (r) { o.push('<tr style="height:27px;">' + otTd(otLab(r.a) + " ~ " + otLab(r.b), 147, 22) + otTd(otEsc(r.brk || r.job || S.why), 347, 22, 0, !r.brk) + otTd(otEsc(r.note || ""), 166, 22) + '</tr>'); });
+    S.rows.forEach(function (r) { o.push('<tr style="height:27px;">' + otTd(otEsc(r.lab || (otLab(r.a) + " ~ " + otLab(r.b))), 147, 22) + otTd(otEsc(r.brk || r.job || S.why), 347, 22, 0, !r.brk) + otTd(otEsc(r.note || ""), 166, 22) + '</tr>'); });
     o.push('</tbody></table>');
     o.push('<p style="' + OTS.pl + 'margin:0px;line-height:21.3333px;"><span style="' + f + 'font-size:12pt;"><br></span></p>');
     o.push('<p style="' + OTS.pl + 'margin:0px;line-height:21.3333px;"><span style="' + f + 'font-size:12pt;">상기명 본인은 시간외 추가 근무시 미 승인된 연장근로임을 인지합니다.</span></p>');
@@ -2771,11 +2764,11 @@
     L.appendChild(s3);
     // 4) 주 근로시간
     var s4 = E("section", "ots"); var h4 = E("h4", null, "주 근로시간"); s4.appendChild(h4);
-    s4.appendChild(E("p", "otnote", "앱에 입력한 근무시간을 미리 넣었습니다. 아직 안 지난 평일은 8시간으로 넣었고, 고칠 수 있습니다. 누적은 자동입니다."));
+    s4.appendChild(E("p", "otnote", "평일은 8시간으로 고정합니다. 연장 근무일은 근무 시간에서 자동으로 계산하고, 누적도 자동입니다. 같은 주에 다른 주말 · 휴일도 근무하면 그 칸만 넣습니다."));
     var wk = E("div", "otwk"); s4.appendChild(wk); L.appendChild(s4);
     // 5) 시간 테이블
     var s5 = E("section", "ots"); s5.appendChild(E("h4", null, "시간별 업무내용"));
-    s5.appendChild(E("p", "otnote", "비워 두면 사유가 그대로 들어갑니다. 시간마다 다른 작업이면 그 칸만 고치면 됩니다."));
+    s5.appendChild(E("p", "otnote", "시간 · 업무내용 · 비고 모두 고칠 수 있습니다. 업무내용을 비워 두면 사유가 그대로 들어갑니다."));
     var tbx = E("div", "ottb"); s5.appendChild(tbx); L.appendChild(s5);
     // 결재선
     var s6 = E("section", "ots"); s6.appendChild(E("h4", null, "결재선"));
@@ -2793,24 +2786,20 @@
     ft.appendChild(steps); ft.appendChild(E("span", "sp"));
     var EXT = otExt(), bErp = E("button", "pcbtn", "신청서 양식 열기"), bT = E("button", "pcbtn", "제목 복사"), bB = E("button", "pcbtn" + (EXT ? "" : " pri otgo"), "본문 복사"), bA = E("button", "pcbtn pri otgo", "전자결재에 자동 입력");
     [bErp, bT, bB].concat(EXT ? [bA] : []).forEach(function (b) { b.type = "button"; ft.appendChild(b); });
+    if (EXT && EXT < "1.2.0") { var up = E("button", "otext", "확장 프로그램을 한 번만 새로 받아야 합니다 (이후로는 자동으로 최신이 됩니다)"); up.type = "button"; up.onclick = otExtGuide; ft.insertBefore(up, ft.children[1]); }
     if (EXT) { steps.innerHTML = ""; ["전자결재에 자동 입력을 누릅니다", "열린 양식에 제목 · 본문 · 수신및참조가 자동으로 채워집니다 · 로그인 화면이 나오면 로그인만 합니다", "미리 들어가 있는 결재선과 내용을 확인하고 상신합니다"].forEach(function (t) { steps.appendChild(E("li", null, t)); }); }
     else { var ex = E("button", "otext", "확장 프로그램을 설치하면 버튼 하나로 자동 입력됩니다"); ex.type = "button"; ex.onclick = otExtGuide; ft.insertBefore(ex, ft.children[1]); }
     bx.appendChild(ft);
     function setDate(k) {
       S.date = k; var days = otWeek(k);
-      S.week = days.map(function (d) {
-        if (d === k) return null;
-        var v = otCell(me, d); if (v != null && v !== "" && !isNaN(parseFloat(v)) && /^[\d.]+$/.test(v)) return +v;
-        if (v && !/^(토|일)$/.test(v)) return "";   // 연차 · 공가 등
-        return otOff(d) || d < todayY() ? "" : 8;
-      });
+      S.week = days.map(function (d) { return d === k ? null : otOff(d) ? "" : 8; });   // 평일은 무조건 8시간 · 주말 · 휴일은 빈칸 (같은 주에 또 나오면 그 칸만 입력)
       draw();
     }
     function draw() {
       S.st = sst.value; S.en = sen.value; S.why = win.value.trim();
       var a = otMin(S.st), b = otMin(S.en), bad = b <= a;
       var keep = {}; S.rows.forEach(function (r) { keep[r.a + "-" + r.b] = r; });
-      S.rows = bad ? [] : otRows(a, b).map(function (r) { var o = keep[r.a + "-" + r.b]; if (o && !r.brk) { r.job = o.job; r.note = o.note; } return r; });
+      S.rows = bad ? [] : otRows(a, b).map(function (r) { var o = keep[r.a + "-" + r.b]; if (o) { r.lab = o.lab; if (!r.brk) { r.job = o.job; r.note = o.note; } } return r; });
       var hrs = bad ? 0 : otWork(S.rows), days = otWeek(S.date), di = days.indexOf(S.date);
       S.week[di] = hrs;
       htag.textContent = bad ? "끝나는 시간이 시작보다 빠릅니다" : "휴게 빼고 " + otNum(hrs) + "시간"; htag.className = "ottag " + (bad ? "r" : "g");
@@ -2822,6 +2811,7 @@
         var c = E("div", "otd" + (k === S.date ? " on" : "") + (otOff(k) ? " off" : "")); c.appendChild(E("span", null, otDw(k) + " " + md(k)));
         var inp = E("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.value = S.week[i] === "" || S.week[i] == null ? "" : otNum(S.week[i]);
         if (k === S.date) { inp.readOnly = true; inp.title = "근무 시간에서 자동으로 계산합니다"; }
+        else if (!otOff(k)) { inp.readOnly = true; inp.title = "평일은 8시간으로 고정합니다"; c.classList.add("fix"); }
         inp.oninput = function () { var v = inp.value.replace(/[^\d.]/g, ""); inp.value = v; S.week[i] = v === "" ? "" : +v; cumDraw(); paint(); };
         c.appendChild(inp); var cu = E("small"); c.appendChild(cu); wk.appendChild(c);
       });
@@ -2830,7 +2820,8 @@
       tbx.innerHTML = "";
       if (!S.rows.length) tbx.appendChild(E("p", "otnote", "근무 시간을 다시 골라야 합니다."));
       S.rows.forEach(function (r) {
-        var row = E("div", "ottr" + (r.brk ? " brk" : "")); row.appendChild(E("span", "tm", otLab(r.a) + " ~ " + otLab(r.b)));
+        var row = E("div", "ottr" + (r.brk ? " brk" : "")), tm = E("input", "tm"); tm.type = "text"; tm.maxLength = 20; tm.value = r.lab || (otLab(r.a) + " ~ " + otLab(r.b)); tm.title = "시간 표기를 고칠 수 있습니다";
+        tm.oninput = function () { var v = tm.value.trim(); r.lab = v && v !== otLab(r.a) + " ~ " + otLab(r.b) ? v : ""; paint(); }; row.appendChild(tm);
         if (r.brk) { row.appendChild(E("span", "bk", r.brk)); }
         else {
           var j = E("input"); j.type = "text"; j.placeholder = S.why || "사유와 같습니다"; j.value = r.job || ""; j.oninput = function () { r.job = j.value; paint(); }; row.appendChild(j);

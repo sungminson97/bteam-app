@@ -2524,7 +2524,7 @@ html.pcx[data-pct="dark"] .xlg .zb.nc{background:rgba(248,113,113,.18);color:#fc
 #pcotm .otd.on{border-color:var(--pcacc)}
 #pcotm .otd.over small{color:var(--pcbad);font-weight:750}
 #pcotm .ottb{display:grid;gap:4px}
-#pcotm .ottr{display:grid;grid-template-columns:118px 1fr 92px;gap:6px;align-items:center}
+#pcotm .ottr{display:grid;grid-template-columns:142px 1fr 84px;gap:6px;align-items:center}
 #pcotm .ottr .tm{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--pcink)}
 #pcotm .ottr input{box-sizing:border-box;width:100%;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--pcline);background:var(--pcsoft);color:var(--pcink);font:inherit;font-size:12.5px;outline:none}
 #pcotm .ottr .bk{grid-column:2/4;font-size:12.5px;color:var(--pcmute);padding:0 10px;height:32px;display:flex;align-items:center;border-radius:8px;background:repeating-linear-gradient(135deg,transparent 0 6px,var(--pcline2) 6px 7px)}
@@ -2573,3 +2573,8 @@ html.pcx[data-pct="dark"] .xlg .zb.nc{background:rgba(248,113,113,.18);color:#fc
 #pcextm .exst b{flex:1;font-weight:700;line-height:1.5}
 #pcextm .exst .pcbtn{flex:none;height:34px;text-decoration:none}
 #pcextm .exnote{margin:14px 0 0;font-size:12px;line-height:1.6;color:var(--pcmute)}
+#pcotm .ottr input.tm{font-weight:700;font-variant-numeric:tabular-nums;padding:0 8px;background:transparent;border-color:transparent}
+#pcotm .ottr input.tm:hover{border-color:var(--pcline)}
+#pcotm .ottr input.tm:focus{background:var(--pcsoft)}
+#pcotm .ottr.brk input.tm{color:var(--pcmute)}
+#pcotm .otd.fix input{background:transparent;border-color:var(--pcline2);color:var(--pcink);cursor:default}
