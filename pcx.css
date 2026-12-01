@@ -2455,3 +2455,31 @@ html.pcx #leave .lptb td.nm small{margin-left:2px;font-size:11.5px;color:var(--p
 #pcref.busy{color:var(--pcacc)!important;cursor:progress;position:relative}
 #pcref.busy::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;vertical-align:-1px;animation:pcrefSpin .7s linear infinite}
 @keyframes pcrefSpin{to{transform:rotate(360deg)}}
+/* 2026-12-01 입고 · 불출 상태 색을 자재팀 현황판과 같은 색으로 (진하게) */
+.xmt .xt tr.z-part td,.xlg .z-part{background:#ffe0b3}
+.xmt .xt tr.z-done td,.xlg .z-done{background:#fff2a8}
+.xmt .xt tr.z-over td,.xlg .z-over{background:#f6b26b}
+.xmt .xt tr.z-o1 td,.xlg .z-o1{background:#9fc5f8}
+.xmt .xt tr.z-o3 td,.xlg .z-o3{background:#b6d7a8}
+.xmt .xt tr.z-cw td,.xlg .z-cw{background:#e2eaf4}
+.xmt .xt tr[class*="z-"] td{color:#1f2937;border-bottom-color:rgba(255,255,255,.75)}
+.xmt .xt tr[class*="z-"] td .zst{color:#111827}
+.xlg span{color:#1f2937;border:1px solid rgba(0,0,0,.06)}
+.xlg .zb.erp{background:#2b3a8f;color:#fff}
+.xlg .zb.sup{background:#f3e8ff;color:#7c3aed}
+.xlg .zb.nc{background:#fde4e4;color:#dc2626}
+.xlg .zb.sn{background:#fff;color:#1f2937;box-shadow:inset 0 0 0 1.5px #eab308}
+.xmt .xt tr.znc td{box-shadow:inset 0 2px 0 #dc2626,inset 0 -2px 0 #dc2626}
+.xmt .xt tr.zsn td{box-shadow:inset 0 2px 0 #eab308,inset 0 -2px 0 #eab308}
+html.pcx[data-pct="dark"] .xmt .xt tr.z-part td,html.pcx[data-pct="dark"] .xlg .z-part{background:rgba(251,191,36,.26)}
+html.pcx[data-pct="dark"] .xmt .xt tr.z-done td,html.pcx[data-pct="dark"] .xlg .z-done{background:rgba(250,204,21,.22)}
+html.pcx[data-pct="dark"] .xmt .xt tr.z-over td,html.pcx[data-pct="dark"] .xlg .z-over{background:rgba(246,140,50,.34)}
+html.pcx[data-pct="dark"] .xmt .xt tr.z-o1 td,html.pcx[data-pct="dark"] .xlg .z-o1{background:rgba(96,165,250,.32)}
+html.pcx[data-pct="dark"] .xmt .xt tr.z-o3 td,html.pcx[data-pct="dark"] .xlg .z-o3{background:rgba(132,204,120,.28)}
+html.pcx[data-pct="dark"] .xmt .xt tr.z-cw td,html.pcx[data-pct="dark"] .xlg .z-cw{background:rgba(148,163,184,.2)}
+html.pcx[data-pct="dark"] .xmt .xt tr[class*="z-"] td{color:var(--pcink);border-bottom-color:rgba(0,0,0,.25)}
+html.pcx[data-pct="dark"] .xmt .xt tr[class*="z-"] td .zst{color:var(--pcink)}
+html.pcx[data-pct="dark"] .xlg span{color:var(--pcink);border-color:transparent}
+html.pcx[data-pct="dark"] .xlg .zb.sn{background:transparent;color:var(--pcink)}
+html.pcx[data-pct="dark"] .xlg .zb.sup{background:rgba(167,139,250,.2);color:#c4b5fd}
+html.pcx[data-pct="dark"] .xlg .zb.nc{background:rgba(248,113,113,.18);color:#fca5a5}

@@ -2999,7 +2999,10 @@
         dd.appendChild(b);
       });
     };
-    i.onfocus = function () { if (Date.now() - (MP.picked || 0) < 1500) return; fill(); open(true); };   // 고른 직후 다시 그릴 때 목록이 또 열리지 않게 i.onblur = function () { setTimeout(function () { open(false); }, 120); };
+    i.onfocus = function () { if (Date.now() - (MP.picked || 0) < 1500) return; fill(); open(true); };   // 고른 직후 다시 그릴 때 목록이 또 열리지 않게
+    i.onblur = function () { setTimeout(function () { open(false); }, 120); };   // 2026-12-01 이 줄이 위 설명 뒤에 붙어 주석이 되는 바람에 목록이 안 닫혔음
+    var outside = function (e) { if (!w.isConnected) { D.removeEventListener("pointerdown", outside, true); return; } if (!w.contains(e.target)) open(false); };   // 빈 곳을 누르면 닫힘
+    D.addEventListener("pointerdown", outside, true);
     i.oninput = function () { MT.pq = i.value; fill(); open(true);
       clearTimeout(MP.nar); MP.nar = setTimeout(function () {   // 몇 글자 쳐서 후보가 3대 이하로 좁혀지면 누르기 전에 미리 받음 (누르면 바로 뜸)
         var k = nfPrjKey(i.value); if (!k || !MT.list) return; var L = MT.list.filter(function (p) { return nfPrjKey(p).indexOf(k) >= 0 || k.indexOf(nfPrjKey(p)) === 0; });
@@ -3036,7 +3039,7 @@
     if (TB.length > 1 && hasIx) bar.appendChild(pgSeg([["", "모든 TYPE"]].concat(TB.map(function (x, i) { return [String(i), (x.t || x.n)]; })), MT.tab, function (k) { MT.tab = k; renderMat(); }));
     var nOz = R.filter(mtOut).length; if (nOz) bar.appendChild(pgSeg([["", "외주조립 포함"], ["no", "빼고"], ["only", "외주조립만", nOz]], MT.oz || "", function (k) { MT.oz = k; renderMat(); }));
     bar.appendChild(xq("품번 · 품명 · 업체 · 발주번호 (/ 로 여러 조건)", MT.s, function (v) { MT.s = v; renderMat(); }, true));
-    var lg = E("div", "xlg"); [["part", "부분입고"], ["done", "입고완료"], ["over", "초과입고"], ["o1", "1공장 불출완료"], ["o3", "3공장 불출완료"], ["cw", "공용자재"]].forEach(function (o) { lg.appendChild(E("span", "z-" + o[0], o[1])); }); [["erp", "ERP 종결"], ["sup", "사급"], ["nc", "부적합"], ["sn", "성남 입고"]].forEach(function (o) { lg.appendChild(E("em", "zb " + o[0], o[1])); }); bar.appendChild(lg);
+    var lg = E("div", "xlg"); [["part", "부분입고"], ["done", "입고완료"], ["over", "초과입고"], ["o1", "1공장 불출완료"], ["o3", "3공장 불출완료"], ["cw", "공용자재 부분불출"]].forEach(function (o) { lg.appendChild(E("span", "z-" + o[0], o[1])); }); [["erp", "ERP 종결"], ["sup", "사급"], ["nc", "부적합 (빨간 테두리)"], ["sn", "성남 입고 (노란 테두리)"]].forEach(function (o) { lg.appendChild(E("em", "zb " + o[0], o[1])); }); bar.appendChild(lg);
     p.appendChild(bar);
     var ws = zq(MT.s), L = R.filter(function (r) {
       var st = mtStat(r);
