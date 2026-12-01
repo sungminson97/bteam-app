@@ -2349,3 +2349,23 @@ html.pcxm .sa,html.pcxm th.sa,html.pcxm .su ~ .sa{--pcacc:#4b8bff}html.pcxm[data
 #pcyr .hmn button.l.past{color:var(--pcacc)}
 #pcyr .hmn button:focus-visible{outline:2px solid var(--pcacc);outline-offset:1px}
 #pcyr .pcph .sp{flex:1}
+/* 🗓 2026-12-01 연차: 연도 전환 · 생성연차 입력 (PC) */
+html.pcx #leave .lpyr{display:inline-flex;gap:2px;padding:3px;border-radius:11px;background:var(--pcsoft);border:1px solid var(--pcline)}
+html.pcx #leave .lpyr button{height:32px;padding:0 14px;border:0;border-radius:8px;background:transparent;color:var(--pcsub);font:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,color .15s}
+html.pcx #leave .lpyr button:hover{color:var(--pcink)}
+html.pcx #leave .lpyr button.on{background:var(--pcpane);color:var(--pcink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+html.pcx #leave .pcpane.lvgen{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 24px;padding:18px 20px;box-shadow:none}
+html.pcx #leave .pcpane.lvgen.need{border-color:color-mix(in srgb,var(--pcacc) 55%,var(--pcline));background:color-mix(in srgb,var(--pcacc) 7%,var(--pcpane))}
+html.pcx #leave .lvgen .t{grid-column:1;font-size:15px;font-weight:800;color:var(--pcink);letter-spacing:-.01em}
+html.pcx #leave .lvgen p{grid-column:1;margin:0;font-size:13px;color:var(--pcsub);font-weight:500;line-height:1.5}
+html.pcx #leave .lvgen .f{grid-column:2;grid-row:1/span 2;display:flex;align-items:center;gap:8px;margin:0}
+html.pcx #leave .lvgen input{width:110px;flex:none;height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--pcline);background:var(--pcbg);color:var(--pcink);font-size:16px;font-weight:750;text-align:right}
+html.pcx #leave .lvgen input:focus{outline:0;border-color:var(--pcacc);box-shadow:0 0 0 3px var(--pcaccS)}
+html.pcx #leave .lvgen .u{font-size:14px;color:var(--pcsub);font-weight:700}
+html.pcx #leave .lvgen .go{height:40px;padding:0 18px;border:0;border-radius:9px;background:var(--pcacc);color:#fff;font-size:14px;font-weight:750;cursor:pointer;background-image:none}
+html.pcx #leave .lvgen .cc{height:40px;padding:0 10px;color:var(--pcsub);font-size:13px;cursor:pointer}
+html.pcx #leave .lvgen .m{grid-column:1/-1;font-size:12.5px;color:var(--pcsub)}
+html.pcx #leave .lvgen .m:empty{display:none}
+html.pcx #leave .lvgen .m.bad{color:var(--pcbad)}
+html.pcx #leave .lptb .lpgx{margin-left:10px;height:24px;padding:0 9px;border:1px solid var(--pcline);border-radius:999px;background:transparent;color:var(--pcsub);font:inherit;font-size:11.5px;font-weight:650;cursor:pointer;vertical-align:2px}
+html.pcx #leave .lptb .lpgx:hover{color:var(--pcink);border-color:var(--pcsub)}

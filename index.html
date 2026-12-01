@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-01-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-01-6";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -1532,6 +1532,22 @@ html.vip .nfbtn{display:none!important}
 #hours .mis{border-radius:12px;padding:8px 14px}
 /* 연차 현황 */
 #leave .card.lv{padding:16px}
+/* 🗓 2026-12-01 연차: 연도 전환 · 생성연차 입력 */
+#leave .lvyr{margin-bottom:2px}
+#leave .card.lvgen{padding:18px 16px 16px;display:grid;gap:6px}
+#leave .card.lvgen.need{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 55%,transparent) inset,0 10px 26px -18px rgba(60,90,255,.7)}
+#leave .lvgen .t{font-size:16px;font-weight:900;letter-spacing:-.01em}
+#leave .lvgen p{margin:0;font-size:13px;line-height:1.5;color:var(--sub);font-weight:600;word-break:keep-all}
+#leave .lvgen .f{display:flex;align-items:center;gap:8px;margin-top:8px}
+#leave .lvgen input{flex:1;min-width:0;height:46px;padding:0 14px;border-radius:13px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:18px;font-weight:800;font-family:inherit;font-variant-numeric:tabular-nums;-webkit-appearance:none;appearance:none}
+#leave .lvgen input:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+#leave .lvgen .u{font-size:15px;font-weight:800;color:var(--sub)}
+#leave .lvgen .go{height:46px;padding:0 20px;border:0;border-radius:13px;background:var(--grd);color:#fff;font-size:15px;font-weight:800;font-family:inherit}
+#leave .lvgen .go:disabled{opacity:.6}
+#leave .lvgen .cc{height:46px;padding:0 12px;border:0;border-radius:13px;background:transparent;color:var(--sub);font-size:14px;font-weight:800;font-family:inherit}
+#leave .lvgen .m{font-size:12.5px;font-weight:700;color:var(--sub)}#leave .lvgen .m:empty{display:none}
+#leave .lvgen .m.bad{color:var(--warn)}
+#leave .card.lv .lvgx{grid-column:1/-1;justify-self:start;margin-top:10px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--sub);font-size:12.5px;font-weight:800;font-family:inherit}
 /* 📅 팀 연차 달력 */
 #leave .card.lvcal{padding:18px 14px 14px}
 #leave .lvch{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
@@ -4763,7 +4779,7 @@ var LOCK_MIN = 10;   // 초과 시 잠금 시간(분)
 var cur = 0, store = {};
 var H = { meta: null, loaded: false, confirm: false, token: 0, busy: false };
 var U = { loaded: false, data: null, msg: null, pend: [] };
-var LV = { loaded: false, data: null, open: {} };
+var LV = { loaded: false, data: null, open: {}, y: "", yd: {}, ge: false, gb: false };   // 🗓 y: 보고 있는 해 (빈칸 = 올해) · yd: 지난 해 데이터 · ge: 생성연차 고치기 열림
 var ST = { loaded: false, data: null, open: {}, sel: "" };   // sel: 위 요약에서 고른 달 (비면 이번 달)
 var CF = { it: null, s: null };
 var G = { busy: false, timer: null };
@@ -5255,7 +5271,7 @@ function showLocked() {
 function wipeScreens() {
   store = {};
   U = { loaded: false, data: null, msg: null, pend: [] };
-  LV = { loaded: false, data: null, open: {} };
+  LV = { loaded: false, data: null, open: {}, y: "", yd: {}, ge: false, gb: false };
   ST = { loaded: false, data: null, open: {} };
   H = { meta: null, loaded: false, confirm: false, token: 0, busy: false };
   ["main", "upload", "leave", "stats", "sched", "dash"].forEach(function (id) { $(id).innerHTML = ""; });
@@ -9086,8 +9102,8 @@ function lvcDays(d) {   // { "2026-10-28": [{n, k, c}] }
 function lvcKind(k) { return k || "연차"; }
 function lvcHalf(k) { return /반차|반반/.test(k || ""); }
 function renderLeaveCal(box, d) {
-  var map = lvcDays(d), today = ymdLocal(), yy = +today.slice(0, 4);
-  if (!LVC.m) LVC.m = today.slice(0, 7);
+  var map = lvcDays(d), today = ymdLocal(), yy = +(d && d.year || today.slice(0, 4)), past = !!(d && d.past);
+  if (!LVC.m || +LVC.m.slice(0, 4) < yy - (past ? 0 : 1) || (past && +LVC.m.slice(0, 4) !== yy)) LVC.m = past ? yy + "-12" : today.slice(0, 7);   // 🗓 지난 해를 보면 그 해 12월부터
   var Y = +LVC.m.slice(0, 4), M = +LVC.m.slice(5, 7);
   box.innerHTML = "";
   // 머리: 📅 팀 연차 달력  ‹ 10월 ›
@@ -9096,11 +9112,12 @@ function renderLeaveCal(box, d) {
   var nav = el("div", "lvcn");
   var pv = el("button", "lvcb", "‹"), nx = el("button", "lvcb", "›"); pv.type = nx.type = "button";
   pv.setAttribute("aria-label", "이전 달"); nx.setAttribute("aria-label", "다음 달");
-  var mNow = +today.slice(5, 7);
-  pv.disabled = Y === yy && M === 1; nx.disabled = Y > yy || (Y === yy && M >= Math.min(12, mNow + 1));   // 올해 1월 ~ 다음 달까지 (schedule 시트가 올해만)
-  pv.onclick = function () { LVC.m = Y + "-" + ("0" + (M - 1)).slice(-2); LVC.sel = ""; renderLeaveCal(box, d); };
-  nx.onclick = function () { LVC.m = Y + "-" + ("0" + (M + 1)).slice(-2); LVC.sel = ""; renderLeaveCal(box, d); };
-  nav.appendChild(pv); nav.appendChild(el("b", null, M + "월")); nav.appendChild(nx);
+  var ymAdd = function (k) { var t = new Date(Y, M - 1 + k, 1); return t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2); };
+  var maxYm = past ? yy + "-12" : (function () { var t = new Date(+today.slice(0, 4), +today.slice(5, 7), 1); return t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2); })();
+  pv.disabled = Y === yy && M === 1; nx.disabled = LVC.m >= maxYm;   // 🗓 그 해 1월 ~ (올해면) 다음 달까지 · 12월엔 내년 1월도 (미리 넣은 연차)
+  pv.onclick = function () { LVC.m = ymAdd(-1); LVC.sel = ""; renderLeaveCal(box, d); };
+  nx.onclick = function () { LVC.m = ymAdd(1); LVC.sel = ""; renderLeaveCal(box, d); };
+  nav.appendChild(pv); nav.appendChild(el("b", null, (Y !== +today.slice(0, 4) ? "'" + String(Y).slice(2) + " " : "") + M + "월")); nav.appendChild(nx);
   hd.appendChild(nav);
   box.appendChild(hd);
 
@@ -9129,7 +9146,7 @@ function renderLeaveCal(box, d) {
     var ymd = pre + ("0" + dd).slice(-2), list = map[ymd] || [], dow = (first + dd - 1) % 7;
     var ppl = {}; list.forEach(function (x) { ppl[x.n] = 1; });
     var cnt = Object.keys(ppl).length;
-    var c = el("button", "d" + (dow === 0 ? " su" : dow === 6 ? " sa" : "") + (ymd < today ? " past" : "") + (ymd === today ? " today" : "") + (cnt ? " has" : "") + (cnt >= 2 ? " dup" : "") + (ymd === LVC.sel ? " sel" : ""));
+    var c = el("button", "d" + (dow === 0 ? " su" : dow === 6 ? " sa" : "") + (ymd < today && !past ? " past" : "") + (ymd === today ? " today" : "") + (cnt ? " has" : "") + (cnt >= 2 ? " dup" : "") + (ymd === LVC.sel ? " sel" : ""));
     c.type = "button"; c.setAttribute("data-d", ymd.slice(5));
     c.appendChild(el("em", null, String(dd)));
     var nm = el("span", "ns");
@@ -9178,35 +9195,97 @@ function lvNewNote(hire) {
   if (nx) { var n2 = el("span", "nx", "다음 발생일 "); n2.appendChild(el("b", null, (nx.getMonth() + 1) + "/" + nx.getDate() + (+nx === +t ? " (오늘)" : ""))); w.appendChild(n2); }
   return w;
 }
-function renderLeave(d) {
+/* 🗓 2026-12-01 연도 전환 · 본인 생성연차 입력 (연차 탭 · 폰 · PC 같이 씀) */
+function lvYears(d) { return d && d.years && d.years.length > 1 ? d.years : null; }
+function lvView(d) {   // 지금 그릴 데이터: 올해 = d · 지난 해 = 받아 둔 것 (없으면 null → 불러오는 중)
+  if (!d || d.error || !LV.y || LV.y === d.year) return d;
+  return LV.yd[LV.y] || null;
+}
+function lvPick(y, rr) {
+  LV.y = y; LV.ge = false; LVC.m = ""; LVC.sel = ""; LV.open = {};
+  var d = LV.data, rd = function () { (rr || renderLeave)(LV.data); };
+  rd();
+  if (!d || y === d.year || LV.yd[y]) return;
+  call("getLeaveData", [false, y]).then(function (x) { if (x && !x.error) LV.yd[y] = x; else LV.yd[y] = { error: (x && x.error) || y + "년 연차를 불러오지 못했습니다.", year: y, past: true, people: [] }; if (LV.y === y) rd(); })
+    .catch(function (e) { LV.yd[y] = { error: "불러오기 실패: " + errText(e), year: y, past: true, people: [] }; if (LV.y === y) rd(); });
+}
+function lvYearBar(d, rr) {   // 2026 · 2027 바꾸기 (기록이 두 해 이상일 때만)
+  var ys = lvYears(d); if (!ys) return null;
+  var cur = LV.y || d.year, sg = el("div", "seg lvyr");
+  sg.style.gridTemplateColumns = "repeat(" + ys.length + ",1fr)";
+  ys.forEach(function (y) {
+    var b = el("button", y === cur ? "on" : null, y + "년" + (y === d.year ? " (올해)" : "")); b.type = "button";
+    b.setAttribute("aria-pressed", y === cur ? "true" : "false");
+    b.onclick = function () { if (y !== cur) lvPick(y, rr); };
+    sg.appendChild(b);
+  });
+  return sg;
+}
+function lvCanGen(d) { var me = myName(); return !!(d && !d.past && me && !isVip() && !viewOnly() && (d.people || []).some(function (p) { return p.name === me; })); }
+function lvGenBox(d, rr) {   // 본인 생성연차가 비었거나 '생성연차 고치기'를 눌렀을 때
+  if (!lvCanGen(d)) return null;
+  var me = myName(), p = d.people.filter(function (x) { return x.name === me; })[0], need = p.gen == null;
+  if (!need && !LV.ge) return null;
+  var w = el("div", "card lvgen" + (need ? " need" : ""));
+  w.appendChild(el("b", "t", need ? d.year + "년 생성연차 입력이 필요합니다" : d.year + "년 생성연차 수정"));
+  w.appendChild(el("p", null, need ? "올해 새로 생긴 연차 일수를 한 번만 입력하면 남은 연차가 저절로 계산됩니다." : "입력한 생성연차를 바꾸면 남은 연차가 다시 계산됩니다."));
+  var f = el("div", "f"), ip = el("input"); ip.type = "number"; ip.inputMode = "decimal"; ip.step = "0.5"; ip.min = "0"; ip.max = "40"; ip.placeholder = "예: 15"; ip.setAttribute("aria-label", "생성연차 일수");
+  if (!need) ip.value = p.gen;
+  var u = el("span", "u", "일"), sv = el("button", "go", "저장"); sv.type = "button";
+  var msg = el("div", "m");
+  sv.onclick = function () {
+    var v = String(ip.value || "").trim(), n = +v;
+    if (!v || !isFinite(n) || n < 0 || n > 40 || Math.round(n * 4) !== n * 4) { msg.textContent = "0~40 사이 숫자로 입력해야 합니다 (0.5 · 0.25 단위 가능)."; msg.className = "m bad"; return; }
+    if (LV.gb) return; LV.gb = true; sv.disabled = true; sv.textContent = "저장 중…"; msg.textContent = ""; msg.className = "m";
+    callEdit("saveLeaveGen", [n]).then(function (x) {
+      LV.gb = false;
+      if (!x || x.error || !x.people) { sv.disabled = false; sv.textContent = "저장"; msg.textContent = (x && x.error) || "저장하지 못했습니다."; msg.className = "m bad"; return; }
+      LV.data = x; LV.ge = false; cset("leave", x); toast(x.year + "년 생성연차 " + fnum(n) + "일을 저장했습니다");
+      (rr || renderLeave)(LV.data);
+    }).catch(function (e) { LV.gb = false; sv.disabled = false; sv.textContent = "저장"; msg.textContent = errText(e); msg.className = "m bad"; });
+  };
+  ip.onkeydown = function (e) { if (e.key === "Enter") sv.onclick(); };
+  f.appendChild(ip); f.appendChild(u); f.appendChild(sv);
+  if (!need) { var cc = el("button", "cc", "닫기"); cc.type = "button"; cc.onclick = function () { LV.ge = false; (rr || renderLeave)(LV.data); }; f.appendChild(cc); }
+  w.appendChild(f); w.appendChild(msg);
+  return w;
+}
+function renderLeave(d0) {
   var box = $("leave");
   box.innerHTML = "";
-  if (!d) { box.appendChild(el("div", "msg", "불러오는 중…")); return; }
+  if (!d0) { box.appendChild(el("div", "msg", "불러오는 중…")); return; }
+  if (d0.error) { box.appendChild(el("div", "warn", d0.error)); return; }
+  $("upd").textContent = updTxt(d0, "leave");
+  var yb = lvYearBar(d0); if (yb) box.appendChild(yb);
+  var d = lvView(d0);
+  if (!d) { box.appendChild(el("div", "msg", LV.y + "년 연차를 불러오는 중…")); return; }
   if (d.error) { box.appendChild(el("div", "warn", d.error)); return; }
-  $("upd").textContent = updTxt(d, "leave");
-  if (d.warn) box.appendChild(el("div", "warn", "⚠️ " + d.warn));
+  var past = d !== d0;
+  if (d.warn) box.appendChild(el("div", "warn", d.warn));
+  var gb = lvGenBox(d); if (gb) box.appendChild(gb);
   if (!d.people.length) { box.appendChild(el("div", "msg", "표시할 인원이 없습니다.")); return; }
   var tr = 0, tu = 0, tl = 0;
-  d.people.forEach(function (p) { tr += +p.remain || 0; tu += +p.used || 0; if (p.remain != null && p.remain <= 2) tl++; });
-  box.appendChild(heroX("올해 연차", d.people.length, "명", [["팀 남은 연차", fnum(tr), "일"], ["팀 사용", fnum(tu), "일"], ["2일 이하", tl, "명", tl > 0]]));
+  var tg0 = 0;
+  d.people.forEach(function (p) { tr += +p.remain || 0; tu += +p.used || 0; tg0 += +p.gen || 0; if (!past && p.remain != null && p.remain <= 2) tl++; });
+  box.appendChild(heroX(past ? d.year + "년 연차" : "올해 연차", d.people.length, "명", [[past ? "팀 안 쓴 연차" : "팀 남은 연차", fnum(tr), "일"], ["팀 사용", fnum(tu), "일"], past ? ["팀 생성", fnum(tg0), "일"] : ["2일 이하", tl, "명", tl > 0]]));
 
   // 📅 팀 연차 달력 (날짜 기록이 있을 때만)
   if (d.people.some(function (p) { return p.days; })) { var cal = el("div", "card lvcal"); renderLeaveCal(cal, d); box.appendChild(cal); }
 
   var hasDays = false;
   d.people.forEach(function (p) {
-    var low = p.remain != null && p.remain <= 2;
+    var low = !past && p.remain != null && p.remain <= 2;
     var card = el("div", "card lv" + (low ? " low" : "") + (p.days ? " tap" : "") + (p.name === myName() ? " me" : ""));
     var hd = el("div", "hd");
     var lt = el("span", "ttl", p.name); lt.setAttribute("data-i", p.name.charAt(0)); hd.appendChild(lt);
     var big = el("span", "big", fnum(p.remain));
-    big.appendChild(el("small", null, "일 남음"));
+    big.appendChild(el("small", null, past ? "일 안 씀" : "일 남음"));
     // 🍩 남은 연차 비율 (남음 ÷ 생성) · 끝이 둥근 그라데이션 원
     var pr = (p.gen > 0 && p.remain != null) ? Math.max(0, Math.min(1, p.remain / p.gen)) : 0;
     var C = 2 * Math.PI * 42;
     var rg = el("div", "ring");
     rg.innerHTML = '<svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="42"/><circle class="pg" cx="50" cy="50" r="42" stroke="url(#' + (low ? "lvgr" : "lvg") + ')" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pr)).toFixed(1) + '"/></svg>';
-    var bg2 = el("div", "big"); bg2.appendChild(el("i", null, fnum(p.remain))); bg2.appendChild(el("small", null, "일 남음"));
+    var bg2 = el("div", "big"); bg2.appendChild(el("i", null, p.gen == null ? "-" : fnum(p.remain))); bg2.appendChild(el("small", null, p.gen == null ? "생성 미입력" : past ? "일 안 씀" : "일 남음"));
     rg.appendChild(bg2);
     hd.appendChild(rg);
     card.appendChild(hd);
@@ -9231,17 +9310,18 @@ function renderLeave(d) {
     if (p.hire) sub.push("입사 " + p.hire);
     if (p.tenure) sub.push(p.tenure);
     if (sub.length) card.appendChild(el("div", "lvsub", sub.join(" · ")));
-    var nw = lvNewNote(p.hire); if (nw) card.appendChild(nw);   // 🗓 2026-11-10 입사 1년 미만: 한 달마다 연차 1개
+    var nw = past ? null : lvNewNote(p.hire); if (nw) card.appendChild(nw);   // 🗓 2026-11-10 입사 1년 미만: 한 달마다 연차 1개 (올해만)
+    if (!past && p.name === myName() && p.gen != null && !LV.ge && lvCanGen(d)) { var gx = el("button", "lvgx", "생성연차 고치기"); gx.type = "button"; gx.onclick = function (e) { e.stopPropagation(); LV.ge = true; renderLeave(LV.data); window.scrollTo(0, 0); }; card.appendChild(gx); }
 
     // 누르면 연차 쓴 날짜 펼치기
     if (p.days) {
       hasDays = true;
       var open = !!LV.open[p.name];
-      var tg = el("div", "lvtog", open ? "접기 ▴" : "연차 사용일 보기 ▾"); card.appendChild(tg);
+      var tg = el("div", "lvtog", open ? "접기 ▴" : (past ? "연차 쓴 날 보기 ▾" : "연차 사용일 보기 ▾")); card.appendChild(tg);
       if (open) {
         var dv = el("div", "lvdays");
         dv.appendChild(daySec("사용", p.days.used, false));
-        if (p.days.plan.length) dv.appendChild(daySec("예정", p.days.plan, true));
+        if (!past && p.days.plan.length) dv.appendChild(daySec("예정", p.days.plan, true));
         card.appendChild(dv);
       }
       tg.onclick = function () { LV.open[p.name] = !LV.open[p.name]; var y = window.pageYOffset; renderLeave(LV.data); window.scrollTo(0, y); };
@@ -9249,8 +9329,8 @@ function renderLeave(d) {
     box.appendChild(card);
   });
   box.appendChild(el("div", "hint",
-    (hasDays ? "이름을 누르면 올해 연차 쓴 날짜가 보입니다 (schedule 시트 기준). " : "") +
-    "잔여 2일 이하는 빨간색으로 표시됩니다."));
+    (hasDays ? "이름을 누르면 " + (past ? d.year + "년에" : "올해") + " 연차 쓴 날짜가 보입니다. " : "") +
+    (past ? "반차는 0.5일 · 반반차는 0.25일로 셉니다." : "잔여 2일 이하는 빨간색으로 표시됩니다.")));
 }
 
 function loadLeave(force) {
@@ -12099,10 +12179,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-01-5";
+var APP_VER = "2026-12-01-6";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-01-6", ["연차: 위에서 해를 바꿔 지난해 연차(쓴 날 · 안 쓴 연차)를 볼 수 있습니다", "연차: 새해에는 본인 생성연차를 한 번만 입력하면 남은 연차가 저절로 계산됩니다", "연차: 12월에 미리 넣은 내년 연차도 예정과 달력에 보입니다"]],
   ["2026-12-01-5", ["근무시간: 12월에도 내년 1월 연차 · 반차 · 공가를 미리 넣을 수 있습니다", "근무시간: 해가 바뀌어도 1~2월엔 지난해 12월 기록을 고칠 수 있습니다", "PC 근무시간 표를 ‹로 넘겨 지난해 달까지 보고, 순위도 연도별로 넘겨 봅니다"]],
   ["2026-12-01-4", ["PC 화면을 조금 더 다듬었습니다"]],
   ["2026-12-01-3", ["PC 현황판 · 금일 · 명일에 사내업체(동오정밀 · 시노드)만 보기와 TRACK 제외를 넣었습니다", "PC 설정 창을 PC 화면에 맞게 목록으로 새로 정리했습니다", "PC 로그인 이름을 입사 순으로 보여 주고 바로 뜹니다", "PC 내 이름표를 칠 때 위 줄이 깜빡이던 것을 고쳤습니다", "PC 장비통계를 더 일찍 미리 받아 바로 열립니다", "PC 입고 불출에서 장비를 몇 글자 치면 누르기 전에 미리 받아 바로 열립니다"]],

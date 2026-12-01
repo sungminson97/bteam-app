@@ -1049,25 +1049,31 @@
   if (typeof _rLeave === "function") window.renderLeave = renderLeave = function (d) { try { return leavePc(d); } catch (e) { console.error(e); return _rLeave.apply(this, arguments); } };
   function tOrd(n) { var L = (window.H && H.meta && H.meta.names) || []; var i = L.indexOf(n); return i < 0 ? 999 : i; }
   function fn1(x) { return x == null || x === "" ? "-" : String(Math.round(+x * 10) / 10); }
-  function leavePc(d) {
+  function leavePc(d0) {
     var box = $("leave"); box.innerHTML = ""; var anim = LP.anim; LP.anim = false;
-    if (!d) { box.appendChild(homeSkel()); return; }
-    if (d.error) { box.appendChild(E("div", "warn", d.error)); return; }
-    $("upd").textContent = updTxt(d, "leave");
-    var g = E("div", "lpg"), P = d.people || [], tr = 0, tu = 0, tpl = 0, tl = 0;
-    P.forEach(function (p) { tr += +p.remain || 0; tu += +p.used || 0; tpl += +p.planned || 0; if (p.remain != null && p.remain <= 2) tl++; });
-    var hd = E("div", "sphd"); var h1 = E("div"); h1.appendChild(E("h1", null, "올해 연차")); h1.appendChild(E("p", null, P.length + "명 · 2일 이하는 빨간색 · 행을 누르면 쓴 날짜")); hd.appendChild(h1); g.appendChild(hd);
+    if (!d0) { box.appendChild(homeSkel()); return; }
+    if (d0.error) { box.appendChild(E("div", "warn", d0.error)); return; }
+    $("upd").textContent = updTxt(d0, "leave");
+    /* 🗓 2026-12-01 연도 전환 (지난 해 연차) · 본인 생성연차 입력 */
+    var d = typeof lvView === "function" ? lvView(d0) : d0, yb = typeof lvYearBar === "function" ? lvYearBar(d0) : null;
+    var g = E("div", "lpg");
+    var hd = E("div", "sphd"), h1 = E("div"); hd.appendChild(h1); if (yb) { yb.className = "lpyr"; hd.appendChild(yb); } g.appendChild(hd);
+    if (!d || d.error) { h1.appendChild(E("h1", null, LV.y + "년 연차")); g.appendChild(d ? E("div", "warn", d.error) : homeSkel()); box.appendChild(g); return; }
+    var past = d !== d0, P = d.people || [], tr = 0, tu = 0, tpl = 0, tl = 0, tg0 = 0;
+    P.forEach(function (p) { tr += +p.remain || 0; tu += +p.used || 0; tpl += +p.planned || 0; tg0 += +p.gen || 0; if (!past && p.remain != null && p.remain <= 2) tl++; });
+    h1.appendChild(E("h1", null, past ? d.year + "년 연차" : "올해 연차")); h1.appendChild(E("p", null, P.length + "명 · " + (past ? "반차 0.5일 · 반반차 0.25일" : "2일 이하는 빨간색") + " · 행을 누르면 쓴 날짜"));
     if (d.warn) g.appendChild(E("div", "warn", d.warn));
-    var kp = E("div", "hkp h4"); [["팀 남은 연차", Math.round(tr * 10) / 10, "일", P.length + "명 합계", ""], ["팀 사용", Math.round(tu * 10) / 10, "일", "예정 " + fn1(tpl) + "일", ""], ["오늘 휴가", store.leave ? store.leave.d0.length : 0, "명", store.leave && store.leave.d0.length ? store.leave.d0.map(function (x) { return pnm(x.n); }).join(" · ") : "없음", ""], ["2일 이하 남음", tl, "명", tl ? P.filter(function (p) { return p.remain != null && p.remain <= 2; }).map(function (p) { return pnm(p.name); }).join(" · ") : "없음", tl ? "rd" : ""]].forEach(function (x) { var c = E("div", "hk " + x[4]); c.setAttribute("data-a", ""); c.appendChild(E("span", "l", x[0])); var v = E("div", "v"); v.appendChild(num(x[1], "", x[1] % 1 ? 1 : 0)); v.appendChild(E("small", null, x[2])); c.appendChild(v); c.appendChild(E("span", "s", x[3])); kp.appendChild(c); });
+    var gb = typeof lvGenBox === "function" ? lvGenBox(d) : null; if (gb) { gb.className = gb.className.replace("card ", "pcpane "); g.appendChild(gb); }
+    var kp = E("div", "hkp h4"); (past ? [["팀 안 쓴 연차", Math.round(tr * 10) / 10, "일", P.length + "명 합계", ""], ["팀 사용", Math.round(tu * 10) / 10, "일", "생성 " + fn1(tg0) + "일 중", ""], ["사람당 평균 사용", P.length ? Math.round(tu / P.length * 10) / 10 : 0, "일", d.year + "년 기준", ""], ["많이 남긴 사람", P.length ? Math.max.apply(null, P.map(function (p) { return +p.remain || 0; })) : 0, "일", P.length ? P.slice().sort(function (a, b) { return (+b.remain || 0) - (+a.remain || 0); }).slice(0, 2).map(function (p) { return pnm(p.name); }).join(" · ") : "없음", ""]] : [["팀 남은 연차", Math.round(tr * 10) / 10, "일", P.length + "명 합계", ""], ["팀 사용", Math.round(tu * 10) / 10, "일", "예정 " + fn1(tpl) + "일", ""], ["오늘 휴가", store.leave ? store.leave.d0.length : 0, "명", store.leave && store.leave.d0.length ? store.leave.d0.map(function (x) { return pnm(x.n); }).join(" · ") : "없음", ""], ["2일 이하 남음", tl, "명", tl ? P.filter(function (p) { return p.remain != null && p.remain <= 2; }).map(function (p) { return pnm(p.name); }).join(" · ") : "없음", tl ? "rd" : ""]]).forEach(function (x) { var c = E("div", "hk " + x[4]); c.setAttribute("data-a", ""); c.appendChild(E("span", "l", x[0])); var v = E("div", "v"); v.appendChild(num(x[1], "", x[1] % 1 ? 1 : 0)); v.appendChild(E("small", null, x[2])); c.appendChild(v); c.appendChild(E("span", "s", x[3])); kp.appendChild(c); });
     g.appendChild(kp);
     var sp = E("div", "lpsp");
     var pn = pane("", "사람별 연차", "팀 순서", null), t = E("table", "pctb lptb"), hr = E("tr");
-    ["이름", "남은 연차", "", "생성", "사용", "예정", "입사 · 근속"].forEach(function (x, i) { hr.appendChild(E("th", i >= 3 && i <= 5 ? "nm" : null, x)); }); var th0 = E("thead"); th0.appendChild(hr); t.appendChild(th0); var tb = E("tbody");
+    ["이름", past ? "안 쓴 연차" : "남은 연차", "", "생성", "사용", "예정", past ? "입사" : "입사 · 근속"].forEach(function (x, i) { hr.appendChild(E("th", i >= 3 && i <= 5 ? "nm" : null, x)); }); var th0 = E("thead"); th0.appendChild(hr); t.appendChild(th0); var tb = E("tbody");
     var me = myName(), mxg = Math.max.apply(null, P.map(function (p) { return +p.gen || 0; }).concat([1]));
     P.slice().sort(function (a, b) { return tOrd(a.name || a.n) - tOrd(b.name || b.n) || P.indexOf(a) - P.indexOf(b); }).forEach(function (p, i) {   // 팀 순서(근무시간 표와 같은 순서) 그대로
-      var low = p.remain != null && p.remain <= 2, r = E("tr", "r" + (low ? " low" : "") + (p.name === me ? " me" : "") + (LP.open === p.name ? " sel" : "")); r.style.setProperty("--i", i);
+      var low = !past && p.remain != null && p.remain <= 2, r = E("tr", "r" + (low ? " low" : "") + (p.name === me ? " me" : "") + (LP.open === p.name ? " sel" : "")); r.style.setProperty("--i", i);
       r.appendChild(E("td", "pn", pnm(p.name)));
-      var rv = E("td", "lrv"); rv.appendChild(E("b", null, fn1(p.remain))); rv.appendChild(E("small", null, "일")); r.appendChild(rv);
+      var rv = E("td", "lrv"); rv.appendChild(E("b", null, fn1(p.remain))); rv.appendChild(E("small", null, p.gen == null ? "생성 미입력" : "일")); if (!past && p.name === me && p.gen != null && !LV.ge && typeof lvCanGen === "function" && lvCanGen(d)) { var gx = E("button", "lpgx", "생성 고치기"); gx.type = "button"; gx.onclick = function (ev) { ev.stopPropagation(); LV.ge = true; leavePc(LV.data); }; rv.appendChild(gx); } r.appendChild(rv);
       var bc = E("td", "bc"), bar = E("span", "lpb"), u = E("i", "u"), rm = E("i", "m"); u.dataset.g = ((+p.used || 0) / mxg).toFixed(3); rm.dataset.g = ((+p.remain || 0) / mxg).toFixed(3); bar.appendChild(u); bar.appendChild(rm); bar.title = "사용 " + fn1(p.used) + "일 · 남음 " + fn1(p.remain) + "일 / 생성 " + fn1(p.gen) + "일"; bc.appendChild(bar); r.appendChild(bc);
       r.appendChild(E("td", "nm", fn1(p.gen))); r.appendChild(E("td", "nm", fn1(p.used))); r.appendChild(E("td", "nm", fn1(p.planned)));
       r.appendChild(E("td", "ty", [p.hire ? "입사 " + p.hire : "", p.tenure || ""].filter(Boolean).join(" · ") || "-"));
@@ -1075,8 +1081,8 @@
       tb.appendChild(r);
       if (LP.open === p.name && p.days) {
         var dr = E("tr", "lpdr"), dtd = E("td"); dtd.colSpan = 7; var w = E("div", "lpdays");
-        [["사용", p.days.used || [], ""], ["예정", p.days.plan || [], "pl"]].forEach(function (x) { var sec = E("div", "sec"); sec.appendChild(E("span", "k", x[0] + " " + x[1].length + "건")); var cs = E("div", "cs"); x[1].forEach(function (y) { var c = E("span", x[2], y.l); if (y.k) c.appendChild(E("b", null, y.k)); cs.appendChild(c); }); if (!x[1].length) cs.appendChild(E("span", "z", "기록이 없습니다")); sec.appendChild(cs); w.appendChild(sec); });
-        var nw = null; try { nw = lvNewNote(p.hire); } catch (eN) {} if (nw) w.appendChild(nw);
+        [["사용", p.days.used || [], ""]].concat(past ? [] : [["예정", p.days.plan || [], "pl"]]).forEach(function (x) { var sec = E("div", "sec"); sec.appendChild(E("span", "k", x[0] + " " + x[1].length + "건")); var cs = E("div", "cs"); x[1].forEach(function (y) { var c = E("span", x[2], y.l); if (y.k) c.appendChild(E("b", null, y.k)); cs.appendChild(c); }); if (!x[1].length) cs.appendChild(E("span", "z", "기록이 없습니다")); sec.appendChild(cs); w.appendChild(sec); });
+        var nw = null; try { if (!past) nw = lvNewNote(p.hire); } catch (eN) {} if (nw) w.appendChild(nw);
         dtd.appendChild(w); dr.appendChild(dtd); tb.appendChild(dr);
       }
     });
