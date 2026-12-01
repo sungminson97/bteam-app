@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-01-9";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-01-10";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -1933,6 +1933,12 @@ body.kb #tabbar{transform:translateY(140%)}
 .ov:not(.first) .ob .go[style*="warn"]{background:linear-gradient(120deg,#ff7a7e,var(--warn))!important;box-shadow:0 12px 24px -14px var(--warn)}
 
 /* 🚚 2026-12-01 업로드: 출하일 · 완료 처리 창 */
+/* 2026-12-01 완료 누르면: 칸이 초록 '완료 기록 중' → 줄이 접히며 빠짐 */
+#upload .ub.updoing{border-color:var(--ok)!important;background:color-mix(in srgb,var(--ok) 12%,var(--card))!important;transition:background .2s,border-color .2s}
+#upload .ub.updoing .ubx{background:var(--ok)!important;border-color:var(--ok)!important}
+#upload .ub.updoing .uag{background:color-mix(in srgb,var(--ok) 16%,transparent)!important;color:var(--ok)!important}
+#upload li.ue.upleave{animation:upLeave .85s cubic-bezier(.4,0,.2,1) forwards;overflow:hidden}
+@keyframes upLeave{0%,45%{opacity:1;max-height:420px}100%{opacity:0;max-height:0;padding-top:0;padding-bottom:0;margin-top:0;margin-bottom:0}}
 #upload .ush{width:max-content;align-self:flex-start;justify-self:start;display:inline-flex;align-items:center;gap:3px;margin:5px 0 0;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:800;color:var(--sub);background:color-mix(in srgb,var(--text) 5%,transparent);white-space:nowrap;vertical-align:1px}
 #upload .ush b{font-weight:900;color:var(--accent)}#upload .ush.o b{color:#ea7a12}#upload .ush.r b{color:var(--warn)}
 #cfov .cfeq{display:grid;gap:2px}
@@ -6420,7 +6426,14 @@ function upDoneFast(it, s) {
   var e = { row: it.row, n: it.n, col: s.col, op: false, t: Date.now() };
   closeConfirm();
   U.pend.push(e);
-  if (U.data && U.data.people) { upApply(U.data, e); setBadge(U.data.total); if (cur === 2) renderUpload(U.data); }
+  /* 2026-12-01 누르자마자 알려 줌: 알림 바로 + 그 줄이 초록으로 '기록 중'이 된 뒤 살짝 접히며 빠짐 (예전: 말없이 사라지고 알림은 저장 끝나야 떴음) */
+  toast(it.n + " " + s.label + " 완료로 기록하는 중입니다");
+  var key = it.n + "|" + s.label, gone = (it.sheets || []).length <= 1 && !it.noOp;
+  try {
+    document.querySelectorAll('[data-upk="' + key.replace(/"/g, "") + '"]').forEach(function (c) { c.classList.add("updoing"); c.disabled = true; var t = c.querySelector(".uag") || c.querySelector("span"); if (t) t.textContent = "완료 기록 중"; });
+    if (gone) document.querySelectorAll('[data-upr="' + String(it.n).replace(/"/g, "") + '"]').forEach(function (r) { r.classList.add("upleave"); });
+  } catch (eD) {}
+  setTimeout(function () { if (U.data && U.data.people && U.pend.indexOf(e) >= 0) { upApply(U.data, e); setBadge(U.data.total); if (cur === 2) renderUpload(U.data); } }, 850);
   var fail = function (msg) {
     U.pend = U.pend.filter(function (x) { return x !== e; });   // 방금 뺀 기억 지우기 → 다시 보이게
     if (snap) { U.data = snap; upPendApply(U.data); setBadge(U.data.total); if (cur === 2) renderUpload(U.data); }
@@ -6547,7 +6560,7 @@ function renderUpload(d) {
     var ul = el("ul");
     p.items.forEach(function (it) {
       // 2026-11-13: 장비 한 대 = 한 블록 (장비명 · TYPE · SITE 한 줄 + 할 일 목록) · 이모지 없이
-      var li = el("li", "ue"), uh = el("div", "uh"), un = el("div", "un");
+      var li = el("li", "ue"), uh = el("div", "uh"), un = el("div", "un"); li.setAttribute("data-upr", String(it.n).replace(/"/g, ""));
       var eqn = el("span", "eq tapn", it.n);
       eqn.onclick = function () { openEquip(it.n); };   // 장비명을 누르면 일정
       un.appendChild(eqn);
@@ -6564,7 +6577,7 @@ function renderUpload(d) {
       var snx = upSn(it.n); if (snx) li.appendChild(snBadge(snx));   // 🚚 (대체) 출하명 (폰에 받아 둔 장비 목록에서 · 장비 줄 아래 전체 폭)
       var uk = el("div", "uk");
       it.sheets.forEach(function (s) {
-        var b = el("button", "ub"); b.type = "button";
+        var b = el("button", "ub"); b.type = "button"; b.setAttribute("data-upk", (it.n + "|" + s.label).replace(/"/g, ""));
         b.appendChild(el("i", "ubx")); b.appendChild(el("span", "ubl", s.label));
         b.appendChild(el("span", "uag" + (s.age >= UP_STALE ? " old" : s.age >= 1 ? "" : " new"), s.age >= 1 ? s.age + "일 지남" : "업로드 필요"));   // 업로드로 남은 지 며칠
         b.onclick = function () { openConfirm(it, s); };
@@ -12304,10 +12317,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-01-9";
+var APP_VER = "2026-12-01-10";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-01-10", ["업로드: 완료로 기록을 누르면 바로 알림이 뜨고, 그 검수가 초록색 '완료 기록 중'으로 바뀐 뒤 목록에서 빠집니다"]],
   ["2026-12-01-9", ["PC 업로드 완료 처리 창을 PC 화면에 맞게 새로 만들었습니다 · 올릴 검수 · 출하 · SITE · 작업자를 한 줄로 보고 Enter로 바로 기록합니다"]],
   ["2026-12-01-8", ["업로드: 출하 빠른 순으로 정렬하고 장비마다 출하일(D-n)을 보여 줍니다", "업로드 완료 처리 창을 새로 정리했습니다 · 장비 · 올릴 검수 · SITE · 작업자 · 출하를 한눈에 확인합니다"]],
   ["2026-12-01-7", ["연차: 새해 첫 실행 때 본인 생성연차 입력 창이 뜹니다 · 입력하기 전까지는 앱을 열 때마다 다시 안내합니다", "연차: 생성연차를 확인하는 곳(휴가신청서의 부여일수)을 함께 안내합니다"]],

@@ -2438,3 +2438,8 @@ html.pcx #cfov #cfsheet{color:var(--pcok)}
 #pccfm .fmf small{font-size:11.5px;color:var(--pcmute)}
 #pccfm .fmf .pcbtn{flex:none;min-width:92px;padding:0 18px}
 #pccfm .fmf .cfgo{background:var(--pcok);border-color:var(--pcok);color:#fff;font-weight:750}
+/* 2026-12-01 완료 누르면 (PC): 칸이 초록 '완료 기록 중' → 줄이 흐려지며 빠짐 */
+html.pcx .uptb .upb.updoing{border-color:var(--pcok)!important;background:var(--pcokS)!important;color:var(--pcok)!important}
+html.pcx .uptb .upb.updoing span{color:var(--pcok)!important;font-weight:750}
+html.pcx .uptb tr.upleave td{animation:upLeaveTd .85s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes upLeaveTd{0%{background:transparent}30%{background:var(--pcokS)}55%{opacity:1;background:var(--pcokS)}100%{opacity:0;background:var(--pcokS)}}
