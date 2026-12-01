@@ -2369,3 +2369,13 @@ html.pcx #leave .lvgen .m:empty{display:none}
 html.pcx #leave .lvgen .m.bad{color:var(--pcbad)}
 html.pcx #leave .lptb .lpgx{margin-left:10px;height:24px;padding:0 9px;border:1px solid var(--pcline);border-radius:999px;background:transparent;color:var(--pcsub);font:inherit;font-size:11.5px;font-weight:650;cursor:pointer;vertical-align:2px}
 html.pcx #leave .lptb .lpgx:hover{color:var(--pcink);border-color:var(--pcsub)}
+html.pcx #leave .lvgen .lvgd{grid-column:1/-1;margin-top:10px}
+html.pcx #leave .lvgd,html.pcx #lvgov .lvgd{background:var(--pcsoft);color:var(--pcsub);border:1px solid var(--pcline2)}
+html.pcx #leave .lvgd b,html.pcx #leave .lvgd li,html.pcx #lvgov .lvgd b,html.pcx #lvgov .lvgd li{color:var(--pcink)}
+html.pcx #leave .lvgd li::before,html.pcx #lvgov .lvgd li::before{background:var(--pcaccS);color:var(--pcacc)}
+html.pcx #lvgov .box{display:grid;gap:12px}
+html.pcx #lvgov .box h3{color:var(--pcink)}
+html.pcx #lvgov .lvgp{color:var(--pcsub);font-weight:500}
+html.pcx #lvgov .lvgf input{height:44px;border-radius:10px;border-color:var(--pcline);background:var(--pcbg);color:var(--pcink);font-size:16px}
+html.pcx #lvgov .lvgf input:focus{border-color:var(--pcacc);box-shadow:0 0 0 3px var(--pcaccS)}
+html.pcx #lvgov .lvgf span{color:var(--pcsub)}
