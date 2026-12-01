@@ -2661,6 +2661,13 @@
     return out;
   }
   function otWork(rows) { return rows.reduce(function (s, r) { return s + (r.brk ? 0 : r.b - r.a); }, 0) / 60; }
+  function otCell(name, k) {   // 앱 근무시간 기록 (그 달 표) → 숫자 · 휴가 글자 · 빈칸 · 없으면 null
+    try {
+      var ym = k.slice(0, 7), day = +k.slice(8, 10), G = window.H && H.meta && H.meta.grid, ty = String((H.meta && H.meta.today) || "").slice(0, 4);
+      var g = G && G.rows && (G.ym ? G.ym === ym : (+G.m === +k.slice(5, 7) && ty === k.slice(0, 4))) ? G : (hpgAll() || {})[ym];
+      var r = g && g.rows && g.rows[name]; return r ? String((r.v || [])[day - 1] || "").trim() : null;
+    } catch (e) { return null; }
+  }
   function otWeek(k) { var w = dowOf(k), mon = addY(k, -((w + 6) % 7)), a = []; for (var i = 0; i < 7; i++) a.push(addY(mon, i)); return a; }
   function otDw(k) { return WDK[dowOf(k)]; }
   // 본문 HTML (기결문서 서식 그대로 · 붙여 넣으면 표 · 색 · 글꼴이 같게 들어감)
@@ -2764,7 +2771,7 @@
     L.appendChild(s3);
     // 4) 주 근로시간
     var s4 = E("section", "ots"); var h4 = E("h4", null, "주 근로시간"); s4.appendChild(h4);
-    s4.appendChild(E("p", "otnote", "평일은 8시간으로 고정합니다. 연장 근무일은 근무 시간에서 자동으로 계산하고, 누적도 자동입니다. 같은 주에 다른 주말 · 휴일도 근무하면 그 칸만 넣습니다."));
+    s4.appendChild(E("p", "otnote", "평일은 8시간으로 넣고, 앱에 연차 · 공가를 넣은 날은 0, 반차는 그 시간으로 넣었습니다. 모두 고칠 수 있습니다. 연장 근무일과 누적은 자동입니다."));
     var wk = E("div", "otwk"); s4.appendChild(wk); L.appendChild(s4);
     // 5) 시간 테이블
     var s5 = E("section", "ots"); s5.appendChild(E("h4", null, "시간별 업무내용"));
@@ -2792,7 +2799,12 @@
     bx.appendChild(ft);
     function setDate(k) {
       S.date = k; var days = otWeek(k);
-      S.week = days.map(function (d) { return d === k ? null : otOff(d) ? "" : 8; });   // 평일은 무조건 8시간 · 주말 · 휴일은 빈칸 (같은 주에 또 나오면 그 칸만 입력)
+      S.week = days.map(function (d) {   // 평일 기본 8시간 · 그날 연차 · 공가면 0 · 반차처럼 8보다 적게 적었으면 그 값 · 주말 · 휴일은 빈칸 (모두 고칠 수 있음)
+        if (d === k) return null; if (otOff(d)) return "";
+        var v = otCell(me, d); if (v == null || v === "") return 8;
+        if (/^[\d.]+$/.test(v)) { var n = +v; return n > 0 && n < 8 ? n : 8; }
+        return /^(토|일)$/.test(v) ? 8 : 0;   // 연차 · 공가 · 병가 등 글자
+      });
       draw();
     }
     function draw() {
@@ -2811,7 +2823,6 @@
         var c = E("div", "otd" + (k === S.date ? " on" : "") + (otOff(k) ? " off" : "")); c.appendChild(E("span", null, otDw(k) + " " + md(k)));
         var inp = E("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.value = S.week[i] === "" || S.week[i] == null ? "" : otNum(S.week[i]);
         if (k === S.date) { inp.readOnly = true; inp.title = "근무 시간에서 자동으로 계산합니다"; }
-        else if (!otOff(k)) { inp.readOnly = true; inp.title = "평일은 8시간으로 고정합니다"; c.classList.add("fix"); }
         inp.oninput = function () { var v = inp.value.replace(/[^\d.]/g, ""); inp.value = v; S.week[i] = v === "" ? "" : +v; cumDraw(); paint(); };
         c.appendChild(inp); var cu = E("small"); c.appendChild(cu); wk.appendChild(c);
       });
