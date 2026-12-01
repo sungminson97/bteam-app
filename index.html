@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-01-15";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-01-16";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -5354,7 +5354,7 @@ function unlock(pin, pre) {
   cur = 0;
   // 저장해 둔 지난 화면이 있으면 먼저 바로 보여주고, 뒤에서 최신으로 갱신
   var cd = cget("dash");
-  if (cd && cd.d0) { store[0] = cd.d0; store[1] = cd.d1; if (cd.sched) store.sched = cd.sched; if (cd.ship) store.ship = cd.ship; if (cd.leave) store.leave = cd.leave; $("d0").textContent = cd.d0.label || ""; $("d1").textContent = cd.d1.label || ""; }
+  if (cd && cd.d0) { store[0] = cd.d0; store[1] = cd.d1; if (cd.sched) store.sched = cd.sched; if (cd.ship) store.ship = cd.ship; if (cd.leave) store.leave = lvDedupe(cd.leave); $("d0").textContent = cd.d0.label || ""; $("d1").textContent = cd.d1.label || ""; }
   var cu = cget("up");
   if (cu && !cu.error) { U.data = cu; setBadge(cu.total); }
   LV.data = lvNorm(cget("leave")); ST.data = cget("stats");
@@ -6057,7 +6057,7 @@ function applyDash(r) {
   store[0] = r.d0; store[1] = r.d1;
   if (r.sched) store.sched = r.sched;
   if (r.ship) store.ship = r.ship;
-  if (r.leave) store.leave = r.leave;
+  if (r.leave) store.leave = lvDedupe(r.leave);
   store.notice = r.notice || null;
   store.prevMiss = r.prevMiss || null;   // ⏰ 지난 근무일 근무시간 미입력
   $("d0").textContent = r.d0.label || "";
@@ -12358,10 +12358,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-01-15";
+var APP_VER = "2026-12-01-16";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-01-16", ["현황판 · 금일 · 명일: 17:30 전에는 어제 근무시간 미입력, 17:30부터는 오늘 미입력을 보여 줍니다 (달이 바뀐 날도 지난달 마지막 근무일 기준으로 보여 줍니다)", "오늘 · 내일 휴가에 같은 사람이 두 번 나오던 것을 고쳤습니다"]],
   ["2026-12-01-15", ["입고 · 불출: 장비명을 몇 글자 치면 후보 장비를 미리 받아 두고, 누르는 순간 바로 받기 시작해 더 빨리 뜹니다", "PC 근무시간 오른쪽 미입력도 17:30 전에는 지난 근무일(어제) 기준으로 보여 줍니다"]],
   ["2026-12-01-14", ["PC 새로고침을 누르면 버튼이 '새로고침 중…'으로 바뀌고 알림이 떠서 진행 중인 것을 바로 알 수 있습니다"]],
   ["2026-12-01-13", ["근무시간 미입력: 오늘 미입력은 17:30부터 보여 주고, 그 전에는 지난 근무일(어제) 미입력을 보여 줍니다"]],
@@ -13708,9 +13709,29 @@ function pushOn() {
 
 // 금일 화면 위쪽 한 줄
 // ⏰ 지난 근무일(어제 · 월요일이면 지난 금요일) 근무시간 미입력
+/* 🧹 2026-12-01 오늘 · 내일 휴가: 같은 사람 · 같은 휴가가 두 줄이면 하나만 (schedule 중복 줄) */
+function lvDedupe(L) {
+  try { ["d0", "d1"].forEach(function (k) { if (!L || !L[k]) return; var sn = {}; L[k] = L[k].filter(function (x) { var q = x.n + "|" + String(x.k || "").replace(/\s+/g, ""); if (sn[q]) return false; sn[q] = 1; return true; }); }); } catch (e) {}
+  return L;
+}
 function prevMissing() {
   var pm = store.prevMiss || (H.meta && H.meta.prev) || null;
-  return pm && pm.names ? pm : null;
+  if (pm && pm.names) return pm;
+  try { return prevMissCalc(); } catch (e) { return null; }
+}
+/* ⏰ 2026-12-01 서버가 못 준 경우(지난 근무일이 지난달 · 예: 12/1에 11/30) → 폰에 받아 둔 근무시간 칸으로 직접 계산 (요청 없음) */
+function prevMissCalc() {
+  if (!H.meta || !H.meta.names) return null;
+  var t = new Date(), d = new Date(t.getFullYear(), t.getMonth(), t.getDate()), back = 0, ymdOf = function (x) { return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); };
+  do { d.setDate(d.getDate() - 1); back++; } while (d.getDay() === 0 || d.getDay() === 6 || KR_HOLI[ymdOf(d)]);
+  var ymd = ymdOf(d), ym = ymd.slice(0, 7), m = d.getMonth() + 1, day = d.getDate(), G = H.meta.grid, ty = String(H.meta.today || ymdLocal()).slice(0, 4);
+  var g = G && G.rows && (G.ym ? G.ym === ym : (+G.m === m && ty === ym.slice(0, 4))) ? G : hpgAll()[ym];
+  if (!g || !g.rows) return null;
+  var names = [], filled = 0;
+  H.meta.names.forEach(function (n) { var r = g.rows[n]; if (!r) return; var v = String((r.v || [])[day - 1] || "").trim(); if (v && !/^(토|일)$/.test(v)) filled++; else names.push(n); });
+  if (!filled) return null;   // 전원 빈칸 → 쉬는 날로 봄
+  var wd = "일월화수목금토"[d.getDay()];
+  return { ymd: ymd, label: (back === 1 ? "어제" : "지난 " + wd + "요일") + "(" + m + "/" + day + " " + wd + ")", names: names, off: [], calc: 1 };
 }
 function goPrevInput(name, ymd) {
   setTab(3);
