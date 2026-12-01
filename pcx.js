@@ -2617,6 +2617,36 @@
     if (!SR.idx) { loadEquipIndex(false).then(function () { if (!go()) _openEq(name); }); return; }
     _openEq(name);
   };
+  /* 2026-12-01 업로드 완료 처리 (PC 전용 창 · 장비 창과 같은 모양) — 저장은 폰과 같은 처리(cfgo)를 그대로 씀 */
+  var _oc = window.openConfirm;
+  if (typeof _oc === "function") window.openConfirm = openConfirm = function (it, s) { try { return cfModal(it, s); } catch (e) { console.error(e); return _oc.apply(this, arguments); } };
+  function cfModal(it, s) {
+    var old = D.getElementById("pccfm"); if (old) old.parentNode.removeChild(old);
+    var ov = E("div"); ov.id = "pccfm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", it.n + " 업로드 완료 처리"); ov.appendChild(bx);
+    var hd = E("div", "fmh"), ht = E("div"); ht.appendChild(E("span", "cap", "업로드 완료 처리")); ht.appendChild(E("h3", null, it.n)); if (it.t) ht.appendChild(E("p", null, it.t)); hd.appendChild(ht);
+    var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
+    var body = E("div", "fmb"), kp = E("div", "cfk");
+    var kk = function (l, v, sub, cls) { var c = E("div", cls || ""); c.appendChild(E("span", null, l)); c.appendChild(E("b", null, v)); c.appendChild(E("small", null, sub || "")); kp.appendChild(c); };
+    var stale = window.UP_STALE || 3;
+    kk("올릴 검수", s.label, s.age >= 1 ? s.age + "일 지남" : "오늘 올릴 검수", s.age >= stale ? "r" : s.age >= 1 ? "w" : "g");
+    var sh = null; try { sh = upShipTxt(it.n); } catch (e1) {}
+    kk("출하", sh ? mdw(sh.d) : "미정", sh ? sh.t : "Backlog에 출하일이 없습니다", sh ? (sh.c === "r" ? "r" : sh.c === "o" ? "w" : "") : "");
+    kk("SITE", it.site || "빈칸", it.site ? (it.site === "동탄" ? "동탄 사업장" : "본사") : "동탄 · 본사를 골라야 합니다", it.site ? "" : "w");
+    var who = it.noOp || !it._who || it._who === "(작업자 미입력)" ? "" : it._who;
+    kk("작업자", who ? pnmTxt(who) : "미입력", who ? "검수 작업자" : "이름을 넣어야 목록에서 빠집니다", who ? "" : "w");
+    body.appendChild(kp);
+    var msg = E("div", "cfm"); msg.appendChild(E("b", null, s.label)); msg.appendChild(D.createTextNode(" 업로드를 완료로 기록합니다. 완료로 기록하면 목록에서 바로 빠집니다."));
+    body.appendChild(msg);
+    if (it.noOp) body.appendChild(E("div", "cfw", "작업자가 비어 있어 완료 후에도 작업자 이름을 넣을 때까지 목록에 남습니다."));
+    bx.appendChild(body);
+    var ft = E("div", "fmf"); ft.appendChild(E("small", null, "잘못 눌렀으면 알림의 되돌리기나 최근 완료에서 되돌릴 수 있습니다")); ft.appendChild(E("span", "sp"));
+    var no = E("button", "pcbtn", "취소"), go = E("button", "pcbtn pri cfgo", "완료로 기록"); no.type = go.type = "button"; ft.appendChild(no); ft.appendChild(go); bx.appendChild(ft);
+    D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); try { go.focus(); } catch (eF) {} });
+    function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } else if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); ok(); } }
+    function close() { D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); }
+    function ok() { if (go.disabled) return; go.disabled = true; close(); try { CF.it = it; CF.s = s; $("cfgo").onclick(); } catch (e2) { console.error(e2); } }
+    xb.onclick = no.onclick = function () { close(); }; go.onclick = ok; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
+  }
   function eqModal(r) {
     var idx = SR.idx, st = idx.stages, T = ymdLocal(), nn = eqNowNext(r, st, T), old = D.getElementById("pceqm");
     if (old) old.parentNode.removeChild(old);

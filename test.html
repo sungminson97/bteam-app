@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-01-8";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-01-9";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -6431,7 +6431,7 @@ function upDoneFast(it, s) {
     .then(function (r) {
       if (r && r.error) { fail(r.error); return; }
       e.t = Date.now();   // 저장 끝난 시점부터 1분 동안 예전 응답에도 계속 빼 둠
-      toast("✔ " + it.n + " " + s.label + " → 완료 ✔", false, { label: "되돌리기", fn: function () { upUndo({ row: it.row, col: s.col, n: it.n, label: s.label }); } });
+      toast(it.n + " " + s.label + " 완료로 기록했습니다", false, { label: "되돌리기", fn: function () { upUndo({ row: it.row, col: s.col, n: it.n, label: s.label }); } });
       loadUpload();   // 뒤에서 최신으로 다시 확인
     })
     .catch(function (er) { fail(errText(er)); });
@@ -12304,10 +12304,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-01-8";
+var APP_VER = "2026-12-01-9";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-01-9", ["PC 업로드 완료 처리 창을 PC 화면에 맞게 새로 만들었습니다 · 올릴 검수 · 출하 · SITE · 작업자를 한 줄로 보고 Enter로 바로 기록합니다"]],
   ["2026-12-01-8", ["업로드: 출하 빠른 순으로 정렬하고 장비마다 출하일(D-n)을 보여 줍니다", "업로드 완료 처리 창을 새로 정리했습니다 · 장비 · 올릴 검수 · SITE · 작업자 · 출하를 한눈에 확인합니다"]],
   ["2026-12-01-7", ["연차: 새해 첫 실행 때 본인 생성연차 입력 창이 뜹니다 · 입력하기 전까지는 앱을 열 때마다 다시 안내합니다", "연차: 생성연차를 확인하는 곳(휴가신청서의 부여일수)을 함께 안내합니다"]],
   ["2026-12-01-6", ["연차: 위에서 해를 바꿔 지난해 연차(쓴 날 · 안 쓴 연차)를 볼 수 있습니다", "연차: 새해에는 본인 생성연차를 한 번만 입력하면 남은 연차가 저절로 계산됩니다", "연차: 12월에 미리 넣은 내년 연차도 예정과 달력에 보입니다"]],
