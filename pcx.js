@@ -1055,7 +1055,8 @@
     if (d0.error) { box.appendChild(E("div", "warn", d0.error)); return; }
     $("upd").textContent = updTxt(d0, "leave");
     /* 🗓 2026-12-01 연도 전환 (지난 해 연차) · 본인 생성연차 입력 */
-    var d = typeof lvView === "function" ? lvView(d0) : d0, yb = typeof lvYearBar === "function" ? lvYearBar(d0) : null;
+    try { lvNorm(d0); } catch (eN0) {}
+    var d = typeof lvView === "function" ? lvView(d0) : d0; try { lvNorm(d); } catch (eN1) {} var yb = typeof lvYearBar === "function" ? lvYearBar(d0) : null;
     var g = E("div", "lpg");
     var hd = E("div", "sphd"), h1 = E("div"); hd.appendChild(h1); if (yb) { yb.className = "lpyr"; hd.appendChild(yb); } g.appendChild(hd);
     if (!d || d.error) { h1.appendChild(E("h1", null, LV.y + "년 연차")); g.appendChild(d ? E("div", "warn", d.error) : homeSkel()); box.appendChild(g); return; }
@@ -1073,16 +1074,18 @@
     P.slice().sort(function (a, b) { return tOrd(a.name || a.n) - tOrd(b.name || b.n) || P.indexOf(a) - P.indexOf(b); }).forEach(function (p, i) {   // 팀 순서(근무시간 표와 같은 순서) 그대로
       var low = !past && p.remain != null && p.remain <= 2, r = E("tr", "r" + (low ? " low" : "") + (p.name === me ? " me" : "") + (LP.open === p.name ? " sel" : "")); r.style.setProperty("--i", i);
       r.appendChild(E("td", "pn", pnm(p.name)));
-      var rv = E("td", "lrv"); rv.appendChild(E("b", null, fn1(p.remain))); rv.appendChild(E("small", null, p.gen == null ? "생성 미입력" : "일")); if (!past && p.name === me && p.gen != null && !LV.ge && typeof lvCanGen === "function" && lvCanGen(d)) { var gx = E("button", "lpgx", "생성 고치기"); gx.type = "button"; gx.onclick = function (ev) { ev.stopPropagation(); LV.ge = true; leavePc(LV.data); }; rv.appendChild(gx); } r.appendChild(rv);
+      var rv = E("td", "lrv"); rv.appendChild(E("b", null, fn1(p.remain))); rv.appendChild(E("small", null, p.gen == null && !p.m ? "생성 미입력" : p.m && !past ? "일 · 월차 " + fn1(p.m.left) + " 포함" : "일")); if (!past && p.name === me && p.gen != null && !LV.ge && typeof lvCanGen === "function" && lvCanGen(d)) { var gx = E("button", "lpgx", "생성 고치기"); gx.type = "button"; gx.onclick = function (ev) { ev.stopPropagation(); LV.ge = true; leavePc(LV.data); }; rv.appendChild(gx); } r.appendChild(rv);
       var bc = E("td", "bc"), bar = E("span", "lpb"), u = E("i", "u"), rm = E("i", "m"); u.dataset.g = ((+p.used || 0) / mxg).toFixed(3); rm.dataset.g = ((+p.remain || 0) / mxg).toFixed(3); bar.appendChild(u); bar.appendChild(rm); bar.title = "사용 " + fn1(p.used) + "일 · 남음 " + fn1(p.remain) + "일 / 생성 " + fn1(p.gen) + "일"; bc.appendChild(bar); r.appendChild(bc);
       r.appendChild(E("td", "nm", fn1(p.gen))); r.appendChild(E("td", "nm", fn1(p.used))); r.appendChild(E("td", "nm", fn1(p.planned)));
-      r.appendChild(E("td", "ty", [p.hire ? "입사 " + p.hire : "", p.tenure || ""].filter(Boolean).join(" · ") || "-"));
+      var tyc = E("td", "ty", [p.hire ? "입사 " + p.hire : "", p.tenure || ""].filter(Boolean).join(" · ") || "-");
+      if (p.m && !past) tyc.appendChild(E("small", "lpm", "월차 " + fn1(p.m.gen) + "일 생김 · " + lvMd(p.m.end) + " 소멸"));   // 🗓 1년 미만
+      r.appendChild(tyc);
       if (p.days) r.onclick = function () { LP.open = LP.open === p.name ? "" : p.name; leavePc(LV.data); };
       tb.appendChild(r);
       if (LP.open === p.name && p.days) {
         var dr = E("tr", "lpdr"), dtd = E("td"); dtd.colSpan = 7; var w = E("div", "lpdays");
         [["사용", p.days.used || [], ""]].concat(past ? [] : [["예정", p.days.plan || [], "pl"]]).forEach(function (x) { var sec = E("div", "sec"); sec.appendChild(E("span", "k", x[0] + " " + x[1].length + "건")); var cs = E("div", "cs"); x[1].forEach(function (y) { var c = E("span", x[2], y.l); if (y.k) c.appendChild(E("b", null, y.k)); cs.appendChild(c); }); if (!x[1].length) cs.appendChild(E("span", "z", "기록이 없습니다")); sec.appendChild(cs); w.appendChild(sec); });
-        var nw = null; try { if (!past) nw = lvNewNote(p.hire); } catch (eN) {} if (nw) w.appendChild(nw);
+        var nw = null; try { if (!past) nw = p.m ? lvMLine(p) : d.year ? null : lvNewNote(p.hire); } catch (eN) {} if (nw) w.appendChild(nw);
         dtd.appendChild(w); dr.appendChild(dtd); tb.appendChild(dr);
       }
     });

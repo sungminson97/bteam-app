@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-01-10";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-01-11";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -1533,6 +1533,10 @@ html.vip .nfbtn{display:none!important}
 /* 연차 현황 */
 #leave .card.lv{padding:16px}
 /* 🗓 2026-12-01 연차: 연도 전환 · 생성연차 입력 */
+#leave .card.lv .lvm{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin-top:12px;padding:11px 13px;border-radius:13px;background:color-mix(in srgb,var(--accent) 6%,var(--bg))}
+#leave .lvm .k{font-size:12px;font-weight:900;color:var(--accent);padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#leave .lvm .v{font-size:13px;font-weight:800;color:var(--text)}#leave .lvm .v b{font-size:16px;font-weight:900;margin-right:1px}
+#leave .lvm .s{flex-basis:100%;font-size:12px;font-weight:600;color:var(--sub);line-height:1.5;word-break:keep-all}
 #leave .lvgd,#lvgov .lvgd{margin-top:6px;padding:12px 14px;border-radius:13px;background:color-mix(in srgb,var(--text) 4%,transparent);font-size:12.5px;line-height:1.55;color:var(--sub);font-weight:600}
 #leave .lvgd b,#lvgov .lvgd b{display:block;margin-bottom:4px;font-size:12.5px;font-weight:800;color:var(--text)}
 #leave .lvgd ol,#lvgov .lvgd ol{margin:0;padding:0;list-style:none;counter-reset:g;display:flex;flex-wrap:wrap;gap:5px 14px}
@@ -5352,7 +5356,7 @@ function unlock(pin, pre) {
   if (cd && cd.d0) { store[0] = cd.d0; store[1] = cd.d1; if (cd.sched) store.sched = cd.sched; if (cd.ship) store.ship = cd.ship; if (cd.leave) store.leave = cd.leave; $("d0").textContent = cd.d0.label || ""; $("d1").textContent = cd.d1.label || ""; }
   var cu = cget("up");
   if (cu && !cu.error) { U.data = cu; setBadge(cu.total); }
-  LV.data = cget("leave"); ST.data = cget("stats");
+  LV.data = lvNorm(cget("leave")); ST.data = cget("stats");
   setTab(0);
   setTimeout(lvNagBoot, 4000);   // 🗓 2026-12-01 새해 생성연차 입력 안내
   // ⚡ 이미 보낸 금일/명일 요청(pre)이 있으면 그 결과를 씀 (같은 요청을 두 번 보내지 않음)
@@ -9277,6 +9281,27 @@ function lvNewNote(hire) {
   if (nx) { var n2 = el("span", "nx", "다음 발생일 "); n2.appendChild(el("b", null, (nx.getMonth() + 1) + "/" + nx.getDate() + (+nx === +t ? " (오늘)" : ""))); w.appendChild(n2); }
   return w;
 }
+/* 🗓 2026-12-01 입사 1년 미만 월차 (서버 p.m = { gen, used, plan, left, end, next }) → 남은 연차는 회계연도 연차 + 남은 월차
+ *   p.remain을 합계로 바꿔 둠 (홈 · 현황판 숫자도 그대로 맞게) · 원래 값은 p.r0 */
+function lvNorm(d) {
+  if (!d || d._n || !d.people) return d;
+  d._n = 1;
+  d.people.forEach(function (p) {
+    if (!p.m) return;
+    p.r0 = p.remain;
+    p.remain = Math.round(((p.gen == null ? 0 : +p.remain || 0) + (+p.m.left || 0)) * 100) / 100;
+  });
+  return d;
+}
+function lvMd(ymd) { var p = String(ymd || "").split("-"); return p.length < 3 ? "" : (p[0] !== ymdLocal().slice(0, 4) ? "'" + p[0].slice(2) + "." : "") + (+p[1]) + "/" + (+p[2]); }
+function lvMLine(p) {   // "월차 3일 남음 · 7일 생김 · 3/20에 1일 더 · '27.7/20 소멸"
+  if (!p || !p.m) return null;
+  var m = p.m, w = el("div", "lvm");
+  var a = el("span", "k", "월차"); w.appendChild(a);
+  var b = el("span", "v"); b.appendChild(el("b", null, fnum(m.left))); b.appendChild(document.createTextNode("일 남음")); w.appendChild(b);
+  w.appendChild(el("span", "s", "생긴 월차 " + fnum(m.gen) + "일 · 쓴 월차 " + fnum(m.used) + "일" + (m.next ? " · " + lvMd(m.next) + "에 1일 더" : "") + " · " + lvMd(m.end) + " 소멸"));
+  return w;
+}
 /* 🗓 2026-12-01 연도 전환 · 본인 생성연차 입력 (연차 탭 · 폰 · PC 같이 씀) */
 function lvYears(d) { return d && d.years && d.years.length > 1 ? d.years : null; }
 function lvView(d) {   // 지금 그릴 데이터: 올해 = d · 지난 해 = 받아 둔 것 (없으면 null → 불러오는 중)
@@ -9319,7 +9344,7 @@ function lvSaveGen(n, done, fail) {
   callEdit("saveLeaveGen", [n]).then(function (x) {
     LV.gb = false;
     if (!x || x.error || !x.people) { fail((x && x.error) || "저장하지 못했습니다."); return; }
-    LV.data = x; LV.ge = false; cset("leave", x); toast(x.year + "년 생성연차 " + fnum(n) + "일을 저장했습니다");
+    LV.data = x; LV.ge = false; cset("leave", x); lvNorm(x); toast(x.year + "년 생성연차 " + fnum(n) + "일을 저장했습니다");
     done(x);
     try { if (cur === 4) renderLeave(LV.data); } catch (eR) {}
   }).catch(function (e) { LV.gb = false; fail(errText(e)); });
@@ -9370,7 +9395,7 @@ function lvGenBox(d, rr) {   // 본인 생성연차가 비었거나 '생성연�
   if (!need && !LV.ge) return null;
   var w = el("div", "card lvgen" + (need ? " need" : ""));
   w.appendChild(el("b", "t", need ? d.year + "년 생성연차 입력이 필요합니다" : d.year + "년 생성연차 수정"));
-  w.appendChild(el("p", null, need ? "올해 새로 생긴 연차(부여일수)를 한 번만 입력하면 남은 연차가 저절로 계산됩니다." : "입력한 생성연차를 바꾸면 남은 연차가 다시 계산됩니다."));
+  w.appendChild(el("p", null, (need ? "1월 1일에 새로 생긴 연차(부여일수)를 한 번만 입력하면 남은 연차가 저절로 계산됩니다." : "입력한 생성연차를 바꾸면 남은 연차가 다시 계산됩니다.") + (p.m ? " 입사 1년 미만 월차는 따로 저절로 계산하니 빼고 입력하면 됩니다." : "")));
   var f = el("div", "f"), ip = el("input"); ip.type = "number"; ip.inputMode = "decimal"; ip.step = "0.5"; ip.min = "0"; ip.max = "40"; ip.placeholder = "예: 15.5"; ip.setAttribute("aria-label", "생성연차 일수");
   if (!need) ip.value = p.gen;
   var u = el("span", "u", "일"), sv = el("button", "go", "저장"); sv.type = "button";
@@ -9388,13 +9413,13 @@ function lvGenBox(d, rr) {   // 본인 생성연차가 비었거나 '생성연�
   return w;
 }
 function renderLeave(d0) {
-  var box = $("leave");
+  lvNorm(d0); var box = $("leave");
   box.innerHTML = "";
   if (!d0) { box.appendChild(el("div", "msg", "불러오는 중…")); return; }
   if (d0.error) { box.appendChild(el("div", "warn", d0.error)); return; }
   $("upd").textContent = updTxt(d0, "leave");
   var yb = lvYearBar(d0); if (yb) box.appendChild(yb);
-  var d = lvView(d0);
+  var d = lvNorm(lvView(d0));
   if (!d) { box.appendChild(el("div", "msg", LV.y + "년 연차를 불러오는 중…")); return; }
   if (d.error) { box.appendChild(el("div", "warn", d.error)); return; }
   var past = d !== d0;
@@ -9418,17 +9443,18 @@ function renderLeave(d0) {
     var big = el("span", "big", fnum(p.remain));
     big.appendChild(el("small", null, past ? "일 안 씀" : "일 남음"));
     // 🍩 남은 연차 비율 (남음 ÷ 생성) · 끝이 둥근 그라데이션 원
-    var pr = (p.gen > 0 && p.remain != null) ? Math.max(0, Math.min(1, p.remain / p.gen)) : 0;
+    var gT = (+p.gen || 0) + (p.m ? +p.m.gen || 0 : 0);   // 생긴 것 합계 (월차 포함)
+    var pr = (gT > 0 && p.remain != null) ? Math.max(0, Math.min(1, p.remain / gT)) : 0;
     var C = 2 * Math.PI * 42;
     var rg = el("div", "ring");
     rg.innerHTML = '<svg viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="42"/><circle class="pg" cx="50" cy="50" r="42" stroke="url(#' + (low ? "lvgr" : "lvg") + ')" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - pr)).toFixed(1) + '"/></svg>';
-    var bg2 = el("div", "big"); bg2.appendChild(el("i", null, p.gen == null ? "-" : fnum(p.remain))); bg2.appendChild(el("small", null, p.gen == null ? "생성 미입력" : past ? "일 안 씀" : "일 남음"));
+    var bg2 = el("div", "big"); bg2.appendChild(el("i", null, p.gen == null && !p.m ? "-" : fnum(p.remain))); bg2.appendChild(el("small", null, p.gen == null && !p.m ? "생성 미입력" : past ? "일 안 씀" : "일 남음"));
     rg.appendChild(bg2);
     hd.appendChild(rg);
     card.appendChild(hd);
 
     var pct = 0;
-    if (p.gen && p.used != null && p.gen > 0) pct = Math.max(0, Math.min(100, p.used / p.gen * 100));
+    if (gT > 0 && p.used != null) pct = Math.max(0, Math.min(100, ((+p.used || 0) + (p.m ? +p.m.used || 0 : 0)) / gT * 100));
     var bar = el("div", "bar");
     var fill = el("i");
     fill.style.width = pct + "%";
@@ -9447,7 +9473,8 @@ function renderLeave(d0) {
     if (p.hire) sub.push("입사 " + p.hire);
     if (p.tenure) sub.push(p.tenure);
     if (sub.length) card.appendChild(el("div", "lvsub", sub.join(" · ")));
-    var nw = past ? null : lvNewNote(p.hire); if (nw) card.appendChild(nw);   // 🗓 2026-11-10 입사 1년 미만: 한 달마다 연차 1개 (올해만)
+    var ml = past ? null : lvMLine(p); if (ml) card.appendChild(ml);   // 🗓 1년 미만 월차 (서버 계산)
+    var nw = past || p.m || d.year ? null : lvNewNote(p.hire); if (nw) card.appendChild(nw);   // (예전 서버일 때만 · 지금은 서버가 월차를 계산)   // 🗓 2026-11-10 입사 1년 미만: 한 달마다 연차 1개 (올해만)
     if (!past && p.name === myName() && p.gen != null && !LV.ge && lvCanGen(d)) { var gx = el("button", "lvgx", "생성연차 고치기"); gx.type = "button"; gx.onclick = function (e) { e.stopPropagation(); LV.ge = true; renderLeave(LV.data); window.scrollTo(0, 0); }; card.appendChild(gx); }
 
     // 누르면 연차 쓴 날짜 펼치기
@@ -9475,7 +9502,7 @@ function loadLeave(force) {
   R.leave = true;
   return call("getLeaveData", [!!force])
     .then(function (d) {
-      var old = LV.data; R.leave = false; LV.data = d; if (!d.error) cset("leave", d);
+      var old = LV.data; R.leave = false; LV.data = d; if (!d.error) cset("leave", d); lvNorm(d);
       setTimeout(function () { try { lvNag(); } catch (eN) {} }, 300);
       if (cur === 4) { if (!d.error && old && !old.error && sameData(old, d) && $("leave").querySelector(".hx, .card")) $("upd").textContent = updTxt(d, "leave"); else renderLeave(d); }
       return d.error || "";
@@ -12317,10 +12344,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-01-10";
+var APP_VER = "2026-12-01-11";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-01-11", ["연차: 입사 1년 미만은 월차(한 달 개근마다 1일 · 최대 11일)를 저절로 계산해 남은 연차에 더해 보여 줍니다", "연차: 월차가 언제 더 생기고 언제 소멸되는지(입사 1년이 되는 날) 함께 보여 줍니다"]],
   ["2026-12-01-10", ["업로드: 완료로 기록을 누르면 바로 알림이 뜨고, 그 검수가 초록색 '완료 기록 중'으로 바뀐 뒤 목록에서 빠집니다"]],
   ["2026-12-01-9", ["PC 업로드 완료 처리 창을 PC 화면에 맞게 새로 만들었습니다 · 올릴 검수 · 출하 · SITE · 작업자를 한 줄로 보고 Enter로 바로 기록합니다"]],
   ["2026-12-01-8", ["업로드: 출하 빠른 순으로 정렬하고 장비마다 출하일(D-n)을 보여 줍니다", "업로드 완료 처리 창을 새로 정리했습니다 · 장비 · 올릴 검수 · SITE · 작업자 · 출하를 한눈에 확인합니다"]],

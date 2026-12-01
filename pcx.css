@@ -2443,3 +2443,9 @@ html.pcx .uptb .upb.updoing{border-color:var(--pcok)!important;background:var(--
 html.pcx .uptb .upb.updoing span{color:var(--pcok)!important;font-weight:750}
 html.pcx .uptb tr.upleave td{animation:upLeaveTd .85s cubic-bezier(.4,0,.2,1) forwards}
 @keyframes upLeaveTd{0%{background:transparent}30%{background:var(--pcokS)}55%{opacity:1;background:var(--pcokS)}100%{opacity:0;background:var(--pcokS)}}
+/* 2026-12-01 1년 미만 월차 (PC) */
+html.pcx #leave .lptb td.ty .lpm{display:block;margin-top:3px;font-size:11.5px;font-weight:650;color:var(--pcacc)}
+html.pcx #leave .lpdays .lvm{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--pcaccS)}
+html.pcx #leave .lpdays .lvm .k{font-size:12px;font-weight:800;color:var(--pcacc)}
+html.pcx #leave .lpdays .lvm .v{font-size:13px;font-weight:750;color:var(--pcink)}html.pcx #leave .lpdays .lvm .v b{font-size:15px;margin-right:1px}
+html.pcx #leave .lpdays .lvm .s{font-size:12px;color:var(--pcsub)}
