@@ -11313,15 +11313,20 @@ function loadHoursMeta(silent) {
 }
 
 // 📅 근무시간: 올해 1월 ~ 이번 달 보기·입력 · 다음 달은 연차·반차·공가만 미리 (시트 AE1 달이 아니면 서버가 '근무_데이터'·schedule에 바로 저장)
-function hMonthInfo(d) {
-  var today = (H.meta && H.meta.today) || ymdLocal();
-  var y = +String(d).slice(0, 4), m = +String(d).slice(5, 7), ty = +today.slice(0, 4), tm = +today.slice(5, 7), nx = Math.min(12, tm + 1);
-  var view = y === ty && m >= 1 && m <= nx;
-  return { view: view, edit: view, leaveOnly: view && m > tm, m: m, tm: tm, nx: nx, cur: m === tm };
+/* 🗓 2026-12-01 해 넘김: 고를 수 있는 날 = 올해 1/1(1~2월엔 두 달 전 1일까지 · 작년 12월 포함) ~ 다음 달 말일(12월이면 내년 1월) · 2026-07-01 전은 안 됨 */
+function hRange_() {
+  var today = (H.meta && H.meta.today) || ymdLocal(), ty = +today.slice(0, 4), tm = +today.slice(5, 7);
+  var f = function (y, m, d) { var x = new Date(y, m - 1, d); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); };
+  var lo = f(ty, 1, 1), lo2 = f(ty, tm - 2, 1); if (lo2 < lo) lo = lo2; if (typeof HP_FROM === "string" && lo < HP_FROM) lo = HP_FROM;
+  return { lo: lo, hi: f(ty, tm + 2, 0), curYm: today.slice(0, 7), nxYm: f(ty, tm + 1, 1).slice(0, 7) };
 }
-function hDateRange() {   // 날짜 고르기: 올해 1/1 ~ 다음 달 말일
-  var today = (H.meta && H.meta.today) || ymdLocal(), y = +today.slice(0, 4), m = Math.min(12, +today.slice(5, 7) + 1);
-  var i = $("hdate"); i.min = y + "-01-01"; i.max = y + "-" + ("0" + m).slice(-2) + "-" + ("0" + new Date(y, m, 0).getDate()).slice(-2);
+function hMonthInfo(d) {
+  var R = hRange_(), ds = String(d).slice(0, 10), m = +ds.slice(5, 7), tm = +R.curYm.slice(5, 7), nx = +R.nxYm.slice(5, 7);
+  var view = /^\d{4}-\d{2}-\d{2}$/.test(ds) && ds >= R.lo && ds <= R.hi;
+  return { view: view, edit: view, leaveOnly: view && ds.slice(0, 7) > R.curYm, m: m, tm: tm, nx: nx, cur: ds.slice(0, 7) === R.curYm };
+}
+function hDateRange() {   // 날짜 고르기 범위 (hRange_)
+  var R = hRange_(), i = $("hdate"); i.min = R.lo; i.max = R.hi;
 }
 function checkMonth() {
   var w = $("hwarn");

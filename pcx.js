@@ -1250,10 +1250,10 @@
     var l2 = E("span", "wl"); l2.appendChild(E("i", "wun")); l2.appendChild(D.createTextNode(lim + " 미달")); lgd.appendChild(l2); var l3 = E("span", "wl"); l3.appendChild(E("i", "wov")); l3.appendChild(D.createTextNode(lim + " 넘음")); lgd.appendChild(l3);
     ph.appendChild(lgd);
     /* 달 넘기기 ‹ 10월 › : 7월(앱으로 넣기 시작한 달)부터 이번 달까지 */
-    var tm0 = +today.slice(5, 7), ty0 = +today.slice(0, 4), curYm = ty0 + "-" + ("0" + tm0).slice(-2), viewYm = HG.mon || curYm, firstYm = ty0 + "-" + ("0" + (typeof HY_FROM === "number" ? HY_FROM : 7)).slice(-2);
+    var tm0 = +today.slice(5, 7), ty0 = +today.slice(0, 4), curYm = ty0 + "-" + ("0" + tm0).slice(-2), viewYm = HG.mon || curYm, firstYm = HY_START;   // 🗓 앱으로 넣기 시작한 2026년 7월부터 · 해가 바뀌어도 작년 달까지 ‹로 넘겨 봄
     var mv = function (ym, d) { var x = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + d, 1); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2); };
     var go = function (ym) { HG.mon = ym === curYm ? null : ym; HG.sel = null; HG.msg = ""; HG.sig = ""; hrsDraw(); };
-    var mseg = E("div", "hmn"), pb = E("button", "a", "‹"), nb2 = E("button", "a", "›"), lb2 = E("button", "l" + (HG.mon ? " past" : ""), (+viewYm.slice(5)) + "월" + (HG.mon ? "" : " · 이번 달"));
+    var mseg = E("div", "hmn"), pb = E("button", "a", "‹"), nb2 = E("button", "a", "›"), lb2 = E("button", "l" + (HG.mon ? " past" : ""), (viewYm.slice(0, 4) !== String(ty0) ? viewYm.slice(2, 4) + "년 " : "") + (+viewYm.slice(5)) + "월" + (HG.mon ? "" : " · 이번 달"));
     pb.type = nb2.type = lb2.type = "button"; pb.title = "이전 달"; nb2.title = "다음 달"; lb2.title = HG.mon ? "누르면 이번 달로 돌아갑니다" : "이번 달";
     pb.disabled = viewYm <= firstYm; nb2.disabled = viewYm >= curYm;
     pb.onclick = function () { if (!pb.disabled) go(mv(viewYm, -1)); }; nb2.onclick = function () { if (!nb2.disabled) go(mv(viewYm, 1)); }; lb2.onclick = function () { go(curYm); };
@@ -1314,7 +1314,7 @@
     box.appendChild(eb);
   }
   /* 올해 근무시간 순위: 지난달까지는 달마다 한 번 받아 이 PC에 기억 (지난달 1시간 · 그 전 달 하루) · 이번 달은 위 표 그대로 */
-  var HY = { d: {}, ing: false }, HY_FROM = 7;   // 근무시간을 앱으로 넣기 시작한 7월부터 셈 (그 전 기록은 사람 이름이 맞지 않는 줄이 있어서 뺌)
+  var HY = { d: {}, ing: false, y: 0 }, HY_FROM = 7, HY_START = "2026-07";   // 근무시간을 앱으로 넣기 시작한 2026년 7월부터 셈 (그 전 기록은 사람 이름이 맞지 않는 줄이 있어서 뺌) · 해마다 1월부터 · ‹ ›로 지난해 순위
   function hyRowT(r) { if (!r) return 0; if (!r.v && typeof r.t === "number") return r.t; var t = 0; (r.v || []).forEach(function (x) { if (/^\d+(\.\d+)?$/.test(String(x).trim())) t += +x; }); return t; }
   function hyGet(ym) { if (HY.d[ym]) return HY.d[ym]; try { var o = JSON.parse(localStorage.getItem("pcHy_" + ym) || "null"); if (o) HY.d[ym] = o; return o; } catch (e) { return null; } }
   function hyPut(ym, o) { HY.d[ym] = o; try { localStorage.setItem("pcHy_" + ym, JSON.stringify(o)); } catch (e) {} }
@@ -1322,8 +1322,9 @@
     var hs = $("hours"), gb = D.getElementById("pchg"); if (!hs || !gb) return;
     var pn = D.getElementById("pcyr"); if (!pn) { pn = E("div", "pcpane"); pn.id = "pcyr"; }
     if (pn.parentNode !== hs || pn.previousSibling !== gb) hs.insertBefore(pn, gb.nextSibling);
-    var y = +today.slice(0, 4), tm = +today.slice(5, 7), gm = g.m || tm, yms = [], need = [];
-    for (var mo = HY_FROM; mo <= tm; mo++) { var ym = y + "-" + ("0" + mo).slice(-2); yms.push([mo, ym]); if (mo === gm) continue; var o = hyGet(ym), fresh = o && Date.now() - o.at < (mo === tm - 1 ? 3600000 : 86400000); if (!fresh) need.push(ym); }
+    var ty = +today.slice(0, 4), y = HY.y && HY.y < ty && HY.y >= +HY_START.slice(0, 4) ? HY.y : ty, tm = +today.slice(5, 7), gm = y === ty ? (g.m || tm) : 0, yms = [], need = [];
+    var m1 = y === +HY_START.slice(0, 4) ? +HY_START.slice(5, 7) : 1, m2 = y === ty ? tm : 12;   // 🗓 그해 1월(첫해는 7월)부터 · 지난해는 12월까지
+    for (var mo = m1; mo <= m2; mo++) { var ym = y + "-" + ("0" + mo).slice(-2); yms.push([mo, ym]); if (mo === gm) continue; var o = hyGet(ym), fresh = o && (y < ty && o.ok ? true : Date.now() - o.at < (y === ty && mo === tm - 1 ? 3600000 : 86400000)); if (!fresh) need.push(ym); }
     var data = {}, has = {};
     yms.forEach(function (x) {
       var rows = {};
@@ -1331,9 +1332,14 @@
       names.forEach(function (n) { var v = +rows[n] || 0; (data[n] = data[n] || {})[x[0]] = v; if (v) has[x[0]] = 1; });
     });
     var shown = yms.filter(function (x) { return has[x[0]]; }).map(function (x) { return x[0]; }), first = shown[0];
-    var sig = JSON.stringify([data, need.length, HY.ing, myName()]); if (pn._s === sig) return; pn._s = sig; pn.innerHTML = "";
+    var sig = JSON.stringify([y, data, need.length, HY.ing, myName()]); if (pn._s === sig) return; pn._s = sig; pn.innerHTML = "";
     var ph = E("div", "pcph"); ph.appendChild(E("h2", null, y + "년 근무시간 순위"));
-    ph.appendChild(E("span", "c", HY_FROM + "월 ~ " + tm + "월 합계 · 근무시간을 앱으로 넣기 시작한 " + HY_FROM + "월부터 셉니다"));
+    ph.appendChild(E("span", "c", m1 + "월 ~ " + m2 + "월 합계" + (m1 > 1 ? " · 근무시간을 앱으로 넣기 시작한 " + m1 + "월부터 셉니다" : "")));
+    if (ty > +HY_START.slice(0, 4)) {   // 해가 바뀌면 지난해 순위도 ‹ ›로
+      ph.appendChild(E("span", "sp")); var yn = E("div", "hmn"), yp = E("button", "a", "‹"), yl = E("button", "l" + (y < ty ? " past" : ""), y + "년"), yx = E("button", "a", "›"); yp.type = yl.type = yx.type = "button";
+      yp.disabled = y <= +HY_START.slice(0, 4); yx.disabled = y >= ty; yp.onclick = function () { HY.y = y - 1; pn._s = ""; hrsYear(m, names, today, g); }; yx.onclick = function () { HY.y = y + 1 >= ty ? 0 : y + 1; pn._s = ""; hrsYear(m, names, today, g); }; yl.onclick = function () { HY.y = 0; pn._s = ""; hrsYear(m, names, today, g); };
+      yn.appendChild(yp); yn.appendChild(yl); yn.appendChild(yx); ph.appendChild(yn);
+    }
     pn.appendChild(ph);
     if (need.length) {   // 지난 달 기록을 다 받은 뒤에 한 번에 보여 줌 (받는 동안 숫자가 하나씩 늘어나 보이지 않게)
       var lw = E("div", "hyld"); lw.appendChild(E("span", null, "지난 달 기록을 받는 중입니다 · " + (yms.length - 1 - need.length) + " / " + (yms.length - 1))); var bb = E("i"); bb.style.width = Math.round((yms.length - 1 - need.length) / Math.max(1, yms.length - 1) * 100) + "%"; var bw = E("div", "hyb2"); bw.appendChild(bb); lw.appendChild(bw); pn.appendChild(lw);
@@ -3596,14 +3602,15 @@
       return wt();
     });
     try {   // 지난달 · 지지난달 근무시간 표 + 올해 순위(7월 ~ 지난달)
-      var T = todayY(), y = +T.slice(0, 4), tm = +T.slice(5, 7), nm = myName();
-      if (nm) for (var mo = tm - 1; mo >= HY_FROM; mo--) (function (ym, near) {
-        var o = hyGet(ym), hp = HGP[ym], stale = !o || now - o.at > (near ? 3600000 : 86400000), stale2 = near && (!hp || now - hp.at > 600000);
+      var T = todayY(), y = +T.slice(0, 4), tm = +T.slice(5, 7), nm = myName(), PL = [];   // 🗓 지난달부터 2026년 7월까지 (해 넘겨도) · 가까운 3달만 자주
+      for (var k = 1; k <= 36; k++) { var dk = new Date(y, tm - 1 - k, 1), ymk = dk.getFullYear() + "-" + ("0" + (dk.getMonth() + 1)).slice(-2); if (ymk < HY_START) break; PL.push([ymk, k <= 2]); }
+      if (nm) PL.forEach(function (pq) { (function (ym, near) {
+        var o = hyGet(ym), hp = HGP[ym], stale = !o || now - o.at > (near ? 3600000 : 604800000), stale2 = near && (!hp || now - hp.at > 600000);
         if (stale || stale2) J.push(function () { return call("getHoursCell", [nm, ym + "-01"]).then(function (r) {
           if (!(r && r.grid && r.grid.rows)) return; var rows = {}; Object.keys(r.grid.rows).forEach(function (n) { rows[n] = hyRowT(r.grid.rows[n]); });
           hyPut(ym, { at: Date.now(), rows: rows, ok: true }); r.grid.ym = r.grid.ym || ym; HGP[ym] = { g: r.grid, at: Date.now() }; try { hpgPut(r.grid); } catch (e2) {}
         }); });
-      })(y + "-" + ("0" + mo).slice(-2), mo >= tm - 2);
+      })(pq[0], pq[1]); });
     } catch (e) {}
     return J;
   }

@@ -2339,3 +2339,13 @@ html.pcxm .pcs-core .k{color:#e8b54a}
 html.pcxm .pcs-core .k::after{content:" · Merry Christmas";color:#f3d48a;font-weight:700}
 @media (prefers-reduced-motion:reduce){html.pcxm #pcgar i{animation:none}}
 html.pcxm .sa,html.pcxm th.sa,html.pcxm .su ~ .sa{--pcacc:#4b8bff}html.pcxm[data-pct="light"] .sa{--pcacc:#2f6fe6}
+/* 🗓 해 넘김: 올해 순위 ‹ 연도 › */
+#pcyr .pcph .hmn{display:inline-flex;align-items:center;gap:2px;margin:0 6px 0 2px;padding:3px;border-radius:9px;background:var(--pcsoft);border:1px solid var(--pcline2)}
+#pcyr .hmn button{all:unset;box-sizing:border-box;cursor:pointer;height:28px;display:inline-flex;align-items:center;justify-content:center;border-radius:7px;font-size:12.5px;font-weight:750;color:var(--pcink);font-variant-numeric:tabular-nums}
+#pcyr .hmn button.a{width:28px;font-size:17px;line-height:1;color:var(--pcsub)}
+#pcyr .hmn button.a:hover:not(:disabled){background:var(--pcpane);color:var(--pcink)}
+#pcyr .hmn button.a:disabled{opacity:.3;cursor:default}
+#pcyr .hmn button.l{padding:0 12px;background:var(--pcpane);box-shadow:0 1px 2px rgba(0,0,0,.08);min-width:60px}
+#pcyr .hmn button.l.past{color:var(--pcacc)}
+#pcyr .hmn button:focus-visible{outline:2px solid var(--pcacc);outline-offset:1px}
+#pcyr .pcph .sp{flex:1}
