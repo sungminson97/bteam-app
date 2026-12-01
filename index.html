@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-01-14";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-01-15";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -7780,6 +7780,8 @@ document.addEventListener("focusout", function (e) {
   if (!MT.pend || !e.target || e.target.tagName !== "INPUT" || !$("mat") || !$("mat").contains(e.target)) return;
   setTimeout(function () { var a = document.activeElement; if (!MT.pend || cur !== 9 || (a && a.tagName === "INPUT" && $("mat").contains(a))) return; mtSoft(); }, 700);   // 목록을 누른 경우 그 동작이 먼저
 });
+/* ⚡ 2026-12-01 미리 받기 (아직 안 받았거나 10분 지났을 때만 · 같은 장비 겹쳐 안 보냄) */
+function mtPre(p) { try { var d = MT.data[p]; if (!(d && (d.ld || (d.t && Date.now() - d.t < MT_FRESH)))) loadMatTab(p, false); } catch (e) {} }
 function openMat(prj, ty) {
   MT.prj = prj; MT.f = "all"; MT.oz = ""; MT.s = ""; MT.tab = ""; MT.tabT = ty || ""; try { MT.o = sget("matSort") || "due"; } catch (e) {}
   try { var rc = JSON.parse(sget("matRecent") || "[]").filter(function (x) { return x !== prj; }); rc.unshift(prj); sset("matRecent", JSON.stringify(rc.slice(0, 6))); } catch (e) {}
@@ -7837,6 +7839,7 @@ function renderMat() {
       if (sub) b.appendChild(el("span", null, sub));
       b.appendChild(el("span", s ? (s.w ? "w" : "ok") : "dim", s ? s.t : "눌러서 확인"));
       b.onclick = function () { openMat(p); };
+      b.addEventListener("pointerdown", function () { mtPre(p); }, { passive: true });   // ⚡ 손가락이 닿는 순간 받기 시작
       return b;
     };
     var sec2 = function (title, note, list) {
@@ -7884,10 +7887,15 @@ function renderMat() {
       if (!L.length) { lst.appendChild(el("div", "msg", "'" + MT.q + "' 장비가 없습니다")); return; }
       L = L.map(function (p, i) { return [p, i, nfPrjKey(p).indexOf(k)]; }).sort(function (a, b) { return a[2] - b[2] || (MC[b[0]] || 0) - (MC[a[0]] || 0) || a[1] - b[1]; }).map(function (x) { return x[0]; });
       var E = []; L.slice(0, 40).forEach(function (p) { mtEntries(p).forEach(function (x) { if (nfPrjKey(x[0]).indexOf(k) >= 0 || nfPrjKey(p).indexOf(k) >= 0) E.push(x); }); });
-      E.forEach(function (x) { var b = el("button", null); b.type = "button"; b.appendChild(el("b", null, x[0])); if (x[2]) { b.className = "ty"; b.appendChild(el("small", null, x[2])); } b.onclick = function () { openMat(x[1], x[2]); }; lst.appendChild(b); });   // 🏷 Backlog처럼 장비명(EFEM · PROCESS) + TYPE, TYPE마다 한 칸
+      E.forEach(function (x) { var b = el("button", null); b.type = "button"; b.appendChild(el("b", null, x[0])); if (x[2]) { b.className = "ty"; b.appendChild(el("small", null, x[2])); } b.onclick = function () { openMat(x[1], x[2]); }; b.addEventListener("pointerdown", function () { mtPre(x[1]); }, { passive: true }); lst.appendChild(b); });   // 🏷 Backlog처럼 장비명(EFEM · PROCESS) + TYPE, TYPE마다 한 칸
       if (L.length > 40) lst.appendChild(el("div", "hint", "외 " + (L.length - 40) + "대 · 더 쳐서 좁혀 주십시오"));
     };
-    inp.oninput = function () { MT.q = inp.value; draw(); };
+    inp.oninput = function () { MT.q = inp.value; draw();
+      clearTimeout(MT.nar); MT.nar = setTimeout(function () {   // ⚡ 2026-12-01 몇 글자 쳐서 후보가 3대 이하로 좁혀지면 누르기 전에 미리 받음 (PC와 같게)
+        var k = nfPrjKey(MT.q); if (!k || !MT.list) return;
+        var L = MT.list.filter(function (p) { return nfPrjKey(p).indexOf(k) >= 0 || k.indexOf(nfPrjKey(p)) === 0; });
+        if (L.length && L.length <= 3) L.forEach(mtPre);
+      }, 350); };
     inp.onkeydown = function (e) { if (e.key === "Enter") { var k = nfPrjKey(MT.q), E = []; (MT.list || []).forEach(function (p) { if (nfPrjKey(p).indexOf(k) >= 0 || k.indexOf(nfPrjKey(p)) === 0) mtEntries(p).forEach(function (x) { if (nfPrjKey(x[0]).indexOf(k) >= 0 || nfPrjKey(p).indexOf(k) >= 0) E.push(x); }); }); if (E.length === 1) openMat(E[0][1], E[0][2]); } };
     draw();
     if (!MT.ld && !MT.lt) loadMatList(false);
@@ -12350,10 +12358,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-01-14";
+var APP_VER = "2026-12-01-15";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-01-15", ["입고 · 불출: 장비명을 몇 글자 치면 후보 장비를 미리 받아 두고, 누르는 순간 바로 받기 시작해 더 빨리 뜹니다", "PC 근무시간 오른쪽 미입력도 17:30 전에는 지난 근무일(어제) 기준으로 보여 줍니다"]],
   ["2026-12-01-14", ["PC 새로고침을 누르면 버튼이 '새로고침 중…'으로 바뀌고 알림이 떠서 진행 중인 것을 바로 알 수 있습니다"]],
   ["2026-12-01-13", ["근무시간 미입력: 오늘 미입력은 17:30부터 보여 주고, 그 전에는 지난 근무일(어제) 미입력을 보여 줍니다"]],
   ["2026-12-01-12", ["연차: 생성 · 사용 · 예정 숫자에 일수 단위(일)를 붙였습니다"]],

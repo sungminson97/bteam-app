@@ -2221,7 +2221,9 @@
     if (rk.length) { var st3 = iSec(mon + "월 근무시간 TOP 3", "1일 ~ 오늘"), tw3 = E("div", "itop"), mx3 = tot[rk[0]] || 1;
       rk.forEach(function (n, i) { var r = E("div", "r" + (i === 0 ? " f" : "") + (n === me ? " me" : "")); r.appendChild(E("b", "k", String(i + 1))); var nm3 = E("div", "n"); nm3.appendChild(E("span", null, pnm(n))); var br = E("i"); br.style.width = (tot[n] / mx3 * 100).toFixed(1) + "%"; var bw3 = E("em"); bw3.appendChild(br); nm3.appendChild(bw3); r.appendChild(nm3); var hv = E("div", "h"); hv.appendChild(E("b", null, fmtN(tot[n]))); hv.appendChild(E("small", null, "시간")); r.appendChild(hv); tw3.appendChild(r); });
       st3.appendChild(tw3); sum.appendChild(st3); }
-    if (miss.length) { var sm = iSec("오늘 미입력", miss.length + "명"), cw = E("div", "ichips"); miss.forEach(function (n) { cw.appendChild(E("span", n === me ? "me" : "", pnm(n))); }); sm.appendChild(cw); sum.appendChild(sm); }
+    var mTitle = "오늘 미입력";
+    try { if (m.missing && !m.missing.weekend && typeof missToday === "function" && !missToday()) { var pm1 = prevMissing(); miss = pm1 && pm1.names ? pm1.names : []; mTitle = pm1 ? String(pm1.label).replace(/\(.*$/, "") + " 미입력" : "어제 미입력"; } } catch (eMs) {}   // ⏰ 17:30 전엔 지난 근무일(어제)
+    if (miss.length) { var sm = iSec(mTitle, miss.length + "명"), cw = E("div", "ichips"); miss.forEach(function (n) { cw.appendChild(E("span", n === me ? "me" : "", pnm(n))); }); sm.appendChild(cw); sum.appendChild(sm); }
     if (me && g.rows[me]) {   // 내 근무시간
       var sme = iSec("내 근무시간", pnm(me)), wk = m.week, wr = wk && wk.rows ? wk.rows.filter(function (x) { return x.n === me; })[0] : null;
       sme.appendChild(iRow("이번 달", fmtN(tot[me] || 0), "", "시간"));
