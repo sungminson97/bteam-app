@@ -2519,7 +2519,7 @@ html.pcx[data-pct="dark"] .xlg .zb.nc{background:rgba(248,113,113,.18);color:#fc
 #pcotm .otd span{font-size:11px;font-weight:700;color:var(--pcsub);white-space:nowrap}
 #pcotm .otd.off span{color:var(--pcbad)}
 #pcotm .otd input{box-sizing:border-box;width:100%;max-width:52px;height:32px;text-align:center;border-radius:8px;border:1px solid var(--pcline);background:var(--pcsoft);color:var(--pcink);font:inherit;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums;outline:none}
-#pcotm .otd input[readonly]{background:var(--pcaccS);border-color:transparent;color:var(--pcacc);cursor:default}
+#pcotm .otd.on input{background:var(--pcaccS);border-color:transparent;color:var(--pcacc)}
 #pcotm .otd small{font-size:10.5px;color:var(--pcmute);font-variant-numeric:tabular-nums;min-height:13px}
 #pcotm .otd.on{border-color:var(--pcacc)}
 #pcotm .otd.over small{color:var(--pcbad);font-weight:750}

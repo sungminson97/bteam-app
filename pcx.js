@@ -2771,7 +2771,7 @@
     L.appendChild(s3);
     // 4) 주 근로시간
     var s4 = E("section", "ots"); var h4 = E("h4", null, "주 근로시간"); s4.appendChild(h4);
-    s4.appendChild(E("p", "otnote", "평일은 8시간으로 넣고, 앱에 연차 · 공가를 넣은 날은 0, 반차는 그 시간으로 넣었습니다. 모두 고칠 수 있습니다. 연장 근무일과 누적은 자동입니다."));
+    s4.appendChild(E("p", "otnote", "평일은 8시간, 앱에 연차 · 공가를 넣은 날은 0, 반차는 그 시간으로 넣었습니다. 연장 근무일은 근무 시간으로 계산합니다. 모든 칸을 고칠 수 있고 누적은 자동입니다."));
     var wk = E("div", "otwk"); s4.appendChild(wk); L.appendChild(s4);
     // 5) 시간 테이블
     var s5 = E("section", "ots"); s5.appendChild(E("h4", null, "시간별 업무내용"));
@@ -2798,7 +2798,7 @@
     else { var ex = E("button", "otext", "확장 프로그램을 설치하면 버튼 하나로 자동 입력됩니다"); ex.type = "button"; ex.onclick = otExtGuide; ft.insertBefore(ex, ft.children[1]); }
     bx.appendChild(ft);
     function setDate(k) {
-      S.date = k; var days = otWeek(k);
+      S.date = k; S.otOver = null; var days = otWeek(k);
       S.week = days.map(function (d) {   // 평일 기본 8시간 · 그날 연차 · 공가면 0 · 반차처럼 8보다 적게 적었으면 그 값 · 주말 · 휴일은 빈칸 (모두 고칠 수 있음)
         if (d === k) return null; if (otOff(d)) return "";
         var v = otCell(me, d); if (v == null || v === "") return 8;
@@ -2813,7 +2813,7 @@
       var keep = {}; S.rows.forEach(function (r) { keep[r.a + "-" + r.b] = r; });
       S.rows = bad ? [] : otRows(a, b).map(function (r) { var o = keep[r.a + "-" + r.b]; if (o) { r.lab = o.lab; if (!r.brk) { r.job = o.job; r.note = o.note; } } return r; });
       var hrs = bad ? 0 : otWork(S.rows), days = otWeek(S.date), di = days.indexOf(S.date);
-      S.week[di] = hrs;
+      S.week[di] = S.otOver != null && S.otOver !== "" ? S.otOver : hrs;   // 연장 근무일: 근무 시간으로 계산 · 직접 고치면 그 값 (시간을 다시 고르면 다시 계산)
       htag.textContent = bad ? "끝나는 시간이 시작보다 빠릅니다" : "휴게 빼고 " + otNum(hrs) + "시간"; htag.className = "ottag " + (bad ? "r" : "g");
       var w = dowOf(S.date), hol = otHoli(S.date); dtag.textContent = otDw(S.date) + "요일" + (hol ? " · " + hol : "") + (otOff(S.date) ? "" : " · 평일입니다"); dtag.className = "ottag " + (otOff(S.date) ? "" : "r");
       qa("button", quick).forEach(function (x) { x.classList.toggle("on", x.dataset.k === S.date); });
@@ -2822,8 +2822,8 @@
       days.forEach(function (k, i) {
         var c = E("div", "otd" + (k === S.date ? " on" : "") + (otOff(k) ? " off" : "")); c.appendChild(E("span", null, otDw(k) + " " + md(k)));
         var inp = E("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.value = S.week[i] === "" || S.week[i] == null ? "" : otNum(S.week[i]);
-        if (k === S.date) { inp.readOnly = true; inp.title = "근무 시간에서 자동으로 계산합니다"; }
-        inp.oninput = function () { var v = inp.value.replace(/[^\d.]/g, ""); inp.value = v; S.week[i] = v === "" ? "" : +v; cumDraw(); paint(); };
+        if (k === S.date) inp.title = "근무 시간에서 자동으로 계산합니다 · 직접 고칠 수 있습니다";
+        inp.oninput = function () { var v = inp.value.replace(/[^\d.]/g, ""); inp.value = v; S.week[i] = v === "" ? "" : +v; if (k === S.date) S.otOver = S.week[i]; cumDraw(); paint(); };
         c.appendChild(inp); var cu = E("small"); c.appendChild(cu); wk.appendChild(c);
       });
       cumDraw();
@@ -2851,7 +2851,7 @@
     }
     function remember() { var w = (P.why || []).filter(function (x) { return x !== S.why; }); if (S.why) w.unshift(S.why); P.why = w.slice(0, 8); P.st = S.st; P.en = S.en; otSaveP(P); }
     din.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(din.value)) setDate(din.value); };
-    sst.onchange = sen.onchange = draw; win.oninput = function () { S.why = win.value.trim(); paint(); qa(".ottr input:not(.nt)", tbx).forEach(function (j) { j.placeholder = S.why || "사유와 같습니다"; }); };
+    sst.onchange = sen.onchange = function () { S.otOver = null; draw(); }; win.oninput = function () { S.why = win.value.trim(); paint(); qa(".ottr input:not(.nt)", tbx).forEach(function (j) { j.placeholder = S.why || "사유와 같습니다"; }); };
     bT.onclick = function () { if (otCopyText(otTitle(S))) toast("제목을 복사했습니다 · 전자결재 제목 칸에 붙여 넣습니다"); else toast("복사하지 못했습니다 · 제목을 직접 골라 복사합니다", true); bT.classList.add("done"); remember(); };
     bB.onclick = function () {
       if (!S.why) { win.focus(); toast("연장 근무 사유를 넣어야 합니다", true); return; }
