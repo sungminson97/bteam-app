@@ -1759,7 +1759,15 @@
   tool.innerHTML = '<button type="button" class="on" id="pctname">현황판</button><button type="button" id="pcfind">찾기 <kbd>Ctrl K</kbd></button><button type="button" id="pcref">새로고침</button><i></i><button type="button" id="pctheme" style="display:none">밝게</button><button type="button" id="pclock2">잠그기</button><button type="button" id="pcset">설정</button>';
   D.body.appendChild(tool);
   D.getElementById("pcfind").onclick = function () { var b = $("pcsrch"); if (b) b.click(); };
-  D.getElementById("pcref").onclick = function () { var b = $("ref"); if (b) b.click(); };
+  /* 2026-12-01 새로고침: 누르면 바로 '새로고침 중…' + 알림 → 끝나면 원래대로 (예전: 버튼은 그대로라 눌렸는지 몰랐음) */
+  D.getElementById("pcref").onclick = function () {
+    var me = this, b = $("ref"); if (!b || window.REF || me.classList.contains("busy")) return;
+    me.classList.add("busy"); me.textContent = "새로고침 중…"; me.disabled = true;
+    try { toast("최신 내용을 불러오는 중입니다"); } catch (eT) {}
+    b.click();
+    var t0 = Date.now(), done = function () { me.classList.remove("busy"); me.textContent = "새로고침"; me.disabled = false; };
+    (function wait() { if (!window.REF || Date.now() - t0 > 60000) { setTimeout(done, 250); return; } setTimeout(wait, 200); })();
+  };
   D.getElementById("pctheme").onclick = function () { try { if (window.PCCUS && PCCUS.theme) { PCCUS.theme = ""; localStorage.setItem("pcCus_" + (sget("pcName") || ""), JSON.stringify(PCCUS)); } } catch (eC) {} themeSet(H0.getAttribute("data-pct") === "light" ? "dark" : "light"); try { if (HM.on) homeRender(false); } catch (e) {} };
   D.getElementById("pclock2").onclick = function () { D.getElementById("pclock").click(); };
   D.getElementById("pcset").onclick = function () { D.getElementById("pcmenu").click(); };
