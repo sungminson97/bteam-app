@@ -1778,6 +1778,7 @@
     var w = E("div", "pcdc"), L = window.store && store.leave, ls = L ? (day ? L.d1 : L.d0) : [];
     var a = E("span", "lv"); a.appendChild(E("b", null, day ? "내일 휴가" : "오늘 휴가")); a.appendChild(E("span", null, ls && ls.length ? ls.map(function (x) { return pnm(x.n) + " " + (x.k || "연차"); }).join(" · ") : "없음")); if (!(ls && ls.length)) a.classList.add("z"); w.appendChild(a);
     var ms = window.H && H.meta && H.meta.missing;
+    try { if (ms && !ms.weekend && typeof missToday === "function" && !missToday()) { var pm0 = prevMissing(); ms = pm0 ? { label: pm0.label, names: pm0.names } : null; } } catch (eM) {}   // ⏰ 17:30 전엔 지난 근무일(어제) 미입력
     if (ms && ms.names) { var b = E("span", "ms" + (ms.names.length ? "" : " z")); b.appendChild(E("b", null, "근무시간 미입력" + (ms.label ? " " + ms.label : ""))); b.appendChild(E("span", null, ms.names.length ? ms.names.map(pnm).join(" · ") : "모두 입력")); if (ms.names.length) { b.title = "누르면 근무시간으로 갑니다"; b.onclick = function () { pcGo(3); }; } w.appendChild(b); }
     return w;
   }

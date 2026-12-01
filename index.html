@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-01-12";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-01-13";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -11219,11 +11219,15 @@ function openWeekDetail(r, i) {
 function closeWeekDetail() { $("wkov").className = "ov"; }
 $("wkov").onclick = function (e) { if (e.target === this) closeWeekDetail(); };
 
+/* ⏰ 2026-12-01 오늘 미입력은 17:30부터 (그 전엔 아직 일하는 중) · 그 전엔 지난 근무일(어제) 미입력만 */
+var MISS_CUT = 17 * 60 + 30;
+function missToday() { var d = new Date(); return d.getHours() * 60 + d.getMinutes() >= MISS_CUT; }
 // 금일 근무시간 미입력자
 function renderMissing(m) {
   var b = $("hmiss");
   b.innerHTML = "";
   if (!m) { b.style.display = "none"; return; }
+  if (!m.skipped && !m.weekend && !missToday()) { b.style.display = "none"; return; }   // 17:30 전: 어제 미입력은 위 띠(prevBanner)가 보여 줌
   b.style.display = "block";
 
   if (m.skipped) {
@@ -12346,10 +12350,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-01-12";
+var APP_VER = "2026-12-01-13";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-01-13", ["근무시간 미입력: 오늘 미입력은 17:30부터 보여 주고, 그 전에는 지난 근무일(어제) 미입력을 보여 줍니다"]],
   ["2026-12-01-12", ["연차: 생성 · 사용 · 예정 숫자에 일수 단위(일)를 붙였습니다"]],
   ["2026-12-01-11", ["연차: 입사 1년 미만은 월차(한 달 개근마다 1일 · 최대 11일)를 저절로 계산해 남은 연차에 더해 보여 줍니다", "연차: 월차가 언제 더 생기고 언제 소멸되는지(입사 1년이 되는 날) 함께 보여 줍니다"]],
   ["2026-12-01-10", ["업로드: 완료로 기록을 누르면 바로 알림이 뜨고, 그 검수가 초록색 '완료 기록 중'으로 바뀐 뒤 목록에서 빠집니다"]],
