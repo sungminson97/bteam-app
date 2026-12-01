@@ -2793,7 +2793,7 @@
     ft.appendChild(steps); ft.appendChild(E("span", "sp"));
     var EXT = otExt(), bErp = E("button", "pcbtn", "신청서 양식 열기"), bT = E("button", "pcbtn", "제목 복사"), bB = E("button", "pcbtn" + (EXT ? "" : " pri otgo"), "본문 복사"), bA = E("button", "pcbtn pri otgo", "전자결재에 자동 입력");
     [bErp, bT, bB].concat(EXT ? [bA] : []).forEach(function (b) { b.type = "button"; ft.appendChild(b); });
-    if (EXT) { steps.innerHTML = ""; ["전자결재에 자동 입력을 누릅니다", "열린 양식에 제목과 본문이 자동으로 채워집니다 · 로그인 화면이 나오면 로그인만 합니다", "미리 들어가 있는 결재선과 내용을 확인하고 상신합니다"].forEach(function (t) { steps.appendChild(E("li", null, t)); }); }
+    if (EXT) { steps.innerHTML = ""; ["전자결재에 자동 입력을 누릅니다", "열린 양식에 제목 · 본문 · 수신및참조가 자동으로 채워집니다 · 로그인 화면이 나오면 로그인만 합니다", "미리 들어가 있는 결재선과 내용을 확인하고 상신합니다"].forEach(function (t) { steps.appendChild(E("li", null, t)); }); }
     else { var ex = E("button", "otext", "확장 프로그램을 설치하면 버튼 하나로 자동 입력됩니다"); ex.type = "button"; ex.onclick = otExtGuide; ft.insertBefore(ex, ft.children[1]); }
     bx.appendChild(ft);
     function setDate(k) {
@@ -2860,7 +2860,7 @@
     bA.onclick = function () {   // 확장 프로그램(제조1-B 전자결재 자동 입력)에 신청서를 넘기고 양식을 엶 → 양식이 뜨면 확장 프로그램이 제목 · 본문을 채움
       if (!S.why) { win.focus(); toast("연장 근무 사유를 넣어야 합니다", true); return; }
       var url = otFormUrl(), html = otHtml({ date: S.date, why: S.why, week: S.week, rows: S.rows, name: me });
-      window.postMessage({ type: "NB_AUTO_FILL", payload: { formId: "1036", title: otTitle(S), html: html, url: url } }, location.origin);
+      window.postMessage({ type: "NB_AUTO_FILL", payload: { formId: "1036", title: otTitle(S), html: html, url: url, refs: [{ q: "남희곤", id: "남희곤", label: "남희곤", user: 1 }, { q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] } }, location.origin);
       try { window.open(url, "_blank"); } catch (e) {}
       toast("전자결재 양식을 열고 자동으로 채웁니다 · 로그인 화면이 나오면 로그인만 합니다"); bA.classList.add("done"); remember();
     };

@@ -9,7 +9,7 @@
       if (Date.now() - p.at > 15 * 60000) { chrome.storage.local.remove("nbPending"); return; }
       if (hashFormId() === p.formId && isNewDoc()) {
         if (sent) return; sent = true;
-        window.postMessage({ type: "NB_FILL_DO", title: p.title, html: p.html }, location.origin);
+        window.postMessage({ type: "NB_FILL_DO", title: p.title, html: p.html, refs: p.refs || [] }, location.origin);
       } else if (!/#\/popup/.test(location.hash) && p.url && document.body && !/LOG IN/.test(document.body.innerText)) {
         location.href = p.url;   // 로그인 뒤 그룹웨어 홈으로 왔으면 양식으로 이동
       }
