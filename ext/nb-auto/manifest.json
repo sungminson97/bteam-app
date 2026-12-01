@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "제조1-B 전자결재 자동 입력",
+  "short_name": "제조1-B 자동 입력",
+  "version": "1.0.0",
+  "description": "제조1-B 앱에서 만든 신청서를 나인벨 전자결재 양식에 자동으로 채웁니다. 상신은 직접 확인 후 누릅니다.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://sungminson97.github.io/*", "https://uc.ninebell.co.kr/*", "https://erp.ninebell.co.kr/*"],
+  "icons": { "128": "icon128.png" },
+  "content_scripts": [
+    { "matches": ["https://sungminson97.github.io/bteam-app/*"], "js": ["app.js"], "run_at": "document_start" },
+    { "matches": ["https://erp.ninebell.co.kr/*"], "js": ["erp.js"], "run_at": "document_idle" },
+    { "matches": ["https://uc.ninebell.co.kr/*"], "js": ["uc.js"], "run_at": "document_idle" },
+    { "matches": ["https://uc.ninebell.co.kr/*"], "js": ["uc_main.js"], "run_at": "document_idle", "world": "MAIN" }
+  ]
+}

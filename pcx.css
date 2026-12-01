@@ -2554,3 +2554,22 @@ html.pcx[data-pct="dark"] .xlg .zb.nc{background:rgba(248,113,113,.18);color:#fc
 #pcotm .fmf .pcbtn:disabled{opacity:.45;cursor:not-allowed;filter:none}
 #pcotm .fmf .pcbtn.done:not(.otgo){border-color:var(--pcok);color:var(--pcok)}
 #pcotm .otst li{border:0;padding:0;background:none}
+#pcotm .otext{all:unset;cursor:pointer;font-size:12px;font-weight:700;color:var(--pcacc);margin-left:14px;white-space:nowrap}
+#pcotm .otext:hover{text-decoration:underline}
+#pcextm{position:fixed;inset:0;z-index:91;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0);transition:background .2s}
+#pcextm.on{background:rgba(0,0,0,.42)}
+#pcextm .fm{width:min(620px,calc(100vw - 80px));border-radius:16px;background:var(--pcpane);border:1px solid var(--pcline);box-shadow:0 30px 80px rgba(0,0,0,.4);color:var(--pcink);transform:translateY(14px);opacity:0;transition:transform .24s cubic-bezier(.2,.8,.2,1),opacity .18s}
+#pcextm.on .fm{transform:none;opacity:1}
+#pcextm .fmh{display:flex;align-items:flex-start;gap:14px;padding:22px 26px 14px}
+#pcextm .fmh>div{flex:1}
+#pcextm .fmh .cap{display:block;font-size:12.5px;font-weight:700;color:var(--pcsub);margin-bottom:6px}
+#pcextm .fmh h3{margin:0;font-size:22px;font-weight:850;letter-spacing:-.03em}
+#pcextm .fmh p{margin:8px 0 0;font-size:13px;line-height:1.6;color:var(--pcsub)}
+#pcextm .fx{all:unset;cursor:pointer;height:32px;padding:0 14px;border-radius:9px;border:1px solid var(--pcline);font-size:12.5px;font-weight:700;color:var(--pcsub)}
+#pcextm .fmb{padding:4px 26px 24px}
+#pcextm .exst{margin:0;padding:0;list-style:none;counter-reset:e;display:grid;gap:0}
+#pcextm .exst li{counter-increment:e;display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--pcline2);font-size:13.5px}
+#pcextm .exst li:before{content:counter(e);flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--pcaccS);color:var(--pcacc);font-size:12px;font-weight:850}
+#pcextm .exst b{flex:1;font-weight:700;line-height:1.5}
+#pcextm .exst .pcbtn{flex:none;height:34px;text-decoration:none}
+#pcextm .exnote{margin:14px 0 0;font-size:12px;line-height:1.6;color:var(--pcmute)}
