@@ -5,7 +5,7 @@ window.__nbLocalHub = function () {
 // 확장과 주고받는 말: {nb:"get"|"set"|"del", key, value, id} / 답: {nb:"got", id, value}
 // 즐겨찾기 버튼(확장 없이)으로 부를 때도 같은 파일: 버튼을 누르면 window.__nbManual = 1 로 이 파일을 불러옴 · 두 번째부터는 NB.run(true)
 if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) window.NB.run(true); } else { window.__nbHub = 1; (function () {
-  var NB = window.NB = { ver: "2026-12-02-5" }, seq = 0, wait = {}, APP = "https://sungminson97.github.io";
+  var NB = window.NB = { ver: "2026-12-02-6" }, seq = 0, wait = {}, APP = "https://sungminson97.github.io";
   function nbOrigin(o) { return o === APP || /^https:\/\/(uc|erp)\.ninebell\.co\.kr$/.test(o); }
   window.addEventListener("message", function (e) { if (e.source !== window || !e.data || e.data.nb !== "got") return; var cb = wait[e.data.id]; if (cb) { delete wait[e.data.id]; cb(e.data.value); } });
   NB.get = function (key) { return new Promise(function (r) { var id = ++seq; wait[id] = r; window.postMessage({ nb: "get", id: id, key: key }, location.origin); setTimeout(function () { if (wait[id]) { delete wait[id]; r(undefined); } }, 3000); }); };
@@ -356,14 +356,14 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
   //   → 사람이 즐겨찾기 · 실행을 누른 순간에 빈 창을 먼저 열어 두고, ERP가 창을 열려고 할 때 그 창으로 보냄 (창 이름에 신청 내용도 실어 둠)
   function preOpen(q) {
     try { if (ST && ST.pre && !ST.pre.closed) ST.pre.close(); } catch (e) {}
-    var w = null; try { w = window.open("", "NBP1" + JSON.stringify(Object.assign({}, q, { w: 1 })), "width=981,height=769,scrollbars=yes"); } catch (e) {}
+    var w = null; try { w = window.open("", "NBP1" + JSON.stringify(Object.assign({}, q, { w: 1 })));   // 작은 팝업 창은 즐겨찾기 막대가 없어서 → 새 탭으로 } catch (e) {}
     if (w) { try { w.document.title = "결재 양식 준비 중"; w.document.body.innerHTML = "<div style=\"font:15px/1.65 'Malgun Gothic',sans-serif;padding:44px 40px;color:#1f2937\"><b style='display:block;font-size:20px;margin-bottom:10px'>결재 양식을 준비하고 있습니다</b><p style='margin:0 0 8px;color:#4b5563'>에이전트가 ERP에서 휴가신청서를 채우고 결재상신을 누르면 이 창에 결재 양식이 열립니다.</p><p style='margin:0;color:#4b5563'>양식이 열리면 즐겨찾기의 <b>제조1-B 자동 입력</b>을 한 번 누릅니다. 제목 · 결재선 · 수신및참조를 채웁니다.</p></div>"; window.focus(); } catch (e) {} }
     if (ST) ST.pre = w; return w;
   }
   function preMsg(t) { try { var w = ST && ST.pre; if (w && !w.closed) w.document.body.innerHTML = "<div style=\"font:15px/1.65 'Malgun Gothic',sans-serif;padding:44px 40px;color:#1f2937\"><b style='display:block;font-size:20px;margin-bottom:10px'>확인이 필요합니다</b><p style='margin:0;color:#4b5563'>" + esc(t) + "</p></div>"; } catch (e) {} }
   function hookOpen(cw) {
     try { if (cw.__nbOpen) return; var o = cw.open; cw.__nbOpen = 1;
-      cw.open = function (u, n, f) { var w = ST && ST.pre; if (u && w && !w.closed) { try { w.location.href = String(u); } catch (e) {} return w; } return o.call(cw, u, n, f); };
+      cw.open = function (u, n, f) { var w = ST && ST.pre; if (u && w && !w.closed) { try { w.location.href = String(u); } catch (e) {} return w; } return o.call(cw, u, n); };   // 막혀서 미리 연 창이 없을 때도 새 탭으로 (팝업 창은 즐겨찾기 막대가 없음)
     } catch (e) {}
   }
   async function stApplied(p, Wn) {   // 결재상신 뒤: 결재 양식 창이 열렸는지 · 팝업이 막혔는지 확인
