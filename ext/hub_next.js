@@ -204,6 +204,8 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
       if (!card) { prog(p, 0, "bad", "근태신청 화면이 보이지 않습니다. 오른쪽 위 프로필에서 부서를 전사공통(인사)로 바꾸고 변경적용을 누른 뒤, 이 화면을 새로고침하고 즐겨찾기를 다시 누릅니다."); lvBusy = false; return; }
       prog(p, 1, "run");
       var $ = window.jQuery, k = window.kendo;
+      if (!window.__nbAx) { window.__nbAx = 1; $(document).ajaxComplete(function (ev, x, o) { if (!/offYearList/.test(o && o.url || "")) return; try { var dd = x.responseJSON || JSON.parse(x.responseText), r0 = (dd.data || [])[0]; if (r0 && r0.JAN_YTOT != null) window.__nbLeft = r0.JAN_YTOT; } catch (eX) {} }); }   // 잔여 연차: 창 위 표가 그림(캔버스)이라 ERP가 받아 오는 값을 그대로 읽음
+      window.__nbLeft = null;
       var dlgOpen = function () { var d = $("#PAMAAH00100_VACA"); return d.length && d.is(":visible") ? d : null; };
       if (!dlgOpen()) fire(card);
       var D = await until(function () { return dlgOpen() && k.widgetInstance(dlgOpen().find("#ddl_ApplyAttend")) && dlgOpen(); }, 12000);
@@ -224,7 +226,7 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
       D.find("#result_CalDate").val("");
       D.find("#btn_vaca").trigger("click");
       var days = await until(function () { var v = D.find("#result_CalDate").val(); return v !== "" && v != null ? v : null; }, 10000);
-      var rm = (txt(D[0]).match(/연차\s+([\d.]+)\s+([\d.]+)\s+(-?[\d.]+)/) || []), left = rm[3];
+      await until(function () { return window.__nbLeft != null; }, 3000); var left = window.__nbLeft;
       var over = left != null && days != null && /연차|반차|반반차/.test(p.type) && +days > +left;
       var btn = D.find("#btnApply")[0] || leaf("결재상신", D[0])[0];
       if (btn) { btn.style.outline = "3px solid #f59e0b"; btn.style.outlineOffset = "2px"; btn.addEventListener("click", function () { btn.style.outline = ""; prog(p, 4, "run", "결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다. 제목 · 결재선 · 수신참조를 채웁니다."); }, { once: true }); }
