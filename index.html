@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-03-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-03-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -5141,7 +5141,15 @@ function call(fn, args, editPin) {
   }
   return callRun(fn, args, editPin);
 }
-var _callHp = call; call = function (fn, args, editPin) { var p = _callHp(fn, args, editPin); return fn === "getHoursCell" && p && p.then ? p.then(hpClean) : p; };   // 🧹 지난달 근무시간은 hpClean으로 거름
+var _callHp = call; call = function (fn, args, editPin) {
+  // 🧑‍💼 2026-12-03 근무시간 명단에 없는 이름(이트라이브 · 대표님 등 전용 PIN 계정)으로 근무시간 표를 부르면 서버가 "이름을 찾을 수 없습니다" 오류를 냄
+  //   → 표(팀 전체 칸)만 필요한 요청이라 명단 첫 사람 이름으로 대신 부름 · 명단을 아직 못 받았으면 부르지 않음
+  if (fn === "getHoursCell" && args && args[0]) {
+    var hn = (typeof H !== "undefined" && H.meta && H.meta.names) || null;
+    if (hn && hn.length && hn.indexOf(args[0]) < 0) args = [hn[0]].concat(args.slice(1));
+    else if (!hn && !/^[가-힣]{2,4}$/.test(String(args[0]).replace(/^개발자\(\s*|\s*\)$/g, ""))) return Promise.resolve(null);
+  }
+  var p = _callHp(fn, args, editPin); return fn === "getHoursCell" && p && p.then ? p.then(hpClean) : p; };   // 🧹 지난달 근무시간은 hpClean으로 거름
 function callRun(fn, args, editPin) {
   var pin0 = getPin();
   return rawCall(pin0, fn, args, editPin).then(function (j) {
@@ -12378,10 +12386,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-03-1";
+var APP_VER = "2026-12-03-2";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-03-2", ["근무시간 명단에 없는 계정으로 열었을 때 근무시간 표를 불러오다 멈추던 문제를 고쳤습니다"]],
   ["2026-12-03-1", ["PC 현황판 이름을 대시보드로 바꿨습니다", "대시보드 위에 TODAY와 그달 1주차 ~ 5주차를 두었습니다. 처음에는 항상 TODAY로 열리고, 주차는 달마다 자동으로 나뉩니다", "주차를 고르면 그 주에 잡힌 자재불출 ~ 출하 공정을 장비별 날짜와 함께 한 화면에 보여 줍니다", "공정 열두 곳의 건수를 한 줄로 모아 보여 주고, 누르면 그 공정 칸으로 이동합니다", "대시보드 아래에 업로드 미입력(올릴 검수 · 작업자 미입력 · SITE 빈칸)을 보여 줍니다"]],
   ["2026-12-02-12", ["에이전트가 ERP 휴가신청서의 결재상신까지 자동으로 누릅니다 (잔여 연차보다 많이 신청하면 멈추고 알려 줍니다)", "결재 양식 창이 미리 열려 있다가 결재상신 뒤 바로 양식으로 바뀌고, 그 창에서 즐겨찾기를 한 번 누르면 제목 · 결재선 · 수신및참조를 채웁니다"]],
   ["2026-12-02-11", ["ERP 근태신청 화면에서 자동 입력 버튼을 누르면 ERP 안에 에이전트 화면이 열립니다", "왼쪽에서 휴가 종류 · 기간 · 사유를 고르고, 오른쪽 실제 ERP 화면이 단계마다 채워지는 모습을 보며 진행합니다", "부여 · 사용 · 잔여 연차를 ERP 기준으로 바로 보여 줍니다"]],
