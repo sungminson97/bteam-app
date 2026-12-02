@@ -203,6 +203,7 @@
       .replace(/PIN을 다시 입력합니다/, "개인 PIN을 다시 넣습니다").replace(/PIN을 입력합니다/, "개인 PIN을 넣습니다");
   }
   function loginShow(note, bad) {
+    if (S.mode === "lg" && S.step === 2 && !window.PCX_DONE) return;   // 2026-12-02 PIN을 넣는 중이면(개인 · 전용) 뒤에서 온 '다시 로그인' 신호로 이름 목록으로 되돌리지 않음
     BT.on = false; sMode("lg"); footBuild(); ring(0, true); ticks(0);
     if (window.PCX_DONE) { doneStep(function () { sc().classList.remove("ok"); ring(0, true); if (S.name) pinStep(note, bad); else nameStep(note, bad); }); return; }
     if (sget("pcVip") === "1" && sget("vip") === "1") { vipStep(note, bad); return; }   // 전용 PIN으로 쓰던 PC: 잠그면 전용 PIN 칸으로
