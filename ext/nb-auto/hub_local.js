@@ -356,7 +356,7 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
   //   → 사람이 즐겨찾기 · 실행을 누른 순간에 빈 창을 먼저 열어 두고, ERP가 창을 열려고 할 때 그 창으로 보냄 (창 이름에 신청 내용도 실어 둠)
   function preOpen(q) {
     try { if (ST && ST.pre && !ST.pre.closed) ST.pre.close(); } catch (e) {}
-    var w = null; try { w = window.open("", "NBP1" + JSON.stringify(Object.assign({}, q, { w: 1 })));   // 작은 팝업 창은 즐겨찾기 막대가 없어서 → 새 탭으로 } catch (e) {}
+    var w = null; try { w = window.open("", "NBP1" + JSON.stringify(Object.assign({}, q, { w: 1 }))); } catch (e) {}   // 작은 팝업 창은 즐겨찾기 막대가 없어서 → 새 탭으로
     if (w) { try { w.document.title = "결재 양식 준비 중"; w.document.body.innerHTML = "<div style=\"font:15px/1.65 'Malgun Gothic',sans-serif;padding:44px 40px;color:#1f2937\"><b style='display:block;font-size:20px;margin-bottom:10px'>결재 양식을 준비하고 있습니다</b><p style='margin:0 0 8px;color:#4b5563'>에이전트가 ERP에서 휴가신청서를 채우고 결재상신을 누르면 이 창에 결재 양식이 열립니다.</p><p style='margin:0;color:#4b5563'>양식이 열리면 즐겨찾기의 <b>제조1-B 자동 입력</b>을 한 번 누릅니다. 제목 · 결재선 · 수신및참조를 채웁니다.</p></div>"; window.focus(); } catch (e) {} }
     if (ST) ST.pre = w; return w;
   }
