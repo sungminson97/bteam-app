@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-02-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-02-6";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -5404,8 +5404,8 @@ function verify(pin, typed) {
     }
     if (j.ok && j.data && j.data.level === "vip") {   // 열람 계정 (총괄팀장 · 생산관리 등): 데이터는 팀과 같게 · 수정은 못 함
       sdel("editPin"); sdel("viewOnly");
-      if (j.data.ceo) {   // 대표님 전용 PIN: 이름 · 승인 없이 최동원 대표님
-        if (typed) { vipAsk(pin, pre, j.data.name || "최동원"); return; }
+      if (j.data.ceo) {   // 대표님 · 이름 전용 PIN: 이름 · 승인 없이 그 PIN의 이름으로 (최동원 대표님 · 이트라이브 등)
+        if (typed) { vipAsk(pin, pre, j.data.name || "최동원", !!j.data.named); return; }
         sset("myName", j.data.name || "최동원"); sset("nameOK", "1");
       }
       if (typed && !(isVip() && nameDone())) { vipAsk(pin, pre); return; }
@@ -5521,7 +5521,7 @@ function vipBlocked() {
   ["vip", "nameOK", "myName", "vipPend"].forEach(function (k) { try { sdel(k); } catch (e) {} });
 }
 var VIP_TITLE = { "최동원": "대표님", "김재환": "총괄팀장님", "김성현": "프로님" };   // 서버(VipApp.gs VIP_TITLES)가 주는 호칭이 있으면 그걸 씀
-function vipAsk(pin, pre, fixed) {
+function vipAsk(pin, pre, fixed, named) {
   setGate("enter");
   $("gin").style.display = "none"; $("gpin").style.display = "none"; $("gbtns").style.display = "none";
   var gi = $("gicon"); gi.innerHTML = ""; gi.style.display = "none";
@@ -5611,7 +5611,7 @@ function vipAsk(pin, pre, fixed) {
       setTimeout(function () { try { pjPrefetch(); } catch (eP) {} }, 2500);   // PJ 전환 미리 받기
     };
   }
-  if (fixed) { nm = fixed; VIP_TITLE[nm] = "대표님"; $("geb").textContent = "대표님 전용"; welcome(); }
+  if (fixed) { nm = fixed; if (named) { delete VIP_TITLE[nm]; $("geb").textContent = "전용 PIN"; } else { VIP_TITLE[nm] = "대표님"; $("geb").textContent = "대표님 전용"; } welcome(); }
   else askName();
 }
 function guestAsk(gt, pre) {
@@ -12375,7 +12375,7 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-02-5";
+var APP_VER = "2026-12-02-6";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
@@ -14639,7 +14639,7 @@ function dlVipPeople(vs) {
     nb.appendChild(el("span", "vtg" + (on ? " ed" : ""), on ? "편집 권한" : "보기 전용"));
     a.appendChild(nb);
     var dv = P.devs.length ? P.devs.map(function (d) { return "기기-" + d.dev + (d.at ? " · " + d.at : ""); }).join("\n") : "아직 접속 기록 없음";
-    var sm = el("span", "vdv", (P.ceo ? "대표님 전용 PIN · " : "") + dv); sm.style.whiteSpace = "pre-line"; a.appendChild(sm);
+    var sm = el("span", "vdv", (P.ceo ? (n === "최동원" ? "대표님 전용 PIN · " : "전용 PIN · ") : "") + dv); sm.style.whiteSpace = "pre-line"; a.appendChild(sm);
     rr.appendChild(a);
     var vm = el("div", "em vipe"); vm.dataset.n = n;
     if (!P.ceo) {
