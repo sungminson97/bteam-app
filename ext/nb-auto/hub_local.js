@@ -5,7 +5,7 @@ window.__nbLocalHub = function () {
 // 확장과 주고받는 말: {nb:"get"|"set"|"del", key, value, id} / 답: {nb:"got", id, value}
 // 즐겨찾기 버튼(확장 없이)으로 부를 때도 같은 파일: 버튼을 누르면 window.__nbManual = 1 로 이 파일을 불러옴 · 두 번째부터는 NB.run(true)
 if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) window.NB.run(true); } else { window.__nbHub = 1; (function () {
-  var NB = window.NB = { ver: "2026-12-02-4" }, seq = 0, wait = {}, APP = "https://sungminson97.github.io";
+  var NB = window.NB = { ver: "2026-12-02-5" }, seq = 0, wait = {}, APP = "https://sungminson97.github.io";
   function nbOrigin(o) { return o === APP || /^https:\/\/(uc|erp)\.ninebell\.co\.kr$/.test(o); }
   window.addEventListener("message", function (e) { if (e.source !== window || !e.data || e.data.nb !== "got") return; var cb = wait[e.data.id]; if (cb) { delete wait[e.data.id]; cb(e.data.value); } });
   NB.get = function (key) { return new Promise(function (r) { var id = ++seq; wait[id] = r; window.postMessage({ nb: "get", id: id, key: key }, location.origin); setTimeout(function () { if (wait[id]) { delete wait[id]; r(undefined); } }, 3000); }); };
@@ -146,7 +146,7 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
 
   // ── 2) 에이전트 · 연차 신청: 앱 → ERP 근태신청(휴가신청서 입력 · 일수산정) → [사람: 결재상신] → 결재 양식(제목 · 결재선 · 수신참조) → [사람: 상신] ──
   //   단계 진행은 오른쪽 위 패널로 보이고, 앱 창에도 실시간으로 알림 (ERP 창이 결재 양식 창의 소식을 앱으로 넘겨 줌)
-  var LV_STEPS = [["접속", "근태신청 화면 확인"], ["신청서 열기", "휴가신청서 신청"], ["입력", "휴가 종류 · 기간 · 사유"], ["일수 확인", "일수산정 · 잔여 연차"], ["결재 양식", "제목 · 결재선 · 수신참조"], ["확인 · 상신", "직접 확인한 뒤 상신"]];
+  var LV_STEPS = [["접속", "근태신청 화면 확인"], ["신청서 열기", "휴가신청서 신청"], ["입력", "휴가 종류 · 기간 · 사유"], ["일수 확인 · 결재상신", "일수산정 · 잔여 연차 비교 후 결재상신"], ["결재 양식", "양식 창에서 즐겨찾기 → 제목 · 결재선 · 수신참조"], ["확인 · 상신", "직접 확인한 뒤 상신"]];
   var LVP = null;
   function toApp(m) { try { window.opener && window.opener.postMessage(m, "*"); } catch (e) {} }
   function prog(p, i, st, note) {   // st: run · done · wait(개입) · bad
@@ -235,10 +235,15 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
       await until(function () { return Wn.__nbLeft != null; }, 3000); var left = Wn.__nbLeft;
       var over = left != null && days != null && /연차|반차|반반차/.test(p.type) && +days > +left;
       var btn = D.find("#btnApply")[0] || leaf("결재상신", D[0])[0];
+      if (btn && !over && Wn !== window && ST) {   // 2026-12-02 에이전트 화면에서는 결재상신까지 자동 (잔여 연차보다 많으면 멈추고 사람이 확인)
+        prog(p, 3, "done", "신청 " + days + "일" + (left != null ? " · 잔여 연차 " + left + "일" : "") + ". 결재상신을 누릅니다.");
+        prog(p, 4, "run", "결재상신을 눌렀습니다. 결재 양식 창을 여는 중입니다.");
+        fire(btn); stApplied(p, Wn); lvBusy = false; return;
+      }
       if (btn) { btn.style.outline = "3px solid #f59e0b"; btn.style.outlineOffset = "2px"; btn.addEventListener("click", function () { btn.style.outline = ""; prog(p, 4, "run", "결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다. 제목 · 결재선 · 수신참조를 채웁니다."); }, { once: true }); }
       var note = "신청 " + (days == null ? "?" : days) + "일" + (left != null ? " · 잔여 연차 " + left + "일" : "") + ". 내용을 확인하고 " + (Wn !== window ? "오른쪽 화면에서 " : "") + "주황 테두리의 결재상신을 누릅니다. 결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다.";
-      if (over) note = "신청 " + days + "일이 잔여 연차 " + left + "일보다 많습니다. 기간을 다시 확인합니다. 그대로 신청하려면 주황 테두리의 결재상신을 누릅니다. 결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다.";
-      prog(p, 3, over ? "bad" : "wait", note);
+      if (over) note = "신청 " + days + "일이 잔여 연차 " + left + "일보다 많습니다. 기간을 다시 확인합니다. 그대로 신청하려면 " + (Wn !== window ? "오른쪽 화면에서 " : "") + "주황 테두리의 결재상신을 누릅니다. 결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다.";
+      prog(p, 3, over ? "bad" : "wait", note); if (over) preMsg("잔여 연차보다 많이 신청해 에이전트가 멈췄습니다. ERP 화면에서 확인한 뒤 결재상신을 직접 누르면 이 창에 결재 양식이 열립니다.");
       toApp({ nb: "prog", id: p.id, step: 3, st: over ? "bad" : "wait", note: note, days: days, left: left });
     } catch (err) { prog(p, LVP ? Math.max(0, LVP.st.indexOf("run")) : 0, "bad", "자동 입력 중 문제가 생겼습니다: " + (err && err.message || err)); }
     lvBusy = false;
@@ -286,7 +291,7 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
     stCss(); LVP = null;
     var auto = !!p, S = p ? { t: p.type, a: p.from, b: p.to || p.from, why: p.reason || "", title: p.title, tEdit: true, id: p.id } : { t: "연차", a: nextWork(), b: "", why: "", title: "", tEdit: false, id: "" };
     var el = document.createElement("div"); el.id = "nbStudio";
-    el.innerHTML = "<div class='sh'><div><h1>에이전트 · 연차 신청</h1><p>휴가신청서 입력과 일수산정까지 에이전트가 하고, 결재상신과 상신은 직접 확인한 뒤 누릅니다.</p></div><button type='button' class='x'>닫기</button></div>"
+    el.innerHTML = "<div class='sh'><div><h1>에이전트 · 연차 신청</h1><p>휴가신청서 입력부터 결재상신까지 에이전트가 하고, 상신만 직접 확인한 뒤 누릅니다.</p></div><button type='button' class='x'>닫기</button></div>"
       + "<div class='sb'><div class='sl'>"
       + "<div class='sec'><h3>휴가 종류</h3><div class='ty'></div></div>"
       + "<div class='sec'><h3>기간</h3><div class='dt'><input type='date' class='da'><span>~</span><input type='date' class='db'></div><p class='hint dy'></p></div>"
@@ -331,16 +336,46 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
     ST.center = center;
     fit(); window.addEventListener("resize", fit);
     var ready = false;
-    fr.onload = function () { try { fr.contentWindow.addEventListener("message", relay); } catch (e) {} ready = true; cov.style.display = "none"; if (auto && !ST.started) start(); };
+    fr.onload = function () { try { fr.contentWindow.addEventListener("message", relay); } catch (e) {} hookOpen(fr.contentWindow); ready = true; cov.style.display = "none"; if (auto && !ST.started) start(); };
     fr.src = "/HR/PAMAAH00100";
-    go.onclick = function () { if (!ready) return banner("ERP 화면을 불러오는 중입니다."); if (ST.started) { ST.started = false; cov.style.display = ""; cov.innerHTML = "<b>ERP 화면을 다시 여는 중입니다</b>"; ready = false; auto = true; fr.src = "/HR/PAMAAH00100?r=" + Date.now(); return; } start(); };
+    go.onclick = function () { if (!ready) return banner("ERP 화면을 불러오는 중입니다."); ST.q = build(); preOpen(ST.q); if (ST.started) { ST.started = false; cov.style.display = ""; cov.innerHTML = "<b>ERP 화면을 다시 여는 중입니다</b>"; ready = false; auto = true; fr.src = "/HR/PAMAAH00100?r=" + Date.now(); return; } start(); };
+    function build() {
+      return { kind: "leave", id: S.id || ("L" + Date.now().toString(36)), at: Date.now(), url: "https://erp.ninebell.co.kr/HR/PAMAAH00100", type: S.t, from: S.a, to: S.b, reason: S.why || "개인 사유", title: (S.title || agTitle(S.t, S.a, S.b)).trim(), line: (p && p.line) || ["고현우", "천래경", "최동원"], refs: (p && p.refs) || [{ q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] };
+    }
+    if (auto) { ST.q = build(); preOpen(ST.q); }   // 즐겨찾기를 누른 순간 (앱에서 넘어온 경우 바로 진행)
     function start() {
       if (lvBusy) return; ST.started = true; ST.log = []; Q(".lgl").innerHTML = "";
-      var q = { kind: "leave", id: S.id || ("L" + Date.now().toString(36)), at: Date.now(), url: "https://erp.ninebell.co.kr/HR/PAMAAH00100", type: S.t, from: S.a, to: S.b, reason: S.why || "개인 사유", title: (S.title || agTitle(S.t, S.a, S.b)).trim(), line: (p && p.line) || ["고현우", "천래경", "최동원"], refs: (p && p.refs) || [{ q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] };
+      var q = ST.q || build(); ST.q = null;
       S.id = ""; window.__nbPay = q; ST.p = q; ST.cen = 0; go.textContent = "처음부터 다시"; go.disabled = true;
       leaveErp(q, fr.contentWindow).then(function () { go.disabled = false; });
     }
     draw(); LVP = { st: LV_STEPS.map(function () { return ""; }), note: "" }; stPanel();
+  }
+
+  // 결재 양식 창: ERP는 결재상신 뒤 서버 응답을 기다렸다가 창을 열어서, 사람이 누르지 않으면 브라우저가 팝업을 막음
+  //   → 사람이 즐겨찾기 · 실행을 누른 순간에 빈 창을 먼저 열어 두고, ERP가 창을 열려고 할 때 그 창으로 보냄 (창 이름에 신청 내용도 실어 둠)
+  function preOpen(q) {
+    try { if (ST && ST.pre && !ST.pre.closed) ST.pre.close(); } catch (e) {}
+    var w = null; try { w = window.open("", "NBP1" + JSON.stringify(Object.assign({}, q, { w: 1 })), "width=981,height=769,scrollbars=yes"); } catch (e) {}
+    if (w) { try { w.document.title = "결재 양식 준비 중"; w.document.body.innerHTML = "<div style=\"font:15px/1.65 'Malgun Gothic',sans-serif;padding:44px 40px;color:#1f2937\"><b style='display:block;font-size:20px;margin-bottom:10px'>결재 양식을 준비하고 있습니다</b><p style='margin:0 0 8px;color:#4b5563'>에이전트가 ERP에서 휴가신청서를 채우고 결재상신을 누르면 이 창에 결재 양식이 열립니다.</p><p style='margin:0;color:#4b5563'>양식이 열리면 즐겨찾기의 <b>제조1-B 자동 입력</b>을 한 번 누릅니다. 제목 · 결재선 · 수신및참조를 채웁니다.</p></div>"; window.focus(); } catch (e) {} }
+    if (ST) ST.pre = w; return w;
+  }
+  function preMsg(t) { try { var w = ST && ST.pre; if (w && !w.closed) w.document.body.innerHTML = "<div style=\"font:15px/1.65 'Malgun Gothic',sans-serif;padding:44px 40px;color:#1f2937\"><b style='display:block;font-size:20px;margin-bottom:10px'>확인이 필요합니다</b><p style='margin:0;color:#4b5563'>" + esc(t) + "</p></div>"; } catch (e) {} }
+  function hookOpen(cw) {
+    try { if (cw.__nbOpen) return; var o = cw.open; cw.__nbOpen = 1;
+      cw.open = function (u, n, f) { var w = ST && ST.pre; if (u && w && !w.closed) { try { w.location.href = String(u); } catch (e) {} return w; } return o.call(cw, u, n, f); };
+    } catch (e) {}
+  }
+  async function stApplied(p, Wn) {   // 결재상신 뒤: 결재 양식 창이 열렸는지 · 팝업이 막혔는지 확인
+    var t0 = Date.now(), opened = false;
+    while (Date.now() - t0 < 60000) {
+      await sleep(500);
+      var w = ST && ST.pre; if (w && !w.closed) { try { void w.location.href; } catch (e) { opened = true; break; } }
+      var txt0 = ""; try { txt0 = Wn.document.body.innerText; } catch (e) {}
+      if (/팝업이 차단/.test(txt0)) { prog(p, 4, "bad", "브라우저가 결재 양식 창을 막았습니다. 주소창 오른쪽 팝업 차단 표시에서 erp.ninebell.co.kr 팝업을 항상 허용한 뒤, 오른쪽 화면의 결재상신을 직접 누릅니다."); return; }
+    }
+    if (opened) prog(p, 4, "wait", "결재 양식 창이 열렸습니다. 그 창에서 즐겨찾기의 제조1-B 자동 입력을 한 번 누르면 제목 · 결재선 · 수신및참조를 채웁니다.");
+    else prog(p, 4, "wait", "결재 양식 창이 보이지 않습니다. 열린 창이 있으면 그 창에서 즐겨찾기를 누르고, 없으면 오른쪽 화면의 결재상신을 직접 누릅니다.");
   }
   function stLog(i, st, note) {
     if (!ST || !document.getElementById("nbStudio")) return;
@@ -353,7 +388,7 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
   }
   function stPanel() {
     if (!ST) return; var el = ST.el, ol = el.querySelector(".stp"), h = "", cur = -1;
-    LV_STEPS.forEach(function (s, i) { var st = LVP.st[i] || ""; if (st && st !== "done") cur = i; h += "<li class='" + st + "'><i>" + (i + 1) + "</i><div><b>" + s[0] + "</b><span>" + s[1] + "</span></div><em>" + ({ done: "완료", run: "진행 중", wait: "확인 필요", bad: "멈춤" }[st] || (i === 3 || i === 5 ? "직접" : "에이전트")) + "</em></li>"; });
+    LV_STEPS.forEach(function (s, i) { var st = LVP.st[i] || ""; if (st && st !== "done") cur = i; h += "<li class='" + st + "'><i>" + (i + 1) + "</i><div><b>" + s[0] + "</b><span>" + s[1] + "</span></div><em>" + ({ done: "완료", run: "진행 중", wait: "확인 필요", bad: "멈춤" }[st] || (i === 5 ? "직접" : i === 4 ? "즐겨찾기" : "에이전트")) + "</em></li>"; });
     ol.innerHTML = h;
     var stc = cur >= 0 ? LVP.st[cur] : LVP.st[5] === "done" ? "done" : "", nt = el.querySelector(".nt"); nt.className = "nt " + (stc === "wait" || stc === "bad" ? stc : ""); if (LVP.note) nt.textContent = LVP.note;
     var nw = el.querySelector(".now"); nw.hidden = !LVP.note; nw.className = "now " + (stc === "wait" || stc === "bad" ? stc : ""); nw.textContent = LVP.note || "";

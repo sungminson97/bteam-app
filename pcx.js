@@ -2945,7 +2945,7 @@
    *  진행 단계는 ERP · 결재 양식 창에서 이 창으로 실시간으로 알려 옴 · 서버 요청 없음 (연차 현황은 폰에 있는 자료) */
   var AG_URL = "https://erp.ninebell.co.kr/HR/PAMAAH00100";
   var AG_TYPES = [["연차", 1, "연차"], ["오전반차", .5, "오전반차"], ["오후반차", .5, "오후반차"], ["오전반반차", .25, "오전반반차"], ["오후반반차", .25, "오후반반차"], ["공가", 1, "공가"]];
-  var AG_STEPS = [["접속", "ERP 근태신청 화면 확인", "에이전트"], ["신청서 열기", "휴가신청서 신청", "에이전트"], ["입력", "휴가 종류 · 기간 · 사유", "에이전트"], ["일수 확인", "일수산정 · 잔여 연차 비교 → 결재상신", "직접"], ["결재 양식", "제목 · 결재선 · 수신및참조", "에이전트"], ["확인 · 상신", "본문 · 결재선 확인 후 상신", "직접"]];
+  var AG_STEPS = [["접속", "ERP 근태신청 화면 확인", "에이전트"], ["신청서 열기", "휴가신청서 신청", "에이전트"], ["입력", "휴가 종류 · 기간 · 사유", "에이전트"], ["일수 확인 · 결재상신", "일수산정 · 잔여 연차 비교 후 결재상신", "에이전트"], ["결재 양식", "양식 창에서 즐겨찾기 → 제목 · 결재선 · 수신및참조", "즐겨찾기"], ["확인 · 상신", "본문 · 결재선 확인 후 상신", "직접"]];
   var AG = { log: [], live: null };
   try { AG.log = JSON.parse(localStorage.getItem("agLeaveLog") || "[]") || []; } catch (e) {}
   function agSave() { try { localStorage.setItem("agLeaveLog", JSON.stringify(AG.log.slice(0, 20))); } catch (e) {} }
@@ -2970,7 +2970,7 @@
     var lead = LEADERS.indexOf(me) >= 0, line = (lead ? [me] : [me, "고현우"]).concat(["천래경", "최동원"]);
     var ov = E("div", "ag"); ov.id = "pcotm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "에이전트 연차 신청"); ov.appendChild(bx);
     var hd = E("div", "fmh"), ht = E("div"); ht.appendChild(E("span", "cap", "에이전트")); ht.appendChild(E("h3", null, "연차 신청"));
-    ht.appendChild(E("p", null, "휴가 종류와 기간만 정하면 ERP 근태신청부터 결재 양식까지 순서대로 채웁니다. 결재상신과 상신은 직접 확인한 뒤 누릅니다.")); hd.appendChild(ht);
+    ht.appendChild(E("p", null, "휴가 종류와 기간만 정하면 ERP 근태신청 입력부터 결재상신, 결재 양식까지 순서대로 채웁니다. 상신만 직접 확인한 뒤 누릅니다.")); hd.appendChild(ht);
     var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
     var body = E("div", "otb"), L = E("div", "otl"), R = E("div", "otr agr"); body.appendChild(L); body.appendChild(R); bx.appendChild(body);
     // 1) 휴가 종류
@@ -3042,7 +3042,7 @@
         view.classList.add("idle");
         view.appendChild(E("h4", null, "에이전트 실행"));
         view.appendChild(E("p", null, "ERP 근태신청을 새 탭으로 열고 휴가신청서 입력부터 결재 양식까지 단계별로 진행합니다."));
-        view.appendChild(E("small", null, "약 1분 · 직접 누르는 곳은 즐겨찾기 2번과 결재상신 · 상신입니다"));
+        view.appendChild(E("small", null, "약 1분 · 직접 누르는 곳은 즐겨찾기 2번(ERP · 결재 양식)과 마지막 상신입니다"));
         view.appendChild(go); return;
       }
       // 지금 단계
@@ -3060,7 +3060,7 @@
         var stt = i < stp ? "done" : i === stp ? st || "run" : "";
         var li = E("li", stt); li.appendChild(E("i", null, String(i + 1)));
         var t = E("div"); t.appendChild(E("b", null, s0[0])); t.appendChild(E("span", null, s0[1])); li.appendChild(t);
-        li.appendChild(E("em", s0[2] === "직접" && !stt ? "me" : "", TAG[stt] || s0[2])); ol.appendChild(li);
+        li.appendChild(E("em", s0[2] !== "에이전트" && !stt ? "me" : "", TAG[stt] || s0[2])); ol.appendChild(li);
       });
       view.appendChild(ol);
       // 진행 기록
