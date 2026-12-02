@@ -2726,20 +2726,36 @@
   }
   function otFormUrl() { var u = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); }); return "https://uc.ninebell.co.kr/#/popup?MicroModuleCode=eap&formId=1036&callComp=UBAP001&popupUUID=" + u; }
   function otExt() { return D.documentElement.getAttribute("data-nb-ext") || ""; }
-  function otExtGuide() {   // 확장 프로그램 설치 안내 (크롬 · 처음 한 번만)
+  // 전자결재 자동 입력: 확장 프로그램 없이 크롬 즐겨찾기 버튼 하나로 (회사 보안 프로그램이 설치한 확장을 지우는 PC가 있어서)
+  // 앱 → 양식 탭으로 신청서를 넘기는 길: ① 양식 탭이 이 창에 물어보면 답함 ② 탭 이름에 실어 보냄 ③ 클립보드 (붙여 넣기 칸용) ④ 확장이 있으면 확장 저장소
+  var OT_BM = "javascript:(function(){window.__nbManual=1;if(window.NB&&NB.run){NB.run(1);return}var s=document.createElement('script');s.charset='utf-8';s.src='https://sungminson97.github.io/bteam-app/ext/hub.js?v='+Date.now();document.body.appendChild(s)})()";
+  var otPay = null; try { otPay = JSON.parse(sessionStorage.getItem("otPay") || "null"); } catch (e) {}
+  window.addEventListener("message", function (e) {
+    if (!/^https:\/\/(uc|erp)\.ninebell\.co\.kr$/.test(e.origin) || !e.data || !e.source) return;
+    if (e.data.nb === "want") { var ok = otPay && Date.now() - otPay.at < 30 * 60000; try { e.source.postMessage({ nb: "pay", payload: ok ? otPay : null }, e.origin); } catch (e2) {} }
+    else if (e.data.nb === "used") { otPay = null; try { sessionStorage.removeItem("otPay"); } catch (e3) {} }
+  });
+  function otBmOk() { try { return localStorage.getItem("otBm") === "1"; } catch (e) { return false; } }
+  function otBmGuide(after) {   // 즐겨찾기 버튼 만들기 안내 (크롬 · 처음 한 번만)
     var old = D.getElementById("pcextm"); if (old) old.parentNode.removeChild(old);
     var ov = E("div"); ov.id = "pcextm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); ov.appendChild(bx);
-    var hd = E("div", "fmh"), ht = E("div"); ht.appendChild(E("span", "cap", "크롬 · 처음 한 번만")); ht.appendChild(E("h3", null, "전자결재 자동 입력 설치")); ht.appendChild(E("p", null, "설치하면 신청서를 만든 뒤 버튼 하나로 전자결재 양식에 제목과 본문이 채워집니다. 상신은 직접 확인한 뒤 누릅니다.")); hd.appendChild(ht);
+    var hd = E("div", "fmh"), ht = E("div"); ht.appendChild(E("span", "cap", "크롬 · 처음 한 번만")); ht.appendChild(E("h3", null, "자동 입력 버튼 만들기")); ht.appendChild(E("p", null, "크롬 즐겨찾기에 버튼 하나를 만들어 둡니다. 설치하는 파일이 없어 회사 PC에서도 그대로 쓸 수 있습니다. 상신은 직접 확인한 뒤 누릅니다.")); hd.appendChild(ht);
     var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
     var ol = E("ol", "exst");
-    var li1 = E("li"); li1.appendChild(E("b", null, "파일을 내려받고 압축을 풉니다")); var dl = E("a", "pcbtn", "설치 파일 내려받기"); dl.href = "ext/nb-auto.zip"; dl.setAttribute("download", "nb-auto.zip"); li1.appendChild(dl); ol.appendChild(li1);
-    var li2 = E("li"); li2.appendChild(E("b", null, "크롬 주소창에 아래 주소를 넣고 오른쪽 위 개발자 모드를 켭니다")); var cp = E("button", "pcbtn", "chrome://extensions 복사"); cp.type = "button"; cp.onclick = function () { if (otCopyText("chrome://extensions")) toast("주소를 복사했습니다 · 크롬 새 탭 주소창에 붙여 넣습니다"); }; li2.appendChild(cp); ol.appendChild(li2);
-    var li3 = E("li"); li3.appendChild(E("b", null, "압축해제된 확장 프로그램을 로드합니다를 누르고 푼 폴더(nb-auto)를 고릅니다")); ol.appendChild(li3);
-    var li4 = E("li"); li4.appendChild(E("b", null, "이 화면을 새로고침하면 전자결재에 자동 입력 버튼이 나타납니다")); ol.appendChild(li4);
-    var body = E("div", "fmb"); body.appendChild(ol); body.appendChild(E("p", "exnote", "확장 프로그램은 나인벨 전자결재 양식에 제목과 본문을 넣는 일만 합니다. 비밀번호나 결재 상신에는 손대지 않습니다.")); bx.appendChild(body);
+    var li1 = E("li"); li1.appendChild(E("b", null, "즐겨찾기 막대가 안 보이면 Ctrl+Shift+B를 눌러 켭니다")); ol.appendChild(li1);
+    var li2 = E("li"), t2 = E("b"); t2.appendChild(D.createTextNode("오른쪽 버튼을 즐겨찾기 막대로 끌어다 놓습니다")); t2.appendChild(E("small", null, "끌어다 놓기가 안 되면 주소 복사를 누르고, 즐겨찾기 막대에서 오른쪽 클릭 → 페이지 추가 → 이름은 제조1-B 자동 입력, URL에 붙여 넣고 저장합니다.")); li2.appendChild(t2);
+    var bm = E("a", "pcbtn pri bm", "제조1-B 자동 입력"); bm.setAttribute("href", OT_BM); bm.title = "즐겨찾기 막대로 끌어다 놓습니다";
+    bm.onclick = function (e) { e.preventDefault(); toast("이 버튼은 즐겨찾기 막대로 끌어다 놓아야 합니다"); };
+    var cp = E("button", "pcbtn", "주소 복사"); cp.type = "button"; cp.onclick = function () { if (otCopyText(OT_BM)) toast("버튼 주소를 복사했습니다 · 즐겨찾기 페이지 추가의 URL 칸에 붙여 넣습니다"); };
+    var bw = E("span", "bmw"); bw.appendChild(bm); bw.appendChild(cp); li2.appendChild(bw); ol.appendChild(li2);
+    var li3 = E("li"); li3.appendChild(E("b", null, "앱에서 전자결재에 자동 입력을 누르면 양식이 열립니다. 양식에서 즐겨찾기의 제조1-B 자동 입력을 누르면 제목 · 본문 · 수신및참조가 채워집니다")); ol.appendChild(li3);
+    var body = E("div", "fmb"); body.appendChild(ol);
+    var dn = E("button", "pcbtn pri", after ? "만들었습니다 · 양식 열기" : "만들었습니다"); dn.type = "button"; var dw = E("div", "exft"); dw.appendChild(dn); body.appendChild(dw);
+    body.appendChild(E("p", "exnote", "이 버튼은 나인벨 전자결재 양식에 제목과 본문을 넣는 일만 합니다. 비밀번호나 결재 상신에는 손대지 않습니다.")); bx.appendChild(body);
     D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
     function close() { ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); }
     xb.onclick = close; ov.onmousedown = function (e) { if (e.target === ov) close(); };
+    dn.onclick = function () { try { localStorage.setItem("otBm", "1"); } catch (e) {} close(); if (after) after(); };
   }
   window.otOpen = otOpen;
   function otOpen() {
@@ -2791,11 +2807,10 @@
     var ft = E("div", "fmf ot");
     var steps = E("ol", "otst"); ["신청서 양식 열기로 전자결재 양식을 엽니다", "제목 칸에 제목을 붙여 넣습니다", "본문을 누르고 Ctrl+A로 모두 고른 뒤 Ctrl+V로 붙여 넣습니다", "미리 들어가 있는 결재선을 확인하고 상신합니다"].forEach(function (t) { steps.appendChild(E("li", null, t)); });
     ft.appendChild(steps); ft.appendChild(E("span", "sp"));
-    var EXT = otExt(), bErp = E("button", "pcbtn", "신청서 양식 열기"), bT = E("button", "pcbtn", "제목 복사"), bB = E("button", "pcbtn" + (EXT ? "" : " pri otgo"), "본문 복사"), bA = E("button", "pcbtn pri otgo", "전자결재에 자동 입력");
-    [bErp, bT, bB].concat(EXT ? [bA] : []).forEach(function (b) { b.type = "button"; ft.appendChild(b); });
-    if (EXT && EXT < "1.3.0") { var up = E("button", "otext", "확장 프로그램을 한 번만 새로 받아야 합니다 (이후로는 자동으로 최신이 됩니다)"); up.type = "button"; up.onclick = otExtGuide; ft.insertBefore(up, ft.children[1]); }
-    if (EXT) { steps.innerHTML = ""; ["전자결재에 자동 입력을 누릅니다", "열린 양식에 제목 · 본문 · 수신및참조가 자동으로 채워집니다 · 로그인 화면이 나오면 로그인만 합니다", "미리 들어가 있는 결재선과 내용을 확인하고 상신합니다"].forEach(function (t) { steps.appendChild(E("li", null, t)); }); }
-    else { var ex = E("button", "otext", "확장 프로그램을 설치하면 버튼 하나로 자동 입력됩니다"); ex.type = "button"; ex.onclick = otExtGuide; ft.insertBefore(ex, ft.children[1]); }
+    var EXT = otExt() >= "1.3.0", bErp = E("button", "pcbtn", "신청서 양식 열기"), bT = E("button", "pcbtn", "제목 복사"), bB = E("button", "pcbtn", "본문 복사"), bA = E("button", "pcbtn pri otgo", "전자결재에 자동 입력");
+    [bErp, bT, bB, bA].forEach(function (b) { b.type = "button"; ft.appendChild(b); });
+    steps.innerHTML = ""; (EXT ? ["전자결재에 자동 입력을 누릅니다", "열린 양식에 제목 · 본문 · 수신및참조가 자동으로 채워집니다 · 로그인 화면이 나오면 로그인만 합니다", "미리 들어가 있는 결재선과 내용을 확인하고 상신합니다"] : ["전자결재에 자동 입력을 누르면 양식이 새 탭으로 열립니다 · 로그인 화면이 나오면 로그인합니다", "양식이 열리면 즐겨찾기의 제조1-B 자동 입력을 누릅니다", "채워진 결재선과 내용을 확인하고 상신합니다"]).forEach(function (t) { steps.appendChild(E("li", null, t)); });
+    if (!EXT) { var ex = E("button", "otext", otBmOk() ? "자동 입력 버튼 다시 만들기" : "자동 입력 버튼 만들기 (처음 한 번만)"); ex.type = "button"; ex.onclick = function () { otBmGuide(); }; ft.insertBefore(ex, ft.children[1]); }
     bx.appendChild(ft);
     function setDate(k) {
       S.date = k; S.otOver = null; var days = otWeek(k);
@@ -2859,13 +2874,20 @@
       if (otCopyHtml(html, inner.innerText)) toast("본문을 복사했습니다 · 전자결재 본문에서 Ctrl+A 뒤 Ctrl+V로 붙여 넣습니다"); else toast("복사하지 못했습니다 · 다시 눌러 봅니다", true);
       bB.classList.add("done"); remember();
     };
-    bA.onclick = function () {   // 확장 프로그램(제조1-B 전자결재 자동 입력)에 신청서를 넘기고 양식을 엶 → 양식이 뜨면 확장 프로그램이 제목 · 본문을 채움
+    bA.onclick = function () {   // 신청서를 넘기고 양식을 새 탭으로 엶 → 양식에서 즐겨찾기 버튼(또는 확장)이 제목 · 본문 · 수신및참조를 채움
       if (!S.why) { win.focus(); toast("연장 근무 사유를 넣어야 합니다", true); return; }
-      var url = otFormUrl(), html = otHtml({ date: S.date, why: S.why, week: S.week, rows: S.rows, name: me });
-      window.postMessage({ type: "NB_AUTO_FILL", payload: { formId: "1036", title: otTitle(S), html: html, url: url, refs: [{ q: "남희곤", id: "남희곤", label: "남희곤", user: 1 }, { q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] } }, location.origin);
-      try { window.open(url, "_blank"); } catch (e) {}
-      toast("전자결재 양식을 열고 자동으로 채웁니다 · 로그인 화면이 나오면 로그인만 합니다"); bA.classList.add("done"); remember();
+      if (!EXT && !otBmOk()) { otBmGuide(send); return; }
+      send();
     };
+    function send() {
+      var url = otFormUrl(), html = otHtml({ date: S.date, why: S.why, week: S.week, rows: S.rows, name: me });
+      var p = { formId: "1036", title: otTitle(S), html: html, url: url, at: Date.now(), refs: [{ q: "남희곤", id: "남희곤", label: "남희곤", user: 1 }, { q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] };
+      otPay = p; try { sessionStorage.setItem("otPay", JSON.stringify(p)); } catch (e) {}
+      if (otExt()) window.postMessage({ type: "NB_AUTO_FILL", payload: p }, location.origin);
+      if (!EXT) otCopyText("NBP1" + JSON.stringify(p));   // 양식 탭이 이 창을 못 찾을 때 붙여 넣기용
+      try { window.open(url, "NBP1" + JSON.stringify(p)); } catch (e2) {}
+      toast(EXT ? "전자결재 양식을 열고 자동으로 채웁니다 · 로그인 화면이 나오면 로그인만 합니다" : "양식이 열리면 즐겨찾기의 제조1-B 자동 입력을 누릅니다"); bA.classList.add("done"); remember();
+    }
     bErp.onclick = function () {   // 전자결재 '연장근로 신청서(토/일/휴일)' 양식(1036)을 새 탭으로 바로 엶 · 그룹웨어에 로그인되어 있지 않으면 로그인 화면이 먼저 나옴
       try { window.open(otFormUrl(), "_blank"); } catch (e) {}
       remember();

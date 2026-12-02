@@ -2578,3 +2578,10 @@ html.pcx[data-pct="dark"] .xlg .zb.nc{background:rgba(248,113,113,.18);color:#fc
 #pcotm .ottr input.tm:focus{background:var(--pcsoft)}
 #pcotm .ottr.brk input.tm{color:var(--pcmute)}
 #pcotm .otd.fix input{background:transparent;border-color:var(--pcline2);color:var(--pcink);cursor:default}
+#pcextm .exst b small{display:block;margin-top:4px;font-size:12px;font-weight:500;line-height:1.55;color:var(--pcmute)}
+#pcextm .exst li{align-items:flex-start}
+#pcextm .exst li:before{margin-top:1px}
+#pcextm .bmw{flex:none;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+#pcextm .bmw .bm{cursor:grab;justify-content:center;display:inline-flex;align-items:center}
+#pcextm .bmw .bm:active{cursor:grabbing}
+#pcextm .exft{display:flex;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--pcline2)}
