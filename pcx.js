@@ -2742,13 +2742,16 @@
     var hd = E("div", "fmh"), ht = E("div"); ht.appendChild(E("span", "cap", "크롬 · 처음 한 번만")); ht.appendChild(E("h3", null, "자동 입력 버튼 만들기")); ht.appendChild(E("p", null, "크롬 즐겨찾기에 버튼 하나를 만들어 둡니다. 설치하는 파일이 없어 회사 PC에서도 그대로 쓸 수 있습니다. 상신은 직접 확인한 뒤 누릅니다.")); hd.appendChild(ht);
     var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
     var ol = E("ol", "exst");
-    var li1 = E("li"); li1.appendChild(E("b", null, "즐겨찾기 막대가 안 보이면 Ctrl+Shift+B를 눌러 켭니다")); ol.appendChild(li1);
-    var li2 = E("li"), t2 = E("b"); t2.appendChild(D.createTextNode("오른쪽 버튼을 즐겨찾기 막대로 끌어다 놓습니다")); t2.appendChild(E("small", null, "끌어다 놓기가 안 되면 주소 복사를 누르고, 즐겨찾기 막대에서 오른쪽 클릭 → 페이지 추가 → 이름은 제조1-B 자동 입력, URL에 붙여 넣고 저장합니다.")); li2.appendChild(t2);
+    var li1 = E("li"); li1.appendChild(E("b", null, "크롬 창에서 즐겨찾기 막대가 안 보이면 Ctrl+Shift+B를 눌러 켭니다")); ol.appendChild(li1);
+    var APPW = false; try { APPW = matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: window-controls-overlay)").matches; } catch (eW) {}   // 설치한 앱 창: 즐겨찾기 막대가 없어 끌어다 놓기가 안 됨
+    var li2 = E("li"), t2 = E("b");
+    if (APPW) { t2.appendChild(D.createTextNode("주소 복사를 누르고 크롬 창의 즐겨찾기 막대에 저장합니다")); t2.appendChild(E("small", null, "앱 창에는 즐겨찾기 막대가 없습니다. 크롬 창을 열고 즐겨찾기 막대에서 오른쪽 클릭 → 페이지 추가 → 이름은 제조1-B 자동 입력, URL에 붙여 넣고 저장합니다. 이미 만들어 두었으면 바로 아래 만들었습니다를 누릅니다.")); }
+    else { t2.appendChild(D.createTextNode("오른쪽 버튼을 즐겨찾기 막대로 끌어다 놓습니다")); t2.appendChild(E("small", null, "끌어다 놓기가 안 되면 주소 복사를 누르고, 즐겨찾기 막대에서 오른쪽 클릭 → 페이지 추가 → 이름은 제조1-B 자동 입력, URL에 붙여 넣고 저장합니다.")); } li2.appendChild(t2);
     var bm = E("a", "pcbtn pri bm", "제조1-B 자동 입력"); bm.setAttribute("href", OT_BM); bm.title = "즐겨찾기 막대로 끌어다 놓습니다";
     bm.onclick = function (e) { e.preventDefault(); toast("이 버튼은 즐겨찾기 막대로 끌어다 놓아야 합니다"); };
     var cp = E("button", "pcbtn", "주소 복사"); cp.type = "button"; cp.onclick = function () { if (otCopyText(OT_BM)) toast("버튼 주소를 복사했습니다 · 즐겨찾기 페이지 추가의 URL 칸에 붙여 넣습니다"); };
-    var bw = E("span", "bmw"); bw.appendChild(bm); bw.appendChild(cp); li2.appendChild(bw); ol.appendChild(li2);
-    var li3 = E("li"); li3.appendChild(E("b", null, "앱에서 전자결재에 자동 입력을 누르면 양식이 열립니다. 양식에서 즐겨찾기의 제조1-B 자동 입력을 누르면 제목 · 본문 · 수신및참조가 채워집니다")); ol.appendChild(li3);
+    var bw = E("span", "bmw"); if (!APPW) bw.appendChild(bm); else cp.className = "pcbtn pri"; bw.appendChild(cp); li2.appendChild(bw); ol.appendChild(li2);
+    var li3 = E("li"); li3.appendChild(E("b", null, "앱에서 전자결재에 자동 입력을 누르면 양식이 크롬 탭으로 열립니다. 양식이 다 뜨면 즐겨찾기의 제조1-B 자동 입력을 누릅니다. 제목 · 본문 · 수신및참조가 채워집니다")); ol.appendChild(li3);
     var body = E("div", "fmb"); body.appendChild(ol);
     var dn = E("button", "pcbtn pri", after ? "만들었습니다 · 양식 열기" : "만들었습니다"); dn.type = "button"; var dw = E("div", "exft"); dw.appendChild(dn); body.appendChild(dw);
     body.appendChild(E("p", "exnote", "이 버튼은 나인벨 전자결재 양식에 제목과 본문을 넣는 일만 합니다. 비밀번호나 결재 상신에는 손대지 않습니다.")); bx.appendChild(body);
