@@ -5,7 +5,7 @@ window.__nbLocalHub = function () {
 // 확장과 주고받는 말: {nb:"get"|"set"|"del", key, value, id} / 답: {nb:"got", id, value}
 // 즐겨찾기 버튼(확장 없이)으로 부를 때도 같은 파일: 버튼을 누르면 window.__nbManual = 1 로 이 파일을 불러옴 · 두 번째부터는 NB.run(true)
 if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) window.NB.run(true); } else { window.__nbHub = 1; (function () {
-  var NB = window.NB = { ver: "2026-12-02-3" }, seq = 0, wait = {}, APP = "https://sungminson97.github.io";
+  var NB = window.NB = { ver: "2026-12-02-4" }, seq = 0, wait = {}, APP = "https://sungminson97.github.io";
   function nbOrigin(o) { return o === APP || /^https:\/\/(uc|erp)\.ninebell\.co\.kr$/.test(o); }
   window.addEventListener("message", function (e) { if (e.source !== window || !e.data || e.data.nb !== "got") return; var cb = wait[e.data.id]; if (cb) { delete wait[e.data.id]; cb(e.data.value); } });
   NB.get = function (key) { return new Promise(function (r) { var id = ++seq; wait[id] = r; window.postMessage({ nb: "get", id: id, key: key }, location.origin); setTimeout(function () { if (wait[id]) { delete wait[id]; r(undefined); } }, 3000); }); };
@@ -137,6 +137,7 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
     if (busy) { if (manual) banner("이미 채우는 중입니다."); return; }
     var p = await payload(manual);
     if (p) return go(p, manual);
+    if (manual && location.hostname.indexOf("erp.") === 0 && window.jQuery) return studio(null);   // ERP에서 그냥 누르면 에이전트 화면을 바로 엶
     if (manual) pasteBox();
   }
   NB.run = function (manual) { pending(!!manual); };
@@ -151,10 +152,11 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
   function prog(p, i, st, note) {   // st: run · done · wait(개입) · bad
     if (LVP) LVP.st[i] = st; if (note != null && LVP) LVP.note = note;
     if (LVP) for (var k = 0; k < i; k++) if (LVP.st[k] !== "done") LVP.st[k] = "done";
-    panel(p); toApp({ nb: "prog", id: p.id, step: i, st: st, note: note || "" });
+    panel(p); stLog(i, st, note); toApp({ nb: "prog", id: p.id, step: i, st: st, note: note || "" });
   }
   function panel(p, show) {
     if (!LVP) LVP = { st: LV_STEPS.map(function () { return ""; }), note: "" };
+    if (document.getElementById("nbStudio")) return stPanel();
     var b = document.getElementById("nbAgent");
     if (!b) {
       b = document.createElement("div"); b.id = "nbAgent";
@@ -177,37 +179,39 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function txt(e) { return ((e && (e.innerText || e.textContent)) || "").trim(); }
   function leaf(t, root) { return [].slice.call((root || document).querySelectorAll("*")).filter(function (e) { return e.offsetParent && e.children.length === 0 && txt(e) === t; }); }
-  function fire(el) { ["mousedown", "mouseup", "click"].forEach(function (tp) { el.dispatchEvent(new MouseEvent(tp, { bubbles: true, cancelable: true, view: window })); }); }
+  function fire(el) { var w = (el.ownerDocument && el.ownerDocument.defaultView) || window; ["mousedown", "mouseup", "click"].forEach(function (tp) { el.dispatchEvent(new w.MouseEvent(tp, { bubbles: true, cancelable: true, view: w })); }); }
   async function until(fn, ms) { var t0 = Date.now(); while (Date.now() - t0 < (ms || 15000)) { var v; try { v = fn(); } catch (e) {} if (v) return v; await sleep(250); } return null; }
   function ymdDate(s) { var a = String(s).split("-"); return new Date(+a[0], +a[1] - 1, +a[2]); }
   // 결재 양식 창에서 묻는 소식(want)에 답하고, 그 창의 진행 소식을 앱으로 넘김
-  window.addEventListener("message", function (e) {
+  function relay(e) {   // ERP 창 · 에이전트 화면 속 ERP(iframe) 둘 다에 붙임 (결재 양식 창의 opener가 iframe이라서)
     if (!nbOrigin(e.origin) || !e.data || e.origin === location.origin && e.source === window) return;
     if (e.data.nb === "want" && window.__nbPay && e.source) { try { e.source.postMessage({ nb: "pay", payload: window.__nbPay }, e.origin); } catch (x) {} }
-    else if ((e.data.nb === "prog" || e.data.nb === "used") && e.origin !== APP) { toApp(e.data); if (e.data.nb === "prog" && LVP) { LVP.st[e.data.step] = e.data.st; for (var k = 0; k < e.data.step; k++) LVP.st[k] = "done"; if (e.data.note) LVP.note = e.data.note; if (window.__nbPay) panel(window.__nbPay); } }
-  });
+    else if ((e.data.nb === "prog" || e.data.nb === "used") && e.origin !== APP) { toApp(e.data); if (e.data.nb === "prog" && LVP) { LVP.st[e.data.step] = e.data.st; for (var k = 0; k < e.data.step; k++) LVP.st[k] = "done"; if (e.data.note) LVP.note = e.data.note; stLog(e.data.step, e.data.st, e.data.note); if (window.__nbPay) panel(window.__nbPay); } }
+  }
+  window.addEventListener("message", relay);
   var lvBusy = false;
   async function leaveGo(p, manual) {
     if (lvBusy) { if (manual) banner("이미 진행 중입니다."); return; }
     window.__nbPay = p;
     var host = location.hostname;
-    if (host.indexOf("erp.") === 0) return leaveErp(p);
+    if (host.indexOf("erp.") === 0) { if (window.top !== window) return; return studio(p); }
     if (host.indexOf("uc.") === 0 && document.querySelector("table.df05_sign") && titleInput()) return leaveForm(p);
     if (host.indexOf("uc.") === 0 && /#\/popup/.test(location.hash) && !/docID=/.test(location.hash)) { var f0 = await until(function () { return document.querySelector("table.df05_sign") && titleInput(); }, 15000); if (f0) return leaveForm(p); }
     if (p.url) { banner("근태신청 화면으로 이동합니다. 화면이 열리면 즐겨찾기를 한 번 더 누릅니다."); setTimeout(function () { location.href = p.url; }, 900); }
   }
-  async function leaveErp(p) {
+  async function leaveErp(p, Wn) {
+    Wn = Wn || window; var doc = Wn.document;
     lvBusy = true; LVP = null; panel(p);
     try {
       prog(p, 0, "run");
-      if (/login/i.test(location.pathname) || /LOG IN|로그인/.test(txt(document.body).slice(0, 400)) && !window.jQuery) { prog(p, 0, "wait", "로그인한 뒤 근태신청 화면에서 즐겨찾기를 한 번 더 누릅니다."); lvBusy = false; return; }
-      if (!/PAMAAH00100/.test(location.pathname)) { prog(p, 0, "run", "근태신청 화면으로 이동합니다. 열리면 즐겨찾기를 한 번 더 누릅니다."); setTimeout(function () { location.href = p.url; }, 1200); lvBusy = false; return; }
-      var card = await until(function () { return window.jQuery && window.kendo && leaf("휴가신청서 신청")[0]; }, 15000);
+      if (/login/i.test(Wn.location.pathname) || /LOG IN|로그인/.test(txt(doc.body).slice(0, 400)) && !Wn.jQuery) { prog(p, 0, "wait", "로그인한 뒤 근태신청 화면에서 즐겨찾기를 한 번 더 누릅니다."); lvBusy = false; return; }
+      if (!/PAMAAH00100/.test(Wn.location.pathname)) { prog(p, 0, "run", "근태신청 화면으로 이동합니다. 열리면 즐겨찾기를 한 번 더 누릅니다."); setTimeout(function () { Wn.location.href = p.url; }, 1200); lvBusy = false; return; }
+      var card = await until(function () { return Wn.jQuery && Wn.kendo && leaf("휴가신청서 신청", doc)[0]; }, 15000);
       if (!card) { prog(p, 0, "bad", "근태신청 화면이 보이지 않습니다. 오른쪽 위 프로필에서 부서를 전사공통(인사)로 바꾸고 변경적용을 누른 뒤, 이 화면을 새로고침하고 즐겨찾기를 다시 누릅니다."); lvBusy = false; return; }
       prog(p, 1, "run");
-      var $ = window.jQuery, k = window.kendo;
-      if (!window.__nbAx) { window.__nbAx = 1; $(document).ajaxComplete(function (ev, x, o) { if (!/offYearList/.test(o && o.url || "")) return; try { var dd = x.responseJSON || JSON.parse(x.responseText), r0 = (dd.data || [])[0]; if (r0 && r0.JAN_YTOT != null) window.__nbLeft = r0.JAN_YTOT; } catch (eX) {} }); }   // 잔여 연차: 창 위 표가 그림(캔버스)이라 ERP가 받아 오는 값을 그대로 읽음
-      window.__nbLeft = null;
+      var $ = Wn.jQuery, k = Wn.kendo;
+      if (!Wn.__nbAx) { Wn.__nbAx = 1; $(doc).ajaxComplete(function (ev, x, o) { if (!/offYearList/.test(o && o.url || "")) return; try { var dd = x.responseJSON || JSON.parse(x.responseText), r0 = (dd.data || [])[0]; if (r0 && r0.JAN_YTOT != null) Wn.__nbLeft = r0.JAN_YTOT; } catch (eX) {} }); }   // 잔여 연차: 창 위 표가 그림(캔버스)이라 ERP가 받아 오는 값을 그대로 읽음
+      Wn.__nbLeft = null;
       var dlgOpen = function () { var d = $("#PAMAAH00100_VACA"); return d.length && d.is(":visible") ? d : null; };
       if (!dlgOpen()) fire(card);
       var D = await until(function () { return dlgOpen() && k.widgetInstance(dlgOpen().find("#ddl_ApplyAttend")) && dlgOpen(); }, 12000);
@@ -228,16 +232,134 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
       D.find("#result_CalDate").val("");
       D.find("#btn_vaca").trigger("click");
       var days = await until(function () { var v = D.find("#result_CalDate").val(); return v !== "" && v != null ? v : null; }, 10000);
-      await until(function () { return window.__nbLeft != null; }, 3000); var left = window.__nbLeft;
+      await until(function () { return Wn.__nbLeft != null; }, 3000); var left = Wn.__nbLeft;
       var over = left != null && days != null && /연차|반차|반반차/.test(p.type) && +days > +left;
       var btn = D.find("#btnApply")[0] || leaf("결재상신", D[0])[0];
       if (btn) { btn.style.outline = "3px solid #f59e0b"; btn.style.outlineOffset = "2px"; btn.addEventListener("click", function () { btn.style.outline = ""; prog(p, 4, "run", "결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다. 제목 · 결재선 · 수신참조를 채웁니다."); }, { once: true }); }
-      var note = "신청 " + (days == null ? "?" : days) + "일" + (left != null ? " · 잔여 연차 " + left + "일" : "") + ". 내용을 확인하고 주황 테두리의 결재상신을 누릅니다. 결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다.";
+      var note = "신청 " + (days == null ? "?" : days) + "일" + (left != null ? " · 잔여 연차 " + left + "일" : "") + ". 내용을 확인하고 " + (Wn !== window ? "오른쪽 화면에서 " : "") + "주황 테두리의 결재상신을 누릅니다. 결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다.";
       if (over) note = "신청 " + days + "일이 잔여 연차 " + left + "일보다 많습니다. 기간을 다시 확인합니다. 그대로 신청하려면 주황 테두리의 결재상신을 누릅니다. 결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다.";
       prog(p, 3, over ? "bad" : "wait", note);
       toApp({ nb: "prog", id: p.id, step: 3, st: over ? "bad" : "wait", note: note, days: days, left: left });
     } catch (err) { prog(p, LVP ? Math.max(0, LVP.st.indexOf("run")) : 0, "bad", "자동 입력 중 문제가 생겼습니다: " + (err && err.message || err)); }
     lvBusy = false;
+  }
+
+  // ── 2-1) 에이전트 화면 (ERP 탭 안): 왼쪽 = 신청 내용 · 진행 단계 · 기록 / 오른쪽 = 실제 ERP 화면(같은 사이트라 안에 띄울 수 있음)이 움직이는 모습
+  function agTitle(t, a, b) { var full = t === "연차" || t === "공가"; function dot(k) { return k.replace(/-/g, "."); } return "[연차신청서] " + dot(a) + (full && b && b !== a ? " ~ " + dot(b) : "") + " " + (t === "공가" ? "연차" : t) + "를 신청 합니다" + (t === "공가" ? " (공가)" : ""); }
+  function ymdOf(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function nextWork() { var d = new Date(); d.setDate(d.getDate() + 1); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return ymdOf(d); }
+  var ST = null, LV_T = [["연차", "하루"], ["오전반차", "0.5일"], ["오후반차", "0.5일"], ["오전반반차", "0.25일"], ["오후반반차", "0.25일"], ["공가", "차감 없음"]];
+  function stCss() {
+    if (document.getElementById("nbStCss")) return;
+    var c = document.createElement("style"); c.id = "nbStCss";
+    c.textContent = "#nbStudio{position:fixed;inset:0;z-index:2147483600;display:flex;flex-direction:column;background:#eef1f6;color:#111827;font:13px/1.5 'Malgun Gothic','Apple SD Gothic Neo',sans-serif;letter-spacing:-.01em}"
+      + "#nbStudio *{box-sizing:border-box}#nbStudio button{font:inherit;cursor:pointer}"
+      + "#nbStudio .sh{display:flex;align-items:center;gap:14px;padding:14px 22px;background:#fff;border-bottom:1px solid #e3e7ee}"
+      + "#nbStudio .sh h1{margin:0;font-size:18px;font-weight:800}#nbStudio .sh p{margin:0;color:#6b7280;font-size:12.5px}#nbStudio .sh .x{margin-left:auto;height:32px;padding:0 14px;border:1px solid #dfe3ea;border-radius:8px;background:#fff;font-weight:700;color:#4b5563}"
+      + "#nbStudio .sb{flex:1;min-height:0;display:grid;grid-template-columns:380px 1fr;gap:16px;padding:16px}"
+      + "#nbStudio .sl{min-height:0;overflow:auto;background:#fff;border:1px solid #e3e7ee;border-radius:14px;padding:4px 18px 18px}"
+      + "#nbStudio .sec{padding:14px 0;border-bottom:1px solid #eef1f5}#nbStudio .sec:last-child{border-bottom:0}#nbStudio h3{margin:0 0 8px;font-size:13px;font-weight:800}"
+      + "#nbStudio .ty{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#nbStudio .ty button{display:grid;gap:1px;text-align:left;padding:8px 10px;border:1px solid #dfe3ea;border-radius:9px;background:#fff}#nbStudio .ty b{font-size:13px}#nbStudio .ty small{font-size:11px;color:#6b7280}"
+      + "#nbStudio .ty button.on{border-color:#16a34a;background:#f0fdf4}#nbStudio .ty button.on b{color:#15803d}"
+      + "#nbStudio .dt{display:flex;align-items:center;gap:6px}#nbStudio input{height:36px;border:1px solid #dfe3ea;border-radius:8px;padding:0 10px;font:inherit;font-size:13.5px;background:#f8fafc;color:#111827;min-width:0}#nbStudio .dt input{flex:1}#nbStudio .w{width:100%}"
+      + "#nbStudio .lv{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid #e8ebf0;border-radius:10px;margin-top:10px}#nbStudio .lv div{padding:8px 10px}#nbStudio .lv div+div{border-left:1px solid #e8ebf0}#nbStudio .lv span{display:block;font-size:11px;color:#6b7280}#nbStudio .lv b{font-size:18px;font-weight:800}#nbStudio .lv .r b{color:#dc2626}#nbStudio .lv .g b{color:#16a34a}"
+      + "#nbStudio .hint{margin:6px 0 0;font-size:11.5px;color:#6b7280}#nbStudio .warn{margin-top:10px;padding:10px 12px;border-radius:9px;background:#fef2f2;color:#b91c1c;font-size:12.5px}"
+      + "#nbStudio .go{width:100%;height:42px;margin-top:12px;border:0;border-radius:10px;background:#16a34a;color:#fff;font-size:14.5px;font-weight:800}#nbStudio .go:disabled{opacity:.5;cursor:default}"
+      + "#nbStudio ol{list-style:none;margin:0;padding:0}#nbStudio ol li{display:grid;grid-template-columns:24px 1fr auto;gap:10px;align-items:center;padding:7px 8px;border-radius:9px}#nbStudio ol i{width:24px;height:24px;border-radius:50%;border:2px solid #d5dae2;display:grid;place-items:center;font-style:normal;font-size:11px;font-weight:800;color:#9ca3af;background:#fff}"
+      + "#nbStudio ol b{display:block;font-size:13px}#nbStudio ol span{display:block;font-size:11.5px;color:#6b7280}#nbStudio ol em{font-style:normal;font-size:11px;font-weight:800;color:#9ca3af}"
+      + "#nbStudio ol .done i{background:#16a34a;border-color:#16a34a;color:#fff}#nbStudio ol .done em{color:#16a34a}#nbStudio ol .run{background:#eff6ff}#nbStudio ol .run i{border-color:#2563eb;color:#2563eb}#nbStudio ol .run em{color:#2563eb}"
+      + "#nbStudio ol .wait{background:#fffbeb}#nbStudio ol .wait i{border-color:#d97706;color:#d97706}#nbStudio ol .wait em{color:#d97706}#nbStudio ol .bad{background:#fef2f2}#nbStudio ol .bad i{border-color:#dc2626;color:#dc2626}#nbStudio ol .bad em{color:#dc2626}"
+      + "#nbStudio .nt{margin-top:10px;padding:11px 12px;border-radius:10px;background:#f8fafc;border:1px solid #e8ebf0;font-size:12.5px;color:#334155}#nbStudio .nt.wait{background:#fffbeb;border-color:#f59e0b;color:#111827}#nbStudio .nt.bad{background:#fef2f2;border-color:#fca5a5;color:#b91c1c}"
+      + "#nbStudio .lg div{display:grid;grid-template-columns:58px 1fr;gap:8px;padding:3px 0;font-size:11.5px}#nbStudio .lg time{color:#9ca3af;font-variant-numeric:tabular-nums}#nbStudio .lg p{margin:0;color:#4b5563}"
+      + "#nbStudio .sr{min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid #e3e7ee;border-radius:14px;overflow:hidden;box-shadow:0 20px 40px -32px rgba(15,23,42,.5)}"
+      + "#nbStudio .bar{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #e8ebf0;background:#f7f8fa}#nbStudio .url{flex:1;min-width:0;height:28px;line-height:28px;padding:0 12px;border-radius:7px;background:#fff;border:1px solid #e3e7ee;font-size:12px;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
+      + "#nbStudio .pill{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:#eef1f5;color:#6b7280}#nbStudio .pill.run{background:#eff6ff;color:#2563eb}#nbStudio .pill.wait{background:#fffbeb;color:#d97706}#nbStudio .pill.bad{background:#fef2f2;color:#dc2626}#nbStudio .pill.done{background:#f0fdf4;color:#16a34a}"
+      + "#nbStudio .now{padding:10px 14px;border-bottom:1px solid #e8ebf0;font-size:13px;font-weight:600;color:#1f2937;background:#f8fafc}#nbStudio .now.wait{background:#fffbeb;color:#92400e}#nbStudio .now.bad{background:#fef2f2;color:#b91c1c}"
+      + "#nbStudio .vp{position:relative;flex:1;min-height:0;overflow:hidden;background:#fff}#nbStudio .vp iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}"
+      + "#nbStudio .cov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,.92);text-align:center;padding:24px}#nbStudio .cov b{font-size:17px}#nbStudio .cov p{margin:0;color:#6b7280;max-width:360px}"
+      + "@media (max-width:1100px){#nbStudio .sb{grid-template-columns:320px 1fr}}";
+    document.head.appendChild(c);
+  }
+  function studio(p) {
+    if (window.top !== window) return;
+    var old = document.getElementById("nbStudio"); if (old) old.remove();
+    stCss(); LVP = null;
+    var auto = !!p, S = p ? { t: p.type, a: p.from, b: p.to || p.from, why: p.reason || "", title: p.title, tEdit: true, id: p.id } : { t: "연차", a: nextWork(), b: "", why: "", title: "", tEdit: false, id: "" };
+    var el = document.createElement("div"); el.id = "nbStudio";
+    el.innerHTML = "<div class='sh'><div><h1>에이전트 · 연차 신청</h1><p>휴가신청서 입력과 일수산정까지 에이전트가 하고, 결재상신과 상신은 직접 확인한 뒤 누릅니다.</p></div><button type='button' class='x'>닫기</button></div>"
+      + "<div class='sb'><div class='sl'>"
+      + "<div class='sec'><h3>휴가 종류</h3><div class='ty'></div></div>"
+      + "<div class='sec'><h3>기간</h3><div class='dt'><input type='date' class='da'><span>~</span><input type='date' class='db'></div><p class='hint dy'></p></div>"
+      + "<div class='sec'><h3>잔여 연차</h3><div class='lv'><div><span>부여</span><b class='l1'>-</b></div><div><span>사용</span><b class='l2'>-</b></div><div class='lr'><span>잔여</span><b class='l3'>-</b></div></div><p class='hint'>ERP 기준입니다.</p><div class='warn' hidden></div></div>"
+      + "<div class='sec'><h3>신청 사유</h3><input class='w why' maxlength='60' placeholder='개인 사유'><h3 style='margin-top:12px'>결재 제목</h3><input class='w tt' maxlength='80'><button type='button' class='go'>실행</button></div>"
+      + "<div class='sec'><h3>진행 단계</h3><ol class='stp'></ol><div class='nt'>실행을 누르면 오른쪽 ERP 화면에서 휴가신청서를 엽니다.</div></div>"
+      + "<div class='sec lg'><h3>진행 기록</h3><div class='lgl'></div></div>"
+      + "</div><div class='sr'><div class='bar'><span class='url'>erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청</span><span class='pill'>대기</span></div><div class='now' hidden></div><div class='vp'><iframe title='ERP 근태신청'></iframe><div class='cov'><b>ERP 화면을 불러오는 중입니다</b><p>잠시 뒤 이 자리에 근태신청 화면이 열립니다.</p></div></div></div></div>";
+    document.body.appendChild(el);
+    var Q = function (q) { return el.querySelector(q); }, ty = Q(".ty"), da = Q(".da"), db = Q(".db"), why = Q(".why"), tt = Q(".tt"), go = Q(".go"), fr = Q("iframe"), vp = Q(".vp"), cov = Q(".cov");
+    ST = { el: el, log: [], p: p };
+    LV_T.forEach(function (o) { var b = document.createElement("button"); b.type = "button"; b.dataset.k = o[0]; b.innerHTML = "<b>" + o[0] + "</b><small>" + o[1] + "</small>"; b.onclick = function () { S.t = o[0]; draw(); }; ty.appendChild(b); });
+    function half() { return /반차|반반차/.test(S.t); }
+    function wd(a, b) { var n = 0, d = ymdDate(a), e = ymdDate(b); for (var i = 0; i < 60 && d <= e; i++) { if (d.getDay() && d.getDay() < 6) n++; d.setDate(d.getDate() + 1); } return n; }
+    function draw() {
+      if (half() || !S.b || S.b < S.a) S.b = S.a; da.value = S.a; db.value = S.b; db.disabled = half(); db.style.opacity = half() ? ".45" : "";
+      [].forEach.call(ty.children, function (b) { b.classList.toggle("on", b.dataset.k === S.t); });
+      var n = half() ? (/반반차/.test(S.t) ? .25 : .5) : wd(S.a, S.b); S.n = n;
+      Q(".dy").textContent = n ? "주말 빼고 " + n + "일 · 공휴일은 ERP 일수산정에서 다시 셉니다." : "주말입니다. 날짜를 다시 고릅니다.";
+      if (!S.tEdit) { S.title = agTitle(S.t, S.a, S.b); tt.value = S.title; }
+      var l3 = ST.left; if (l3 != null) { var over = S.t !== "공가" && n > +l3; Q(".lr").className = over ? "lr r" : "lr g"; }
+      go.disabled = !n || lvBusy;
+    }
+    tt.value = S.title || ""; why.value = S.why;
+    da.onchange = function () { if (da.value) { S.a = da.value; draw(); } }; db.onchange = function () { if (db.value) { S.b = db.value < S.a ? S.a : db.value; draw(); } };
+    why.oninput = function () { S.why = why.value.trim(); }; tt.oninput = function () { S.title = tt.value; S.tEdit = !!tt.value.trim(); if (!S.tEdit) draw(); };
+    Q(".x").onclick = function () { if (lvBusy) return banner("진행 중에는 닫지 않습니다. 끝난 뒤 닫습니다."); el.remove(); ST = null; };
+    // 잔여 연차 · 부서 확인 (ERP가 화면을 그릴 때 부르는 것과 같은 조회)
+    (async function () {
+      try {
+        var $ = window.jQuery; if (!$) return;
+        var bi = await $.ajax({ url: "/api/HR/HrBasicService/getHrBasicInfo", dataType: "json" }), m = {}; (bi.data || []).forEach(function (x) { m[x.key] = x.value; });
+        if (m.groupName && !/인사/.test(m.groupName)) { var w = Q(".warn"); w.hidden = false; w.textContent = "ERP 부서가 " + m.groupName + "입니다. 오른쪽 위 프로필에서 전사공통(인사)로 바꾸고 변경적용을 누른 뒤 즐겨찾기를 다시 누릅니다."; }
+        var t = ymdOf(new Date()).replace(/-/g, ""), r = await $.ajax({ url: "/api/HR/PAMAAH00100/pamaah00100_offYearList?bizarea_cd=" + encodeURIComponent(m.bizareaCode || "") + "&rvers_yy=" + t.slice(0, 4) + "&emp_no=" + encodeURIComponent(m.empCode || "") + "&dnl_cd=13&start_dt=" + t + "&end_dt=" + t, dataType: "json" }), d0 = (r.data || [])[0];
+        if (d0) { Q(".l1").textContent = d0.ANCT_PRTINT_OCRN_DY; Q(".l2").textContent = d0.USE_YTOT; Q(".l3").textContent = d0.JAN_YTOT; ST.left = d0.JAN_YTOT; draw(); }
+      } catch (e) {}
+    })();
+    // 오른쪽: 실제 ERP 근태신청 화면 (넓은 화면 그대로 띄우고 칸에 맞게 줄여 보여 줌)
+    var FW = 1400;
+    function fit() { var w = vp.clientWidth, h = vp.clientHeight, sc = Math.min(1, w / FW); fr.style.width = FW + "px"; fr.style.height = Math.ceil(h / sc) + "px"; fr.style.transform = "scale(" + sc + ")"; setTimeout(center, 60); }
+    function center() { try { var $f = fr.contentWindow.jQuery; if ($f) $f("[data-role='window']").each(function () { var kw = $f(this).data("kendoWindow"); if (kw && kw.wrapper.is(":visible")) kw.center(); }); } catch (e) {} }   // 창 크기가 바뀌면 ERP 안 휴가신청 창을 다시 가운데로
+    ST.center = center;
+    fit(); window.addEventListener("resize", fit);
+    var ready = false;
+    fr.onload = function () { try { fr.contentWindow.addEventListener("message", relay); } catch (e) {} ready = true; cov.style.display = "none"; if (auto && !ST.started) start(); };
+    fr.src = "/HR/PAMAAH00100";
+    go.onclick = function () { if (!ready) return banner("ERP 화면을 불러오는 중입니다."); if (ST.started) { ST.started = false; cov.style.display = ""; cov.innerHTML = "<b>ERP 화면을 다시 여는 중입니다</b>"; ready = false; auto = true; fr.src = "/HR/PAMAAH00100?r=" + Date.now(); return; } start(); };
+    function start() {
+      if (lvBusy) return; ST.started = true; ST.log = []; Q(".lgl").innerHTML = "";
+      var q = { kind: "leave", id: S.id || ("L" + Date.now().toString(36)), at: Date.now(), url: "https://erp.ninebell.co.kr/HR/PAMAAH00100", type: S.t, from: S.a, to: S.b, reason: S.why || "개인 사유", title: (S.title || agTitle(S.t, S.a, S.b)).trim(), line: (p && p.line) || ["고현우", "천래경", "최동원"], refs: (p && p.refs) || [{ q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] };
+      S.id = ""; window.__nbPay = q; ST.p = q; ST.cen = 0; go.textContent = "처음부터 다시"; go.disabled = true;
+      leaveErp(q, fr.contentWindow).then(function () { go.disabled = false; });
+    }
+    draw(); LVP = { st: LV_STEPS.map(function () { return ""; }), note: "" }; stPanel();
+  }
+  function stLog(i, st, note) {
+    if (!ST || !document.getElementById("nbStudio")) return;
+    var last = ST.log[ST.log.length - 1], line = LV_STEPS[i] ? LV_STEPS[i][0] + " · " + ({ run: "진행 중", wait: "확인 필요", bad: "멈춤", done: "완료" }[st] || "") : "";
+    if (last && last.l === line && last.n === (note || "")) return;
+    var d = new Date(), t = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2);
+    ST.log.push({ l: line, n: note || "" });
+    var r = document.createElement("div"); r.innerHTML = "<time>" + t + "</time><p><b>" + esc(line) + "</b>" + (note ? " " + esc(note) : "") + "</p>";
+    var box = ST.el.querySelector(".lgl"); box.insertBefore(r, box.firstChild);
+  }
+  function stPanel() {
+    if (!ST) return; var el = ST.el, ol = el.querySelector(".stp"), h = "", cur = -1;
+    LV_STEPS.forEach(function (s, i) { var st = LVP.st[i] || ""; if (st && st !== "done") cur = i; h += "<li class='" + st + "'><i>" + (i + 1) + "</i><div><b>" + s[0] + "</b><span>" + s[1] + "</span></div><em>" + ({ done: "완료", run: "진행 중", wait: "확인 필요", bad: "멈춤" }[st] || (i === 3 || i === 5 ? "직접" : "에이전트")) + "</em></li>"; });
+    ol.innerHTML = h;
+    var stc = cur >= 0 ? LVP.st[cur] : LVP.st[5] === "done" ? "done" : "", nt = el.querySelector(".nt"); nt.className = "nt " + (stc === "wait" || stc === "bad" ? stc : ""); if (LVP.note) nt.textContent = LVP.note;
+    var nw = el.querySelector(".now"); nw.hidden = !LVP.note; nw.className = "now " + (stc === "wait" || stc === "bad" ? stc : ""); nw.textContent = LVP.note || "";
+    if (ST.center && LVP.st[1] === "done" && !ST.cen) { ST.cen = 1; ST.center(); }
+    var pl = el.querySelector(".pill"); pl.className = "pill " + stc; pl.textContent = { run: "진행 중", wait: "확인 필요", bad: "멈춤", done: "완료" }[stc] || "대기";
+    el.querySelector(".url").textContent = cur >= 4 ? "uc.ninebell.co.kr · 전자결재 (새 창)" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
   }
   // 결재라인 지정 창: 표(RealGrid)에서 바로 읽고, 창에 있는 삭제 · 검색 · 결재 버튼을 그대로 눌러 순서를 맞춤
   function lineDlg() { var t = leaf("결재라인 지정")[0]; if (!t) return null; var p = t; for (var i = 0; i < 12 && p; i++) { if (p.querySelectorAll("canvas").length >= 2) return p; p = p.parentElement; } return null; }

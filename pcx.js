@@ -3025,7 +3025,7 @@
       if (!S.tEdit) { S.title = agTitle(S.t, S.a, S.b); tin.value = S.title; }
       rt.textContent = S.title;
       go.disabled = days === 0; go.title = days === 0 ? "쉬는 날은 신청하지 않습니다" : "";
-      tip.textContent = otBmOk() ? "즐겨찾기의 제조1-B 자동 입력을 누르면 그 뒤는 에이전트가 채웁니다. 상신은 직접 누릅니다." : "처음 한 번은 자동 입력 버튼을 즐겨찾기에 만들어 둡니다.";
+      tip.textContent = otBmOk() ? "ERP에서 즐겨찾기의 제조1-B 자동 입력을 바로 눌러도 에이전트 화면이 열립니다. 상신은 직접 누릅니다." : "처음 한 번은 자동 입력 버튼을 즐겨찾기에 만들어 둡니다.";
       flowDraw();
     }
     function hm(t) { var d = new Date(t); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2); }
@@ -3092,7 +3092,7 @@
         refs: [{ q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] };
       otPay = p; try { sessionStorage.setItem("otPay", JSON.stringify(p)); } catch (e) {}
       AG.log = AG.log.filter(function (x) { return !(x.title === p.title && (x.step == null || (x.step === 0 && x.st === "wait"))); });   // 시작도 안 한 같은 신청은 한 줄로
-      var n0 = "새 탭의 ERP 근태신청 화면에서 즐겨찾기의 제조1-B 자동 입력을 누릅니다. 누르면 여기서 바로 이어서 진행합니다.";
+      var n0 = "새 탭의 ERP 근태신청 화면에서 즐겨찾기의 제조1-B 자동 입력을 누릅니다. ERP 안에 에이전트 화면이 열리고 실제 ERP 화면이 채워지는 모습을 보며 진행합니다.";
       AG.log.unshift({ id: p.id, at: p.at, title: p.title, step: 0, st: "wait", note: n0, ev: [{ t: p.at, step: 0, st: "wait", note: "ERP 근태신청 화면을 새 탭으로 열었습니다." }] }); AG.live = p.id; agSave();
       otCopyText("NBP1" + JSON.stringify(p));   // ERP 창이 이 창을 못 찾을 때 붙여 넣기용
       try { window.open(AG_URL, "NBP1" + JSON.stringify(p)); } catch (e2) {}
