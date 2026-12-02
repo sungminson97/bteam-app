@@ -2612,3 +2612,63 @@ html.pcx[data-pct="dark"] .xlg .zb.nc{background:rgba(248,113,113,.18);color:#fc
 .pcs-vip{all:unset;cursor:pointer;font-size:12.5px;font-weight:650;color:rgba(232,238,248,.55);padding:4px 10px;border-radius:8px}
 .pcs-vip:hover{color:#e8eef8;background:rgba(255,255,255,.06)}
 .pcs-vip:focus-visible{outline:2px solid #8ea6ff;outline-offset:2px}
+
+/* 에이전트 · 연차 신청 (2026-12-02) — 연장근로 창과 같은 틀 */
+#pcotm.ag .fm{width:min(1180px,calc(100vw - 56px));height:min(820px,calc(100vh - 48px))}
+#pcotm.ag .otb{grid-template-columns:minmax(440px,500px) 1fr}
+#pcotm .agty{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#pcotm .agty button{all:unset;cursor:pointer;display:grid;gap:2px;padding:9px 12px;border-radius:10px;border:1px solid var(--pcline);box-sizing:border-box}
+#pcotm .agty button b{font-size:13.5px;font-weight:800}
+#pcotm .agty button small{font-size:11.5px;color:var(--pcsub);font-weight:600}
+#pcotm .agty button:hover{background:var(--pcsoft)}
+#pcotm .agty button.on{border-color:var(--pcacc);background:var(--pcaccS)}
+#pcotm .agty button.on b{color:var(--pcacc)}
+#pcotm .agty button:focus-visible,#pcotm .agi:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
+#pcotm .otin.off{opacity:.45}
+#pcotm .agk{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--pcline2);border-radius:11px;overflow:hidden}
+#pcotm .agk>div{display:grid;gap:2px;padding:11px 14px}
+#pcotm .agk>div+div{border-left:1px solid var(--pcline2)}
+#pcotm .agk span{font-size:11.5px;font-weight:700;color:var(--pcsub)}
+#pcotm .agk b{font-size:22px;font-weight:850;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1.15}
+#pcotm .agk small{font-size:11px;color:var(--pcmute)}
+#pcotm .agk .g b{color:var(--pcok)}#pcotm .agk .r b,#pcotm .agk .r small{color:var(--pcbad)}
+#pcotm .agm{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+#pcotm .agm span{font-size:12px;color:var(--pcsub);padding:4px 10px;border-radius:999px;background:var(--pcsoft);font-variant-numeric:tabular-nums}
+#pcotm .agm span b{color:var(--pcink);font-weight:750}
+#pcotm .agm .otnote{margin:0}
+#pcotm .agh2{margin-top:14px!important}
+#pcotm .agrb{flex:1;min-height:0;overflow:auto;padding:0 24px 24px;scrollbar-width:thin}
+#pcotm .agf{list-style:none;margin:0;padding:0;position:relative}
+#pcotm .agf li{position:relative;display:grid;grid-template-columns:28px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-radius:12px}
+#pcotm .agf li+li:before{content:"";position:absolute;left:27px;top:-12px;height:24px;width:2px;background:var(--pcline)}
+#pcotm .agf li.done+li:before{background:var(--pcok)}
+#pcotm .agf i{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;border:2px solid var(--pcline);background:var(--pcpane);font-style:normal;font-size:12px;font-weight:800;color:var(--pcmute);box-sizing:border-box}
+#pcotm .agf b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em}
+#pcotm .agf span{display:block;font-size:12px;color:var(--pcsub);margin-top:1px}
+#pcotm .agf em{font-style:normal;font-size:11.5px;font-weight:750;color:var(--pcmute);padding:3px 9px;border-radius:999px;border:1px solid var(--pcline2);white-space:nowrap}
+#pcotm .agf em.me{color:var(--pcwarn);border-color:currentColor}
+#pcotm .agf li.done i{background:var(--pcok);border-color:var(--pcok);color:#fff}
+#pcotm .agf li.done em{color:var(--pcok);border-color:transparent}
+#pcotm .agf li.run{background:var(--pcaccS)}
+#pcotm .agf li.run i{border-color:var(--pcacc);color:var(--pcacc)}
+#pcotm .agf li.run em{color:var(--pcacc);border-color:transparent}
+#pcotm .agf li.wait{background:var(--pcwarnS)}
+#pcotm .agf li.wait i{border-color:var(--pcwarn);color:var(--pcwarn)}
+#pcotm .agf li.wait em{color:var(--pcwarn);border-color:transparent}
+#pcotm .agf li.bad{background:var(--pcbadS)}
+#pcotm .agf li.bad i{border-color:var(--pcbad);color:var(--pcbad)}
+#pcotm .agf li.bad em{color:var(--pcbad);border-color:transparent}
+#pcotm .agn{margin:12px 0 0;padding:12px 14px;border-radius:11px;border:1px solid var(--pcline2);background:var(--pcpane);font-size:12.5px;line-height:1.6;color:var(--pcsub)}
+#pcotm .agn.w{border-color:var(--pcwarn);color:var(--pcink)}
+#pcotm .agn.r{border-color:var(--pcbad);color:var(--pcbad)}
+#pcotm .agh{margin-top:22px}
+#pcotm .agh h5{margin:0 0 6px;font-size:12.5px;font-weight:800;color:var(--pcsub)}
+#pcotm .agi{all:unset;cursor:pointer;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;border-top:1px solid var(--pcline2)}
+#pcotm .agi:hover,#pcotm .agi.on{background:var(--pcpane)}
+#pcotm .agi div{flex:1;min-width:0}
+#pcotm .agi b{display:block;font-size:12.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pcotm .agi span{font-size:11px;color:var(--pcmute)}
+#pcotm .agi em{flex:none;font-style:normal;font-size:11px;font-weight:750;color:var(--pcsub)}
+#pcotm .agi em.g{color:var(--pcok)}#pcotm .agi em.r{color:var(--pcbad)}
+#pcotm .agtip{margin:0;font-size:12px;color:var(--pcsub);max-width:560px;line-height:1.5}
+@media (max-width:960px){#pcotm.ag .otb{grid-template-columns:1fr;overflow:auto}#pcotm.ag .otl{overflow:visible;border-right:0}#pcotm.ag .agrb{overflow:visible}}

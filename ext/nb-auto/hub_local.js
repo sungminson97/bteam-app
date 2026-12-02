@@ -233,7 +233,7 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
       var btn = D.find("#btnApply")[0] || leaf("결재상신", D[0])[0];
       if (btn) { btn.style.outline = "3px solid #f59e0b"; btn.style.outlineOffset = "2px"; btn.addEventListener("click", function () { btn.style.outline = ""; prog(p, 4, "run", "결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다. 제목 · 결재선 · 수신참조를 채웁니다."); }, { once: true }); }
       var note = "신청 " + (days == null ? "?" : days) + "일" + (left != null ? " · 잔여 연차 " + left + "일" : "") + ". 내용을 확인하고 주황 테두리의 결재상신을 누릅니다. 결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다.";
-      if (over) note = "신청 " + days + "일이 잔여 연차 " + left + "일보다 많습니다. 내용을 다시 확인합니다. " + note;
+      if (over) note = "신청 " + days + "일이 잔여 연차 " + left + "일보다 많습니다. 기간을 다시 확인합니다. 그대로 신청하려면 주황 테두리의 결재상신을 누릅니다. 결재 양식이 열리면 그 창에서 즐겨찾기를 한 번 더 누릅니다.";
       prog(p, 3, over ? "bad" : "wait", note);
       toApp({ nb: "prog", id: p.id, step: 3, st: over ? "bad" : "wait", note: note, days: days, left: left });
     } catch (err) { prog(p, LVP ? Math.max(0, LVP.st.indexOf("run")) : 0, "bad", "자동 입력 중 문제가 생겼습니다: " + (err && err.message || err)); }
