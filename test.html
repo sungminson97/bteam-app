@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-02-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-02-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -9218,19 +9218,20 @@ function renderLeaveCal(box, d) {
   hd.appendChild(nav);
   box.appendChild(hd);
 
-  // 이번 달 요약: 쉬는 날 N일 · 겹치는 날 N일
+  // 이번 달 요약: 쉬는 날 N일 · 겹치는 날 N일 (2026-12-02 · 같은 날 3명 이상 쉴 때만 겹침으로 봄)
+  var LV_DUP = 3;
   var pre = LVC.m + "-", offDays = 0, dup = 0, firstDup = "", firstUp = "";
   Object.keys(map).sort().forEach(function (k) {
     if (k.indexOf(pre) !== 0) return;
     offDays++;
     var ppl = {}; map[k].forEach(function (x) { ppl[x.n] = 1; });
-    if (Object.keys(ppl).length >= 2) { dup++; if (!firstDup && k >= today) firstDup = k; }
+    if (Object.keys(ppl).length >= LV_DUP) { dup++; if (!firstDup && k >= today) firstDup = k; }
     if (!firstUp && k >= today) firstUp = k;
   });
   var sm = el("div", "lvcs");
   sm.appendChild(el("span", null, "쉬는 사람 있는 날 "));
   sm.lastChild.appendChild(el("b", null, offDays + "일"));
-  var ds = el("span", dup ? "dup" : null, "겹치는 날 "); ds.appendChild(el("b", null, dup + "일")); sm.appendChild(ds);
+  var ds = el("span", dup ? "dup" : null, LV_DUP + "명 이상 겹치는 날 "); ds.appendChild(el("b", null, dup + "일")); sm.appendChild(ds);
   box.appendChild(sm);
 
   // 달력
@@ -9243,7 +9244,7 @@ function renderLeaveCal(box, d) {
     var ymd = pre + ("0" + dd).slice(-2), list = map[ymd] || [], dow = (first + dd - 1) % 7;
     var ppl = {}; list.forEach(function (x) { ppl[x.n] = 1; });
     var cnt = Object.keys(ppl).length;
-    var c = el("button", "d" + (dow === 0 ? " su" : dow === 6 ? " sa" : "") + (ymd < today && !past ? " past" : "") + (ymd === today ? " today" : "") + (cnt ? " has" : "") + (cnt >= 2 ? " dup" : "") + (ymd === LVC.sel ? " sel" : ""));
+    var c = el("button", "d" + (dow === 0 ? " su" : dow === 6 ? " sa" : "") + (ymd < today && !past ? " past" : "") + (ymd === today ? " today" : "") + (cnt ? " has" : "") + (cnt >= LV_DUP ? " dup" : "") + (ymd === LVC.sel ? " sel" : ""));
     c.type = "button"; c.setAttribute("data-d", ymd.slice(5));
     c.appendChild(el("em", null, String(dd)));
     var nm = el("span", "ns");
@@ -9261,13 +9262,13 @@ function renderLeaveCal(box, d) {
 
   // 고른 날 자세히
   var sel = LVC.sel, sl = map[sel] || [];
-  var det = el("div", "lvcd" + (sl.length >= 2 ? " dup" : ""));
+  var who = {}; sl.forEach(function (x) { who[x.n] = 1; });
+  var wn = Object.keys(who).length;
+  var det = el("div", "lvcd" + (wn >= LV_DUP ? " dup" : ""));
   var sp = sel.split("-"), sdow = ["일", "월", "화", "수", "목", "금", "토"][new Date(+sp[0], +sp[1] - 1, +sp[2]).getDay()];
   var dh = el("div", "dh");
   dh.appendChild(el("b", null, (+sp[1]) + "/" + (+sp[2]) + "(" + sdow + ")" + (sel === today ? " · 오늘" : "")));
-  var who = {}; sl.forEach(function (x) { who[x.n] = 1; });
-  var wn = Object.keys(who).length;
-  dh.appendChild(el("span", wn >= 2 ? "tag dup" : wn ? "tag" : "tag none", wn >= 2 ? "⚠️ " + wn + "명 겹침" : wn ? wn + "명 쉽니다" : "쉬는 사람 없음"));
+  dh.appendChild(el("span", wn >= LV_DUP ? "tag dup" : wn ? "tag" : "tag none", wn >= LV_DUP ? wn + "명 겹침" : wn ? wn + "명 쉽니다" : "쉬는 사람 없음"));
   det.appendChild(dh);
   sl.forEach(function (x) {
     var r = el("div", "r");
@@ -12374,10 +12375,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-02-1";
+var APP_VER = "2026-12-02-2";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-02-2", ["팀 연차 달력에서 같은 날 3명 이상 쉴 때만 겹침으로 표시합니다"]],
   ["2026-12-02-1", ["전자결재 자동 입력 확장 프로그램을 이번에 한 번만 새로 받으면, 앞으로 기능이 추가되거나 바뀌어도 다시 설치하지 않아도 됩니다"]],
   ["2026-12-01-24", ["PC 연장근로 신청서에서 연장 근무일의 근로시간도 직접 고칠 수 있습니다"]],
   ["2026-12-01-23", ["PC 연장근로 신청서의 주 근로시간은 평일 8시간으로 넣고 연차 · 공가를 넣은 날은 0, 반차는 그 시간으로 넣습니다 · 모두 고칠 수 있습니다"]],
