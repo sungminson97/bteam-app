@@ -272,6 +272,7 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
       + "#nbStudio .sr{min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid #e3e7ee;border-radius:14px;overflow:hidden;box-shadow:0 20px 40px -32px rgba(15,23,42,.5)}"
       + "#nbStudio .bar{display:flex;align-items:center;gap:10px;padding:9px 12px;border-bottom:1px solid #e8ebf0;background:#f7f8fa}#nbStudio .url{flex:1;min-width:0;height:28px;line-height:28px;padding:0 12px;border-radius:7px;background:#fff;border:1px solid #e3e7ee;font-size:12px;color:#4b5563;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}"
       + "#nbStudio .pill{font-size:11.5px;font-weight:800;padding:3px 10px;border-radius:999px;background:#eef1f5;color:#6b7280}#nbStudio .pill.run{background:#eff6ff;color:#2563eb}#nbStudio .pill.wait{background:#fffbeb;color:#d97706}#nbStudio .pill.bad{background:#fef2f2;color:#dc2626}#nbStudio .pill.done{background:#f0fdf4;color:#16a34a}"
+      + "#nbStudio .now{padding:10px 14px;border-bottom:1px solid #e8ebf0;font-size:13px;font-weight:600;color:#1f2937;background:#f8fafc}#nbStudio .now.wait{background:#fffbeb;color:#92400e}#nbStudio .now.bad{background:#fef2f2;color:#b91c1c}"
       + "#nbStudio .vp{position:relative;flex:1;min-height:0;overflow:hidden;background:#fff}#nbStudio .vp iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:#fff}"
       + "#nbStudio .cov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:rgba(255,255,255,.92);text-align:center;padding:24px}#nbStudio .cov b{font-size:17px}#nbStudio .cov p{margin:0;color:#6b7280;max-width:360px}"
       + "@media (max-width:1100px){#nbStudio .sb{grid-template-columns:320px 1fr}}";
@@ -291,7 +292,7 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
       + "<div class='sec'><h3>신청 사유</h3><input class='w why' maxlength='60' placeholder='개인 사유'><h3 style='margin-top:12px'>결재 제목</h3><input class='w tt' maxlength='80'><button type='button' class='go'>실행</button></div>"
       + "<div class='sec'><h3>진행 단계</h3><ol class='stp'></ol><div class='nt'>실행을 누르면 오른쪽 ERP 화면에서 휴가신청서를 엽니다.</div></div>"
       + "<div class='sec lg'><h3>진행 기록</h3><div class='lgl'></div></div>"
-      + "</div><div class='sr'><div class='bar'><span class='url'>erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청</span><span class='pill'>대기</span></div><div class='vp'><iframe title='ERP 근태신청'></iframe><div class='cov'><b>ERP 화면을 불러오는 중입니다</b><p>잠시 뒤 이 자리에 근태신청 화면이 열립니다.</p></div></div></div></div>";
+      + "</div><div class='sr'><div class='bar'><span class='url'>erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청</span><span class='pill'>대기</span></div><div class='now' hidden></div><div class='vp'><iframe title='ERP 근태신청'></iframe><div class='cov'><b>ERP 화면을 불러오는 중입니다</b><p>잠시 뒤 이 자리에 근태신청 화면이 열립니다.</p></div></div></div></div>";
     document.body.appendChild(el);
     var Q = function (q) { return el.querySelector(q); }, ty = Q(".ty"), da = Q(".da"), db = Q(".db"), why = Q(".why"), tt = Q(".tt"), go = Q(".go"), fr = Q("iframe"), vp = Q(".vp"), cov = Q(".cov");
     ST = { el: el, log: [], p: p };
@@ -323,7 +324,9 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
     })();
     // 오른쪽: 실제 ERP 근태신청 화면 (넓은 화면 그대로 띄우고 칸에 맞게 줄여 보여 줌)
     var FW = 1400;
-    function fit() { var w = vp.clientWidth, h = vp.clientHeight, sc = Math.min(1, w / FW); fr.style.width = FW + "px"; fr.style.height = Math.ceil(h / sc) + "px"; fr.style.transform = "scale(" + sc + ")"; }
+    function fit() { var w = vp.clientWidth, h = vp.clientHeight, sc = Math.min(1, w / FW); fr.style.width = FW + "px"; fr.style.height = Math.ceil(h / sc) + "px"; fr.style.transform = "scale(" + sc + ")"; setTimeout(center, 60); }
+    function center() { try { var $f = fr.contentWindow.jQuery; if ($f) $f("[data-role='window']").each(function () { var kw = $f(this).data("kendoWindow"); if (kw && kw.wrapper.is(":visible")) kw.center(); }); } catch (e) {} }   // 창 크기가 바뀌면 ERP 안 휴가신청 창을 다시 가운데로
+    ST.center = center;
     fit(); window.addEventListener("resize", fit);
     var ready = false;
     fr.onload = function () { try { fr.contentWindow.addEventListener("message", relay); } catch (e) {} ready = true; cov.style.display = "none"; if (auto && !ST.started) start(); };
@@ -332,10 +335,10 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
     function start() {
       if (lvBusy) return; ST.started = true; ST.log = []; Q(".lgl").innerHTML = "";
       var q = { kind: "leave", id: S.id || ("L" + Date.now().toString(36)), at: Date.now(), url: "https://erp.ninebell.co.kr/HR/PAMAAH00100", type: S.t, from: S.a, to: S.b, reason: S.why || "개인 사유", title: (S.title || agTitle(S.t, S.a, S.b)).trim(), line: (p && p.line) || ["고현우", "천래경", "최동원"], refs: (p && p.refs) || [{ q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] };
-      S.id = ""; window.__nbPay = q; ST.p = q; go.textContent = "처음부터 다시"; go.disabled = true;
+      S.id = ""; window.__nbPay = q; ST.p = q; ST.cen = 0; go.textContent = "처음부터 다시"; go.disabled = true;
       leaveErp(q, fr.contentWindow).then(function () { go.disabled = false; });
     }
-    draw();
+    draw(); LVP = { st: LV_STEPS.map(function () { return ""; }), note: "" }; stPanel();
   }
   function stLog(i, st, note) {
     if (!ST || !document.getElementById("nbStudio")) return;
@@ -351,6 +354,8 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
     LV_STEPS.forEach(function (s, i) { var st = LVP.st[i] || ""; if (st && st !== "done") cur = i; h += "<li class='" + st + "'><i>" + (i + 1) + "</i><div><b>" + s[0] + "</b><span>" + s[1] + "</span></div><em>" + ({ done: "완료", run: "진행 중", wait: "확인 필요", bad: "멈춤" }[st] || (i === 3 || i === 5 ? "직접" : "에이전트")) + "</em></li>"; });
     ol.innerHTML = h;
     var stc = cur >= 0 ? LVP.st[cur] : LVP.st[5] === "done" ? "done" : "", nt = el.querySelector(".nt"); nt.className = "nt " + (stc === "wait" || stc === "bad" ? stc : ""); if (LVP.note) nt.textContent = LVP.note;
+    var nw = el.querySelector(".now"); nw.hidden = !LVP.note; nw.className = "now " + (stc === "wait" || stc === "bad" ? stc : ""); nw.textContent = LVP.note || "";
+    if (ST.center && LVP.st[1] === "done" && !ST.cen) { ST.cen = 1; ST.center(); }
     var pl = el.querySelector(".pill"); pl.className = "pill " + stc; pl.textContent = { run: "진행 중", wait: "확인 필요", bad: "멈춤", done: "완료" }[stc] || "대기";
     el.querySelector(".url").textContent = cur >= 4 ? "uc.ninebell.co.kr · 전자결재 (새 창)" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
   }
