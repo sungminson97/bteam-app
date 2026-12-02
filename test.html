@@ -6,15 +6,18 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-02-6";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
-/* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 넓으면(1100px 이상) PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
+var PCX_V = "2026-12-02-7";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+/* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
 (function () { try { var q0 = location.search; if (q0 && !/[?&]vr=/.test(q0) && /[?&](v|_)=/.test(q0) && history.replaceState) { var q1 = q0.replace(/^\?/, "").split("&").filter(function (x) { return x && !/^(v|_)=/.test(x); }).join("&"); history.replaceState(null, "", location.pathname + (q1 ? "?" + q1 : "") + location.hash); } } catch (e) {} })();
 (function () {
   try {
     var ua = navigator.userAgent || "", mob = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), q = location.search;
-    PCX = !mob && !/[?&]pcv=0\b/.test(q) && (/[?&]pcv=1\b/.test(q) || (window.innerWidth || 0) >= 1100);
+    PCX = !mob && !/[?&]pcv=0\b/.test(q) && (/[?&]pcv=1\b/.test(q) || (window.innerWidth || 0) >= 760);   // 2026-12-02 1100 → 760: 화면 배율 125 · 150%인 노트북(1366 → 1093px)이나 반쯤 줄인 창 · 작게 열린 PC 앱 창에서 휴대폰 화면이 뜨던 문제
+    if (!mob && !PCX && !/[?&]pcv=0\b/.test(q)) {   // 아주 좁게 열렸다가 창을 넓히면 PC 화면으로 다시 엶
+      var rzT = 0; window.addEventListener("resize", function () { clearTimeout(rzT); rzT = setTimeout(function () { if ((window.innerWidth || 0) >= 760) location.reload(); }, 400); });
+    }
     if (PCX) {
       document.documentElement.classList.add("pcx");
       document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"><link rel="stylesheet" href="pcx.css?v=' + PCX_V + '">');
@@ -12375,10 +12378,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-02-6";
+var APP_VER = "2026-12-02-7";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-02-7", ["화면 배율이 크거나 창을 줄인 PC에서도 휴대폰 화면 대신 PC 화면으로 열립니다", "PC 창이 좁으면 목록과 상세가 위아래로 놓이고, 목록에서 고르면 상세로 바로 내려갑니다", "PC 근무시간 표가 좁은 화면에서도 숫자가 겹치지 않고, 이름은 고정한 채 옆으로 넘겨 봅니다", "PC 왼쪽 메뉴에 자재 묶음(입고 불출 · 수입검사 · 부적합)을 만들었습니다", "PC 메뉴에서 연장근로 신청서를 뺐습니다"]],
   ["2026-12-02-5", ["PC 앱 창에서 자동 입력 버튼을 만드는 안내를 앱 창에 맞게 정리했습니다"]],
   ["2026-12-02-4", ["PC 연장근로 신청서의 전자결재 자동 입력을 확장 프로그램 없이 크롬 즐겨찾기 버튼 하나로 쓸 수 있습니다", "처음 한 번만 자동 입력 버튼을 만들어 두면, 앱에서 양식을 연 뒤 버튼을 눌러 제목 · 본문 · 수신및참조를 채웁니다"]],
   ["2026-12-02-3", ["PC 작업자 입력에서 팀장 이름을 고르면 선택 표시가 안 되던 문제를 고쳤습니다"]],
@@ -15642,7 +15646,7 @@ function boot() {
   setTimeout(function () { idle(function () { if (nameDone() && !PCX) devRegister(); }, "dev"); }, 6000);   // 💻 PC는 기기 목록에 안 올림 (서버도 건너뜀 · 요청 1개 줄임)   // 📱 기기 목록 등록 (버전 바뀔 때 한 번, 화면 로딩 끝난 뒤)
   ONB.on = !nameDone();   // 🧭 처음 시작이면 시작 화면은 맨 끝(⑤)에 보여줌
   if (lockLeft() > 0) { showLocked(); splashHide(ONB.on); return; }
-  if (PCX && !/^u_/.test(sget("appPin") || "")) { sdel("appPin"); sdel("editPin"); }   // 💻 PC는 개인 PIN 열쇠만 (팀 PIN으로 들어온 적이 있으면 지움)
+  if (PCX && !/^u_/.test(sget("appPin") || "") && !(sget("pcVip") === "1" && sget("vip") === "1")) { sdel("appPin"); sdel("editPin"); }   // 🔑 2026-12-02 전용 PIN 계정(보기 전용)은 PC에서도 그 PIN 그대로   // 💻 PC는 개인 PIN 열쇠만 (팀 PIN으로 들어온 적이 있으면 지움)
   if (PCX && sget("pcKeep") !== "1") { var alive = ""; try { alive = sessionStorage.getItem(SP + "pcAlive") || ""; } catch (eS) {} if (!alive) { sdel("appPin"); sdel("editPin"); } }   // 💻 'PC 기억'을 안 켰으면 브라우저를 닫았다 열 때 PIN부터
   var p = getPin();
   if (p && viewOnly() && igEnv().pc) { sdel("appPin"); p = ""; }   // 💻 보기 전용은 PC에서 못 씀

@@ -2585,3 +2585,30 @@ html.pcx[data-pct="dark"] .xlg .zb.nc{background:rgba(248,113,113,.18);color:#fc
 #pcextm .bmw .bm{cursor:grab;justify-content:center;display:inline-flex;align-items:center}
 #pcextm .bmw .bm:active{cursor:grabbing}
 #pcextm .exft{display:flex;justify-content:flex-end;padding-top:16px;border-top:1px solid var(--pcline2)}
+/* 2026-12-02 좁은 PC 창 (760 ~ 1180px · 화면 배율 125 · 150% 노트북 · 반쯤 줄인 창): 휴대폰 화면 대신 PC 화면을 그대로 쓰되 칸을 세로로 쌓음 */
+@media (max-width:1180px){
+  html.pcx{--pcr:200px;--pci:240px}
+  .pcsplit,.sdsp,.lpsp,.upsp{grid-template-columns:minmax(0,1fr)!important}
+  .pcsplit>*,.sdsp>*,.lpsp>*,.upsp>*{position:static!important;max-height:none!important}
+  html.pcx #hours.pcw{grid-template-columns:minmax(0,1fr) 290px}
+  html.pcx #insp.mdw,html.pcx #nc.mdw,html.pcx #mat.mdw{grid-template-columns:minmax(0,1fr)!important}
+  .xg{grid-template-columns:minmax(0,1fr)}
+  #pcrail .pseg.rg button{padding-left:4px;padding-right:4px;font-size:12px;letter-spacing:-.02em}
+  .hkp,.hkp.h4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:960px){
+  html.pcx{--pcr:184px}
+  html.pcx.pcinsp #pcinsp{display:none}
+  html.pcx.pcinsp #app{padding-right:10px!important}
+  html.pcx.pcinsp #pctool{left:calc(10px + var(--pcr) + (100vw - 20px - var(--pcr)) / 2)}
+  html.pcx.pctmin.pcinsp #pctshow{right:30px}
+}
+/* 근무시간 표: 날짜 칸이 겹치지 않게 최소 폭을 두고, 좁은 창에서는 표 안에서 옆으로 넘김 (이름 칸은 고정) */
+.pchg.v2{min-width:1100px}
+.pchw{overscroll-behavior-x:contain}
+.pchg.v2 thead tr.hwb th.nm,.pchg.v2 tbody tr>td:first-child{position:sticky;left:0;z-index:3;background:var(--pcpane);box-shadow:inset -1px 0 0 var(--pcline)}
+/* 2026-12-02 이름 목록 아래 '전용 PIN으로 들어가기' (전용 계정용 · 눈에 덜 띄게) */
+.pcs-nw{display:flex;flex-direction:column;align-items:center;gap:14px}
+.pcs-vip{all:unset;cursor:pointer;font-size:12.5px;font-weight:650;color:rgba(232,238,248,.55);padding:4px 10px;border-radius:8px}
+.pcs-vip:hover{color:#e8eef8;background:rgba(255,255,255,.06)}
+.pcs-vip:focus-visible{outline:2px solid #8ea6ff;outline-offset:2px}
