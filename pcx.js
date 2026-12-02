@@ -1557,7 +1557,7 @@
     while ((t = w.nextNode())) { if (/십시오|드립니까/.test(t.nodeValue)) Lp.push(t); EMO.lastIndex = 0; if (EMO.test(t.nodeValue)) L.push(t); if (LEADERS.indexOf(t.nodeValue.trim()) >= 0) Ld.push(t); }
     L.forEach(function (x) { EMO.lastIndex = 0; var v = x.nodeValue.replace(EMO, ""); if (v !== x.nodeValue) x.nodeValue = v; });
     Lp.forEach(function (x) { var v = x.nodeValue.replace(/해\s?주십시오/g, "합니다").replace(/주십시오/g, "줍니다").replace(/보십시오/g, "봅니다").replace(/하십시오/g, "합니다").replace(/드립니까\?/g, "드립니다"); if (v !== x.nodeValue) x.nodeValue = v; });   // 화면 문구는 '~니다'로
-    Ld.forEach(function (x) { var p = x.parentNode; if (!p || /^(OPTION|SELECT|SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest("#pcs")) return; x.nodeValue = x.nodeValue.replace(/(\S+)/, "$1 팀장"); });   // 이름만 있는 칸은 '고현우 팀장'으로 (화면 표시만)
+    Ld.forEach(function (x) { var p = x.parentNode; if (!p || /^(OPTION|SELECT|SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest("#pcs")) return; if (!p.hasAttribute("data-nm")) p.setAttribute("data-nm", x.nodeValue.trim()); x.nodeValue = x.nodeValue.replace(/(\S+)/, "$1 팀장"); });   // 이름만 있는 칸은 '고현우 팀장'으로 (화면 표시만)
   }
   (function () {
     var pend = [], sch = false;
