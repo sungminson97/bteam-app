@@ -2958,7 +2958,9 @@
   window.addEventListener("message", function (e) {   // ERP · 결재 양식 창에서 오는 진행 소식
     if (!/^https:\/\/(uc|erp)\.ninebell\.co\.kr$/.test(e.origin) || !e.data || e.data.nb !== "prog") return;
     var r = AG.log.filter(function (x) { return x.id === e.data.id; })[0]; if (!r) return;
-    r.step = e.data.step; r.st = e.data.st; r.note = e.data.note || r.note || ""; if (e.data.days != null) r.days = e.data.days; if (e.data.left != null) r.left = e.data.left; r.up = Date.now();
+    r.ev = r.ev || []; var lst = r.ev[r.ev.length - 1];
+    if (!lst || lst.step !== e.data.step || lst.st !== e.data.st || (e.data.note && lst.note !== e.data.note)) r.ev.push({ t: Date.now(), step: e.data.step, st: e.data.st, note: e.data.note || AG_STEPS[e.data.step][1] }); if (r.ev.length > 30) r.ev = r.ev.slice(-30);
+    r.step = e.data.step; r.st = e.data.st; r.note = e.data.note || (e.data.st === "run" ? AG_STEPS[e.data.step][1] + " 중입니다." : r.note || ""); if (e.data.days != null) r.days = e.data.days; if (e.data.left != null) r.left = e.data.left; r.up = Date.now();
     agSave(); if (AG.draw) AG.draw();
   });
   function agOpen() {
@@ -2993,12 +2995,15 @@
     var dl = E("dl", "otdl"); [["수신 및 참조", "양식 기본값 + 인사/기획팀 · 제조본부"]].forEach(function (x) { dl.appendChild(E("dt", null, x[0])); dl.appendChild(E("dd", null, x[1])); }); s5.appendChild(dl);
     s5.appendChild(E("p", "otnote", "결재 양식에서 결재선 순서를 이대로 맞추고 수신 및 참조를 더합니다.")); L.appendChild(s5);
     // 오른쪽: 진행 순서 · 내역
-    var rh = E("div", "otrh"); rh.appendChild(E("span", null, "진행 순서")); var rt = E("b", "ottl"); rh.appendChild(rt); R.appendChild(rh);
-    var flow = E("ol", "agf"), note = E("div", "agn"), hist = E("div", "agh"); var rb = E("div", "agrb"); rb.appendChild(flow); rb.appendChild(note); rb.appendChild(hist); R.appendChild(rb);
+    //   진행 화면: 브라우저 창 모양 (주소줄 · 상태) 안에 ERP · 결재 양식에서 일어나는 일을 단계마다 실시간으로 보여 줌
+    var rh = E("div", "otrh"); rh.appendChild(E("span", null, "신청 제목")); var rt = E("b", "ottl"); rh.appendChild(rt); R.appendChild(rh);
+    var rb = E("div", "agrb"), win2 = E("div", "agw"), wbar = E("div", "agwb"), wurl = E("span", "agwu"), wst = E("em", "agws"), view = E("div", "agwv");
+    wbar.appendChild(wurl); wbar.appendChild(wst); win2.appendChild(wbar); win2.appendChild(view); rb.appendChild(win2);
+    var hist = E("div", "agh"); rb.appendChild(hist); R.appendChild(rb);
+    var go = E("button", "pcbtn pri otgo agrun", "실행"); go.type = "button";
     // 아래
     var ft = E("div", "fmf ot"), tip = E("p", "agtip"); ft.appendChild(tip); ft.appendChild(E("span", "sp"));
-    var bm = E("button", "otext", otBmOk() ? "자동 입력 버튼 다시 만들기" : "자동 입력 버튼 만들기 (처음 한 번만)"); bm.type = "button"; bm.onclick = function () { otBmGuide(); }; ft.appendChild(bm);
-    var go = E("button", "pcbtn pri otgo", "에이전트 실행"); go.type = "button"; ft.appendChild(go); bx.appendChild(ft);
+    var bm = E("button", "otext", otBmOk() ? "자동 입력 버튼 다시 만들기" : "자동 입력 버튼 만들기 (처음 한 번만)"); bm.type = "button"; bm.onclick = function () { otBmGuide(); }; ft.appendChild(bm); bx.appendChild(ft);
     function half() { return AG_TYPES.filter(function (o) { return o[0] === S.t; })[0][1] < 1; }
     function draw() {
       if (half()) S.b = S.a; if (!S.b || S.b < S.a) S.b = S.a;
@@ -3020,28 +3025,56 @@
       if (!S.tEdit) { S.title = agTitle(S.t, S.a, S.b); tin.value = S.title; }
       rt.textContent = S.title;
       go.disabled = days === 0; go.title = days === 0 ? "쉬는 날은 신청하지 않습니다" : "";
-      tip.textContent = otBmOk() ? "실행하면 ERP 근태신청이 새 탭으로 열립니다. 화면이 열리면 즐겨찾기의 제조1-B 자동 입력을 누릅니다." : "처음 한 번은 자동 입력 버튼을 즐겨찾기에 만들어 둡니다.";
+      tip.textContent = otBmOk() ? "즐겨찾기의 제조1-B 자동 입력을 누르면 그 뒤는 에이전트가 채웁니다. 상신은 직접 누릅니다." : "처음 한 번은 자동 입력 버튼을 즐겨찾기에 만들어 둡니다.";
       flowDraw();
     }
+    function hm(t) { var d = new Date(t); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2); }
+    var TAG = { done: "완료", run: "진행 중", wait: "확인 필요", bad: "멈춤" };
     function flowDraw() {
       var lv = AG.live ? AG.log.filter(function (x) { return x.id === AG.live; })[0] : null;
-      flow.innerHTML = "";
-      AG_STEPS.forEach(function (st, i) {
-        var stt = !lv ? "" : i < lv.step ? "done" : i === lv.step ? lv.st || "run" : "";
-        if (lv && lv.st === "done" && i <= lv.step) stt = "done";
+      view.innerHTML = ""; view.className = "agwv";
+      var stp = lv && lv.step != null ? lv.step : -1, st = lv ? lv.st || "" : "";
+      wurl.textContent = stp >= 4 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
+      var fin = lv && stp >= 5 && st !== "bad";
+      wst.textContent = !lv ? "대기" : fin ? "상신 대기" : st === "bad" ? "멈춤" : st === "wait" ? "확인 필요" : "진행 중";
+      wst.className = "agws " + (!lv ? "" : fin ? "g" : st === "bad" ? "r" : st === "wait" ? "w" : "b");
+      if (!lv) {   // 실행 전
+        view.classList.add("idle");
+        view.appendChild(E("h4", null, "에이전트 실행"));
+        view.appendChild(E("p", null, "ERP 근태신청을 새 탭으로 열고 휴가신청서 입력부터 결재 양식까지 단계별로 진행합니다."));
+        view.appendChild(E("small", null, "약 1분 · 직접 누르는 곳은 즐겨찾기 2번과 결재상신 · 상신입니다"));
+        view.appendChild(go); return;
+      }
+      // 지금 단계
+      var cur = AG_STEPS[Math.max(0, stp)], hd = E("div", "agcur " + (fin ? "g" : st));
+      hd.appendChild(E("span", null, (Math.max(0, stp) + 1) + " / " + AG_STEPS.length + " · " + (fin ? "에이전트 할 일 끝" : TAG[st] || "진행 중")));
+      hd.appendChild(E("b", null, fin ? "상신만 남았습니다" : cur[0]));
+      hd.appendChild(E("p", null, lv.note || ""));
+      var acts = E("div", "agact");
+      if (stp <= 0 && st !== "done") { var re = E("button", "pcbtn", "ERP 탭 다시 열기"); re.type = "button"; re.onclick = function () { var p0 = otPay && otPay.id === lv.id ? otPay : null; if (!p0) { toast("새로 실행해야 합니다", true); return; } try { window.open(AG_URL, "NBP1" + JSON.stringify(p0)); } catch (eW) {} }; acts.appendChild(re); }
+      var nw = E("button", "pcbtn", "새로 실행"); nw.type = "button"; nw.onclick = function () { AG.live = null; flowDraw(); }; acts.appendChild(nw);
+      hd.appendChild(acts); view.appendChild(hd);
+      // 단계 줄
+      var ol = E("ol", "agf");
+      AG_STEPS.forEach(function (s0, i) {
+        var stt = i < stp ? "done" : i === stp ? st || "run" : "";
         var li = E("li", stt); li.appendChild(E("i", null, String(i + 1)));
-        var t = E("div"); t.appendChild(E("b", null, st[0])); t.appendChild(E("span", null, st[1])); li.appendChild(t);
-        li.appendChild(E("em", st[2] === "직접" ? "me" : "", stt === "done" ? "완료" : stt === "run" ? "진행 중" : stt === "wait" ? "확인 필요" : stt === "bad" ? "멈춤" : st[2]));
-        flow.appendChild(li);
+        var t = E("div"); t.appendChild(E("b", null, s0[0])); t.appendChild(E("span", null, s0[1])); li.appendChild(t);
+        li.appendChild(E("em", s0[2] === "직접" && !stt ? "me" : "", TAG[stt] || s0[2])); ol.appendChild(li);
       });
-      note.textContent = lv ? lv.note || "ERP 근태신청 화면에서 즐겨찾기의 제조1-B 자동 입력을 누릅니다." : "실행하면 단계마다 여기에 실시간으로 표시합니다.";
-      note.className = "agn" + (lv && lv.st === "bad" ? " r" : lv && lv.st === "wait" ? " w" : "");
-      hist.innerHTML = ""; hist.appendChild(E("h5", null, "최근 실행"));
-      if (!AG.log.length) hist.appendChild(E("p", "otnote", "아직 실행한 내역이 없습니다."));
+      view.appendChild(ol);
+      // 진행 기록
+      var lg = E("div", "aglog"); lg.appendChild(E("h5", null, "진행 기록"));
+      (lv.ev || []).slice().reverse().forEach(function (v) { var r = E("div", v.st || ""); r.appendChild(E("time", null, hm(v.t))); r.appendChild(E("span", null, AG_STEPS[v.step] ? AG_STEPS[v.step][0] + " · " + (TAG[v.st] || "") : "")); r.appendChild(E("p", null, v.note || "")); lg.appendChild(r); });
+      view.appendChild(lg);
+      histDraw();
+    }
+    function histDraw() {
+      hist.innerHTML = ""; if (!AG.log.length) return; hist.appendChild(E("h5", null, "최근 실행"));
       AG.log.slice(0, 6).forEach(function (x) {
         var r = E("button", "agi" + (x.id === AG.live ? " on" : "")); r.type = "button";
         var a = E("div"); a.appendChild(E("b", null, x.title)); a.appendChild(E("span", null, (function (d) { return (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); })(new Date(x.at)) + " 실행")); r.appendChild(a);
-        var fin = x.step >= 5 && x.st !== "bad"; r.appendChild(E("em", fin ? "g" : x.st === "bad" ? "r" : "", fin ? "상신 대기" : x.step == null ? "시작 전" : AG_STEPS[x.step][0] + (x.st === "bad" ? " 멈춤" : "")));
+        var f2 = x.step >= 5 && x.st !== "bad"; r.appendChild(E("em", f2 ? "g" : x.st === "bad" ? "r" : x.st === "wait" ? "w" : "", f2 ? "상신 대기" : x.step == null ? "시작 전" : AG_STEPS[x.step][0] + " · " + (TAG[x.st] || "진행 중")));
         r.onclick = function () { AG.live = x.id; flowDraw(); }; hist.appendChild(r);
       });
     }
@@ -3058,10 +3091,12 @@
       var p = { kind: "leave", id: "L" + Date.now().toString(36), at: Date.now(), url: AG_URL, type: S.t, from: S.a, to: S.b, reason: S.why || "개인 사유", title: (S.title || agTitle(S.t, S.a, S.b)).trim(), line: line,
         refs: [{ q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] };
       otPay = p; try { sessionStorage.setItem("otPay", JSON.stringify(p)); } catch (e) {}
-      AG.log.unshift({ id: p.id, at: p.at, title: p.title, step: null, st: "", note: "" }); AG.live = p.id; agSave();
+      AG.log = AG.log.filter(function (x) { return !(x.title === p.title && (x.step == null || (x.step === 0 && x.st === "wait"))); });   // 시작도 안 한 같은 신청은 한 줄로
+      var n0 = "새 탭의 ERP 근태신청 화면에서 즐겨찾기의 제조1-B 자동 입력을 누릅니다. 누르면 여기서 바로 이어서 진행합니다.";
+      AG.log.unshift({ id: p.id, at: p.at, title: p.title, step: 0, st: "wait", note: n0, ev: [{ t: p.at, step: 0, st: "wait", note: "ERP 근태신청 화면을 새 탭으로 열었습니다." }] }); AG.live = p.id; agSave();
       otCopyText("NBP1" + JSON.stringify(p));   // ERP 창이 이 창을 못 찾을 때 붙여 넣기용
       try { window.open(AG_URL, "NBP1" + JSON.stringify(p)); } catch (e2) {}
-      toast("ERP 근태신청 화면이 열리면 즐겨찾기의 제조1-B 자동 입력을 누릅니다"); flowDraw();
+      flowDraw();
     }
     D.body.appendChild(ov); draw(); requestAnimationFrame(function () { ov.classList.add("on"); });
     var nv = q('.nv[data-k="agl"]', rail); qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b === nv); });
