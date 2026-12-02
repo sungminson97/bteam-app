@@ -5,7 +5,7 @@ window.__nbLocalHub = function () {
 // 확장과 주고받는 말: {nb:"get"|"set"|"del", key, value, id} / 답: {nb:"got", id, value}
 // 즐겨찾기 버튼(확장 없이)으로 부를 때도 같은 파일: 버튼을 누르면 window.__nbManual = 1 로 이 파일을 불러옴 · 두 번째부터는 NB.run(true)
 if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) window.NB.run(true); } else { window.__nbHub = 1; (function () {
-  var NB = window.NB = { ver: "2026-12-02-6" }, seq = 0, wait = {}, APP = "https://sungminson97.github.io";
+  var NB = window.NB = { ver: "2026-12-02-7" }, seq = 0, wait = {}, APP = "https://sungminson97.github.io";
   function nbOrigin(o) { return o === APP || /^https:\/\/(uc|erp)\.ninebell\.co\.kr$/.test(o); }
   window.addEventListener("message", function (e) { if (e.source !== window || !e.data || e.data.nb !== "got") return; var cb = wait[e.data.id]; if (cb) { delete wait[e.data.id]; cb(e.data.value); } });
   NB.get = function (key) { return new Promise(function (r) { var id = ++seq; wait[id] = r; window.postMessage({ nb: "get", id: id, key: key }, location.origin); setTimeout(function () { if (wait[id]) { delete wait[id]; r(undefined); } }, 3000); }); };
@@ -137,6 +137,7 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
     if (busy) { if (manual) banner("이미 채우는 중입니다."); return; }
     var p = await payload(manual);
     if (p) return go(p, manual);
+    if (manual && location.hostname.indexOf("uc.") === 0 && formId() === "1061") { var lp = await leaveFromForm(); if (lp) return go(lp, manual); }   // 연차 결재 양식이면 앱 신청서 없이도 본문(ERP가 만든 휴가 내용)을 읽어 채움
     if (manual && location.hostname.indexOf("erp.") === 0 && window.jQuery) return studio(null);   // ERP에서 그냥 누르면 에이전트 화면을 바로 엶
     if (manual) pasteBox();
   }
@@ -376,6 +377,12 @@ if (window.__nbHub) { if (window.__nbManual && window.NB && window.NB.run) windo
     }
     if (opened) prog(p, 4, "wait", "결재 양식 창이 열렸습니다. 그 창에서 즐겨찾기의 제조1-B 자동 입력을 한 번 누르면 제목 · 결재선 · 수신및참조를 채웁니다.");
     else prog(p, 4, "wait", "결재 양식 창이 보이지 않습니다. 열린 창이 있으면 그 창에서 즐겨찾기를 누르고, 없으면 오른쪽 화면의 결재상신을 직접 누릅니다.");
+  }
+  async function leaveFromForm() {   // 결재 양식 본문에서 휴가 종류 · 기간을 읽어 제목을 만듦 (신청서가 만료됐거나 다른 PC에서 열었을 때)
+    var re = /(오전반반차|오후반반차|오전반차|오후반차|연차|공가)\s+(\d{4}-\d{2}-\d{2})[^~\n]*~\s*(\d{4}-\d{2}-\d{2})/, m = null;
+    for (var i = 0; i < 40 && !m; i++) { var t = txt(document.body); try { var w = ed(); if (w && w.document) t += "\n" + txt(w.document.body); } catch (e) {} [].forEach.call(document.querySelectorAll("iframe"), function (f) { try { t += "\n" + txt(f.contentDocument.body); } catch (e) {} }); m = t.match(re); if (!m) await sleep(250); }
+    if (!m) return null;
+    return { kind: "leave", id: "F" + Date.now().toString(36), at: Date.now(), type: m[1], from: m[2], to: m[3], title: agTitle(m[1], m[2], m[3]), line: ["고현우", "천래경", "최동원"], refs: [{ q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] };
   }
   function stLog(i, st, note) {
     if (!ST || !document.getElementById("nbStudio")) return;
