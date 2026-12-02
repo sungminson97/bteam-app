@@ -2706,3 +2706,60 @@ html.pcx[data-pct="dark"] .xlg .zb.nc{background:rgba(248,113,113,.18);color:#fc
 #pcotm .agi em.w{color:var(--pcwarn)}
 #pcotm .agwv .agrun{flex:none;width:auto;height:42px;max-height:42px;padding:0 34px;line-height:normal}
 #pcotm .agact .pcbtn{flex:none;width:auto}
+/* 2026-12-03 대시보드: TODAY · 주차 고르기 · 업로드 미입력 */
+.rgb{display:flex;align-items:stretch;gap:10px;margin:-4px 0 6px;padding:6px;border-radius:12px;background:var(--pcpane);border:1px solid var(--pcline);box-shadow:var(--pcsh)}
+.rgt{all:unset;box-sizing:border-box;cursor:pointer;flex:none;display:flex;flex-direction:column;justify-content:center;gap:1px;min-width:116px;padding:8px 16px;border-radius:9px;background:var(--k2)}
+.rgt b{font-size:15px;font-weight:850;letter-spacing:.02em;color:var(--pcink)}
+.rgt span{font-size:11.5px;font-weight:650;color:var(--pcmute);font-variant-numeric:tabular-nums}
+.rgt.on{background:var(--pcacc)}.rgt.on b,.rgt.on span{color:#fff}
+.rgw{flex:1;min-width:0;display:flex;align-items:stretch;gap:10px;padding-left:10px;border-left:1px solid var(--pcline2)}
+.rgm{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:84px}
+.rgm b{font-size:12.5px;font-weight:800;color:var(--pcink);white-space:nowrap}
+.rgn{all:unset;cursor:pointer;font-size:11px;font-weight:650;color:var(--pcmute);padding:1px 6px;border-radius:5px}
+.rgn:hover{color:var(--pcink);background:var(--k2)}
+.rgc{flex:1;min-width:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.rgk{all:unset;box-sizing:border-box;cursor:pointer;min-width:0;display:flex;flex-direction:column;gap:1px;padding:7px 12px;border-radius:9px;border:1px solid transparent;transition:background .15s}
+.rgk:hover{background:var(--k2)}
+.rgk .h{display:flex;align-items:center;gap:6px}.rgk .h b{font-size:13px;font-weight:800;color:var(--pcink)}
+.rgk .h em{font-style:normal;font-size:10.5px;font-weight:750;color:var(--pcacc);padding:1px 6px;border-radius:5px;background:var(--pcaccS)}
+.rgk .r{font-size:11.5px;color:var(--pcsub);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rgk .n{font-size:11px;color:var(--pcmute);font-variant-numeric:tabular-nums}
+.rgk.ps .h b,.rgk.ps .r{color:var(--pcmute)}
+.rgk.now{border-color:color-mix(in srgb,var(--pcacc) 35%,var(--pcline))}
+.rgk.on{background:var(--k0);border-color:var(--pcacc);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.rgk.on .h b{color:var(--pcacc)}
+.rgt:focus-visible,.rgk:focus-visible,.rgn:focus-visible,.bupc:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
+.rgnote{margin:0 0 12px 2px;font-size:11.5px;color:var(--pcmute)}
+.board.wk .bcd.ps{opacity:.5}
+.board.wk .bcd.td{box-shadow:inset 0 0 0 1.5px var(--pcacc)}
+.bcd .bdd.d{background:var(--k0);color:var(--pcsub);box-shadow:inset 0 0 0 1px var(--pcline2)}
+.bcd .bdd.d.r{background:var(--pcacc);color:#fff;box-shadow:none}
+.bcd .bdd.d.p{color:var(--pcmute)}
+.bup{margin-top:18px}
+.bup .blb2 .pclink{margin-left:auto}
+.bupg{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:8px;padding:8px;border-radius:12px;background:var(--pcpane);border:1px solid var(--pcline);box-shadow:var(--pcsh)}
+.bupc{all:unset;box-sizing:border-box;cursor:pointer;border-radius:8px;background:var(--k2);padding:9px 11px;display:flex;flex-direction:column;gap:6px;min-width:0;border-left:3px solid transparent}
+.bupc:hover{box-shadow:inset 0 0 0 1px var(--pcline)}
+.bupc.w{border-left-color:var(--pcwarn)}.bupc.r{border-left-color:var(--pcbad)}
+.bupc .t{display:flex;align-items:baseline;gap:8px;min-width:0}.bupc .t b{font-size:12.5px;font-weight:750;color:var(--pcink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bupc .t span{font-size:11px;color:var(--pcmute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bupc .k{display:flex;flex-wrap:wrap;gap:4px}
+.bupc .k em{font-style:normal;font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--pcaccS);color:var(--pcacc);font-variant-numeric:tabular-nums}
+.bupc .k em.o{background:var(--pcwarnS);color:var(--pcwarn)}.bupc .k em.r{background:var(--pcbadS);color:var(--pcbad)}
+.bupc .m{display:flex;gap:6px;font-size:11.5px;color:var(--pcsub)}.bupc .m span+span::before{content:"· ";color:var(--pcmute)}.bupc .m .w{color:var(--pcwarn);font-weight:700}
+.bupc.more{align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--pcacc);border-left:0}
+@media (max-width:1180px){.rgb{flex-wrap:wrap}.rgw{border-left:0;padding-left:0;flex-basis:100%}.rgc{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
+html.pcx:not([data-pct="light"]) .rgt.on b,html.pcx:not([data-pct="light"]) .rgt.on span,html.pcx:not([data-pct="light"]) .bcd .bdd.d.r{color:#0b1220}
+.bsum{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:6px;margin:0 0 14px}
+.bsc{all:unset;box-sizing:border-box;cursor:pointer;min-width:0;display:flex;flex-direction:column;gap:3px;padding:9px 10px 8px;border-radius:9px;background:var(--pcpane);border:1px solid var(--pcline);box-shadow:var(--pcsh);transition:border-color .15s}
+.bsc:hover{border-color:var(--c)}
+.bsc .l{font-size:10.5px;font-weight:700;color:var(--pcsub);line-height:1.25;min-height:26px;word-break:keep-all;overflow:hidden}
+.bsc b{font-size:22px;font-weight:850;letter-spacing:-.03em;line-height:1.1;color:var(--pcink);font-variant-numeric:tabular-nums}
+.bsc .g{height:3px;border-radius:3px;background:var(--k2);overflow:hidden}.bsc .g i{display:block;height:100%;background:var(--c);border-radius:3px}
+.bsc .s{font-size:10.5px;font-weight:700;color:var(--pcmute);min-height:14px}
+.bsc.u .s{color:var(--pcbad)}
+.bsc.z b{color:var(--pcmute)}
+.bsc:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
+.bcol.flash .blb{animation:bflash 1.2s ease}
+@keyframes bflash{0%,40%{background:color-mix(in srgb,var(--c) 22%,transparent)}100%{background:transparent}}
+@media (prefers-reduced-motion:reduce){.bcol.flash .blb{animation:none}}
+@media (max-width:1180px){.bsum{grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr))}}
