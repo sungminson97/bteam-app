@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-03-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-03-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -10643,23 +10643,28 @@ function openVendor(v) {
   window.scrollTo(0, 0);
   moreSync();
 }
-// 지금 · 다음 공정 → { nowI, nxI, wire }
-// 🧱 FRAME 입고는 하루짜리 → 입고 다음 날부터 배선 날짜까지는 '지금 FRAME 배선' (배선 = 입고 ~ 배선 완료일 기간)
+// 지금 · 다음 공정 → { nowI, nxI, wire, all }
+// 📅 2026-12-03 공정 날짜 = 그 공정이 끝나는 날 (모든 공정 같은 규칙)
+//   · 날짜가 지난 공정 = 완료 → 다음 공정으로 넘어감 (예: FRAME 입고 11/23이 지났으면 지금은 FRAME 배선)
+//   · 오늘 끝나는 공정 = 지금 (오늘 끝나는 공정이 여럿이면 모두 지금 · 예: FRAME 배선 12/3 · Module 12/3)
+//   · 오늘 끝나는 공정이 없으면 날짜가 아직 안 온 첫 공정이 지금 진행 중 (wire = '~날짜 진행 중')
+//   · 첫 공정 날짜도 아직이면 시작 전 · 모든 날짜가 지났으면 마지막 공정
 function eqNowNext(r, stages, today) {
-  var nowI = -1, nxI = -1, wire = false;
-  stages.forEach(function (st, i) { var d = r[5][i]; if (!d) return; if (d <= today) nowI = i; else if (nxI < 0) nxI = i; });
-  if (nowI >= 0 && nxI >= 0 && stages[nowI][0] === "frameIn" && stages[nxI][0] === "wire" && r[5][nowI] < today) {
-    nowI = nxI; nxI = -1; wire = true;
-    for (var i = nowI + 1; i < stages.length; i++) { var d2 = r[5][i]; if (d2 && d2 > today) { nxI = i; break; } }
-  }
-  return { nowI: nowI, nxI: nxI, wire: wire };
+  var all = [], fut = -1, last = -1, started = false, ds = (r && r[5]) || [];
+  stages.forEach(function (st, i) { var d = ds[i]; if (!d) return; last = i; if (d <= today) started = true; if (d === today) all.push(i); else if (d > today && fut < 0) fut = i; });
+  var nowI = -1;
+  if (started) { if (!all.length) all = [fut >= 0 ? fut : last]; nowI = all[0]; } else all = [];
+  var nxI = -1, from = all.length ? all[all.length - 1] : -1;
+  for (var i = from + 1; i < stages.length; i++) { var d2 = ds[i]; if (d2 && d2 > today && all.indexOf(i) < 0) { nxI = i; break; } }
+  return { nowI: nowI, nxI: nxI, wire: nowI >= 0 && ds[nowI] > today, all: all };
 }
+function eqNowLabel(nn, stages) { return (nn.all || []).map(function (i) { return stages[i][1]; }).join(" · "); }   // 지금 공정 이름 (여럿이면 함께)
 function venInfo(r, stages, today) {
   var si = -1; stages.forEach(function (s, i) { if (s[0] === "ship") si = i; });
   var nn = eqNowNext(r, stages, today);
   var sd = si >= 0 ? r[5][si] : "", nowI = nn.nowI, nxI = nn.nxI;
   var st = sd && sd <= today ? "out" : nowI >= 0 ? "ing" : "pre";
-  return { st: st, sd: sd, nowI: nowI, nxI: nxI };
+  return { st: st, sd: sd, nowI: nowI, nxI: nxI, all: nn.all };
 }
 function venGroups(idx, today) {
   var by = {}, y = today.slice(0, 4), m = today.slice(0, 7);
@@ -10725,7 +10730,7 @@ function renderVendor(box, idx, today) {
   g.ing.sort(function (a, b) { var x = a.k.nxI >= 0 ? a.r[5][a.k.nxI] : "9999", y2 = b.k.nxI >= 0 ? b.r[5][b.k.nxI] : "9999"; return ((b.r[7] || 0) - (a.r[7] || 0)) || (x < y2 ? -1 : x > y2 ? 1 : 0); });
   g.pre.sort(function (a, b) { var x = a.k.nxI >= 0 ? a.r[5][a.k.nxI] : "9999", y2 = b.k.nxI >= 0 ? b.r[5][b.k.nxI] : "9999"; return x < y2 ? -1 : x > y2 ? 1 : 0; });
   g.out.sort(function (a, b) { return -byD(a, b, "sd"); });
-  sec("진행 중", g.ing, function (k) { return "지금 " + st[k.nowI][1] + (k.sd ? " · 출하 " + mdw(k.sd) : ""); });
+  sec("진행 중", g.ing, function (k) { return "지금 " + eqNowLabel(k, st) + (k.sd ? " · 출하 " + mdw(k.sd) : ""); });
   sec("시작 전", g.pre, function (k, r) { return k.nxI >= 0 ? st[k.nxI][1] + " " + mdw(r[5][k.nxI]) : "일정 없음"; });
   sec("출하 완료 (올해)", g.out, function (k) { return "출하 " + mdw(k.sd); });
   if (!g.ing.length && !g.pre.length && !g.out.length) box.appendChild(el("div", "msg", "이 업체 장비가 없습니다."));
@@ -10915,7 +10920,7 @@ function renderEquipDetail(box, r, stages, today, canBack) {
   hx.appendChild(cps);
   var tl2 = el("div", "tl");
   var t1 = el("div"); t1.appendChild(el("span", null, "지금"));
-  var b1 = el("b", null, nowI >= 0 ? stages[nowI][1] : "시작 전");
+  var b1 = el("b", null, nowI >= 0 ? eqNowLabel(nn, stages) : "시작 전");
   if (nowI >= 0) b1.appendChild(el("small", null, nn.wire ? "~" + mdw(r[5][nowI]) + " · D-" + ymdDiff(today, r[5][nowI]) : r[5][nowI] === today ? "오늘" : mdw(r[5][nowI]) + "~"));   // 🧱 배선 중: 끝나는 날까지
   t1.appendChild(b1); tl2.appendChild(t1);
   var t2 = el("div"); t2.appendChild(el("span", null, "다음"));
@@ -12386,10 +12391,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-03-3";
+var APP_VER = "2026-12-03-4";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-03-4", ["장비 공정 일정의 지금 공정 표시를 바로잡았습니다. 날짜가 지난 공정은 완료로 보고 다음 공정이 지금 진행 중으로 보입니다", "오늘 끝나는 공정이 여럿이면 모두 지금 공정으로 함께 보입니다 (예: FRAME 배선 · Module 작업)"]],
   ["2026-12-03-2", ["근무시간 명단에 없는 계정으로 열었을 때 근무시간 표를 불러오다 멈추던 문제를 고쳤습니다"]],
   ["2026-12-03-1", ["PC 현황판 이름을 대시보드로 바꿨습니다", "대시보드 위에 TODAY와 그달 1주차 ~ 5주차를 두었습니다. 처음에는 항상 TODAY로 열리고, 주차는 달마다 자동으로 나뉩니다", "주차를 고르면 그 주에 잡힌 자재불출 ~ 출하 공정을 장비별 날짜와 함께 한 화면에 보여 줍니다", "공정 열두 곳의 건수를 한 줄로 모아 보여 주고, 누르면 그 공정 칸으로 이동합니다", "대시보드 아래에 업로드 미입력(올릴 검수 · 작업자 미입력 · SITE 빈칸)을 보여 줍니다"]],
   ["2026-12-02-12", ["에이전트가 ERP 휴가신청서의 결재상신까지 자동으로 누릅니다 (잔여 연차보다 많이 신청하면 멈추고 알려 줍니다)", "결재 양식 창이 미리 열려 있다가 결재상신 뒤 바로 양식으로 바뀌고, 그 창에서 즐겨찾기를 한 번 누르면 제목 · 결재선 · 수신및참조를 채웁니다"]],

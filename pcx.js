@@ -798,7 +798,8 @@
     var tl = E("div", "pctl"); tl.appendChild(E("h4", null, "공정 일정"));
     var lab = STG.length ? STG.map(function (s) { return s[1]; }) : d.stages.map(function (s) { return s.label; });
     var ref = cur === 0 ? todayY() : addY(todayY(), 1);
-    lab.forEach(function (l, i) { var dt = dts[i] || "", st = dt && dt <= ref && (!dts[i + 1] || dts[i + 1] > ref) ? "c" : dt && dt < ref ? "d" : "";
+    var nnP = eqNowNext([0, 0, 0, 0, 0, dts], STG.length ? STG : lab.map(function (l) { return ["", l]; }), ref);
+    lab.forEach(function (l, i) { var dt = dts[i] || "", st = nnP.all.indexOf(i) >= 0 ? "c" : dt && dt < ref ? "d" : "";
       var r = E("div", "pctr " + st); r.style.setProperty("--i", i); r.appendChild(E("i")); r.appendChild(E("span", null, l)); r.appendChild(E("em", null, dt ? md(dt) + (dt === ref ? (cur === 0 ? " 오늘" : " 내일") : "") : "-")); tl.appendChild(r); });
     if (!dts.length) tl.appendChild(E("div", "pcempty", (window.SR && SR.loading) ? "일정을 불러오는 중입니다." : "일정 정보가 없습니다."));
     p.appendChild(tl);
@@ -1848,7 +1849,7 @@
   function iSec(h, sub) { var s0 = E("section", "isec"); var hh = E("h4"); hh.appendChild(D.createTextNode(h)); if (sub) hh.appendChild(E("span", null, sub)); s0.appendChild(hh); return s0; }
   function pickInfo() {
     var d = HM.wcols ? { stages: HM.wcols } : bS(store[HM.day || 0]); if (!d || !d.stages) return null; var hit = null;
-    d.stages.forEach(function (st, i) { st.items.forEach(function (x) { if (x.n === HM.pick) hit = [x, i, st.label]; }); });
+    d.stages.forEach(function (st, i) { st.items.forEach(function (x) { if (x.n === HM.pick) { if (hit) hit[2] += " · " + st.label; else hit = [x, i, st.label]; } }); });   // 오늘 끝나는 공정이 여럿이면 함께 (예: FRAME 배선 · Module 작업)
     return hit;
   }
   function inspRender() {
@@ -1863,7 +1864,7 @@
       var sh = shipOf(x.n), dd0 = sh ? dday(sh) : null;
       var r = E("div", "irow two"); r.appendChild(E("span", null, "출하")); var a1 = E("div", "iv"); a1.appendChild(E("b", null, sh ? md(sh) : "-")); r.appendChild(a1); var a2 = E("div", "iv " + (dd0 != null && dd0 <= 3 ? "r" : "")); a2.appendChild(E("b", null, dd0 == null ? "출하 미정" : dd0 === 0 ? "D-DAY" : dd0 < 0 ? "출하됨" : "D-" + dd0)); r.appendChild(a2); s1.appendChild(r);
       var ir = idxRow(x.n), dts = ir && ir[5] ? ir[5] : [], STG = (window.SR && SR.idx && SR.idx.stages) || [], ref = (HM.day || 0) ? addY(todayY(), 1) : todayY();
-      if (dts.length) { var tl = E("div", "itl"); STG.forEach(function (sg, i) { var dt = dts[i] || "", st = dt && dt <= ref && (!dts[i + 1] || dts[i + 1] > ref) ? "c" : dt && dt < ref ? "d" : ""; var rr = E("div", st); rr.appendChild(E("i")); rr.appendChild(E("span", null, sg[1])); rr.appendChild(E("em", null, dt ? md(dt) + (dt === ref ? " 오늘" : "") : "-")); tl.appendChild(rr); }); s1.appendChild(tl); }
+      if (dts.length) { var nnI = eqNowNext([0, 0, 0, 0, 0, dts], STG, ref), tl = E("div", "itl"); STG.forEach(function (sg, i) { var dt = dts[i] || "", st = nnI.all.indexOf(i) >= 0 ? "c" : dt && dt < ref ? "d" : ""; var rr = E("div", st); rr.appendChild(E("i")); rr.appendChild(E("span", null, sg[1])); rr.appendChild(E("em", null, dt ? md(dt) + (dt === ref ? " 오늘" : st === "c" ? "까지" : "") : "-")); tl.appendChild(rr); }); s1.appendChild(tl); }
       else s1.appendChild(E("div", "inote", window.SR && SR.loading ? "공정 일정을 받는 중입니다" : "공정 일정 정보가 없습니다"));
       var ac = E("div", "iacts"), b1 = E("button", null, "장비 상세"), b2 = E("button", "p", "입고 불출 보기"); b1.type = b2.type = "button";
       b1.onclick = function () { try { openEquip(x.n); } catch (e) {} }; b2.onclick = function () { try { pcGo(9); if (window.MT) { MT.prj = String(x.n).split(" ")[0]; renderMat(); } } catch (e) {} };
@@ -3236,7 +3237,7 @@
     var fl = E("div", "eqfl"), cnt = 0; st.forEach(function (s0, i) { if (r[5][i]) cnt++; }); fl.style.setProperty("--n", Math.max(1, cnt));
     var k = 0; st.forEach(function (s0, i) {
       var d = r[5][i]; if (!d) return;
-      var ing = nn.wire && i === nn.nowI, stt = ing || i === nn.nowI ? "now" : d < T ? "done" : i === nn.nxI ? "nx" : "fu";
+      var ing = nn.wire && i === nn.nowI, stt = ing || (nn.all || []).indexOf(i) >= 0 ? "now" : d < T ? "done" : i === nn.nxI ? "nx" : "fu";
       var c = E("div", "efs " + stt); c.style.setProperty("--i", k++);
       c.appendChild(E("i")); c.appendChild(E("b", null, stName(s0)));
       c.appendChild(E("span", null, (ing ? "~" : "") + mdw(d)));
@@ -3247,7 +3248,7 @@
     body.appendChild(fl);
     // 큰 숫자 4칸
     var kp = E("div", "eqk"), kk = function (l, v, sub, cls) { var c = E("div", cls || ""); c.appendChild(E("span", null, l)); c.appendChild(E("b", null, v)); if (sub) c.appendChild(E("small", null, sub)); kp.appendChild(c); };
-    kk("지금", nn.nowI >= 0 ? stName(st[nn.nowI]) : "시작 전", nn.nowI >= 0 ? (nn.wire ? "~" + mdw(r[5][nn.nowI]) + " 진행 중" : mdw(r[5][nn.nowI]) + (r[5][nn.nowI] === T ? " · 오늘" : "")) : "");
+    kk("지금", nn.nowI >= 0 ? (nn.all || [nn.nowI]).map(function (i) { return stName(st[i]); }).join(" · ") : "시작 전", nn.nowI >= 0 ? (nn.wire ? "~" + mdw(r[5][nn.nowI]) + " 진행 중" : mdw(r[5][nn.nowI]) + (r[5][nn.nowI] === T ? " · 오늘" : "")) : "");
     kk("다음", nn.nxI >= 0 ? stName(st[nn.nxI]) : "남은 공정 없음", nn.nxI >= 0 ? mdw(r[5][nn.nxI]) + " · D-" + dday(r[5][nn.nxI]) : "", nn.nxI >= 0 && dday(r[5][nn.nxI]) <= 1 ? "r" : "");
     kk("출하", sd ? mdw(sd) : "미정", sdd == null ? "" : sdd < 0 ? "출하됨" : sdd === 0 ? "D-DAY" : "D-" + sdd, sdd != null && sdd >= 0 && sdd <= 3 ? "r" : "");
     var ow = String(r[2] || "").split(" · "), own = ow.length > 1 ? ow[ow.length - 1] : (r[3] ? ow[0] : "");
