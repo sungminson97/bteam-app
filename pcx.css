@@ -2836,3 +2836,72 @@ html.pcx:not([data-pct="light"]) .rgt.on b,html.pcx:not([data-pct="light"]) .rgt
 #pceqm .fmh h3 .pcprn{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--pcsoft);color:var(--pcsub);letter-spacing:0}
 #pceqm .fmh h3 .pcprn.p1{background:var(--pcbadS);color:var(--pcbad)}
 html.pcx:not([data-pct="light"]) .ptb td.mg em.ta{color:#b79cff;background:rgba(139,92,246,.2)}
+/* 2026-12-03 장비 일정 창 새 디자인: 날짜 축 일정표 */
+#pceqm.g2 .fm{width:min(1180px,calc(100vw - 72px))}
+#pceqm.g2 .fmh{align-items:stretch;gap:18px;padding:24px 26px 18px;border-bottom:1px solid var(--pcline2)}
+#pceqm.g2 .fmh .ht{display:flex;flex-direction:column;justify-content:center;gap:8px}
+#pceqm.g2 .fmh h3{font-size:28px;line-height:1.1}
+#pceqm.g2 .fmh .sub{margin:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13px;color:var(--pcsub)}
+#pceqm.g2 .sub .alt{display:inline-flex;align-items:baseline;gap:7px;padding:4px 10px 4px 0;border-left:3px solid #0d9488;padding-left:9px}
+#pceqm.g2 .sub .alt em{font-style:normal;font-size:11.5px;font-weight:750;color:#0d9488}
+#pceqm.g2 .sub .alt b{font-size:14px;font-weight:850;color:var(--pcink);letter-spacing:-.01em}
+#pceqm.g2 .shb{flex:none;display:grid;align-content:center;justify-items:end;min-width:120px;padding:0 20px 0 22px;border-left:1px solid var(--pcline2)}
+#pceqm.g2 .shb span{font-size:11.5px;font-weight:750;color:var(--pcsub)}
+#pceqm.g2 .shb b{font-size:34px;font-weight:900;line-height:1.05;letter-spacing:-.04em;color:var(--pcacc);font-variant-numeric:tabular-nums}
+#pceqm.g2 .shb.o b{color:var(--pcwarn)}#pceqm.g2 .shb.r b{color:var(--pcbad)}
+#pceqm.g2 .shb small{font-size:12px;color:var(--pcsub);font-variant-numeric:tabular-nums}
+#pceqm.g2 .fx{align-self:flex-start}
+#pceqm.g2 .fmb{padding:18px 26px 10px;gap:20px}
+#pceqm.g2 .eqs{display:grid;grid-template-columns:1.25fr 1.1fr 1.1fr .8fr;gap:0}
+#pceqm.g2 .eqs>div{display:grid;gap:3px;align-content:start;padding:0 18px;border-left:1px solid var(--pcline2)}
+#pceqm.g2 .eqs>div:first-child{padding-left:0;border-left:0}
+#pceqm.g2 .eqs span{font-size:11.5px;font-weight:700;color:var(--pcmute)}
+#pceqm.g2 .eqs b{font-size:17px;font-weight:850;letter-spacing:-.025em;color:var(--pcink);display:flex;align-items:center;flex-wrap:wrap;gap:0 5px}
+#pceqm.g2 .eqs b .dot{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:2px}
+#pceqm.g2 .eqs b .tm{font-style:normal;font-size:11.5px;font-weight:800;padding:2px 6px;border-radius:5px;margin-right:4px}
+#pceqm.g2 .eqs b .tm.ta{background:color-mix(in srgb,#8b5cf6 16%,transparent);color:#7c4ddb}
+#pceqm.g2 .eqs b .tm.tb{background:var(--pcaccS);color:var(--pcacc)}
+#pceqm.g2 .eqs small{font-size:12px;color:var(--pcsub);font-variant-numeric:tabular-nums}
+#pceqm.g2 .eqs .r small{color:var(--pcbad);font-weight:750}
+#pceqm.g2 .eqs .w b{color:var(--pcwarn)}
+/* 일정표 */
+#pceqm.g2 .gt{--lw:118px;--dw:84px;--sw:58px;position:relative;border:1px solid var(--pcline2);border-radius:12px;padding:0 0 8px;overflow:hidden}
+#pceqm.g2 .gax,#pceqm.g2 .gr{display:grid;grid-template-columns:var(--lw) 1fr var(--dw) var(--sw);align-items:center}
+#pceqm.g2 .gax{height:34px;border-bottom:1px solid var(--pcline2);background:var(--pcsoft);font-size:11px;font-weight:700;color:var(--pcmute)}
+#pceqm.g2 .gax>.gl{padding-left:14px}#pceqm.g2 .gax>.gd,#pceqm.g2 .gax>.gs{text-align:right;padding-right:14px}
+#pceqm.g2 .gtk{position:relative;height:100%}
+#pceqm.g2 .gtk span{position:absolute;top:50%;transform:translate(-50%,-50%);font-variant-numeric:tabular-nums;white-space:nowrap}
+#pceqm.g2 .gtk span.m{color:var(--pcink);font-weight:800}
+#pceqm.g2 .gtk .we,#pceqm.g2 .gov .we{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--pcink) 4.5%,transparent)}
+#pceqm.g2 .grw{position:relative;padding-top:6px}
+#pceqm.g2 .gov{position:absolute;top:0;bottom:-8px;left:var(--lw);right:calc(var(--dw) + var(--sw));pointer-events:none}
+#pceqm.g2 .gov .td{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--pcbad);z-index:2}
+#pceqm.g2 .gov .td span{position:absolute;bottom:4px;left:4px;font-size:10.5px;font-weight:800;color:var(--pcbad);white-space:nowrap;background:var(--pcpane);padding:1px 4px;border-radius:4px}
+#pceqm.g2 .gr{height:27px;position:relative}
+#pceqm.g2 .gr:hover{background:color-mix(in srgb,var(--pcink) 3%,transparent)}
+#pceqm.g2 .gr .gl{display:flex;align-items:center;gap:7px;padding-left:14px;font-size:12px;font-weight:700;color:var(--pcsub);white-space:nowrap;overflow:hidden}
+#pceqm.g2 .gr .gl i{flex:none;width:8px;height:8px;border-radius:2px;background:var(--c)}
+#pceqm.g2 .gtr{position:relative;height:100%}
+#pceqm.g2 .gb{position:absolute;top:6px;bottom:6px;min-width:6px;border-radius:5px;background:var(--c);transform-origin:left center;animation:gbIn .55s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.1s + var(--i,0) * 30ms)}
+@keyframes gbIn{from{transform:scaleX(0)}to{transform:none}}
+#pceqm.g2 .gr.done .gb{opacity:.32}
+#pceqm.g2 .gr.fu .gb,#pceqm.g2 .gr.nx .gb{background:color-mix(in srgb,var(--c) 18%,transparent);box-shadow:inset 0 0 0 1.5px var(--c)}
+#pceqm.g2 .gr.now .gb{top:4px;bottom:4px;box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 28%,transparent)}
+#pceqm.g2 .gr .gd{text-align:right;padding-right:14px;font-size:12px;color:var(--pcsub);font-variant-numeric:tabular-nums}
+#pceqm.g2 .gr .gs{text-align:right;padding-right:14px;font-size:11px;font-weight:800;color:var(--pcmute);font-variant-numeric:tabular-nums}
+#pceqm.g2 .gr.done .gl,#pceqm.g2 .gr.done .gd{color:var(--pcmute)}
+#pceqm.g2 .gr.done .gs{color:var(--pcok)}
+#pceqm.g2 .gr.now{background:color-mix(in srgb,var(--c) 9%,transparent)}
+#pceqm.g2 .gr.now .gl,#pceqm.g2 .gr.now .gd{color:var(--pcink);font-weight:850}
+#pceqm.g2 .gr.now .gs,#pceqm.g2 .gr.nx .gs{color:var(--pcacc)}
+#pceqm.g2 .gr.nx .gl,#pceqm.g2 .gr.nx .gd{color:var(--pcink)}
+#pceqm.g2 .gr.sh{border-top:1px dashed var(--pcline2);margin-top:3px}
+#pceqm.g2 .gr.sh .gl,#pceqm.g2 .gr.sh .gd{color:var(--pcink);font-weight:850}
+#pceqm.g2 .eqb{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media (prefers-reduced-motion:reduce){#pceqm.g2 .gb{animation:none}}
+html.pcx:not([data-pct="light"]) #pceqm.g2 .sub .alt{border-left-color:#2dd4bf}
+html.pcx:not([data-pct="light"]) #pceqm.g2 .sub .alt em{color:#2dd4bf}
+html.pcx:not([data-pct="light"]) #pceqm.g2 .eqs b .tm.ta{color:#b79cff;background:rgba(139,92,246,.2)}
+/* 대시보드 표: 대체 프로젝트 */
+.ptb td.pn span i.alt{font-style:normal;margin-left:6px;color:#0d9488;font-weight:750}
+html.pcx:not([data-pct="light"]) .ptb td.pn span i.alt{color:#2dd4bf}
