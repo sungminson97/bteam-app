@@ -1935,7 +1935,7 @@
     var w = E("span", "shs"); w.title = "제조1팀(A팀 · B팀) 담당 장비의 출하 날짜 기준 · 오늘 출하는 아직 나가지 않은 것으로 셉니다";
     var a = E("span"); a.appendChild(E("b", null, "제조1팀 총 출하")); a.appendChild(E("span", null, tot + "대")); w.appendChild(a);
     var mn = (+m.slice(5)) + "월", b = E("span"); b.appendChild(E("b", null, mn + " 출하")); b.appendChild(E("span", null, (mon.A + mon.B) + "대 예정")); w.appendChild(b);
-    ["A", "B"].forEach(function (k) { var c = E("span", "tm"); c.appendChild(E("b", null, k + "팀")); c.appendChild(E("span", null, mon[k] + "대")); if (monD[k]) c.appendChild(E("em", null, monD[k] + "대 출하함")); w.appendChild(c); });
+    ["A", "B"].forEach(function (k) { var c = E("span", "tm"); c.appendChild(E("b", null, k + "팀")); c.appendChild(E("span", null, mon[k] + "대 예정")); if (monD[k]) c.appendChild(E("em", null, "그중 " + monD[k] + "대 출하함"));   /* 2026-12-03-13 '33대'만 있으면 출하한 대수로 보여서 '예정'을 붙임 */ w.appendChild(c); });
     return w;
   }
   function mgrOf(r) {   // 제조1팀 담당자: "동오정밀 · 손성민" → 손성민 (업체 이름은 빼고 사람만)
