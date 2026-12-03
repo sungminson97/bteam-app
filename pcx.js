@@ -1954,7 +1954,7 @@
     var tdy = []; live.forEach(function (r) { (r[5] || []).forEach(function (d, j) { if (d === T && j !== si) tdy.push([r, j]); }); });
     var urg = live.filter(function (r) { return !!r[7]; }).sort(by), un = live.filter(function (r) { return !r[3]; }).sort(by);
     var u = window.U && U.data && !U.data.error ? U.data : null, upN = 0, noOp = 0; if (u) (u.people || []).forEach(function (pp) { (pp.items || []).forEach(function (it) { upN++; if (it.noOp || pp.name === "(작업자 미입력)") noOp++; }); });
-    var tmN = function (L) { var a = 0, b = 0; L.forEach(function (r) { if (r[3] === "A") a++; else if (r[3] === "B") b++; }); return "A팀 " + a + " · B팀 " + b; };
+    var tmN = function (L) { var b = 0; L.forEach(function (r) { if (r[3] === "B") b++; }); return "B팀 " + b + "대"; };   /* 2026-12-03-12 1-B 앱이라 A팀 숫자는 안 보여 줌 */
     var w = E("div", "bsm"), lf = E("div", "bsl");
     var cap = E("div", "bcap"); cap.appendChild(E("b", null, "이번 주")); cap.appendChild(E("span", null, md(T) + " ~ " + md(addY(T, 6)))); lf.appendChild(cap);
     var h = E("h3"); h.appendChild(D.createTextNode("출하 ")); h.appendChild(E("em", null, wk.length + "대")); h.appendChild(D.createTextNode(wk.length ? " 예정입니다" : " · 이번 주 출하가 없습니다")); lf.appendChild(h);
