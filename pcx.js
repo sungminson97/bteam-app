@@ -22,6 +22,7 @@
   var LEADERS = ["고현우"];
   function pnm(n) { n = String(n || ""); return LEADERS.indexOf(n) >= 0 ? n + " 팀장" : n; }
   function pnmTxt(s) { s = String(s == null ? "" : s); LEADERS.forEach(function (n) { s = s.replace(new RegExp(n + "(?!\\s*팀장)", "g"), n + " 팀장"); }); return s; }
+  function eqNm(s) { return String(s == null ? "" : s).replace(/\s*팀장(?!님)/g, ""); }   /* 장비 담당(대시보드 · 금일 · 명일 · 장비 창)은 팀장 호칭 없이 이름만 */
 
   /* ───────── 0) 움직임: 윈도우 '애니메이션 효과'를 꺼 둔 PC도 PC 화면은 부드럽게 움직임 ───────── */
   (function () {
@@ -602,7 +603,7 @@
         var tr = E("tr", "r"); tr.style.setProperty("--i", k);
         var c1 = E("td"); c1.appendChild(E("span", "pn" + (x.u ? " u" : ""), x.n)); if (x.u) { c1.appendChild(D.createTextNode(" ")); c1.appendChild(E("span", "pcpr", "긴급")); } tr.appendChild(c1);
         tr.appendChild(E("td", "ty", x.t || "-")); tr.appendChild(E("td", null, locTxt(lc(x))));
-        var who = pnmTxt(x.v || x.owner || ""); tr.appendChild(who ? E("td", null, who) : E("td", "un", "미지정"));
+        var who = eqNm(x.v || x.owner || ""); tr.appendChild(who ? E("td", null, who) : E("td", "un", "미지정"));
         var sh = shipOf(x.n); tr.appendChild(E("td", "pcn", sh ? md(sh) : "-"));
         var td = E("td"); if (sh) { var dd = dday(sh); td.appendChild(E("span", "pcdd " + (dd < 0 ? "m" : dd <= 1 ? "r" : dd <= 3 ? "o" : "b"), dd === 0 ? "D-DAY" : dd < 0 ? "출하됨" : "D-" + dd)); } else td.appendChild(E("span", "mut", window.SR && SR.loading ? "불러오는 중" : "-")); tr.appendChild(td);
         tr.onclick = function () { try { openEquip(x.n); } catch (e) {} };
@@ -760,7 +761,7 @@
         var c1 = E("td"); c1.appendChild(E("span", "pn" + (x.u ? " u" : ""), x.n)); if (x.u) { c1.appendChild(D.createTextNode(" ")); c1.appendChild(E("span", "pcpr", "긴급")); } r.appendChild(c1);
         r.appendChild(E("td", "ty", x.t || "-"));
         r.appendChild(E("td", null, locTxt(lc(x))));
-        var who = pnmTxt(x.v || x.owner || ""); r.appendChild(who ? E("td", null, who) : E("td", "un", "미지정"));
+        var who = eqNm(x.v || x.owner || ""); r.appendChild(who ? E("td", null, who) : E("td", "un", "미지정"));
         r.appendChild(E("td", "pcn", sh ? md(sh) : "-"));
         var tdd = E("td"); if (sh) { var dd = dday(sh); tdd.appendChild(E("span", "pcdd " + (dd < 0 ? "m" : dd <= 1 ? "r" : dd <= 3 ? "o" : "b"), dd === 0 ? "D-DAY" : dd < 0 ? "출하됨" : "D-" + dd)); } else tdd.appendChild(E("span", "mut", "-")); r.appendChild(tdd);
         r.onclick = function () { DY.sel = x.n; var old = q("#main .pctb tr.sel"); if (old) old.classList.remove("sel"); r.classList.add("sel"); var dt = q("#main .pcdet"); if (dt) dt.parentNode.replaceChild(dayDet(d), dt); };
@@ -793,7 +794,7 @@
     h.appendChild(E("h3", null, x.n)); h.appendChild(E("p", null, [x.t || "", ir && ir[12] ? "대체 프로젝트 " + ir[12] : ""].filter(Boolean).join(" · ") || "-")); p.appendChild(h);
     var kv = E("div", "pckv");
     var sh = dts[shipI()];
-    [["담당 · 업체", pnmTxt(x.v || x.owner || "") || "미지정"], ["지금 공정", d.stages[sg].label], ["출하", sh ? md(sh) + " · " + (dday(sh) === 0 ? "D-DAY" : dday(sh) < 0 ? "지남" : "D-" + dday(sh)) : "-"]].forEach(function (a) { var c = E("div"); c.appendChild(E("span", null, a[0])); c.appendChild(E("b", null, a[1])); kv.appendChild(c); });
+    [["담당 · 업체", eqNm(x.v || x.owner || "") || "미지정"], ["지금 공정", d.stages[sg].label], ["출하", sh ? md(sh) + " · " + (dday(sh) === 0 ? "D-DAY" : dday(sh) < 0 ? "지남" : "D-" + dday(sh)) : "-"]].forEach(function (a) { var c = E("div"); c.appendChild(E("span", null, a[0])); c.appendChild(E("b", null, a[1])); kv.appendChild(c); });
     p.appendChild(kv);
     var tl = E("div", "pctl"); tl.appendChild(E("h4", null, "공정 일정"));
     var lab = STG.length ? STG.map(function (s) { return s[1]; }) : d.stages.map(function (s) { return s.label; });
@@ -1070,7 +1071,7 @@
       items.forEach(function (it, j) {
         var tr = E("tr", "r"); tr.style.setProperty("--i", j);
         var c1 = E("td"); c1.appendChild(E("span", "pn" + (it.u ? " u" : ""), it.n)); if (it.u) { c1.appendChild(D.createTextNode(" ")); c1.appendChild(E("span", "pcpr", "긴급")); } if (it.t && !out) c1.appendChild(E("div", "sub", it.t)); tr.appendChild(c1);
-        var tk = teamKey(it); tr.appendChild(tk === "U" ? E("td", "un", "미지정") : E("td", "tm " + tk.toLowerCase(), it.team + "팀" + (it.owner ? " · " + pnmTxt(it.owner) : "")));
+        var tk = teamKey(it); tr.appendChild(tk === "U" ? E("td", "un", "미지정") : E("td", "tm " + tk.toLowerCase(), it.team + "팀" + (it.owner ? " · " + eqNm(it.owner) : "")));
         tr.appendChild(out ? E("td", "ty", it.t || "-") : it.loc ? E("td", null, locTxt(lc(it))) : E("td", "un", it.noLoc ? "자리 미배정" : "-"));
         tr.onclick = function () { try { openEquip(it.n); } catch (e) {} };
         tb.appendChild(tr);
@@ -1596,7 +1597,7 @@
     while ((t = w.nextNode())) { if (/십시오|드립니까/.test(t.nodeValue)) Lp.push(t); EMO.lastIndex = 0; if (EMO.test(t.nodeValue)) L.push(t); if (LEADERS.indexOf(t.nodeValue.trim()) >= 0) Ld.push(t); }
     L.forEach(function (x) { EMO.lastIndex = 0; var v = x.nodeValue.replace(EMO, ""); if (v !== x.nodeValue) x.nodeValue = v; });
     Lp.forEach(function (x) { var v = x.nodeValue.replace(/해\s?주십시오/g, "합니다").replace(/주십시오/g, "줍니다").replace(/보십시오/g, "봅니다").replace(/하십시오/g, "합니다").replace(/드립니까\?/g, "드립니다"); if (v !== x.nodeValue) x.nodeValue = v; });   // 화면 문구는 '~니다'로
-    Ld.forEach(function (x) { var p = x.parentNode; if (!p || /^(OPTION|SELECT|SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest("#pcs")) return; if (!p.hasAttribute("data-nm")) p.setAttribute("data-nm", x.nodeValue.trim()); x.nodeValue = x.nodeValue.replace(/(\S+)/, "$1 팀장"); });   // 이름만 있는 칸은 '고현우 팀장'으로 (화면 표시만)
+    Ld.forEach(function (x) { var p = x.parentNode; if (!p || /^(OPTION|SELECT|SCRIPT|STYLE|TEXTAREA)$/.test(p.tagName) || p.closest("#pcs,#pchome,#main,#srch,#pceqm,#pcflt,#pcinsp")) return; if (!p.hasAttribute("data-nm")) p.setAttribute("data-nm", x.nodeValue.trim()); x.nodeValue = x.nodeValue.replace(/(\S+)/, "$1 팀장"); });   // 이름만 있는 칸은 '고현우 팀장'으로 (화면 표시만)
   }
   (function () {
     var pend = [], sch = false;
@@ -1860,7 +1861,7 @@
       var x = pk[0], s1 = iSec("선택한 장비", pk[2]); s1.classList.add("ipk");
       s1.appendChild(E("div", "ipn", x.n)); s1.appendChild(E("div", "ipt", [x.t || "", x.u ? "긴급" : ""].filter(Boolean).join(" · ")));
       s1.appendChild(iRow("자리", locTxt(lc(x))));
-      s1.appendChild(iRow("담당 · 업체", pnmTxt(x.v || x.owner || "") || "미지정", x.v || x.owner ? "" : "w"));
+      s1.appendChild(iRow("담당 · 업체", eqNm(x.v || x.owner || "") || "미지정", x.v || x.owner ? "" : "w"));
       var sh = shipOf(x.n), dd0 = sh ? dday(sh) : null;
       var r = E("div", "irow two"); r.appendChild(E("span", null, "출하")); var a1 = E("div", "iv"); a1.appendChild(E("b", null, sh ? md(sh) : "-")); r.appendChild(a1); var a2 = E("div", "iv " + (dd0 != null && dd0 <= 3 ? "r" : "")); a2.appendChild(E("b", null, dd0 == null ? "출하 미정" : dd0 === 0 ? "D-DAY" : dd0 < 0 ? "출하됨" : "D-" + dd0)); r.appendChild(a2); s1.appendChild(r);
       var ir = idxRow(x.n), dts = ir && ir[5] ? ir[5] : [], STG = (window.SR && SR.idx && SR.idx.stages) || [], ref = (HM.day || 0) ? addY(todayY(), 1) : todayY();
@@ -2022,7 +2023,7 @@
       tr.appendChild(E("td", "lo", locTxt(lc(x)).replace(/^동탄\s*/, "")));
       var ven = r ? String(r[8] || "").trim() : String(x.v || "").trim(), tm = r && (r[3] === "A" || r[3] === "B") ? r[3] : "", mg = r ? mgrOf(r) : "";
       tr.appendChild(E("td", "ow" + (ven ? "" : " un"), ven || (tm ? "-" : "미지정")));
-      var cm = E("td", "mg" + (tm || mg ? "" : " un")); if (tm) cm.appendChild(E("em", "t" + tm.toLowerCase(), tm + "팀")); cm.appendChild(D.createTextNode(mg ? pnmTxt(mg) : tm ? "" : "미지정")); if (mg) cm.title = (tm ? tm + "팀 " : "") + pnmTxt(mg); tr.appendChild(cm);
+      var cm = E("td", "mg" + (tm || mg ? "" : " un")); if (tm) cm.appendChild(E("em", "t" + tm.toLowerCase(), tm + "팀")); cm.appendChild(D.createTextNode(mg ? eqNm(mg) : tm ? "" : "미지정")); if (mg) cm.title = (tm ? tm + "팀 " : "") + eqNm(mg); tr.appendChild(cm);
       SG.forEach(function (sg, si) {
         var d = ds[si] || "", on = !!e.on[si], cls = "sd";
         if (on) cls += wkm ? " in" : " cur"; else if (d && d < T) cls += " ps";
@@ -2288,7 +2289,7 @@
       var s3 = iSec(cmo + "월 " + kd + " 장비", mAll ? mAll + "대" : "");
       if (!mAll) s3.appendChild(E("div", "inote", cmo + "월에는 " + kd + " 일정이 없습니다"));
       mDays.forEach(function (d) { if (!(d.items || []).length) return; s3.appendChild(E("div", "smd" + (d.ymd === T ? " td" : d.ymd < T ? " ps" : ""), +d.ymd.slice(5, 7) + "/" + +d.ymd.slice(8, 10) + " (" + WDK[dowOf(d.ymd)] + ")" + (d.ymd === T ? " · 오늘" : "") + " · " + d.items.length + "대"));
-        urgFirst(d.items).forEach(function (it) { var tk = teamKey(it), who = tk === "U" ? "미지정" : it.team + "팀" + (it.owner ? " · " + pnmTxt(it.owner) : ""); s3.appendChild(iItem(it.n, [who, it.t || ""].filter(Boolean).join(" · "), it.u ? "긴급" : "", "tm" + tk.toLowerCase() + (it.u ? " u" : ""), function () { try { openEquip(it.n); } catch (e) {} })); }); });
+        urgFirst(d.items).forEach(function (it) { var tk = teamKey(it), who = tk === "U" ? "미지정" : it.team + "팀" + (it.owner ? " · " + eqNm(it.owner) : ""); s3.appendChild(iItem(it.n, [who, it.t || ""].filter(Boolean).join(" · "), it.u ? "긴급" : "", "tm" + tk.toLowerCase() + (it.u ? " u" : ""), function () { try { openEquip(it.n); } catch (e) {} })); }); });
       p.appendChild(s3); return;
     }
     var sd = schedDaysIn(s, SD.sel, SD.sel)[0], items = sd ? urgFirst(sd.items) : [], dc = schedCount(sd ? [sd] : []);
@@ -2296,7 +2297,7 @@
     if (items.length) s2.appendChild(E("div", "inote", "B팀 " + dc.B + (dc.U ? " · 미지정 " + dc.U : "")));
     if (!items.length) s2.appendChild(E("div", "inote", out ? "이날 출하가 없습니다" : "이날 FRAME 입고가 없습니다"));
     items.forEach(function (it) {
-      var tk = teamKey(it), who = tk === "U" ? "미지정" : it.team + "팀" + (it.owner ? " · " + pnmTxt(it.owner) : "");
+      var tk = teamKey(it), who = tk === "U" ? "미지정" : it.team + "팀" + (it.owner ? " · " + eqNm(it.owner) : "");
       var sub = [who, out ? it.t || "" : it.loc ? locTxt(lc(it)) : it.noLoc ? "자리 미배정" : (it.t || "")].filter(Boolean).join(" · ");
       s2.appendChild(iItem(it.n, sub, it.u ? "긴급" : "", "tm" + tk.toLowerCase() + (it.u ? " u" : ""), function () { try { openEquip(it.n); } catch (e) {} }));
     });
@@ -2724,7 +2725,7 @@
         td(tr, r[1], "mut"); td(tr, pill(r[3] ? r[3] + "팀" : "미지정", r[3] === "B" ? "b" : r[3] ? "" : "w"));
         td(tr, nn.nowI >= 0 ? stName(idx.stages[nn.nowI]) : "시작 전", nn.nowI >= 0 ? "b" : "mut");
         var nx = td(tr, nn.nxI >= 0 ? stName(idx.stages[nn.nxI]) + " " : "-", "mut"); if (nn.nxI >= 0) nx.appendChild(E("small", null, md(r[5][nn.nxI])));
-        td(tr, r[4] ? locTxt(r[4]).replace(/^동탄\s*/, "") : "-", "mut"); td(tr, pnmTxt(r[2] || ""), "mut"); td(tr, sd ? md(sd) : "-", "nm");
+        td(tr, r[4] ? locTxt(r[4]).replace(/^동탄\s*/, "") : "-", "mut"); td(tr, eqNm(r[2] || ""), "mut"); td(tr, sd ? md(sd) : "-", "nm");
         var tdd = td(tr, "", "nm"); tdd.textContent = ""; if (dd != null) tdd.appendChild(E("span", "pcdd " + (dd < 0 ? "m" : dd <= 1 ? "r" : dd <= 3 ? "o" : "b"), dd === 0 ? "D-DAY" : dd < 0 ? "출하됨" : "D-" + dd)); else tdd.appendChild(E("span", "mut", "출하 미정"));
         tr.onclick = function () { eqModal(r); };
         t[1].appendChild(tr);
@@ -3282,7 +3283,7 @@
     kk("다음", nn.nxI >= 0 ? stName(st[nn.nxI]) : "남은 공정 없음", nn.nxI >= 0 ? mdw(r[5][nn.nxI]) + " · D-" + dday(r[5][nn.nxI]) : "", nn.nxI >= 0 && dday(r[5][nn.nxI]) <= 1 ? "r" : "");
     kk("출하", sd ? mdw(sd) : "미정", sdd == null ? "" : sdd < 0 ? "출하됨" : sdd === 0 ? "D-DAY" : "D-" + sdd, sdd != null && sdd >= 0 && sdd <= 3 ? "r" : "");
     var ow = String(r[2] || "").split(" · "), own = ow.length > 1 ? ow[ow.length - 1] : (r[3] ? ow[0] : "");
-    kk("제조1팀 담당", r[3] ? r[3] + "팀" : "미지정", r[3] ? pnmTxt(own || "") : "Backlog에서 팀과 담당자를 지정합니다", r[3] ? "" : "w");
+    kk("제조1팀 담당", r[3] ? r[3] + "팀" : "미지정", r[3] ? eqNm(own || "") : "Backlog에서 팀과 담당자를 지정합니다", r[3] ? "" : "w");
     body.appendChild(kp);
     // 자세히
     var dl = E("div", "eqkv"), kv = function (l, v, fn) { if (!v) return; var c = E("div"); c.appendChild(E("span", null, l)); var b = E(fn ? "button" : "b", null, v); if (fn) { b.type = "button"; b.onclick = fn; } c.appendChild(b); dl.appendChild(c); };
