@@ -2905,3 +2905,37 @@ html.pcx:not([data-pct="light"]) #pceqm.g2 .eqs b .tm.ta{color:#b79cff;backgroun
 /* 대시보드 표: 대체 프로젝트 */
 .ptb td.pn span i.alt{font-style:normal;margin-left:6px;color:#0d9488;font-weight:750}
 html.pcx:not([data-pct="light"]) .ptb td.pn span i.alt{color:#2dd4bf}
+/* 2026-12-03 장비 일정 창 읽기 쉽게: 글자 크게 · 진한 막대 · 줄무늬 · 오늘 칸 띠 · 상태 알약 */
+#pceqm.g2 .gt{--lw:150px;--dw:108px;--sw:84px;padding:0 0 6px}
+#pceqm.g2 .gax{height:40px;font-size:12.5px;color:var(--pcsub)}
+#pceqm.g2 .gtk span{font-weight:700}
+#pceqm.g2 .gtk span.tdl{z-index:2;padding:3px 8px;border-radius:6px;background:var(--pcbad);color:#fff;font-weight:800;font-size:11.5px}
+#pceqm.g2 .gr{height:34px}
+#pceqm.g2 .grw>.gr:nth-of-type(odd){background:color-mix(in srgb,var(--pcink) 2.6%,transparent)}
+#pceqm.g2 .gr .gl{font-size:13.5px;font-weight:750;color:var(--pcink);gap:9px}
+#pceqm.g2 .gr .gl i{width:10px;height:10px;border-radius:3px}
+#pceqm.g2 .gb{top:8px;bottom:8px;border-radius:6px;min-width:10px}
+#pceqm.g2 .gr.done .gb{opacity:1;background:color-mix(in srgb,var(--c) 62%,var(--pcpane))}
+#pceqm.g2 .gr.fu .gb,#pceqm.g2 .gr.nx .gb{background:color-mix(in srgb,var(--c) 22%,var(--pcpane));box-shadow:inset 0 0 0 2px var(--c)}
+#pceqm.g2 .gr.now .gb{top:6px;bottom:6px;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 35%,transparent),0 2px 8px color-mix(in srgb,var(--c) 45%,transparent)}
+#pceqm.g2 .gr.now{background:color-mix(in srgb,var(--c) 12%,transparent)!important}
+#pceqm.g2 .gr .gd{font-size:13.5px;font-weight:650;color:var(--pcink)}
+#pceqm.g2 .gr.done .gl,#pceqm.g2 .gr.done .gd{color:var(--pcsub)}
+#pceqm.g2 .gr .gs{padding-right:12px}
+#pceqm.g2 .gr .gs em{font-style:normal;display:inline-block;min-width:46px;text-align:center;padding:3px 8px;box-sizing:border-box;border-radius:6px;font-size:12px;font-weight:800;background:var(--pcsoft);color:var(--pcsub)}
+#pceqm.g2 .gr.done .gs em{background:var(--pcokS);color:var(--pcok)}
+#pceqm.g2 .gr.now .gs em{background:var(--pcacc);color:#fff}
+#pceqm.g2 .gr.nx .gs em{background:var(--pcaccS);color:var(--pcacc)}
+#pceqm.g2 .gr.done .gs,#pceqm.g2 .gr.now .gs,#pceqm.g2 .gr.nx .gs{color:inherit}
+#pceqm.g2 .gr.sh .gl,#pceqm.g2 .gr.sh .gd{font-weight:900}
+#pceqm.g2 .gov .td{border-left-width:2px;opacity:.85}
+#pceqm.g2 .gov .tdb{position:absolute;top:0;bottom:0;background:color-mix(in srgb,var(--pcbad) 8%,transparent)}
+#pceqm.g2 .gtk .we,#pceqm.g2 .gov .we{background:color-mix(in srgb,var(--pcink) 3.5%,transparent)}
+#pceqm.g2 .eqs b{font-size:19px}
+#pceqm.g2 .eqs span{font-size:12.5px;color:var(--pcsub)}
+#pceqm.g2 .eqs small{font-size:13px}
+#pceqm.g2 .sub{font-size:14px}
+#pceqm.g2 .sub .alt em{font-size:12.5px}#pceqm.g2 .sub .alt b{font-size:15.5px}
+#pceqm.g2 .eqkv>div{font-size:14px}#pceqm.g2 .eqkv span{font-size:12.5px;color:var(--pcsub)}
+#pceqm.g2 .fmf small{font-size:12px;color:var(--pcsub)}
+html.pcx:not([data-pct="light"]) #pceqm.g2 .gr.now .gs em{color:#0c1425}

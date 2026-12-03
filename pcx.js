@@ -3290,11 +3290,11 @@
       lo = Math.min(lo, tn) - 1; hi = Math.max(hi, tn) + 1; var N = hi - lo + 1, pc = function (n) { return ((n - lo) / N * 100).toFixed(3) + "%"; };
       var gt = E("div", "gt"); gt.style.setProperty("--N", N);
       var ax = E("div", "gax"); ax.appendChild(E("span", "gl", "공정")); var axt = E("div", "gtk"), every = N > 45 ? 7 : N > 24 ? 2 : 1;
-      for (var n = lo; n <= hi; n++) { var k = kd(n), w = new Date(n * 864e5).getUTCDay(), lab = (n - lo) % every === 0 || k.slice(8) === "01"; if (w === 0 || w === 6) { var we = E("i", "we"); we.style.left = pc(n); we.style.width = (100 / N).toFixed(3) + "%"; axt.appendChild(we); } if (lab && n > lo && n < hi) { var tk = E("span", k.slice(8) === "01" ? "m" : "", md(k)); tk.style.left = "calc(" + pc(n) + " + " + (50 / N).toFixed(3) + "%)"; axt.appendChild(tk); } }
-      ax.appendChild(axt); ax.appendChild(E("span", "gd", "날짜")); ax.appendChild(E("span", "gs", "상태")); gt.appendChild(ax);
+      for (var n = lo; n <= hi; n++) { var k = kd(n), w = new Date(n * 864e5).getUTCDay(), lab = (n - lo) % every === 0 || k.slice(8) === "01"; if (w === 0 || w === 6) { var we = E("i", "we"); we.style.left = pc(n); we.style.width = (100 / N).toFixed(3) + "%"; axt.appendChild(we); } if (lab && n > lo && n < hi && Math.abs(n - tn) > (every > 1 ? every - 1 : 1)) { var tk = E("span", k.slice(8) === "01" ? "m" : "", md(k)); tk.style.left = "calc(" + pc(n) + " + " + (50 / N).toFixed(3) + "%)"; axt.appendChild(tk); } }
+      var tlab = E("span", "tdl", "오늘 " + md(T)); tlab.style.left = "calc(" + pc(tn) + " + " + (50 / N).toFixed(3) + "%)"; axt.appendChild(tlab); ax.appendChild(axt); ax.appendChild(E("span", "gd", "날짜")); ax.appendChild(E("span", "gs", "상태")); gt.appendChild(ax);
       var rowsW = E("div", "grw"), ovl = E("div", "gov");
       for (var n2 = lo; n2 <= hi; n2++) { var w2 = new Date(n2 * 864e5).getUTCDay(); if (w2 === 0 || w2 === 6) { var we2 = E("i", "we"); we2.style.left = pc(n2); we2.style.width = (100 / N).toFixed(3) + "%"; ovl.appendChild(we2); } }
-      var tl = E("i", "td"); tl.style.left = "calc(" + pc(tn) + " + " + (50 / N).toFixed(3) + "%)"; tl.appendChild(E("span", null, "오늘 " + md(T))); ovl.appendChild(tl); rowsW.appendChild(ovl);
+      var tb0 = E("i", "tdb"); tb0.style.left = pc(tn); tb0.style.width = (100 / N).toFixed(3) + "%"; ovl.appendChild(tb0); var tl = E("i", "td"); tl.style.left = "calc(" + pc(tn) + " + " + (50 / N).toFixed(3) + "%)"; ovl.appendChild(tl); rowsW.appendChild(ovl);
       var prevN = null;
       di.forEach(function (i, k) {
         var d = ds[i], e = dn(d), s0 = prevN != null && prevN < e ? prevN + 1 : e, c = stt(i), col = stColor(st[i][1]);
@@ -3302,7 +3302,7 @@
         var lb = E("span", "gl"); lb.appendChild(E("i")); lb.appendChild(D.createTextNode(stName(st[i]))); row.appendChild(lb);
         var tr = E("div", "gtr"), bar = E("i", "gb"); bar.style.left = pc(s0); bar.style.width = ((e - s0 + 1) / N * 100).toFixed(3) + "%"; bar.title = stName(st[i]) + " · " + (s0 < e ? md(kd(s0)) + " ~ " : "") + mdw(d); tr.appendChild(bar); row.appendChild(tr);
         row.appendChild(E("span", "gd", mdw(d)));
-        var dd = dday(d); row.appendChild(E("span", "gs", c === "now" ? (nn.wire && i === nn.nowI && d > T ? "진행 중" : "오늘") : c === "done" ? "완료" : "D-" + dd));
+        var dd = dday(d); var gsw = E("span", "gs"); row.appendChild(gsw); gsw.appendChild(E("em", null, c === "now" ? (nn.wire && i === nn.nowI && d > T ? "진행 중" : "오늘") : c === "done" ? "완료" : "D-" + dd));
         rowsW.appendChild(row); prevN = Math.max(prevN == null ? e : prevN, e);
       });
       gt.appendChild(rowsW); body.appendChild(gt);
