@@ -2814,3 +2814,25 @@ html.pcx:not([data-pct="light"]) .rgt.on b,html.pcx:not([data-pct="light"]) .rgt
 .ptb tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--pcsoft) 45%,transparent)}
 .ptb tbody tr:hover td{background:var(--pcsoft)}
 .ptlg .lgc i{background:color-mix(in srgb,var(--pcacc) 30%,var(--pcpane));box-shadow:inset 0 0 0 1.5px var(--pcacc)}
+/* 2026-12-03 대시보드 표: PR · 제조1팀 담당자 열 · 출하 칸 D-day · 오른쪽 칸 없이 넓게 · 출하 요약 팀별 */
+.ptb th.pr{width:40px}.ptb th.pn{width:188px}.ptb th.lo{width:48px}.ptb th.ow{width:76px}.ptb th.mg{width:104px}
+.ptb td.pr em{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:6px;font-style:normal;font-size:11px;font-weight:800;background:var(--pcsoft);color:var(--pcsub)}
+.ptb td.pr em.p1{background:var(--pcbadS);color:var(--pcbad)}
+.ptb td.pr em.z{background:transparent;color:var(--pcmute);font-weight:500}
+.ptb td.mg{font-size:11.5px;color:var(--pcink);text-align:left;padding-left:8px}
+.ptb td.mg em{font-style:normal;display:inline-block;margin-right:6px;padding:1px 5px;border-radius:5px;font-size:10.5px;font-weight:800;vertical-align:1px}
+.ptb td.mg em.ta{background:color-mix(in srgb,#8b5cf6 16%,transparent);color:#7c4ddb}
+.ptb td.mg em.tb{background:var(--pcaccS);color:var(--pcacc)}
+.ptb td.mg.un{color:var(--pcwarn);font-weight:700;text-align:center;padding-left:3px}
+.ptb th.mg{text-align:left;padding-left:8px}
+.ptb td.sd.shp{line-height:1.05}
+.ptb td.sd.shp span{padding:2px 0 1px}
+.ptb td.sd.shp small{display:block;font-size:9.5px;font-weight:800;color:var(--pcacc);letter-spacing:-.01em}
+.ptb td.sd.shp small.o{color:var(--pcwarn)}.ptb td.sd.shp small.r{color:var(--pcbad)}
+.ptw{max-height:calc(100vh - 300px)}
+.pcdc .shs>span.tm{gap:5px;padding:0 10px}
+.pcdc .shs>span.tm b{color:var(--pcsub);font-weight:750}
+.pcdc .shs>span.tm em{font-style:normal;font-size:11px;font-weight:700;color:var(--pcok,#2f9e64);margin-left:2px}
+#pceqm .fmh h3 .pcprn{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--pcsoft);color:var(--pcsub);letter-spacing:0}
+#pceqm .fmh h3 .pcprn.p1{background:var(--pcbadS);color:var(--pcbad)}
+html.pcx:not([data-pct="light"]) .ptb td.mg em.ta{color:#b79cff;background:rgba(139,92,246,.2)}
