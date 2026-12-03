@@ -2806,3 +2806,11 @@ html.pcx:not([data-pct="light"]) .rgt.on b,html.pcx:not([data-pct="light"]) .rgt
 .ptlg .n{margin-left:auto}
 .ptb th.sg{white-space:normal;vertical-align:bottom}
 .ptb th.sg span{white-space:normal;word-break:keep-all;line-height:1.2;font-size:10.5px;text-overflow:clip}
+/* 공정 표 또렷하게 (2026-12-03) */
+.ptb td{height:38px}
+.ptb td.sd.ps span{opacity:.55}
+.ptb td.sd.cur span,.ptb td.sd.in span{min-width:44px;background:color-mix(in srgb,var(--c) 30%,var(--pcpane));color:var(--pcink);font-weight:850;box-shadow:inset 0 0 0 1.5px var(--c)}
+.ptb td.sd.cur.td span,.ptb td.sd.in.td span{box-shadow:inset 0 0 0 2px var(--pcacc)}
+.ptb tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--pcsoft) 45%,transparent)}
+.ptb tbody tr:hover td{background:var(--pcsoft)}
+.ptlg .lgc i{background:color-mix(in srgb,var(--pcacc) 30%,var(--pcpane));box-shadow:inset 0 0 0 1.5px var(--pcacc)}
