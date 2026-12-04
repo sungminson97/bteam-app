@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-04-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-04-6";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4945,7 +4945,37 @@ function voChanged() {
   VOCH.t = setTimeout(function () { try { cwipe(); } catch (e1) {} location.reload(); }, 1600);
 }
 var VOCH = { t: 0 };
+/* 🚦 2026-12-04 한 기기가 서버에 동시에 보내는 요청 수 제한
+ *  PC를 켜면 미리 받기까지 20초 안에 24개가 한꺼번에 나가서, 여러 PC가 켜 있으면 서버(한 계정에 동시 실행 30개)가 꽉 차
+ *  근무시간 저장 · 조회가 뒤에 밀려 30초 넘게 '응답 없음'이 났음
+ *  → 저장은 바로 보내고, 조회는 동시에 3개까지(무거운 조회는 2개) · 저장하는 동안에는 무거운 조회를 잠깐 멈춤 · 가벼운 확인(PIN · 근무시간 칸 · 변경 확인)은 줄 맨 앞 */
+var NETQ = { n: 0, hv: 0, w: 0, q: [] };
+var NET_HEAVY = { getMatTab: 1, getMatList: 1, getInspData: 1, getInspRows: 1, getNcData: 1, getNcRows: 1, getPjData: 1, getPjLog: 1, getFtData: 1, getStatsData: 1, getLeaveData: 1 };
+var NET_FRONT = { ping: 1, upLogin: 1, upNames: 1, upState: 1, upCreate: 1, checkEdit: 1, checkAdmin: 1, checkChief: 1, getHoursCell: 1, getHoursMeta: 1 };
 function rawCall(pin, fn, args, editPin) {
+  if (!READ_FNS[fn] && !SLOW_READ[fn]) {   // 저장 · 기록: 줄 서지 않고 바로
+    if (!NETQ.w) NETQ.wAt = Date.now(); NETQ.w++;
+    var fin0 = function () { NETQ.w = Math.max(0, NETQ.w - 1); netPump(); };
+    return rawCall0(pin, fn, args, editPin).then(function (x) { fin0(); return x; }, function (e) { fin0(); throw e; });
+  }
+  var cheap = fn === "getEquipIndex" && args && args[0] === "sig";
+  return new Promise(function (res, rej) {
+    var job = { fn: fn, heavy: !!NET_HEAVY[fn], go: function () { return rawCall0(pin, fn, args, editPin).then(res, rej); } };
+    if (NET_FRONT[fn] || cheap) NETQ.q.unshift(job); else NETQ.q.push(job);
+    netPump();
+  });
+}
+function netPump() {
+  var cap = NETQ.w ? 2 : 3, hcap = NETQ.w ? (Date.now() - NETQ.wAt > 8000 ? 1 : 0) : 2;   // 저장이 8초 넘게 걸리면 무거운 조회 하나는 보냄
+  for (var i = 0; i < NETQ.q.length && NETQ.n < cap; ) {
+    var j = NETQ.q[i];
+    if (j.heavy && NETQ.hv >= hcap) { i++; continue; }   // 무거운 조회가 꽉 찼으면 다음 가벼운 것부터
+    NETQ.q.splice(i, 1); NETQ.n++; if (j.heavy) NETQ.hv++;
+    (function (jj) { var done = function () { NETQ.n = Math.max(0, NETQ.n - 1); if (jj.heavy) NETQ.hv = Math.max(0, NETQ.hv - 1); netPump(); }; jj.go().then(done, done); })(j);
+  }
+  if (NETQ.w && NETQ.q.some(function (x) { return x.heavy; })) { clearTimeout(NETQ.wt); NETQ.wt = setTimeout(netPump, 1500); }   // 저장이 오래 걸리면 1.5초마다 다시 봄
+}
+function rawCall0(pin, fn, args, editPin) {
   var rid = Math.random().toString(36).slice(2, 10), t0 = Date.now(), h0 = hidNow(), prev = SPD.q.shift() || null;
   ACT++;
   var actDone = false, actEnd = function () { if (!actDone) { actDone = true; ACT = Math.max(0, ACT - 1); } };
@@ -10612,6 +10642,7 @@ function renderSearch() {
     else if (r[6] && r[6].some(function (v) { return normQ(v[1]).indexOf(q) >= 0; })) sc = 4;   // 업체명으로도 찾기
     if (sc >= 0) hits.push({ i: i, sc: sc });
   });
+  srRel(idx, hits);   // 🚚 2026-12-04 대체 프로젝트로 이어진 장비도 같이
   hits.sort(function (a, b) {
     if (a.sc !== b.sc) return a.sc - b.sc;
     var na = eqNext(idx.rows[a.i], idx.stages, today), nb = eqNext(idx.rows[b.i], idx.stages, today);
@@ -10662,6 +10693,19 @@ function renderSearch() {
  * 동탄 담당자 칸 "업체,담당자"의 업체별로: 진행 중 · 출하 대수 · 장비 목록
  * 🔍 장비 검색 목록(이미 폰에 받아 둔 것)으로 폰 안에서 계산 → 서버 요청·시트 읽기 없음
  */
+/* 🚚 2026-12-04 찾은 장비와 대체 프로젝트로 이어진 장비도 같이 (A의 대체 프로젝트가 B면 B도, B를 찾으면 A도) · 메모(예: '대체불가')는 장비명이 아니라서 안 이어짐 */
+function srRel(idx, hits, ok) {
+  if (!hits.length || hits.length > 40) return;
+  var has = {}, keys = []; hits.forEach(function (h) { has[h.i] = 1; var r = idx.rows[h.i]; keys.push([normQ(r[0]), r[12] ? normQ(r[12]) : ""]); });
+  var nk = function (x) { return String(x || "").replace(/(EFEM|PROCESS)$/, ""); };
+  idx.rows.forEach(function (r, i) {
+    if (has[i] || (ok && !ok(r))) return;
+    var n = normQ(r[0]), a = r[12] ? normQ(r[12]) : "";
+    if (n.length < 5) return;
+    var hit = keys.some(function (k) { return (k[1] && (k[1].indexOf(n) >= 0 || (nk(n).length >= 5 && k[1].indexOf(nk(n)) === 0))) || (a && k[0].length >= 5 && a.indexOf(k[0]) >= 0); });
+    if (hit) { hits.push({ i: i, sc: 5, rel: 1 }); has[i] = 1; }
+  });
+}
 function openVendor(v) {
   SR.backY = SR.open ? SR.backY : (window.pageYOffset || 0);
   SR.open = true; SR.sel = -1; SR.want = ""; SR.ven = v || ""; SR.venBack = null;
@@ -12376,7 +12420,21 @@ function hSaveFast(name, date, v, sendV, note, leave, ow) {
       if (r.cell && $("hname").value === name && $("hdate").value === date) applyCell(r.cell);
       if (r.total == null) hReloadSoon();
     })
-    .catch(function (e) { back("저장 실패: " + errText(e) + " · 다시 눌러 주십시오"); toast(md + " 저장 실패: " + errText(e), true); });
+    .catch(function (e) {
+      // ⏱ 2026-12-04: 서버가 늦게 답해서 앱이 먼저 끊은 경우 → 실제로는 저장됐을 수 있음 → 그 칸을 한 번 확인하고 정함 (되돌렸다가 다시 넣는 헛수고 방지)
+      if (/timeout/.test((e && e.message) || "")) {
+        res.innerHTML = ""; res.appendChild(el("div", "okmsg", "서버 응답이 늦어 " + md + " 저장 여부를 확인하고 있습니다"));
+        call("getHoursCell", [name, date]).then(function (c) {
+          var cv = c ? String(c.cur == null ? "" : c.cur).trim() : null;
+          if (cv !== null && cv === String(v).trim()) {
+            res.innerHTML = ""; res.appendChild(el("div", "okmsg", "저장 완료 · " + name + " " + md + " → " + cv)); toast("저장 완료 · " + name + " " + md + " → " + cv);
+            try { H.meta.grid.rows[name].v[d - 1] = cv; cset("hours", H.meta); renderTeamDay(); } catch (eg) {}
+          } else { back("저장되지 않았습니다 · 다시 눌러 주십시오"); toast(md + " 저장되지 않았습니다 · 다시 눌러 주십시오", true); }
+        }, function () { back("서버와 연결이 늦어 저장을 확인하지 못했습니다 · 잠시 뒤 다시 눌러 주십시오"); toast(md + " 저장 확인 실패 · 잠시 뒤 다시 눌러 주십시오", true); });
+        return;
+      }
+      back("저장 실패: " + errText(e) + " · 다시 눌러 주십시오"); toast(md + " 저장 실패: " + errText(e), true);
+    });
 }
 
 $("hsave").onclick = function () { doSave($("hval").value); };
@@ -12423,10 +12481,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-04-5";
+var APP_VER = "2026-12-04-6";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-04-6", ["서버에 요청이 몰리지 않게 한 번에 보내는 조회 수를 줄였습니다. 근무시간 저장을 먼저 보내고, 저장하는 동안 무거운 조회는 잠깐 기다립니다", "근무시간 저장 중 서버 응답이 늦으면 저장이 됐는지 다시 확인해서 알려 줍니다", "장비 검색에서 대체 프로젝트로 이어진 장비도 함께 나옵니다", "서버가 새 버전으로 바뀌면 1분 안에 새 자료로 저절로 바뀝니다"]],
   ["2026-12-04-5", ["PC 장비 일정 창에서 입고 불출 보기를 누르면 같은 창 안에서 품목을 순서대로 확인하고 미입고 · 부적합 · 가장 빠른 납기를 정리해 보여 줍니다", "PC 장비 일정 창에서 업체 현황을 누르면 그 업체 장비가 지금 어느 공정인지 같은 창에서 바로 보입니다", "PC 장비 일정 창의 PJ 전환 표시를 누르면 수신 · 공여 장비, 전환 방식, 품목 진행을 같은 창에서 보여 줍니다", "PC에서 입고 불출 화면으로 넘어갈 때 장비가 열리지 않던 문제를 고쳤습니다"]],
   ["2026-12-04-4", ["개인 PIN을 아직 만들지 않았으면 앱을 열 때마다 만들기 화면이 나옵니다. 만들어 두면 PC에서 이름과 개인 PIN으로 들어올 수 있습니다"]],
   ["2026-12-04-3", ["PC에서도 새 버전이 나오면 1분 뒤 자동으로 업데이트합니다. 입력하거나 저장하는 중에는 끝난 뒤에 넘어갑니다", "일정이 바뀌면 1분 안에 화면에 자동으로 반영합니다. 새로고침을 누르지 않아도 됩니다"]],
@@ -13114,6 +13173,7 @@ function chgCheck() {
   CHG.t = Date.now();
   call("getEquipIndex", ["sig"]).then(function (r) {
     if (!r) return;
+    if (r.sv) { if (!CHG.sv) CHG.sv = r.sv; else if (r.sv !== CHG.sv) { CHG.sv = r.sv; SR.at = 0; chgShow(true, false); return; } }   // 🆕 2026-12-04 서버를 새 버전으로 배포함 → 새 목록 · 새 화면 데이터로 (1분 안 · 누를 필요 없음)
     if (r.sig) CHG.ns = r.sig;
     if (r.sig && CHG.sig && r.sig.charAt(0) !== CHG.sig.charAt(0) && (r.sig.charAt(0) === "b" || CHG.sig.charAt(0) === "b")) { CHG.sig = r.sig; return; }   // 🟢 2026-11-20 지문 방식이 바뀐 것뿐 (일정 변경 아님)
     var eq = !!(r.sig && CHG.sig && r.sig !== CHG.sig), hv = r.h || "";

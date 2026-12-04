@@ -2762,6 +2762,7 @@
         else if (r[6] && r[6].some(function (v) { return normQ(v[1]).indexOf(q) >= 0; })) sc = 4;
         if (sc >= 0 && rOk(r)) hits.push({ i: i, sc: sc });
       });
+      try { srRel(idx, hits, rOk); } catch (eR) {}   // 🚚 2026-12-04 대체 프로젝트로 이어진 장비도 같이
     } else {
       idx.rows.forEach(function (r, i) {
         if (venInfo(r, idx.stages, today).st === "out") return;
@@ -3893,8 +3894,8 @@
     setTimeout(function () { run = Math.min(3, c.length); for (var k = 0; k < run; k++) nx(); }, 300);   // 오늘 · 내일 일정 장비를 3개씩 나란히 미리 받음
   }
   setTimeout(function () {   // 앱을 켜고 15초 뒤(화면이 다 뜬 뒤) 오늘 · 내일 일정 장비 6대 품목을 미리 받아 둠 → 입고 불출을 열면 바로
-    try { if (!appOn() || viewOnly()) return; var go2 = function () { if (MT.list) mtPre(6); }; if (MT.list) go2(); else if (!MT.ld) { var p = loadMatList(false); if (p && p.then) p.then(go2); } } catch (e) {}
-  }, 15000);
+    try { if (!appOn() || viewOnly()) return; var go2 = function () { if (MT.list) mtPre(3); }; if (MT.list) go2(); else if (!MT.ld) { var p = loadMatList(false); if (p && p.then) p.then(go2); } } catch (e) {}
+  }, 40000);   // 2026-12-04: 15초 · 6대 → 40초 · 3대 (켤 때 서버에 한꺼번에 몰리지 않게)
   function mtIn(n) { if (!MT.list) return ""; var k = nfPrjKey(n), i; for (i = 0; i < MT.list.length; i++) if (nfPrjKey(MT.list[i]) === k) return MT.list[i]; var c = (String(n || "").toUpperCase().match(/[A-Z]{2}\d{2}-\d{3}/) || [])[0]; if (c) { c = nfPrjKey(c); for (i = 0; i < MT.list.length; i++) if (nfPrjKey(MT.list[i]).indexOf(c) === 0) return MT.list[i]; } return ""; }
   function mtSug() {
     var seen = {}, out = [];
