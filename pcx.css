@@ -1122,7 +1122,6 @@ html.pcx[data-pct="light"] .hfc .hfb i,html.pcx[data-pct="light"] .dpst .bw i,ht
 #pcrail .eqw .nv{opacity:0;transform:translateY(-6px);transition:opacity .2s ease,transform .26s cubic-bezier(.2,.7,.2,1),background .15s}
 #pcrail.eqo .eqw .nv{opacity:.86;transform:none;transition-delay:var(--d),var(--d),0s}
 #pcrail.eqo .eqw .nv:hover,#pcrail.eqo .eqw .nv.on{opacity:1}
-@media (prefers-reduced-motion:reduce){#pcrail .eqw,#pcrail .eqw .nv{transition:none}}
 
 /* ───────── 탭마다 PC 작업 화면 (공정 보드와 같은 틀) ───────── */
 html.pcx.pcpg header{display:none!important}
@@ -1914,7 +1913,6 @@ html.pcx.pctmin #pctshow{bottom:26px}
 .vanim.pgin .vv{animation:pcRowIn .5s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.16s + var(--i,0) * 70ms)}
 .vanim.pgin .vq{animation:pcRowIn .5s cubic-bezier(.2,.75,.2,1) both;animation-delay:calc(.24s + var(--i,0) * 70ms)}
 .vanim.pgin .vz,.vanim.pgin .vmore{animation:pcIn .4s ease both;animation-delay:.3s}
-@media (prefers-reduced-motion:reduce){.vanim.pgin .vh,.vanim.pgin .vh0,.vanim.pgin .vv,.vanim.pgin .vq,.vanim.pgin .vz,.pgw.pgin>*{animation:none}}
 /* v38 · 메뉴 자리 (꾸미기) · 오른쪽 */
 html.pcx.rpr #pcrail{left:auto;right:10px;border-right:0;border-left:1px solid var(--pcline);border-radius:0 0 18px 0}
 html.pcx.rpr #pcrail .nv::before{left:auto;right:-14px;border-radius:3px 0 0 3px}
@@ -2049,7 +2047,6 @@ html.pcx #pcinsp .ipg[data-k] #htop,html.pcx #pcinsp .ipg #pcR #htop{display:non
 #pcftm .zxbs button.yall{color:var(--pcbad)}
 #pcftm .zxi button:disabled,#pcftm .zxbs button:disabled{opacity:.45;cursor:default}
 @media (max-width:1180px){#pcftm #ftform{grid-template-columns:1fr}#pcftm .fmr{border-left:0;border-top:1px solid var(--pcline2);border-radius:0 0 16px 16px}}
-@media (prefers-reduced-motion:reduce){#pcftm .fm,#pcftm .zb2 i{transition:none}}
 #pcftm .fmr,#pcftm .zxb{align-content:start}#pcftm .zxbs button.yall{margin-left:auto}
 /* v39 · 우선순위로 보기 (검색 오른쪽) */
 .flw{display:grid;gap:2px;margin:2px -6px 6px}
@@ -2129,7 +2126,6 @@ html.pcx #pcinsp .ipg[data-k] #htop,html.pcx #pcinsp .ipg #pcR #htop{display:non
 #pceqm .fmf{display:flex;align-items:center;gap:8px;padding:14px 26px 18px;border-top:1px solid var(--pcline2);margin-top:6px}
 #pceqm .fmf .sp{flex:1}
 #pceqm .fmf small{font-size:11.5px;color:var(--pcmute)}
-@media (prefers-reduced-motion:reduce){#pceqm .fm,#pceqm .efs{transition:none;animation:none}}
 #pceqm .fmf .pcbtn{flex:none;padding:0 18px}
 #pceqm .fm:focus{outline:none}
 /* v39 · 창 틀 테두리 없앰: 바깥을 위 줄과 같은 색으로 → 창 제목 줄까지 한 덩어리로 녹아듦 */
@@ -2340,7 +2336,6 @@ html.pcxm .pcs-ring .tk rect.on{fill:#ff6b78}
 html.pcxm #pcs.ok .pcs-ring .pg{stroke:#3fcf8e;filter:drop-shadow(0 0 10px rgba(63,207,142,.8))}
 html.pcxm .pcs-core .k{color:#e8b54a}
 html.pcxm .pcs-core .k::after{content:" · Merry Christmas";color:#f3d48a;font-weight:700}
-@media (prefers-reduced-motion:reduce){html.pcxm #pcgar i{animation:none}}
 html.pcxm .sa,html.pcxm th.sa,html.pcxm .su ~ .sa{--pcacc:#4b8bff}html.pcxm[data-pct="light"] .sa{--pcacc:#2f6fe6}
 /* 🗓 해 넘김: 올해 순위 ‹ 연도 › */
 #pcyr .pcph .hmn{display:inline-flex;align-items:center;gap:2px;margin:0 6px 0 2px;padding:3px;border-radius:9px;background:var(--pcsoft);border:1px solid var(--pcline2)}
@@ -2764,7 +2759,6 @@ html.pcx:not([data-pct="light"]) .rgt.on b,html.pcx:not([data-pct="light"]) .rgt
 .bsc:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
 .bcol.flash .blb{animation:bflash 1.2s ease}
 @keyframes bflash{0%,40%{background:color-mix(in srgb,var(--c) 22%,transparent)}100%{background:transparent}}
-@media (prefers-reduced-motion:reduce){.bcol.flash .blb{animation:none}}
 @media (max-width:1180px){.bsum{grid-auto-flow:row;grid-template-columns:repeat(6,minmax(0,1fr))}}
 /* 2026-12-03 대시보드 공정 표 · 출하 요약 */
 .pcdc>span.shs{padding:0;gap:0;background:var(--pcaccS);border-color:transparent;overflow:hidden}
@@ -2901,7 +2895,6 @@ html.pcx:not([data-pct="light"]) .ptb td.mg em.ta{color:#b79cff;background:rgba(
 #pceqm.g2 .gr.sh{border-top:1px dashed var(--pcline2);margin-top:3px}
 #pceqm.g2 .gr.sh .gl,#pceqm.g2 .gr.sh .gd{color:var(--pcink);font-weight:850}
 #pceqm.g2 .eqb{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-@media (prefers-reduced-motion:reduce){#pceqm.g2 .gb{animation:none}}
 html.pcx:not([data-pct="light"]) #pceqm.g2 .sub .alt{border-left-color:#2dd4bf}
 html.pcx:not([data-pct="light"]) #pceqm.g2 .sub .alt em{color:#2dd4bf}
 html.pcx:not([data-pct="light"]) #pceqm.g2 .eqs b .tm.ta{color:#b79cff;background:rgba(139,92,246,.2)}
@@ -3019,7 +3012,6 @@ html.pcx:not([data-pct="light"]) #pceqm.g2 .gr.now .gs em{color:#0c1425}
 html.pcx:not([data-pct="light"]) #pceqm .cal .ch.now{color:#0c1425}
 html.pcx:not([data-pct="light"]) #pceqm.va .sub .alt em,html.pcx:not([data-pct="light"]) #pceqm.vb .sub .alt em{color:#2dd4bf}
 html.pcx:not([data-pct="light"]) #pceqm.va .sub .alt,html.pcx:not([data-pct="light"]) #pceqm.vb .sub .alt{border-left-color:#2dd4bf}
-@media (prefers-reduced-motion:reduce){#pceqm .vt li{animation:none}}
 #pceqm .cal .ch{white-space:normal;overflow:visible;word-break:keep-all;font-size:12px}
 /* 대시보드 한눈에 (2026-12-03-10): 한 판 안에 왼쪽 결론 · 할 일 줄, 오른쪽 숫자 칸 3 (칸 사이는 선으로만 나눔) */
 .bsm{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);background:var(--pcpane);border:1px solid var(--pcline);border-radius:14px;box-shadow:var(--pcsh);margin:0 0 16px;overflow:hidden}
@@ -3145,3 +3137,73 @@ html.pcx:not([data-pct="light"]) #pceqm.va .sub .alt,html.pcx:not([data-pct="lig
 #pceqm .pjtw .eqst{display:inline-flex;align-items:center;gap:6px;font-weight:750}
 #pceqm .pjtw .eqst i{width:8px;height:8px;border-radius:3px}
 @media (max-width:1000px){#pceqm .eqmg{grid-template-columns:1fr}#pceqm .eqml{position:static}}
+
+/* 🔢 2026-12-04 모든 표 NO 칸 */
+table th.pcno,table td.pcno{width:46px;min-width:46px;max-width:46px;padding-left:8px!important;padding-right:4px!important;text-align:center!important;font-variant-numeric:tabular-nums;white-space:nowrap}
+table td.pcno{font-size:11.5px!important;font-weight:650!important;color:var(--pcmute,#8a93a0)!important}
+table th.pcno{font-size:11px}
+/* ⬆ 2026-12-04 검수 업로드 다시 설계 (화면 · 업로드 창 공통) */
+.uphd2{align-items:flex-end}
+.ups2{display:flex;align-items:stretch;gap:0}
+.ups2>div{display:grid;gap:2px;padding:2px 22px;border-left:1px solid var(--pcline)}
+.ups2>div:first-child{border-left:0;padding-left:0}
+.ups2 span{font-size:11.5px;font-weight:700;color:var(--pcsub);white-space:nowrap}
+.ups2 .v{display:flex;align-items:baseline;gap:3px;line-height:1.1}
+.ups2 .v b{font-size:26px;font-weight:850;letter-spacing:-.03em;color:var(--pcink);font-variant-numeric:tabular-nums;font-style:normal}
+.ups2 .v small{font-size:12px;font-weight:700;color:var(--pcmute)}
+.ups2 .w .v b{color:var(--pcwarn)}.ups2 .r .v b{color:var(--pcbad)}.ups2 .g .v b{color:var(--pcok)}
+.upg2 .upsp{margin-top:18px}
+.upmain{padding:0;overflow:hidden}
+.upv2 .upbar{padding:14px 16px 12px;border-bottom:1px solid var(--pcline2)}
+.uptw{overflow:auto}
+.uptb2{width:100%;table-layout:fixed}
+.uptb2 td{vertical-align:middle;white-space:normal}
+.uptb2 th,.uptb2 td{text-align:center}
+.uptb2 td.upn2,.uptb2 th:nth-child(2){text-align:left}
+.uptb2 td.upn2 .sub{font-size:11.5px;color:var(--pcmute);margin-top:3px;line-height:1.4}
+.uptb2 tr.u td.upn2 .upn{color:var(--pcbad)}
+.uptb2 td.upk{text-align:left}
+.uptb2 td.upsh{white-space:nowrap}
+.uptb2 td.upsh .d{font-weight:750;color:var(--pcink);font-variant-numeric:tabular-nums}
+.uptb2 td.upsh em{margin-left:6px;font-style:normal;font-size:11px;font-weight:750;padding:2px 7px;border-radius:999px;background:var(--pcaccS);color:var(--pcacc);font-variant-numeric:tabular-nums}
+.uptb2 td.upsh em.o{background:var(--pcwarnS);color:var(--pcwarn)}.uptb2 td.upsh em.r{background:var(--pcbadS);color:var(--pcbad)}
+.uptb2 td.upsh .mut{color:var(--pcmute)}
+.uptb2 tr.going{opacity:.45;transition:opacity .2s}
+.upf{display:flex;align-items:center;gap:6px;justify-content:center}
+.upf input{all:unset;box-sizing:border-box;width:118px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--pcline);background:var(--pcpane);font-size:12.5px;font-weight:650;color:var(--pcink);text-align:left;transition:border-color .15s,box-shadow .15s}
+.upf input::placeholder{color:var(--pcmute);font-weight:500}
+.upf input:focus{border-color:var(--pcwarn);box-shadow:0 0 0 3px var(--pcwarnS)}
+.upf input.bad{border-color:var(--pcbad);box-shadow:0 0 0 3px var(--pcbadS)}
+.upf .pcbtn{height:32px;padding:0 12px;font-size:12px;font-weight:750;background:var(--pcwarnS);color:var(--pcwarn);border-color:transparent}
+.upf .pcbtn:hover{background:var(--pcwarn);color:#fff}
+.upwho{display:flex;align-items:center;justify-content:center;gap:8px}
+.upwho b{font-size:13px;font-weight:750;color:var(--pcink)}
+.upwho .pclink{font-size:11.5px}
+/* 업로드 창 */
+#pcupm{position:fixed;inset:0;z-index:19;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0);transition:background .2s}
+#pcupm.on{background:rgba(0,0,0,.42)}
+#pcupm .fm{width:min(1180px,calc(100vw - 80px));max-height:calc(100vh - 80px);display:flex;flex-direction:column;border-radius:16px;background:var(--pcpane);border:1px solid var(--pcline);box-shadow:0 30px 80px rgba(0,0,0,.4);color:var(--pcink);transform:translateY(14px) scale(.985);opacity:0;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .22s}
+#pcupm.on .fm{transform:none;opacity:1}
+#pcupm .fmh{display:flex;align-items:center;gap:14px;padding:22px 26px 14px}
+#pcupm .fmh>div{flex:1;min-width:0}
+#pcupm .fmh h3{margin:0;font-size:24px;font-weight:850;letter-spacing:-.035em}
+#pcupm .fmh .sub{margin:5px 0 0;font-size:12.5px;color:var(--pcsub)}
+#pcupm .fx{all:unset;cursor:pointer;flex:none;height:32px;padding:0 14px;border-radius:9px;border:1px solid var(--pcline);font-size:12.5px;font-weight:700;color:var(--pcsub)}
+#pcupm .fx:hover{background:var(--pcsoft);color:var(--pcink)}
+#pcupm .fmb{overflow:auto;padding:4px 26px 12px;display:grid;gap:16px;align-content:start}
+#pcupm .upv2{border:1px solid var(--pcline2);border-radius:12px;overflow:hidden}
+#pcupm .fmf{display:flex;align-items:center;gap:8px;padding:14px 26px 18px;border-top:1px solid var(--pcline2)}
+#pcupm .fmf .sp{flex:1}#pcupm .fmf small{font-size:11.5px;color:var(--pcmute)}
+#pcupm .upn{all:unset;cursor:pointer;font-size:13.5px;font-weight:780;color:var(--pcink);border-bottom:1px dashed transparent}
+#pcupm .upn:hover{color:var(--pcacc);border-bottom-color:currentColor}
+#pcupm .upsite{all:unset;cursor:pointer;font-size:12px;font-weight:750;padding:4px 10px;border-radius:7px;background:rgba(34,211,238,.1);color:#0e98ad;border:1px solid rgba(34,211,238,.3);white-space:nowrap}
+#pcupm .upsite.hq{background:rgba(142,166,255,.1);color:var(--pcacc);border-color:rgba(142,166,255,.3)}
+#pcupm .upsite.empty{background:var(--pcbadS);color:var(--pcbad);border-color:transparent}
+#pcupm .upb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:8px;margin:2px 6px 2px 0;padding:5px 10px;border-radius:8px;border:1px solid var(--pcline);background:rgba(255,255,255,.03);transition:border-color .15s,background .15s}
+#pcupm .pclink{all:unset;cursor:pointer;font-weight:700;color:var(--pcacc)}
+#pcupm .upf input{all:unset;box-sizing:border-box;width:118px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--pcline);background:var(--pcpane);font-size:12.5px;font-weight:650;color:var(--pcink)}
+#pcupm .upf input:focus{border-color:var(--pcwarn);box-shadow:0 0 0 3px var(--pcwarnS)}
+.upf .pcbtn{flex:none}
+#pcupm{z-index:86}
+html.pcx .ov.on{z-index:92}
+#pcupm .fmf .pcbtn{flex:none;padding:0 18px}
