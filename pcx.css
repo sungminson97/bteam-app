@@ -1537,7 +1537,7 @@ html.pcx #app .pjx .xl{max-height:calc(100vh - var(--pct) - var(--pcrh,0px) - 15
 .vmore{all:unset;cursor:pointer;text-align:center;font-size:11.5px;font-weight:700;color:var(--pcacc);padding:6px 0}
 
 html.pcx.pcpg #hours.pcw>#pcL{display:none!important}
-#pcwk .hwk th.cur,#pcwk .hwk td.cur{background:var(--pcaccS)!important}
+#pcwk .hwk th.wcur,#pcwk .hwk td.wcur{background:var(--pcaccS)!important}
 #pcwk .hwk td.g{color:var(--pcok)}
 #pcwk .hwk td.me{color:var(--pcacc)}
 #pcwk .xrs{max-height:none}
@@ -2788,9 +2788,9 @@ html.pcx:not([data-pct="light"]) .rgt.on b,html.pcx:not([data-pct="light"]) .rgt
 .ptb td.sd span{display:inline-block;min-width:38px;padding:4px 0;border-radius:6px;font-size:11.5px;font-weight:600;color:var(--pcsub)}
 .ptb td.sd.ps span{color:var(--pcmute);font-weight:500}
 .ptb td.sd.col{background:color-mix(in srgb,var(--c) 6%,transparent)}
-.ptb td.sd.cur span,.ptb td.sd.in span{background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--pcink);font-weight:800;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent)}
+.ptb td.sd.nw span,.ptb td.sd.in span{background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--pcink);font-weight:800;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 55%,transparent)}
 .ptb td.sd.td span{box-shadow:inset 0 0 0 1.5px var(--pcacc);color:var(--pcacc);font-weight:800}
-.ptb td.sd.cur.td span,.ptb td.sd.in.td span{box-shadow:inset 0 0 0 1.5px var(--pcacc)}
+.ptb td.sd.nw.td span,.ptb td.sd.in.td span{box-shadow:inset 0 0 0 1.5px var(--pcacc)}
 .ptb td.dd .bdd{font-style:normal;font-size:11px;font-weight:750;padding:2px 7px;border-radius:5px;background:var(--pcaccS);color:var(--pcacc)}
 .ptb td.dd .bdd.o{background:var(--pcwarnS);color:var(--pcwarn)}.ptb td.dd .bdd.r{background:var(--pcbadS);color:var(--pcbad)}
 .ptb td.pemp{height:120px;color:var(--pcmute);cursor:default}
@@ -2806,8 +2806,8 @@ html.pcx:not([data-pct="light"]) .rgt.on b,html.pcx:not([data-pct="light"]) .rgt
 /* 공정 표 또렷하게 (2026-12-03) */
 .ptb td{height:38px}
 .ptb td.sd.ps span{opacity:.55}
-.ptb td.sd.cur span,.ptb td.sd.in span{min-width:44px;background:color-mix(in srgb,var(--c) 30%,var(--pcpane));color:var(--pcink);font-weight:850;box-shadow:inset 0 0 0 1.5px var(--c)}
-.ptb td.sd.cur.td span,.ptb td.sd.in.td span{box-shadow:inset 0 0 0 2px var(--pcacc)}
+.ptb td.sd.nw span,.ptb td.sd.in span{min-width:44px;background:color-mix(in srgb,var(--c) 30%,var(--pcpane));color:var(--pcink);font-weight:850;box-shadow:inset 0 0 0 1.5px var(--c)}
+.ptb td.sd.nw.td span,.ptb td.sd.in.td span{box-shadow:inset 0 0 0 2px var(--pcacc)}
 .ptb tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--pcsoft) 45%,transparent)}
 .ptb tbody tr:hover td{background:var(--pcsoft)}
 .ptlg .lgc i{background:color-mix(in srgb,var(--pcacc) 30%,var(--pcpane));box-shadow:inset 0 0 0 1.5px var(--pcacc)}
@@ -3207,3 +3207,9 @@ table th.pcno{font-size:11px}
 #pcupm{z-index:86}
 html.pcx .ov.on{z-index:92}
 #pcupm .fmf .pcbtn{flex:none;padding:0 18px}
+/* 2026-12-04 장비 목록 창: 가로 스크롤 없이 (긴 이름 · 대체 프로젝트는 줄바꿈) */
+#pcflt .fb{overflow-x:hidden}
+#pcflt .fmt td{white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+#pcflt .fmt td.nm,#pcflt .fmt th.nm,#pcflt .fmt td.pcno{white-space:nowrap}
+/* 대시보드 카드 날짜 */
+.bcd .l em.dt{display:block;margin-top:3px;font-style:normal;font-size:11.5px;font-weight:650;color:var(--pcsub);font-variant-numeric:tabular-nums}
