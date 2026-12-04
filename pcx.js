@@ -1619,7 +1619,7 @@
   /* ───────── 11) 새 버전: PC는 오른쪽 아래 안내 + [지금 업데이트] · 누를 때까지 기다림 ─────────
    *  켜 둔 PC도 알 수 있게 2분마다 주소의 '바뀐 표시'(ETag · 몇십 바이트)만 확인 → 바뀌었으면 그때만 새 버전 번호를 읽음 */
   var UP5 = { nv: "", t0: 0, el: null, tm: 0, tag: "" };
-  var UP_WAIT = 5 * 60000;
+  var UP_AUTO = 60000;   // 새 버전 안내가 뜨고 자동으로 넘어가기까지
   /* [지금 업데이트] · 5분 뒤: 웨이퍼 장면이 다시 덮이며 '새 버전 받기 → 화면 파일 받기 → 다시 열기'를 보여 주고 다시 엶
    *  새 버전 파일을 미리 받아 두므로 다시 열 때 바로 뜸 · 로그인은 그대로 (같은 창) */
   function upGo() {
@@ -1636,6 +1636,7 @@
       var P = { st: [0, 0, 0], pct: 0, t0: now(), gone: false }, u = location.pathname + "?v=" + encodeURIComponent(nv);
       fetch(u, { cache: "reload" }).then(function (r) { return r.text(); }).catch(function () {}).then(function () { P.st[0] = 1; });
       Promise.all(["pcx.css", "pcx.js"].map(function (f) { return fetch(f + "?v=" + encodeURIComponent(nv), { cache: "reload" }).catch(function () {}); })).then(function () { P.st[1] = 1; });
+      if (D.hidden) { P.gone = true; go(); return; }   // 화면을 안 보고 있으면 장면 없이 바로 다시 엶 (안 보이는 창은 그림을 안 그려서 멈춰 있게 됨) · 돌아오면 '업데이트를 마쳤습니다'
       var MSG = ["새 버전을 받고 있습니다", "화면 파일을 받고 있습니다", "새 버전으로 다시 엽니다"];
       (function tick() {
         if (P.gone) return;
@@ -1685,12 +1686,32 @@
     var ft = E("div", "ft"), tx = E("span", "t"), b = E("button", null, "지금 업데이트"); b.type = "button"; b.onclick = function () { b.disabled = true; b.textContent = "업데이트하고 있습니다"; upGo(); };
     ft.appendChild(tx); ft.appendChild(b); c.appendChild(ft);
     D.body.appendChild(c); UP5.el = c;
-    tx.textContent = "지금 업데이트를 누를 때 바뀝니다"; bar.style.display = "none";   // 누를 때까지 기다림 (자동으로 넘어가지 않음)
+    // ⏱ 2026-12-04: 1분 뒤 자동 업데이트 (새 버전 확인 15초 + 1분 → 5분 안) · 입력 · 저장 · 창이 열려 있으면 끝날 때까지 기다림 (적던 내용 안 날아가게)
+    UP5.end = now() + UP_AUTO;
+    var tk = function () {
+      if (UP5.going) return;
+      var busy = upBusy(), left = Math.max(0, UP5.end - now());
+      if (busy) { UP5.end = Math.max(UP5.end, now() + 8000); left = UP5.end - now(); tx.textContent = "입력을 마치면 자동으로 업데이트합니다"; }
+      else tx.textContent = Math.ceil(left / 1000) + "초 뒤 자동으로 업데이트합니다";
+      bi.style.width = (left / UP_AUTO * 100).toFixed(1) + "%";
+      if (!busy && (left <= 0 || D.hidden)) { b.disabled = true; b.textContent = "업데이트하고 있습니다"; upGo(); }   // 화면을 안 보고 있으면 기다리지 않음
+    };
+    clearInterval(UP5.tm); UP5.tm = setInterval(tk, 1000); tk();
+  }
+  /* 지금 손대는 중인지: 근무시간 저장 중 · 열린 창 · 글자를 적는 칸에 값이 있음 */
+  function upBusy() {
+    try {
+      if (window.H && H.busy) return true;
+      if (ovVis()) return true;
+      var a = D.activeElement;
+      if (a && a !== D.body && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable) && !(a.closest && a.closest(".pcupd")) && String(a.value || a.textContent || "").trim()) return true;
+    } catch (e) {}
+    return false;
   }
   window.pcUpdCard = upCard;
   if (window.PCX_UPD) { upCard(PCX_UPD[0], PCX_UPD[1]); window.PCX_UPD = null; }   // pcx.js보다 먼저 새 버전을 찾은 경우
   function upPeek() {
-    if (UP5.el || D.hidden) return;
+    if (UP5.el) return;   // 화면을 안 보고 있어도 확인 (켜 둔 PC가 5분 안에 새 버전으로 바뀌게 · 주소 머리만 확인해서 아주 가벼움)
     try {
       fetch(location.pathname, { method: "HEAD", cache: "no-store" }).then(function (r) {
         var tg = r.headers.get("etag") || r.headers.get("last-modified") || "";

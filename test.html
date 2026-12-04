@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-04-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-04-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -12397,10 +12397,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-04-2";
+var APP_VER = "2026-12-04-3";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-04-3", ["PC에서도 새 버전이 나오면 1분 뒤 자동으로 업데이트합니다. 입력하거나 저장하는 중에는 끝난 뒤에 넘어갑니다", "일정이 바뀌면 1분 안에 화면에 자동으로 반영합니다. 새로고침을 누르지 않아도 됩니다"]],
   ["2026-12-04-2", ["업로드에서 작업자를 넣으면 그 장비가 바로 그 사람 줄로 옮겨집니다. 서버 목록이 늦게 따라와도 다시 '작업자 미입력'으로 돌아가지 않습니다"]],
   ["2026-12-04-1", ["PC 배치도에서 자리를 고르면 장비명 오른쪽에 제조1팀 담당자 이름이 보입니다. 자리별 장비 목록에도 담당자를 함께 표시합니다"]],
   ["2026-12-03-13", ["PC 대시보드 위 이번 달 팀별 출하를 'A팀 33대 예정 · 그중 N대 출하함'처럼 예정과 출하한 대수를 나눠 보여 줍니다"]],
@@ -13053,6 +13054,24 @@ function chgShow(eq, hc) {
   CHG.eq = CHG.eq || !!eq; CHG.hc = CHG.hc || !!hc; CHG.on = true;
   $("chgbar").querySelector("span").textContent = "일정이 변경 · 수정되었습니다";   // 일정 · 근무시간 어느 쪽이 바뀌어도 같은 문구
   $("chgbar").hidden = false;
+  chgAuto();
+}
+/* ⚡ 2026-12-04: 일정이 바뀐 걸 알면 누르지 않아도 바로 반영 (1분마다 확인 → 1분 안)
+ *  입력 · 저장 중이거나 창이 열려 있으면 그게 끝난 뒤에 (적던 내용 · 보던 창이 안 바뀌게) · 띠는 반영하는 동안만 보임 */
+function chgBusy() {
+  try {
+    if (H.busy || H.confirm) return true;
+    if ([].some.call(document.querySelectorAll(".ov.on"), function (o) { return o.id !== "upov" && o.getClientRects().length > 0 && getComputedStyle(o).visibility !== "hidden"; })) return true;
+    var a = document.activeElement;
+    if (a && a !== document.body && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && String(a.value || "").trim()) return true;
+  } catch (e) {}
+  return false;
+}
+function chgAuto() {
+  clearTimeout(CHG.at);
+  if (!CHG.on) return;
+  if (document.hidden || chgBusy() || $("chggo").disabled) { CHG.at = setTimeout(chgAuto, 4000); return; }
+  $("chggo").click();
 }
 function chgHide() { CHG.on = false; CHG.eq = false; CHG.hc = false; $("chgbar").hidden = true; }
 function chgHours() {   // 근무시간 최신으로 (입력 중이면 다음에 들어갈 때 새로 받음)
@@ -13063,7 +13082,7 @@ function chgHours() {   // 근무시간 최신으로 (입력 중이면 다음에
 }
 function chgCheck() {
   if (document.hidden || $("app").style.display === "none" || !getPin() || viewOnly()) return;   // 화면 꺼짐 · 잠금 · 보기 전용이면 안 함
-  if (!CHG.sig || CHG.on || Date.now() - CHG.t < 60000) return;
+  if (!CHG.sig || CHG.on || Date.now() - CHG.t < 50000) return;
   CHG.t = Date.now();
   call("getEquipIndex", ["sig"]).then(function (r) {
     if (!r) return;
@@ -13076,7 +13095,7 @@ function chgCheck() {
     if (eq || hc) chgShow(eq, hc);
   }, function () {});
 }
-setInterval(function () { idle(chgCheck, "chg"); }, 180000);
+setInterval(function () { idle(chgCheck, "chg"); }, 60000);   // ⚡ 2026-12-04: 3분 → 1분 (서버 캐시에서 수십 바이트만 받음 · 시트 안 읽음)
 $("chggo").onclick = function () {
   var b = this; if (b.disabled) return; b.disabled = true; b.classList.add("ing");
   var tx = b.lastChild; if (tx && tx.nodeType === 3) { b._t = b._t || tx.textContent; tx.textContent = " 반영 중"; }
@@ -13093,11 +13112,11 @@ $("chggo").onclick = function () {
   Promise.all(ps).then(function (a) {
     done();
     var err = a.filter(Boolean)[0];
-    if (err) { toast("⚠️ 새로고침 실패: " + err, true); return; }
+    if (err) { toast("⚠️ 새로고침 실패: " + err, true); CHG.at = setTimeout(chgAuto, 120000); return; }   // 못 받았으면 2분 뒤 다시 (띠는 그대로 · 눌러도 됨)
     chgHide();
     if (SR.open) renderSearch();
     toast("✔ 최신 일정으로 바뀌었습니다");
-  }, function (e) { done(); toast("⚠️ 새로고침 실패: " + errText(e), true); });
+  }, function (e) { done(); toast("⚠️ 새로고침 실패: " + errText(e), true); CHG.at = setTimeout(chgAuto, 120000); });
 };
 
 /* 🔄 근무시간 자동 새로고침 (2026-11-09)
