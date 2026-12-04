@@ -2490,7 +2490,7 @@
       var STG = SR.idx.stages || [], T = SR.idx.today;
       LS.pick.forEach(function (o, i) {
         var r = idxRow(o.n);
-        s2.appendChild(E("div", "ipn" + (o.u ? " u" : ""), o.n));
+        var ipn = E("div", "ipn ipw2" + (o.u ? " u" : "")), mg = eqNm(mgrOf(r || o.r)); ipn.appendChild(E("span", null, o.n)); ipn.appendChild(E("em", mg ? "" : "un", mg || "담당 미지정")); s2.appendChild(ipn);   /* 장비명 오른쪽 = 제조1팀 담당자 */
         s2.appendChild(E("div", "ipt", [o.t || "", o.v || "", o.u ? "긴급" : ""].filter(Boolean).join(" · ")));
         s2.appendChild(iRow("FRAME 입고", o.inD ? md(o.inD) : "-", o.inD && o.inD > T ? "g" : "", o.inD && o.inD > T ? "예정" : ""));
         s2.appendChild(iRow("지금 공정", o.inD && o.inD <= T ? LSN(Math.max(0, o.st)) : "입고 전", ""));
@@ -4187,7 +4187,7 @@
     var T = SR.idx.today, SM = laySlots(Lq, T), s3 = iSec("자리별 장비", "");
     LAYP.slice().sort(function (a, b) { return a.id[0] !== b.id[0] ? (a.id[0] < b.id[0] ? 1 : -1) : (+a.id.slice(1)) - (+b.id.slice(1)); }).forEach(function (pp) {
       var si = SM[pp.id] || {}, A = si.cur ? [si.cur].concat(si.others || []) : [], nx = si.next;
-      var sub = A.length ? A.map(function (o) { return o.n; }).join(" · ") : nx ? "다음 입고 " + nx.n + (nx.inD ? " · " + layMd(nx.inD) : "") : "비어 있음";
+      var sub = A.length ? A.map(function (o) { var mg = eqNm(mgrOf(o.r)); return o.n + (mg ? " · " + mg : ""); }).join(" / ") : nx ? "다음 입고 " + nx.n + (nx.inD ? " · " + layMd(nx.inD) : "") : "비어 있음";
       var tag = A.length ? (A.length > 1 ? A.length + "대" : LSN(Math.max(0, A[0].st))) : "";
       s3.appendChild(iItem(pp.id, sub, tag, (A.length ? "" : "w") + (LS.id === pp.id ? " on" : ""), si.pick && si.pick.length ? function () { layPick(pp.id, si.pick); } : null));
     });
