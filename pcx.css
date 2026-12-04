@@ -3082,3 +3082,66 @@ html.pcx:not([data-pct="light"]) #pceqm.va .sub .alt,html.pcx:not([data-pct="lig
 .bcd .s{font-size:13px}
 .bcd li{font-size:14px}
 .bcd li.more{font-size:13px}
+
+/* 🔁 2026-12-04 장비 일정 창 안 PJ 전환 내용 */
+#pceqm .pjv{display:flex;flex-direction:column;min-height:0;flex:1;animation:pjvIn .28s cubic-bezier(.2,.8,.2,1) both}
+@keyframes pjvIn{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+#pceqm .pjv .fmh h3 .pjk{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:7px;font-size:12px;font-weight:800;letter-spacing:0;background:color-mix(in srgb,#8b5cf6 13%,transparent);color:#8b5cf6}
+#pceqm .pjv .fmh .fx+.fx{margin-left:-6px}
+#pceqm.g2 .pjs{grid-template-columns:1.1fr 1.2fr 1.2fr .9fr}
+#pceqm.g2 .pjs b{font-size:16px}
+#pceqm .pjnote{margin:-4px 0 0;padding:12px 16px;border-radius:10px;background:var(--pcsoft);font-size:12.5px;line-height:1.65;color:var(--pcsub);word-break:keep-all}
+#pceqm .pjsum{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#pceqm .pjsum .xbar{width:240px;margin-right:6px}
+#pceqm .pjsum>span{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 11px;border-radius:8px;font-size:12px;font-weight:700;background:var(--pcsoft);color:var(--pcsub)}
+#pceqm .pjsum>span b{color:var(--pcink);font-variant-numeric:tabular-nums}
+#pceqm .pjsum>span.w{background:var(--pcwarnS);color:var(--pcwarn)}#pceqm .pjsum>span.w b{color:var(--pcwarn)}
+#pceqm .pjsum>span.r{background:var(--pcbadS);color:var(--pcbad)}#pceqm .pjsum>span.r b{color:var(--pcbad)}
+#pceqm .pjtw{border:1px solid var(--pcline2);border-radius:12px;overflow:auto;max-height:min(360px,42vh)}
+#pceqm .pjtw .xt{width:100%!important;min-width:0}
+#pceqm .pjtw .xt td{max-width:220px}
+#pceqm .pjtw .xt td,#pceqm .pjtw .xt th{text-align:center}
+#pceqm .pjtw .xt td.xw{text-align:left}
+#pceqm .pjh{margin:2px 0 -8px;font-size:13px;font-weight:800;color:var(--pcink)}
+#pceqm .pjnone{padding:20px;border:1px dashed var(--pcline);border-radius:12px;text-align:center;font-size:12.5px;color:var(--pcsub)}
+#pceqm .eqn .pjx:focus-visible{outline:2px solid #8b5cf6;outline-offset:2px}
+/* 🔁 2026-12-04 장비 일정 창 안 하위 화면: 입고 불출 확인 (에이전트처럼 단계 → 결과) · 업체 현황 */
+#pceqm .pjv .fmh .cap{display:block;font-size:12.5px;font-weight:700;color:var(--pcsub);margin-bottom:6px}
+#pceqm .eqmv .fmb{gap:0;padding-top:6px}
+#pceqm .pjv:focus{outline:none}
+#pceqm .eqmg{display:grid;grid-template-columns:300px minmax(0,1fr);gap:22px;align-items:start}
+#pceqm .eqml{position:sticky;top:0;display:grid;gap:16px}
+#pceqm .eqmr{display:grid;gap:14px;min-width:0}
+#pceqm .eqf{list-style:none;margin:0;padding:0;position:relative}
+#pceqm .eqf li{position:relative;display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:11px;transition:background .25s}
+#pceqm .eqf li+li:before{content:"";position:absolute;left:22px;top:-8px;height:16px;width:2px;background:var(--pcline);transition:background .25s}
+#pceqm .eqf li.done+li:before{background:var(--pcok)}
+#pceqm .eqf i{position:relative;z-index:1;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--pcline);background:var(--pcpane);font-style:normal;font-size:11.5px;font-weight:800;color:var(--pcmute);box-sizing:border-box;transition:background .25s,border-color .25s,color .25s}
+#pceqm .eqf b{display:block;font-size:13px;font-weight:800;letter-spacing:-.01em;color:var(--pcink)}
+#pceqm .eqf span{display:block;font-size:11.5px;color:var(--pcsub);margin-top:1px}
+#pceqm .eqf em{font-style:normal;font-size:11px;font-weight:750;color:var(--pcmute);padding:2px 8px;border-radius:999px;border:1px solid var(--pcline2);white-space:nowrap}
+#pceqm .eqf li.done i{background:var(--pcok);border-color:var(--pcok);color:#fff}
+#pceqm .eqf li.done em{color:var(--pcok);border-color:transparent}
+#pceqm .eqf li.run{background:var(--pcaccS)}
+#pceqm .eqf li.run i{border-color:var(--pcacc);color:var(--pcacc);animation:eqfPulse 1.1s ease-in-out infinite}
+#pceqm .eqf li.run em{color:var(--pcacc);border-color:transparent}
+#pceqm .eqf li.bad{background:var(--pcbadS)}#pceqm .eqf li.bad i{border-color:var(--pcbad);color:var(--pcbad)}#pceqm .eqf li.bad em,#pceqm .eqf li.bad span{color:var(--pcbad);border-color:transparent}
+@keyframes eqfPulse{0%,100%{box-shadow:0 0 0 0 var(--pcaccS)}50%{box-shadow:0 0 0 6px var(--pcaccS)}}
+#pceqm .eqin{display:grid;gap:8px;padding:14px 16px;border-radius:12px;background:var(--pcsoft)}
+#pceqm .eqin:empty{display:none}
+#pceqm .eqin h5{margin:0 0 2px;font-size:12.5px;font-weight:800;color:var(--pcink)}
+#pceqm .eqin p{margin:0;font-size:12.5px;line-height:1.6;color:var(--pcsub);word-break:keep-all;animation:pjvIn .3s cubic-bezier(.2,.8,.2,1) both}
+#pceqm .eqin p.w{color:var(--pcwarn);font-weight:700}#pceqm .eqin p.r{color:var(--pcbad);font-weight:700}#pceqm .eqin p.g{color:var(--pcok);font-weight:700}
+#pceqm .eqin p:nth-of-type(2){animation-delay:.06s}#pceqm .eqin p:nth-of-type(3){animation-delay:.12s}#pceqm .eqin p:nth-of-type(4){animation-delay:.18s}
+#pceqm .eqmw{display:grid;gap:12px;padding:22px;border:1px dashed var(--pcline);border-radius:12px}
+#pceqm .eqmw b{font-size:13px;font-weight:750;color:var(--pcsub)}
+#pceqm .eqmw .xsk{display:grid;gap:8px}#pceqm .eqmw .xsk i{display:block;height:14px;border-radius:6px;background:var(--pcsoft);animation:eqSk 1.2s ease-in-out infinite}
+#pceqm .eqmw .xsk i:nth-child(odd){width:86%}
+@keyframes eqSk{0%,100%{opacity:.55}50%{opacity:1}}
+#pceqm .eqmr .eqs.pjs{grid-template-columns:repeat(4,minmax(0,1fr))}
+#pceqm .pjtw.tall{max-height:min(460px,50vh)}
+#pceqm .pjtw tr.r{cursor:pointer}#pceqm .pjtw tr.r:hover td{background:var(--pcsoft)}
+#pceqm .pjtw tr.sel td{background:var(--pcaccS)}
+#pceqm .pjtw .eqst{display:inline-flex;align-items:center;gap:6px;font-weight:750}
+#pceqm .pjtw .eqst i{width:8px;height:8px;border-radius:3px}
+@media (max-width:1000px){#pceqm .eqmg{grid-template-columns:1fr}#pceqm .eqml{position:static}}
