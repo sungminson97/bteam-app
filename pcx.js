@@ -449,6 +449,7 @@
     if (n === 6) SD.anim = true;
     if (n === 4) LP.anim = true;
     if (n === 2) UP2.anim = true;
+    if (n === 11) LAYV = "all";   // 배치도는 들어올 때마다 전체부터
     var r = _st.apply(this, arguments);
     try { pcLayout(n); if (!HM.on) enter(sectionOf(n)); pcSync(); } catch (e) { console.error(e); }
     return r;
@@ -2041,13 +2042,16 @@
     var shp = function (r) { return (r[5] && r[5][si]) || ""; }, by = function (a, b) { return shp(a) < shp(b) ? -1 : shp(a) > shp(b) ? 1 : 0; };
     var inR = function (a, b) { return live.filter(function (r) { var d = shp(r); return d && d >= a && d <= b; }).sort(by); };
     var dT = function (k) { return Math.round((new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)) - new Date(+T.slice(0, 4), +T.slice(5, 7) - 1, +T.slice(8, 10))) / 864e5); };
-    var wk = inR(T, addY(T, 6)), nx = inR(addY(T, 7), addY(T, 13)), soon = wk.filter(function (r) { return dT(shp(r)) <= 3; });
+    // 📅 2026-12-04 이번 주 = 달력처럼 월 ~ 일 (오늘부터 이번 일요일까지) · 다음 주 = 다음 월 ~ 일 · 주차 표기
+    var wR = weekRange(T), wE = wR[1], nA = addY(wE, 1), nB = addY(wE, 7), wkNo = function (k) { var ym = wkYm(k), L = monWeeks(ym); for (var i = 0; i < L.length; i++) if (k >= L[i][0] && k <= L[i][1]) return (i + 1) + "주차"; return ""; };
+    var wLab = md(T) + " ~ " + md(wE) + " (" + wkNo(T) + ")", nLab = md(nA) + " ~ " + md(nB) + " (" + wkNo(nA) + ")";
+    var wk = inR(T, wE), nx = inR(nA, nB), soon = wk.filter(function (r) { return dT(shp(r)) <= 3; });
     var tdy = []; live.forEach(function (r) { (r[5] || []).forEach(function (d, j) { if (d === T && j !== si) tdy.push([r, j]); }); });
     var urg = live.filter(function (r) { return !!r[7]; }).sort(by), un = live.filter(function (r) { return !r[3]; }).sort(by);
     var u = window.U && U.data && !U.data.error ? U.data : null, upN = 0, noOp = 0; if (u) (u.people || []).forEach(function (pp) { (pp.items || []).forEach(function (it) { upN++; if (it.noOp || pp.name === "(작업자 미입력)") noOp++; }); });
     var tmN = function (L) { var b = 0; L.forEach(function (r) { if (r[3] === "B") b++; }); return "B팀 " + b + "대"; };   /* 2026-12-03-12 1-B 앱이라 A팀 숫자는 안 보여 줌 */
     var w = E("div", "bsm"), lf = E("div", "bsl");
-    var cap = E("div", "bcap"); cap.appendChild(E("b", null, "이번 주")); cap.appendChild(E("span", null, md(T) + " ~ " + md(addY(T, 6)))); lf.appendChild(cap);
+    var cap = E("div", "bcap"); cap.appendChild(E("b", null, "이번 주")); cap.appendChild(E("span", null, wLab)); lf.appendChild(cap);
     var h = E("h3"); h.appendChild(D.createTextNode("출하 ")); h.appendChild(E("em", null, wk.length + "대")); h.appendChild(D.createTextNode(wk.length ? " 예정입니다" : " · 이번 주 출하가 없습니다")); lf.appendChild(h);
     lf.appendChild(E("p", "bsp", wk.length ? tmN(wk) + (soon.length ? " · 3일 안에 " + soon.length + "대" : "") : nx.length ? "다음 주 " + nx.length + "대 예정입니다" : "2주 안 출하 일정이 없습니다"));
     var rw = E("div", "bsr");
@@ -2065,8 +2069,8 @@
       c.appendChild(ul); cs.appendChild(c);
     }
     var shL = function (L) { return L.map(function (r) { var dd = dT(shp(r)); return [r[0], md(shp(r)) + (dd <= 3 ? " · " + (dd === 0 ? "D-DAY" : "D-" + dd) : ""), dd <= 1]; }); };
-    card("이번 주 출하", wk.length, wk.length ? tmN(wk) : "출하 없음", shL(wk), function () { listWin("이번 주 출하", md(T) + " ~ " + md(addY(T, 6)) + " · 출하 빠른 순", wk); });
-    card("다음 주 출하", nx.length, nx.length ? tmN(nx) : "출하 없음", shL(nx), function () { listWin("다음 주 출하", md(addY(T, 7)) + " ~ " + md(addY(T, 13)) + " · 출하 빠른 순", nx); });
+    card("이번 주 출하", wk.length, wk.length ? tmN(wk) : "출하 없음", shL(wk), function () { listWin("이번 주 출하", wLab + " · 출하 빠른 순", wk); });
+    card("다음 주 출하", nx.length, nx.length ? tmN(nx) : "출하 없음", shL(nx), function () { listWin("다음 주 출하", nLab + " · 출하 빠른 순", nx); });
     card("오늘 끝나는 공정", tdy.length, "공정 날짜가 오늘인 장비", tdy.map(function (x) { return [x[0][0], S[x[1]] ? S[x[1]][1] : "", x[0][7]]; }), function () { rw.firstChild.click(); }, "건");
     w.appendChild(cs);
     return w;
