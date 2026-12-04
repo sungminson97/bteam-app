@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-04-6";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-04-7";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -12312,6 +12312,13 @@ function doSave(value, force, delForce) {
       H.busy = false;
       $("hsave").disabled = false; $("hclr").disabled = false;
       $("hsave").textContent = label;
+      if (/timeout/.test((e && e.message) || "")) {   // ⏱ 2026-12-04 응답이 늦어 끊김 → 그 칸을 확인하고 정함
+        var want = value === "__CLEAR__" ? "" : String(value).replace(/\s*\(.*$/, "").trim(), md2 = (+date.slice(5, 7)) + "/" + (+date.slice(8, 10));
+        var rs = $("hres"); rs.innerHTML = ""; rs.appendChild(el("div", "okmsg", "서버 응답이 늦어 " + md2 + " 저장 여부를 확인하고 있습니다"));
+        hVerify(name, date, want, function (cv) { resetConfirm(); H.otherOK = false; rs.innerHTML = ""; rs.appendChild(el("div", "okmsg", "저장 완료 · " + name + " " + md2 + " → " + (cv === "" ? "(비움)" : cv))); toast("저장 완료 · " + name + " " + md2); $("hval").value = ""; H.loaded = false; refreshCell(); },
+          function () { showHErr("저장되지 않았습니다 · 다시 눌러 주십시오"); toast(md2 + " 저장되지 않았습니다 · 다시 눌러 주십시오", true); });
+        return;
+      }
       showHErr("저장 실패: " + errText(e));
       toast("⚠️ 저장 실패: " + errText(e), true);
     });
@@ -12373,6 +12380,20 @@ function hInstant(name, date, oldV, newV) {
   try { cset("hours", M); } catch (e4) {}
   try { hoursHero(); } catch (e5) {}
 }
+/* ⏱ 2026-12-04 저장 요청이 시간 초과로 끊겼을 때: 그 칸을 바로 한 번 · 8초 뒤 한 번 더 확인 (서버가 늦게라도 저장했을 수 있음) */
+function hVerify(name, date, v, ok, bad) {
+  var want = String(v).trim(), tries = 0;
+  var one = function () {
+    tries++;
+    call("getHoursCell", [name, date]).then(function (c) {
+      var cv = c ? String(c.cur == null ? "" : c.cur).trim() : null;
+      if (cv !== null && cv === want) { ok(cv); return; }
+      if (tries < 2) { setTimeout(one, 8000); return; }
+      bad(false);
+    }, function () { if (tries < 2) { setTimeout(one, 8000); return; } bad(true); });
+  };
+  one();
+}
 function hSaveFast(name, date, v, sendV, note, leave, ow) {
   var md = (+date.slice(5, 7)) + "/" + (+date.slice(8, 10)), d = +date.slice(8, 10);
   var was = H.lastCell, cl = JSON.parse(JSON.stringify(was)), oldV = String(was.cur == null ? "" : was.cur);
@@ -12424,13 +12445,13 @@ function hSaveFast(name, date, v, sendV, note, leave, ow) {
       // ⏱ 2026-12-04: 서버가 늦게 답해서 앱이 먼저 끊은 경우 → 실제로는 저장됐을 수 있음 → 그 칸을 한 번 확인하고 정함 (되돌렸다가 다시 넣는 헛수고 방지)
       if (/timeout/.test((e && e.message) || "")) {
         res.innerHTML = ""; res.appendChild(el("div", "okmsg", "서버 응답이 늦어 " + md + " 저장 여부를 확인하고 있습니다"));
-        call("getHoursCell", [name, date]).then(function (c) {
-          var cv = c ? String(c.cur == null ? "" : c.cur).trim() : null;
-          if (cv !== null && cv === String(v).trim()) {
-            res.innerHTML = ""; res.appendChild(el("div", "okmsg", "저장 완료 · " + name + " " + md + " → " + cv)); toast("저장 완료 · " + name + " " + md + " → " + cv);
-            try { H.meta.grid.rows[name].v[d - 1] = cv; cset("hours", H.meta); renderTeamDay(); } catch (eg) {}
-          } else { back("저장되지 않았습니다 · 다시 눌러 주십시오"); toast(md + " 저장되지 않았습니다 · 다시 눌러 주십시오", true); }
-        }, function () { back("서버와 연결이 늦어 저장을 확인하지 못했습니다 · 잠시 뒤 다시 눌러 주십시오"); toast(md + " 저장 확인 실패 · 잠시 뒤 다시 눌러 주십시오", true); });
+        hVerify(name, date, v, function (cv) {
+          res.innerHTML = ""; res.appendChild(el("div", "okmsg", "저장 완료 · " + name + " " + md + " → " + cv)); toast("저장 완료 · " + name + " " + md + " → " + cv);
+          try { H.meta.grid.rows[name].v[d - 1] = cv; cset("hours", H.meta); renderTeamDay(); } catch (eg) {}
+        }, function (net) {
+          if (net) { back("서버와 연결이 늦어 저장을 확인하지 못했습니다 · 잠시 뒤 다시 눌러 주십시오"); toast(md + " 저장 확인 실패 · 잠시 뒤 다시 눌러 주십시오", true); }
+          else { back("저장되지 않았습니다 · 다시 눌러 주십시오"); toast(md + " 저장되지 않았습니다 · 다시 눌러 주십시오", true); }
+        });
         return;
       }
       back("저장 실패: " + errText(e) + " · 다시 눌러 주십시오"); toast(md + " 저장 실패: " + errText(e), true);
@@ -12481,10 +12502,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-04-6";
+var APP_VER = "2026-12-04-7";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-04-7", ["근무시간 저장 응답이 늦을 때 한 번 더 확인해서 저장 여부를 정확히 알려 줍니다. 근무시간 탭 · 바로 입력 창 모두 같습니다"]],
   ["2026-12-04-6", ["서버에 요청이 몰리지 않게 한 번에 보내는 조회 수를 줄였습니다. 근무시간 저장을 먼저 보내고, 저장하는 동안 무거운 조회는 잠깐 기다립니다", "근무시간 저장 중 서버 응답이 늦으면 저장이 됐는지 다시 확인해서 알려 줍니다", "장비 검색에서 대체 프로젝트로 이어진 장비도 함께 나옵니다", "서버가 새 버전으로 바뀌면 1분 안에 새 자료로 저절로 바뀝니다"]],
   ["2026-12-04-5", ["PC 장비 일정 창에서 입고 불출 보기를 누르면 같은 창 안에서 품목을 순서대로 확인하고 미입고 · 부적합 · 가장 빠른 납기를 정리해 보여 줍니다", "PC 장비 일정 창에서 업체 현황을 누르면 그 업체 장비가 지금 어느 공정인지 같은 창에서 바로 보입니다", "PC 장비 일정 창의 PJ 전환 표시를 누르면 수신 · 공여 장비, 전환 방식, 품목 진행을 같은 창에서 보여 줍니다", "PC에서 입고 불출 화면으로 넘어갈 때 장비가 열리지 않던 문제를 고쳤습니다"]],
   ["2026-12-04-4", ["개인 PIN을 아직 만들지 않았으면 앱을 열 때마다 만들기 화면이 나옵니다. 만들어 두면 PC에서 이름과 개인 PIN으로 들어올 수 있습니다"]],
@@ -14186,7 +14208,14 @@ function qhSaveFast(me, ymd, v) {
       H.loaded = false;   // 근무시간 탭 열면 합계·TOP 최신으로
       if (cur === 3) { H.token++; refreshCell(); if (r.total == null || !r.week || r.top === undefined) hReloadSoon(); }   // ⚡ 2026-11-23 저장 직후 0.3초 뒤 바로 다시 부르지 않음 → 2.5초 모아서 한 번 (여러 날 연달아 넣어도 1번 · 응답에 다 있으면 안 부름)
     })
-    .catch(function (e) { toast(md + " 저장 실패: " + errText(e) + " · 다시 입력해 주십시오", true); redo(); });
+    .catch(function (e) {
+      if (/timeout/.test((e && e.message) || "")) {   // ⏱ 2026-12-04 응답이 늦어 끊김 → 실제로 저장됐는지 확인하고 정함
+        toast(md + " 서버 응답이 늦어 저장 여부를 확인하고 있습니다");
+        hVerify(me, ymd, v, function (cv) { toast(md + " → " + cv + "시간 저장 완료"); qhLocal(me, ymd, cv); H.loaded = false; }, function () { toast(md + " 저장되지 않았습니다 · 다시 입력해 주십시오", true); redo(); });
+        return;
+      }
+      toast(md + " 저장 실패: " + errText(e) + " · 다시 입력해 주십시오", true); redo();
+    });
 }
 
 // 🔕 알림 안 켠 사람: 탭 아래 고정 배너 (어느 탭이든 · 스크롤해도 보임) / 켜면 바로 사라짐
