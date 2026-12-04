@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-04-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-04-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -1127,6 +1127,7 @@ html:not(.xmas) #splash .aipill{display:inline-flex;position:absolute;left:50%;b
 #gate #gin::placeholder{letter-spacing:.06em;font-size:16px;font-weight:600;color:var(--oink);opacity:.55}
 #gate .gbtns{margin-top:14px;grid-template-columns:1fr}
 #gate #gno{display:none}
+#gate.uplt #gno{display:block;order:2;height:44px;padding:0;border:0;background:none;color:var(--sub,#6b7380);font-size:15px;font-weight:650;box-shadow:none}
 #gate .gbtns .go,#gate #gretry{height:56px;padding:0;border:0;border-radius:16px;background:var(--accent);color:#fff;font-size:17px;font-weight:800;letter-spacing:-.02em;box-shadow:0 1px 0 rgba(255,255,255,.25) inset,0 14px 28px -14px var(--accent)}
 #gate #gretry{margin-top:28px}
 /* 🛠 개발자 게스트 이름 칸: 개발자 ( ____ ) */
@@ -5673,7 +5674,7 @@ function upAfterName(next) {
   if (upSkip()) { next(); return; }
   upShell("확인하고 있습니다", "", "");
   $("gicon").innerHTML = "<div class='sp'></div>"; $("gicon").style.display = "";
-  rawCall(getPin(), "upState", []).then(function (j) {
+  rawCall(upPin(), "upState", []).then(function (j) {
     var r = j && j.ok ? j.data : null;
     if (r && r.has && r.ok) { sset("upDone", myName()); UPM.next = null; upClose(); next(); return; }
     if (r && r.has) { UPM.next = next; upWait(); return; }
@@ -5696,8 +5697,32 @@ function upShell(title, msg, btn) {
   $("gin").style.display = pinOn ? "block" : "none"; $("gpin").style.display = pinOn ? "" : "none";
   $("gkp").style.display = pinOn ? "" : "none";
   $("gbtns").style.display = btn ? "grid" : "none";
+  var lt = UPM.later && (UPM.mode === "make" || UPM.mode === "wait");   // 기존 팀원만 [나중에] (앱을 열 때마다 다시 안내)
+  $("gate").classList.toggle("uplt", !!lt); if (lt) $("gno").style.display = ""; $("gno").textContent = lt ? "나중에 하겠습니다" : "닫기";
   $("gate").classList.toggle("upw", UPM.mode === "wait");
 }
+/* 🔑 2026-12-04: 개인 PIN 요청은 편집 PIN으로 (보기 PIN으로 처음 들어온 기존 팀원 폰은 서버가 만들기 화면을 안 알려 줘서 안 떴음) */
+function upPin() { return sget("editPin") || getPin(); }
+/* 🔑 2026-12-04: 개인 PIN이 없는 기존 팀원 → 앱을 열 때마다 만들기 화면 ([나중에]를 눌러도 다음에 열면 다시) */
+var UPN = { t: 0, at: 0 };
+function upNag() {
+  clearTimeout(UPN.t);
+  if (UPM.on || upSkip() || isVip() || sget("upDone") === myName() || !getPin()) return;
+  if ($("app").style.display === "none" || document.hidden || document.querySelector(".ov.on")) { UPN.t = setTimeout(upNag, 3000); return; }   // 다른 창 · PIN 화면이 끝난 뒤
+  if (Date.now() - UPN.at < 20000) return;
+  UPN.at = Date.now();
+  rawCall(upPin(), "upState", []).then(function (j) {
+    var r = j && j.ok ? j.data : null;
+    if (UPM.on) return;
+    if (r && r.has && r.ok) { sset("upDone", myName()); return; }
+    if (r && r.has) { UPM.later = 1; upWait(); return; }
+    if (r) { UPM.later = 1; upMake(null); return; }
+    if (j && j.code === "EDIT" && !sget("editPin")) {   // 편집 PIN이 없는 폰: 편집 PIN 먼저 → 바로 만들기
+      askEdit("개인 PIN을 만들려면 편집 PIN을 먼저 넣습니다.").then(function () { UPN.at = 0; upNag(); }, function () {});
+    }
+  }).catch(function () {});
+}
+setTimeout(upNag, 4000);
 function upMsg(t, bad) { var m = $("gmsg"); m.textContent = t || ""; m.className = bad ? "bad" : ""; m.style.whiteSpace = "pre-line"; }
 function upMake(next) {
   if (next) UPM.next = next;
@@ -5730,7 +5755,7 @@ function upStep() {
     return;
   }
   UPM.busy = true; var go = $("ggo"); go.disabled = true; go.textContent = "만드는 중입니다";
-  rawCall(getPin(), "upCreate", [v]).then(function (j) {
+  rawCall(upPin(), "upCreate", [v]).then(function (j) {
     UPM.busy = false; go.disabled = false;
     var r = j && j.ok ? j.data : null;
     if (r && r.ok) { if (r.wait) upWait(); else upDone(); return; }
@@ -5758,7 +5783,7 @@ function upCheck(manual) {
   if (UPM.busy) return;
   var go = $("ggo");
   if (manual) { UPM.busy = true; go.disabled = true; go.textContent = "확인하고 있습니다"; }
-  rawCall(getPin(), "upState", []).then(function (j) {
+  rawCall(upPin(), "upState", []).then(function (j) {
     UPM.busy = false; go.disabled = false; go.textContent = "승인 확인";
     var r = j && j.ok ? j.data : null;
     if (r && r.has && r.ok) { upApproved(); return; }
@@ -5785,12 +5810,13 @@ function upClose() {
 }
 function upReset() {
   clearInterval(UPM.wt);
-  UPM.on = false; UPM.mode = ""; UPM.step = 0; UPM.first = ""; UPM.busy = false;
-  $("gno").style.display = ""; $("gkp").style.display = "";
-  $("gate").classList.remove("upw");
+  UPM.on = false; UPM.mode = ""; UPM.step = 0; UPM.first = ""; UPM.busy = false; UPM.later = 0;
+  $("gno").style.display = ""; $("gno").textContent = "닫기"; $("gkp").style.display = "";
+  $("gate").classList.remove("upw", "uplt");
   $("gin").value = "";
 }
 $("gno").onclick = function () {
+  if (UPM.on && UPM.later) { upClose(); toast("앱을 다시 열면 개인 PIN 만들기를 다시 안내합니다"); return; }
   setGate("denied", "PIN을 입력하지 않아서 화면을 표시할 수 없습니다.", true);
 };
 $("gretry").onclick = function () {
@@ -12397,10 +12423,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-04-3";
+var APP_VER = "2026-12-04-4";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-04-4", ["개인 PIN을 아직 만들지 않았으면 앱을 열 때마다 만들기 화면이 나옵니다. 만들어 두면 PC에서 이름과 개인 PIN으로 들어올 수 있습니다"]],
   ["2026-12-04-3", ["PC에서도 새 버전이 나오면 1분 뒤 자동으로 업데이트합니다. 입력하거나 저장하는 중에는 끝난 뒤에 넘어갑니다", "일정이 바뀌면 1분 안에 화면에 자동으로 반영합니다. 새로고침을 누르지 않아도 됩니다"]],
   ["2026-12-04-2", ["업로드에서 작업자를 넣으면 그 장비가 바로 그 사람 줄로 옮겨집니다. 서버 목록이 늦게 따라와도 다시 '작업자 미입력'으로 돌아가지 않습니다"]],
   ["2026-12-04-1", ["PC 배치도에서 자리를 고르면 장비명 오른쪽에 제조1팀 담당자 이름이 보입니다. 자리별 장비 목록에도 담당자를 함께 표시합니다"]],
@@ -13149,7 +13176,7 @@ function hAutoRefresh() {
   });
 }
 setInterval(function () { idle(hAutoRefresh, "hauto"); }, 300000);   // 🚦 2026-11-12: 3분 → 5분 · 다른 요청 없을 때 (시트에서 고친 건 3분마다 변경 확인으로 바로 알려 줌)
-function onResume() { checkUpdate(); try { relCheck(); } catch (eR) {} refreshIfStale(); idle(chgCheck, "chg"); idle(hAutoRefresh, "hauto"); try { adminUI(); } catch (e) {} try { pushBar(); } catch (e2) {} }
+function onResume() { if (Date.now() - UPN.at > 1800000) upNag(); checkUpdate(); try { relCheck(); } catch (eR) {} refreshIfStale(); idle(chgCheck, "chg"); idle(hAutoRefresh, "hauto"); try { adminUI(); } catch (e) {} try { pushBar(); } catch (e2) {} }
 document.addEventListener("visibilitychange", function () { if (!document.hidden) onResume(); });
 window.addEventListener("pageshow", function (e) { if (e.persisted) onResume(); });
 window.addEventListener("focus", onResume);
