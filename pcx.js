@@ -1176,6 +1176,7 @@
       var c4 = E("td", "upw2");
       if (!x.who) {
         var f = E("div", "upf"), ip = E("input"); ip.type = "text"; ip.placeholder = "작업자 이름"; ip.setAttribute("list", dl.id); ip.maxLength = 20; ip.autocomplete = "off"; ip.spellcheck = false;
+        var bkn = ""; try { bkn = upBkName(it.n, names); } catch (eB) {} if (bkn) { ip.value = bkn; ip.className = "bk"; ip.title = "Backlog 담당자를 미리 넣었습니다 · 실제 작업자가 다르면 고쳐서 넣습니다"; ip.oninput = function () { ip.classList.toggle("bk", ip.value.trim() === bkn); }; f.classList.add("hasbk"); }
         var ok = E("button", "pcbtn", "넣기"); ok.type = "button";
         var go = function () { var v = ip.value.trim(); if (!v) { ip.focus(); ip.classList.add("bad"); setTimeout(function () { ip.classList.remove("bad"); }, 600); return; } ok.disabled = true; ok.textContent = "저장 중"; tr.classList.add("going"); upOpSave(it, v, d); };
         ip.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); go(); } };

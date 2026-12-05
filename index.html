@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-05-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-05-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -3595,6 +3595,7 @@ body.kb #totop{display:none}
 #upload .ub.op .ubx{border-style:dashed;border-color:color-mix(in srgb,var(--accent) 70%,transparent)}
 #upload .ub.op:active{background:color-mix(in srgb,var(--accent) 6%,var(--card))}
 #upload .uag.op{color:var(--accent);background:color-mix(in srgb,var(--accent) 9%,transparent)}
+#upload .uag.op.bk{font-weight:800}
 #upload .udn{display:flex;align-items:center;gap:8px;padding:2px 2px 0;font-size:12.5px;font-weight:800;color:var(--ok)}
 #upload .udn::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok)}
 #upload .card.up .hd .oppen{width:auto;height:28px;padding:0 11px;border-radius:8px;font:inherit;font-size:12px;font-weight:800;color:var(--accent)}
@@ -6607,6 +6608,18 @@ function upSn(n) {   // 장비명 → (대체) 출하명 (검색용 장비 목�
   try { var I = eqIdx(), k = normQ(n); if (!I || !I.rows) return ""; for (var i = 0; i < I.rows.length; i++) if (normQ(I.rows[i][0]) === k) return I.rows[i][12] || ""; } catch (e) {}
   return "";
 }
+/* 2026-12-05 작업자(FT) 기본값 = Backlog '제조1팀 담당자' (검색용 장비 목록 · 서버 요청 없음) · 실제 작업자가 다르면 본인이 바꿔 저장 */
+function upBkName(n, names) {
+  try {
+    var I = eqIdx(), k = normQ(n), r = null; if (!I || !I.rows) return "";
+    for (var i = 0; i < I.rows.length; i++) if (normQ(I.rows[i][0]) === k) { r = I.rows[i]; break; }
+    if (!r || !r[2]) return "";
+    if (!names || !names.length) { var cn = cget("names"); names = (cn && cn.names) || (H.meta && H.meta.names) || []; }
+    var tk = String(r[2]).replace(/[AB]\s*팀\s*\)?/g, " ").split(/[\s·,\/()]+/);
+    for (var j = 0; j < tk.length; j++) if (tk[j] && tk[j] !== CHIEF && names.indexOf(tk[j]) >= 0) return tk[j];
+  } catch (e) {}
+  return "";
+}
 function renderUpload(d) {
   var box = $("upload");
   box.innerHTML = "";
@@ -6616,6 +6629,9 @@ function renderUpload(d) {
   $("upd").textContent = updTxt(d, "up");
   setBadge(d.total);
   upSort(d);
+  if (!eqIdx() && !U.bkTry && d.people.some(function (p) { return p.items.some(function (it) { return it.noOp || p.name === "(작업자 미입력)"; }); })) {   // 작업자 Backlog 기본값 · 대체 프로젝트용 장비 목록이 폰에 아직 없으면 한 번 받아 다시 그림
+    U.bkTry = true; try { loadEquipIndex(false).then(function () { if (cur === 2 && eqIdx() && U.data && !U.data.error) renderUpload(U.data); }, function () {}); } catch (eI) {}
+  }
 
   if (U.msg) {
     box.appendChild(el("div", U.msg.err ? "warn" : "okmsg", U.msg.t));
@@ -6684,7 +6700,7 @@ function renderUpload(d) {
       if (it.noOp) {   // 작업자(F열)가 비어 있음 → 이름을 적어야 목록에서 사라짐
         var ob = el("button", "ub op"); ob.type = "button";
         ob.appendChild(el("i", "ubx")); var ol = el("span", "ubl", "작업자 입력"); ol.appendChild(el("small", null, "FT")); ob.appendChild(ol);
-        ob.appendChild(el("span", "uag op", "이름 필요"));
+        var bkn = upBkName(it.n, d.opNames); ob.appendChild(el("span", "uag op" + (bkn ? " bk" : ""), bkn ? "Backlog " + bkn : "이름 필요"));
         ob.onclick = function () { openOp(it, d.opNames); };
         uk.appendChild(ob);
       }
@@ -9117,6 +9133,7 @@ function openOp(it, names, prev) {
     ch.appendChild(c);
   });
   $("opin").value = "";
+  if (!prev) { var bk0 = upBkName(it.n, names); if (bk0) { opPick(bk0); $("opnow").style.display = ""; $("opnow").textContent = "Backlog 담당자(" + bk0 + ")를 골라 두었습니다. 실제 작업자가 다르면 다른 이름을 고릅니다."; } }
   $("opgo").disabled = false; $("opno").disabled = false;
   $("opgo").textContent = prev ? "이 이름으로 바꾸기" : "저장";
   $("opov").className = "ov on";
@@ -12520,10 +12537,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-05-2";
+var APP_VER = "2026-12-05-3";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-05-3", ["업로드에서 작업자(FT)가 비어 있는 장비는 Backlog 담당자 이름을 미리 넣어 둡니다 · 실제 작업자가 다르면 이름을 고쳐서 넣습니다"]],
   ["2026-12-05-2", ["PC 근무시간 표에서 오늘 칸이 비어 있으면 초록 테두리와 '오늘'로 표시합니다 · 근무시간을 넣으면 원래 칸으로 돌아갑니다"]],
   ["2026-12-05-1", ["장비 검색 결과에서 대체 프로젝트가 있는 장비의 칸이 좁아져 글자가 세로로 길게 깨지던 것을 고쳤습니다", "장비 검색 결과를 장비명 · 업체와 담당자 · 다음 공정 · 장비 정보 · 대체 프로젝트 순서로 한 줄씩 정리해 보여 줍니다"]],
   ["2026-12-04-11", ["PC 대시보드 이번 주 출하 · 다음 주 출하 칸에 날짜와 주차를 함께 표시합니다", "PC 대시보드 표에서 진행 중인 공정 칸이 회색 상자로 보이던 것을 고쳤습니다", "장비 목록 창이 옆으로 밀리지 않게 긴 이름은 줄을 바꿔 보여 줍니다"]],
