@@ -1131,7 +1131,8 @@
   var UPV = { f: "" };
   function upFlat(d) {
     var L = [];
-    (d.people || []).forEach(function (p) { var none = p.name === "(작업자 미입력)"; p.items.forEach(function (it) { L.push({ it: it, p: p, who: none || it.noOp ? "" : p.name, sh: (function () { try { return upShip(it.n) || ""; } catch (e) { return ""; } })() }); }); });
+    (d.people || []).forEach(function (p) { var none = p.name === "(작업자 미입력)"; p.items.forEach(function (it) { var w0 = none || it.noOp ? "" : p.name, bk0 = ""; if (!w0) { try { bk0 = upBkName(it.n, d.opNames); } catch (eB) {} }   // 2026-12-05 작업자 빈칸 → Backlog 담당자를 기본으로 (완료 기록할 때 함께 저장)
+        L.push({ it: it, p: p, who: w0 || bk0, bk: !w0 && !!bk0, sh: (function () { try { return upShip(it.n) || ""; } catch (e) { return ""; } })() }); }); });
     L.sort(function (a, b) { var x = a.sh || "9999", y = b.sh || "9999"; return x < y ? -1 : x > y ? 1 : 0; });
     return L;
   }
@@ -1174,7 +1175,9 @@
       var cS = E("td", "upsh"); if (x.sh) { var dd = dday(x.sh); cS.appendChild(E("span", "d", md(x.sh))); cS.appendChild(E("em", dd <= 1 ? "r" : dd <= 3 ? "o" : "", dd < 0 ? "출하함" : dd === 0 ? "D-DAY" : "D-" + dd)); } else cS.appendChild(E("span", "mut", "미정")); tr.appendChild(cS);
       var c3 = E("td", "upk"); it.sheets.forEach(function (s0) { var b = E("button", "upb" + (s0.age >= (window.UP_STALE || 3) ? " old" : s0.age >= 1 ? " mid" : "")); b.type = "button"; b.setAttribute("data-upk", (it.n + "|" + s0.label).replace(/"/g, "")); b.appendChild(E("b", null, s0.label)); b.appendChild(E("span", null, s0.age >= 1 ? s0.age + "일 지남" : "오늘")); b.title = s0.label + " 업로드를 마쳤으면 눌러 완료 처리합니다"; b.onclick = function () { try { openConfirm(it, s0); } catch (e) {} }; c3.appendChild(b); }); if (it.done1) c3.appendChild(E("span", "updn", "1차검수 완료")); tr.appendChild(c3);
       var c4 = E("td", "upw2");
-      if (!x.who) {
+      if (x.bk) {   // Backlog 담당자 기본값: 이름만 표시 · 바꾸기 = 작업자 입력 창 (Backlog 이름을 골라 둔 상태)
+        var bw = E("div", "upwho"); bw.appendChild(E("b", null, pnm(x.who))); var be = E("button", "pclink", "바꾸기"); be.type = "button"; be.title = "Backlog 담당자를 기본으로 보여 줍니다 · 검수를 완료로 기록할 때 이 이름이 작업자로 함께 저장됩니다"; be.onclick = function () { try { openOp(it, upOpNames(d)); } catch (e) {} }; bw.appendChild(be); c4.appendChild(bw);
+      } else if (!x.who) {
         var f = E("div", "upf"), ip = E("input"); ip.type = "text"; ip.placeholder = "작업자 이름"; ip.setAttribute("list", dl.id); ip.maxLength = 20; ip.autocomplete = "off"; ip.spellcheck = false;
         var bkn = ""; try { bkn = upBkName(it.n, names); } catch (eB) {} if (bkn) { ip.value = bkn; ip.className = "bk"; ip.title = "Backlog 담당자를 미리 넣었습니다 · 실제 작업자가 다르면 고쳐서 넣습니다"; ip.oninput = function () { ip.classList.toggle("bk", ip.value.trim() === bkn); }; f.classList.add("hasbk"); }
         var ok = E("button", "pcbtn", "넣기"); ok.type = "button";
@@ -1240,7 +1243,7 @@
     var tw = setInterval(function () { if (!ov.parentNode) { clearInterval(tw); return; } var a2 = D.activeElement; if (a2 && a2.tagName === "INPUT" && ov.contains(a2) && a2.value) return; var s2 = usig(); if (s2 !== last) { last = s2; upModalDraw(); } }, 700);   // 업로드 자료가 바뀌면 창도 바로 (적는 중이면 기다림)
     if (!U.data || Date.now() - (U.at || 0) > 60000) { try { loadUpload(); } catch (e) {} }
     function key(e) { if (e.key === "Escape" && !q(".ov.on") && !D.getElementById("pccfm")) { e.stopPropagation(); close(); } }
-    function close() { clearInterval(tw); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
+    function close() { try { clearInterval(tw); } catch (eTw) {} D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
     xb.onclick = close; g2.onclick = function () { close(); pcGo(2); }; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
   };
 
@@ -2018,7 +2021,7 @@
     var u = window.U && U.data && !U.data.error ? U.data : null, w = E("div", "bup");
     var hd = E("div", "blb2"); hd.appendChild(E("b", null, "업로드 미입력"));
     var its = [], noOp = 0, noSite = 0, old = 0, ST0 = window.UP_STALE || 3;
-    if (u) (u.people || []).forEach(function (pp) { (pp.items || []).forEach(function (it) { var nop = it.noOp || pp.name === "(작업자 미입력)"; if (nop) noOp++; if (!it.site) noSite++; var ag = Math.max.apply(null, (it.sheets || []).map(function (x) { return x.age || 0; }).concat([0])); if (ag >= ST0) old++; its.push({ it: it, who: pp.name, nop: nop, ag: ag }); }); });
+    if (u) (u.people || []).forEach(function (pp) { (pp.items || []).forEach(function (it) { var nop = it.noOp || pp.name === "(작업자 미입력)", bkw = ""; if (nop) { try { bkw = upBkName(it.n, u.opNames); } catch (eB) {} if (bkw) nop = false; } if (nop) noOp++; if (!it.site) noSite++; var ag = Math.max.apply(null, (it.sheets || []).map(function (x) { return x.age || 0; }).concat([0])); if (ag >= ST0) old++; its.push({ it: it, who: bkw || pp.name, nop: nop, ag: ag }); }); });
     hd.appendChild(E("span", null, !u ? "불러오는 중입니다" : its.length ? "업로드 필요 " + its.length + "대 · 작업자 미입력 " + noOp + "대 · SITE 빈칸 " + noSite + "대" + (old ? " · " + ST0 + "일 넘음 " + old + "대" : "") : "올릴 검수가 없습니다"));
     var gl = E("button", "pclink", "업로드에서 처리"); gl.type = "button"; gl.onclick = function () { pcGo(2); }; hd.appendChild(gl); w.appendChild(hd);
     if (!u || !its.length) return w;
@@ -2113,7 +2116,7 @@
     t.appendChild(tb); tw.appendChild(t); bx.appendChild(tw);
     D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
     function key(e) { if (e.key === "Escape" && !D.querySelector("#pceqm:not(.x)")) close(); }
-    function close() { clearInterval(tw); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
+    function close() { try { clearInterval(tw); } catch (eTw) {} D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
     xb.onclick = close; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
   }
   /* 공정 표 (대시보드 · 금일 · 명일 같이 씀): 장비 한 줄 · PR · PROJECT NO. · 자리 · 업체 · 제조1팀 담당자 · 자재불출 ~ 출하 날짜 */
@@ -3221,7 +3224,7 @@
     };
     D.body.appendChild(ov); setDate(S.date); requestAnimationFrame(function () { ov.classList.add("on"); try { win.focus(); } catch (eF) {} });
     function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
-    function close() { clearInterval(tw); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
+    function close() { try { clearInterval(tw); } catch (eTw) {} D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
     xb.onclick = function () { close(); }; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
   }
 
@@ -3404,18 +3407,18 @@
     var sh = null; try { sh = upShipTxt(it.n); } catch (e1) {}
     kk("출하", sh ? mdw(sh.d) : "미정", sh ? sh.t : "Backlog에 출하일이 없습니다", sh ? (sh.c === "r" ? "r" : sh.c === "o" ? "w" : "") : "");
     kk("SITE", it.site || "빈칸", it.site ? (it.site === "동탄" ? "동탄 사업장" : "본사") : "동탄 · 본사를 골라야 합니다", it.site ? "" : "w");
-    var who = it.noOp || !it._who || it._who === "(작업자 미입력)" ? "" : it._who;
-    kk("작업자", who ? pnmTxt(who) : "미입력", who ? "검수 작업자" : "이름을 넣어야 목록에서 빠집니다", who ? "" : "w");
+    var who = it.noOp || !it._who || it._who === "(작업자 미입력)" ? "" : it._who, bkc = ""; if (!who) { try { bkc = upBkName(it.n, U.data && U.data.opNames); } catch (eB) {} }
+    kk("작업자", who ? pnmTxt(who) : bkc ? pnmTxt(bkc) : "미입력", who ? "검수 작업자" : bkc ? "완료로 기록할 때 함께 저장합니다" : "이름을 넣어야 목록에서 빠집니다", who || bkc ? "" : "w");
     body.appendChild(kp);
     var msg = E("div", "cfm"); msg.appendChild(E("b", null, s.label)); msg.appendChild(D.createTextNode(" 업로드를 완료로 기록합니다. 완료로 기록하면 목록에서 바로 빠집니다."));
     body.appendChild(msg);
-    if (it.noOp) body.appendChild(E("div", "cfw", "작업자가 비어 있어 완료 후에도 작업자 이름을 넣을 때까지 목록에 남습니다."));
+    if (it.noOp && !bkc) body.appendChild(E("div", "cfw", "작업자가 비어 있어 완료 후에도 작업자 이름을 넣을 때까지 목록에 남습니다."));
     bx.appendChild(body);
     var ft = E("div", "fmf"); ft.appendChild(E("small", null, "잘못 눌렀으면 알림의 되돌리기나 최근 완료에서 되돌릴 수 있습니다")); ft.appendChild(E("span", "sp"));
     var no = E("button", "pcbtn", "취소"), go = E("button", "pcbtn pri cfgo", "완료로 기록"); no.type = go.type = "button"; ft.appendChild(no); ft.appendChild(go); bx.appendChild(ft);
     D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); try { go.focus(); } catch (eF) {} });
     function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } else if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); ok(); } }
-    function close() { clearInterval(tw); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); }
+    function close() { try { clearInterval(tw); } catch (eTw) {} D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); }
     function ok() { if (go.disabled) return; go.disabled = true; close(); try { CF.it = it; CF.s = s; $("cfgo").onclick(); } catch (e2) { console.error(e2); } }
     xb.onclick = no.onclick = function () { close(); }; go.onclick = ok; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
   }
@@ -3749,7 +3752,7 @@
     t.appendChild(tb); tw.appendChild(t); bx.appendChild(tw);
     D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
     function key(e) { if (e.key === "Escape" && !D.querySelector("#pceqm:not(.x)")) close(); }
-    function close() { clearInterval(tw); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
+    function close() { try { clearInterval(tw); } catch (eTw) {} D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
     xb.onclick = close; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
   }
   function srIns(p) {
@@ -4182,7 +4185,7 @@
     cols.appendChild(L1); cols.appendChild(L2); body.appendChild(cols);
     D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); }); runNums(body, true); grow(body, true);
     function key(e) { if (e.key === "Escape" && !D.querySelector("#pceqm:not(.x)")) { e.stopPropagation(); close(); } }
-    function close() { clearInterval(tw); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
+    function close() { try { clearInterval(tw); } catch (eTw) {} D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
     xb.onclick = close; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
     setTimeout(function () { try { bx.focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
@@ -4370,7 +4373,7 @@
     t.appendChild(tb); tw.appendChild(t); bx.appendChild(tw);
     D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
     function key(e) { if (e.key === "Escape" && !D.querySelector("#pceqm:not(.x)")) close(); }
-    function close() { clearInterval(tw); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
+    function close() { try { clearInterval(tw); } catch (eTw) {} D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
     xb.onclick = close; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
   }
   function venIns2(p) {
@@ -4643,7 +4646,7 @@
     ov.onmousedown = function (e) { if (e.target === ov) close(); };
     function key(e) { if (e.key === "Escape" && !D.querySelector("#pceqm:not(.x)")) close(); }
     D.addEventListener("keydown", key, true);
-    function close() { clearInterval(tw); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
+    function close() { try { clearInterval(tw); } catch (eTw) {} D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 220); }
   }
   D.getElementById("pccusb").onclick = cusOpen;
   cusApply(false);

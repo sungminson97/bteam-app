@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-05-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-05-6";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -6468,12 +6468,14 @@ function openConfirm(it, s) {
   $("cfwho").textContent = it.n;
   $("cft").textContent = it.t || "";
   $("cfsheet").textContent = s.label;
+  var cbk = it.noOp ? upBkName(it.n, U.data && U.data.opNames) : "";
   $("cfop").style.display = it.noOp ? "block" : "none";
+  $("cfop").textContent = cbk ? "작업자는 Backlog 담당자(" + cbk + ")로 함께 기록합니다. 다르면 업로드 목록에서 바꿉니다." : "작업자가 비어 있습니다. 완료 후에도 작업자 이름을 넣어야 목록에서 빠집니다.";
   var kv = $("cfkv"); kv.innerHTML = "";
   var row = function (k, v, cls) { var r = el("div", "r"); r.appendChild(el("span", "k", k)); var b = el("span", "v" + (cls ? " " + cls : "")); if (typeof v === "string") b.textContent = v; else b.appendChild(v); r.appendChild(b); kv.appendChild(r); };
   var sv = el("span"); sv.appendChild(el("b", null, s.label)); sv.appendChild(el("em", s.age >= UP_STALE ? "old" : s.age >= 1 ? "mid" : "new", s.age >= 1 ? s.age + "일 지남" : "오늘")); row("올릴 검수", sv);
   row("SITE", it.site || "빈칸", it.site ? "" : "mut");
-  row("작업자", it.noOp || !it._who || it._who === "(작업자 미입력)" ? "미입력" : it._who, it.noOp ? "warn" : "");
+  row("작업자", cbk ? cbk : it.noOp || !it._who || it._who === "(작업자 미입력)" ? "미입력" : it._who, it.noOp && !cbk ? "warn" : "");
   var sh = upShipTxt(it.n); if (sh) { var shv = el("span"); shv.appendChild(document.createTextNode(sh.l + " ")); shv.appendChild(el("em", "dd " + sh.c, sh.t)); row("출하", shv); }
   var go = $("cfgo");
   go.disabled = false;
@@ -6489,7 +6491,7 @@ $("cfov").onclick = function (e) { if (e.target === this) closeConfirm(); };
 $("cfgo").onclick = function () {
   var it = CF.it, s = CF.s;
   if (!it || !s) return;
-  if (sget("editPin")) { upDoneFast(it, s); return; }   // ⚡ 편집 PIN이 이미 있으면: 창 바로 닫고 목록에서 바로 빼고, 저장은 뒤에서
+  if (sget("editPin")) { upOpAuto(it); upDoneFast(it, s); return; }   // ⚡ 편집 PIN이 이미 있으면: 창 바로 닫고 목록에서 바로 빼고, 저장은 뒤에서
   $("cfgo").disabled = true;
   $("cfno").disabled = true;
   $("cfgo").textContent = "처리 중…";
@@ -6510,6 +6512,17 @@ $("cfgo").onclick = function () {
     });
 };
 
+/* 2026-12-05 작업자 빈칸 + Backlog 담당자 있음 → 검수를 완료로 기록할 때 그 이름을 작업자(F열)로 함께 저장 (다르면 미리 바꾸기) */
+function upOpAuto(it) {
+  if (!it || !it.noOp) return;
+  var bk = upBkName(it.n, U.data && U.data.opNames); if (!bk) return;
+  it.noOp = false;
+  var e = { row: it.row, n: it.n, col: 0, op: true, opN: bk, t: Date.now() }; U.pend.push(e);
+  try { if (U.data && U.data.people) upApply(U.data, e); } catch (eA) {}
+  callEdit("setOperator", [it.row, it.n, bk])
+    .then(function (r) { if (r && r.error) { U.pend = U.pend.filter(function (x) { return x !== e; }); toast(it.n + " 작업자 저장 실패: " + r.error, true); loadUpload(); } })
+    .catch(function (er) { U.pend = U.pend.filter(function (x) { return x !== e; }); toast(it.n + " 작업자 저장 실패: " + errText(er), true); loadUpload(); });
+}
 // ⚡ 완료 처리 바로 반영: 누르는 즉시 창 닫고 목록에서 빼기 → 서버 저장은 뒤에서 (보통 수 초)
 //    실패하면 목록에 다시 나타나고 빨간 알림 · 성공하면 '되돌리기' 알림 (되돌리기는 저장이 끝난 뒤에만 보여서 순서가 꼬이지 않음)
 function upDoneFast(it, s) {
@@ -12548,10 +12561,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-05-5";
+var APP_VER = "2026-12-05-6";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-05-6", ["PC 업로드에서 작업자가 비어 있는 장비는 Backlog 담당자 이름으로 보여 드립니다 · 검수를 완료로 기록할 때 그 이름이 작업자로 함께 저장되고, 다르면 바꾸기로 고칩니다", "PC에서 업로드 완료 처리 · 장비 목록 · 거르기 · 꾸미기 창의 닫기와 완료 기록이 멈추던 것을 고쳤습니다"]],
   ["2026-12-05-5", ["PC 근무시간 칸을 누르자마자 숫자를 넣어도 바로 저장됩니다", "주말 · 공휴일에는 근무시간 미입력 대신 그날 출근해서 근무시간을 넣은 분을 '휴일 출근'으로 보여 드립니다", "PC 금일 · 명일 위 줄에도 제조1팀 출하 · 이번 달 출하 예정을 함께 보여 드립니다", "대시보드 위 근무시간 칸이 금일 · 명일을 다녀오면 사라지던 것을 고쳤습니다"]],
   ["2026-12-05-4", ["PC 근무시간 입력 칸에서 이름 · 날짜를 고를 때 목록이 저절로 닫히던 것을 고쳤습니다", "PC 근무시간 입력 버튼 글자가 잘리지 않게 정리했습니다 · 다른 사람 칸에서 막힌 버튼은 흐리게 표시합니다"]],
   ["2026-12-05-3", ["업로드에서 작업자(FT)가 비어 있는 장비는 Backlog 담당자 이름을 미리 넣어 둡니다 · 실제 작업자가 다르면 이름을 고쳐서 넣습니다"]],
