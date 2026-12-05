@@ -385,7 +385,7 @@
   /* ───────── 4) 앱 틀: 왼쪽 메뉴 · 위 줄 ───────── */
   var NAV = [["오늘 작업", [["home", "대시보드"], [0, "금일"], [1, "명일"], [2, "업로드"]]], ["근태", [[3, "근무시간"], [4, "연차 현황"]]],
     ["장비", [[5, "장비통계"], [11, "배치도"], [12, "PJ 전환"], [6, "입출하 일정"], [13, "FT"], ["ven", "업체 현황"]]],
-    ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"]]], ["에이전트", [["agl", "연차 신청"]]]];   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
+    ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"]]], ["Ai_Sheet", [["nia", "니아"]]], ["에이전트", [["agl", "연차 신청"]]]];   // 2026-12-05 Ai_Sheet · 니아: 새 창으로 엶   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
   var NAME = {}; NAV.forEach(function (g) { g[1].forEach(function (x) { NAME[x[0]] = x[1]; }); });
   var rail = E("nav"); rail.id = "pcrail"; rail.setAttribute("aria-label", "메뉴");
   var br = E("div", "br"); br.innerHTML = '<img src="logo_dark.png" alt="NINEBELL"><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span>'; rail.appendChild(br);
@@ -409,6 +409,7 @@
   window.pcGo = function (k) {
     if (k === "ven") { VN.anim = true; try { openVendor(""); } catch (e) {} pcSync(); return; }
     if (k === "ot") k = "home";
+    if (k === "nia") { try { var wn = window.open("https://ninebell-vendor.pages.dev/Ai_Sheet.html", "ninebell_nia"); if (wn) { try { wn.opener = null; } catch (eO) {} wn.focus(); } else toast("새 창이 막혀 있습니다 · 브라우저 주소창 오른쪽에서 팝업을 허용하면 니아가 열립니다", true); } catch (eN) {} return; }   // 니아(AI 시트 작성)는 새 창 · 지금 화면은 그대로
     if (k === "agl") { try { agOpen(); } catch (eA) { console.error(eA); } return; }   // 에이전트는 창으로 열고 마지막 화면은 그대로 둠   // 2026-12-02 연장근로 신청서 메뉴를 뺌 (예전에 즐겨찾기에 넣어 둔 경우 현황판으로)
     try { sessionStorage.setItem(LASTK, String(k)); } catch (e) {}
     if (k === "home") {
