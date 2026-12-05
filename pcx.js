@@ -1392,13 +1392,14 @@
         if (/^(토|일|토요일|일요일)$/.test(raw)) raw = "";
         var nn = /^\d+(\.\d+)?$/.test(raw) ? +raw : 0; ws += nn; tot += nn; if (raw) wd++;
         var off = false; try { off = !!hOffDay(k); } catch (e) { off = we; }
-        var gap = !past && !raw && !off && !we && k < today, fut = k > today;
-        var td = E("td", "c" + (we ? " we" : "") + (k === today ? " tdc" : "") + (nn ? (nn >= 11 ? " q3" : nn >= 10 ? " q2" : nn >= 9 ? " q1" : " q0") : "") + (isLv(raw) ? " lv" : "") + (gap ? " gap" : "") + (fut ? " qf" : ""));
+        var gap = !past && !raw && !off && !we && k < today, fut = k > today, tdn = !past && !raw && k === today;   // 오늘 칸이 비어 있으면 표시 · 값을 넣으면 원래대로
+        var td = E("td", "c" + (we ? " we" : "") + (k === today ? " tdc" : "") + (nn ? (nn >= 11 ? " q3" : nn >= 10 ? " q2" : nn >= 9 ? " q1" : " q0") : "") + (isLv(raw) ? " lv" : "") + (gap ? " gap" : "") + (fut ? " qf" : "") + (tdn ? " tdn" : ""));
         if (HG.sel && HG.sel[0] === n && HG.sel[1] === k) td.className += " sel"; if (HG.clr && HG.clr[0] === n && HG.clr[1] === k) td.className += " del";
         if (isLv(raw)) td.appendChild(E("span", null, raw.replace(/오전|오후/, "").replace("반반차", "반반").slice(0, 3)));
         else if (gap) td.appendChild(E("span"));
+        else if (tdn) td.appendChild(E("i", null, "오늘"));
         else td.textContent = raw;
-        td.title = pnm(n) + " · " + md(k) + " (" + WDK[c.w] + ")" + (raw ? " · " + raw : gap ? " · 미입력" : " · 비어 있음");
+        td.title = pnm(n) + " · " + md(k) + " (" + WDK[c.w] + ")" + (raw ? " · " + raw : gap ? " · 미입력" : tdn ? " · 오늘 · 아직 입력 전" : " · 비어 있음");
         if (mine) td.onclick = function () { edit(td, n, k, raw); }; else { td.className += " ro"; td.title += " · 보기만 합니다"; }
         tr.appendChild(td);
       });
