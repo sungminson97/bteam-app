@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-05-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-05-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -518,12 +518,10 @@ li:first-child{border-top:0}
 #ttlbtn{cursor:pointer;-webkit-tap-highlight-color:transparent}
 #ttlbtn.adm{color:var(--warn)}
 .chip:disabled{opacity:1;background:transparent;color:var(--sub);border:1.5px dashed var(--line);font-weight:500}
-.chip:disabled::before{content:"🔒 ";font-size:12px}
 .btns .clr.lock{color:var(--sub);border-style:dashed}
 .btns .save:disabled{opacity:.4}
 #hval:disabled{opacity:.6}
 #hlvlock{line-height:1.6;white-space:pre-line;background:var(--bg);border:1px dashed var(--line);border-radius:12px;padding:12px 14px;margin-top:0}
-.btns .clr.lock::before{content:"🔒 ";font-size:12px}
 #clrmsg,#otmsg{white-space:pre-line;word-break:keep-all}
 #hlvlock{color:var(--warn);font-size:13px;font-weight:600;word-break:keep-all;margin-top:-4px}
 .mnl{display:grid;gap:8px}
@@ -12247,10 +12245,10 @@ function doSave(value, force, delForce) {
   // 🔒 남의 이름: 연차류(입력·덮어쓰기·지우기)는 본인 또는 관리자만
   if (isChief()) { showHErr("총괄팀장은 근무시간을 보기만 할 수 있습니다."); return; }
   // 🔒 남의 이름: 숫자 대신 입력은 OK, 연차류(입력·덮어쓰기·schedule 삭제)와 칸 비우기는 본인 또는 관리자만
-  if (leaveLocked() && value === "__CLEAR__") { showHErr("다른 사람 칸 비우기는 본인 또는 관리자만 할 수 있습니다."); toast("🔒 다른 사람 칸은 본인 또는 관리자만 비울 수 있습니다", true); return; }
+  if (leaveLocked() && value === "__CLEAR__") { showHErr("다른 사람 칸 비우기는 본인 또는 관리자만 할 수 있습니다."); toast("다른 사람 칸은 본인 또는 관리자만 비울 수 있습니다", true); return; }
   if (leaveLocked() && (LEAVE_RX.test(String(value).trim()) || LEAVE_RX.test(String(H.curVal || "").trim()) ||
       !!delForce || ($("hdelBox").style.display !== "none" && $("hdel").checked))) {
-    showHErr("연차류는 본인 또는 관리자만 입력할 수 있습니다."); toast("🔒 연차류는 본인 또는 관리자만 입력할 수 있습니다", true); return;
+    showHErr("연차류는 본인 또는 관리자만 입력할 수 있습니다."); toast("연차류는 본인 또는 관리자만 입력할 수 있습니다", true); return;
   }
   // ✋ 남의 이름으로 저장할 때 확인 (칸 비우기는 지우기 창에서 이미 확인)
   if (isOther(name) && value !== "__CLEAR__" && !H.otherOK) {
@@ -12506,7 +12504,7 @@ $("hclr").onclick = function () {
   var p = date.split("-"), wd = ["일", "월", "화", "수", "목", "금", "토"][new Date(+p[0], +p[1] - 1, +p[2]).getDay()];
   $("clrwho").textContent = name + " · " + (+p[1]) + "/" + (+p[2]) + "(" + wd + ")";
   if (isChief()) { showHErr("총괄팀장은 근무시간을 보기만 할 수 있습니다."); return; }
-  if (leaveLocked()) { showHErr("다른 사람 칸 비우기는 본인 또는 관리자만 할 수 있습니다."); toast("🔒 다른 사람 칸은 본인 또는 관리자만 비울 수 있습니다", true); return; }
+  if (leaveLocked()) { showHErr("다른 사람 칸 비우기는 본인 또는 관리자만 할 수 있습니다."); toast("다른 사람 칸은 본인 또는 관리자만 비울 수 있습니다", true); return; }
   $("clrmsg").textContent = (isOther(name) ? name + "님 칸을 " + myName() + "님이 지웁니다.\n" : "") + "현재 값 '" + cur + "'을(를) 지우시겠습니까?";
   var sc = $("clrsch");
   if (H.curSched) { sc.style.display = "block"; sc.textContent = "📅 schedule의 '" + H.curSched + "' 기록도 같이 지워집니다."; }
@@ -12537,10 +12535,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-05-3";
+var APP_VER = "2026-12-05-4";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-05-4", ["PC 근무시간 입력 칸에서 이름 · 날짜를 고를 때 목록이 저절로 닫히던 것을 고쳤습니다", "PC 근무시간 입력 버튼 글자가 잘리지 않게 정리했습니다 · 다른 사람 칸에서 막힌 버튼은 흐리게 표시합니다"]],
   ["2026-12-05-3", ["업로드에서 작업자(FT)가 비어 있는 장비는 Backlog 담당자 이름을 미리 넣어 둡니다 · 실제 작업자가 다르면 이름을 고쳐서 넣습니다"]],
   ["2026-12-05-2", ["PC 근무시간 표에서 오늘 칸이 비어 있으면 초록 테두리와 '오늘'로 표시합니다 · 근무시간을 넣으면 원래 칸으로 돌아갑니다"]],
   ["2026-12-05-1", ["장비 검색 결과에서 대체 프로젝트가 있는 장비의 칸이 좁아져 글자가 세로로 길게 깨지던 것을 고쳤습니다", "장비 검색 결과를 장비명 · 업체와 담당자 · 다음 공정 · 장비 정보 · 대체 프로젝트 순서로 한 줄씩 정리해 보여 줍니다"]],

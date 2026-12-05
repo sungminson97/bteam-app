@@ -2460,12 +2460,14 @@
     var ih = D.getElementById("pcih"); if (!ih) { ih = E("div", "isec ish"); ih.id = "pcih"; ih.appendChild(E("h4", null, "입력")); }
     var R = D.getElementById("pcR"); if (!R) { R = E("div"); R.id = "pcR"; }
     var sum = D.getElementById("pchs"); if (!sum) { sum = E("div"); sum.id = "pchs"; }
-    if (p.firstChild !== ih) p.insertBefore(ih, p.firstChild);
-    if (ih.nextSibling !== R) p.insertBefore(R, ih.nextSibling);
-    if (R.nextSibling !== sum) p.insertBefore(sum, R.nextSibling);
     var ld = !(window.H && H.meta && H.meta.grid); p.classList.toggle("hld", ld);   // 근무시간을 받기 전엔 빈 입력 칸 대신 '받는 중' 한 줄만
     var nt = D.getElementById("pcihl"); if (!nt) { nt = E("div", "inote ipad"); nt.id = "pcihl"; nt.textContent = "근무시간을 받는 중입니다 · 받으면 바로 입력할 수 있습니다"; }
+    /* 순서: 입력 제목 → 받는 중 한 줄 → 입력 칸 → 숫자 · 이미 그 자리면 건드리지 않음
+       (2026-12-05 예전엔 매번 입력 칸을 다시 끼워 넣어 이름 목록 · 입력 중인 칸이 1초 만에 닫혔음) */
+    if (p.firstChild !== ih) p.insertBefore(ih, p.firstChild);
     if (ih.nextSibling !== nt) p.insertBefore(nt, ih.nextSibling);
+    if (nt.nextSibling !== R) p.insertBefore(R, nt.nextSibling);
+    if (R.nextSibling !== sum) p.insertBefore(sum, R.nextSibling);
   }
   /* 근무시간 날짜 칸: 한 번 누르면 달력이 열리고 다시 누르면 닫힘 (PC 전용 달력 · 휴대폰은 기본 그대로) */
   var HC = { el: null, mon: "" };
