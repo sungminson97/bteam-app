@@ -1902,8 +1902,18 @@
     var w = E("div", "pcdc"), L = window.store && store.leave, ls = L ? (day ? L.d1 : L.d0) : [];
     if (ls && ls.length) { var sn = {}; ls = ls.filter(function (x) { var k = x.n + "|" + (x.k || ""); if (sn[k]) return false; sn[k] = 1; return true; }); }   // 🧹 같은 사람 · 같은 휴가 두 번 나오지 않게
     var a = E("span", "lv"); a.appendChild(E("b", null, day ? "내일 휴가" : "오늘 휴가")); a.appendChild(E("span", null, ls && ls.length ? ls.map(function (x) { return pnm(x.n) + " " + (x.k || "연차"); }).join(" · ") : "없음")); if (!(ls && ls.length)) a.classList.add("z"); w.appendChild(a);
-    var ms = window.H && H.meta && H.meta.missing;
-    try { if (!ms || !ms.weekend) { if (typeof missToday === "function" && !missToday()) { var pm0 = prevMissing(); ms = pm0 ? { label: pm0.label, names: pm0.names } : null; } } } catch (eM) {}   // ⏰ 17:30 전엔 지난 근무일(어제) 미입력 · 17:30부터 오늘
+    var ms = window.H && H.meta && H.meta.missing, T0 = ymdLocal(), dw0 = dowOf(T0), hol = false;
+    try { hol = dw0 === 0 || dw0 === 6 || !!(window.KR_HOLI && KR_HOLI[T0]) || !!(ms && ms.weekend); } catch (eH) { hol = dw0 === 0 || dw0 === 6; }
+    /* 2026-12-05 주말 · 공휴일: 미입력 대신 그날 근무시간을 넣은(출근한) 사람 · 이 PC가 받아 둔 이번 달 표로 계산 (요청 없음) */
+    if (hol && window.H && H.meta && H.meta.grid && H.meta.grid.rows && +H.meta.grid.m === +T0.slice(5, 7)) {
+      var G = H.meta.grid, dd = +T0.slice(8, 10), wk = [];
+      (H.meta.names || Object.keys(G.rows)).forEach(function (n) { var r = G.rows[n]; if (!r || !r.v) return; var v = String(r.v[dd - 1] == null ? "" : r.v[dd - 1]).trim(); if (/^\d+(\.\d+)?$/.test(v) && +v > 0) wk.push(n); }); try { wk.sort(function (a, b) { return hgOrd(a) - hgOrd(b); }); } catch (eO) {}
+      var hb = E("span", "ms ho" + (wk.length ? "" : " z")); hb.appendChild(E("b", null, md(T0) + "(" + WDK[dw0] + ") 휴일 출근")); hb.appendChild(E("span", null, wk.length ? wk.map(pnm).join(" · ") : "없음"));
+      hb.title = "주말 · 공휴일에 근무시간을 넣은 사람입니다 · 누르면 근무시간으로 갑니다"; hb.onclick = function () { pcGo(3); }; w.appendChild(hb);
+      return w;
+    }
+    var ms0 = ms;
+    try { if (!ms || !ms.weekend) { if (typeof missToday === "function" && !missToday()) { var pm0 = prevMissing(); ms = pm0 ? { label: pm0.label, names: pm0.names } : ms0; } } } catch (eM) {}   // ⏰ 17:30 전엔 지난 근무일(어제) 미입력 · 17:30부터 오늘 (지난 근무일 값을 못 구하면 오늘 기준을 그대로 보여 줌 · 칸이 사라지지 않게)
     if (ms && ms.names) { var b = E("span", "ms" + (ms.names.length ? "" : " z")); b.appendChild(E("b", null, "근무시간 미입력" + (ms.label ? " " + ms.label : ""))); b.appendChild(E("span", null, ms.names.length ? ms.names.map(pnm).join(" · ") : "모두 입력")); if (ms.names.length) { b.title = "누르면 근무시간으로 갑니다"; b.onclick = function () { pcGo(3); }; } w.appendChild(b); }
     return w;
   }
@@ -1912,7 +1922,8 @@
     var on = !HM.on && (window.cur || 0) < 2 && appOn();
     if (!on) { if (el) el.style.display = "none"; return; }
     if (!el) { el = E("span"); el.id = "pctoday"; h1.appendChild(el); }
-    var c = dayChips(window.cur || 0), sg = c.innerHTML; el.style.display = "";
+    var c = dayChips(window.cur || 0); try { var st0 = shipStat((bD(store.ship) && bD(store.ship).today) || todayY()); if (st0) c.insertBefore(st0, c.firstChild); } catch (eSs) {}   // 2026-12-05 금일 · 명일에도 출하 줄
+    var sg = c.innerHTML; el.style.display = "";
     if (el._s !== sg) { el._s = sg; el.innerHTML = ""; el.appendChild(c); }
   }
   var _ps = pcSync; pcSync = window.pcSync = function () { _ps(); try { todaySync(); var t = $("ttlbtn"), nm = t ? t.firstChild.nodeValue : "대시보드"; D.getElementById("pctname").textContent = nm; D.getElementById("pccur").textContent = nm; var pk0 = pgKey(); H0.classList.toggle("pcinsp", !HM.on && pk0 != null && !PGN[pk0]); /* 대시보드는 오른쪽 칸 없이 표를 넓게 */ pgShow(); topSync(); } catch (e) {} };
