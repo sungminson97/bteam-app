@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-04-11";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-05-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -176,7 +176,20 @@ main,#hours,#upload,#leave,#stats,#sched,#srch{padding:12px 16px 40px;display:gr
 .snb{align-items:flex-start}
 .snb .k{margin-top:1px}
 .snb .v{min-width:0;flex:0 1 auto;white-space:normal;overflow-wrap:anywhere;word-break:keep-all;line-height:1.35;color:#13306b;font-size:13.5px;font-weight:900;letter-spacing:0;padding-top:1px}
-.sres .it .snb{display:flex;width:fit-content;max-width:100%;min-width:0;box-sizing:border-box;margin-top:7px}
+.sres .it .snb{display:flex;grid-column:1/-1;width:fit-content;max-width:100%;min-width:0;box-sizing:border-box;margin-top:7px}
+.sres .nm{min-width:0;word-break:keep-all;overflow-wrap:anywhere}
+.sres .nm .ow{white-space:nowrap}
+@media (max-width:760px){
+#srch .sres .it{grid-template-columns:auto minmax(0,1fr);gap:3px 10px;align-items:start}
+#srch .sres .it .tmtag:not(.unas){grid-row:1;grid-column:1;margin-top:2px}
+#srch .sres .it .nm{grid-column:2}
+#srch .sres .it .nm.wide{grid-column:1/-1}
+#srch .sres .it .nm .ow{display:block;margin:2px 0 0;white-space:normal;word-break:keep-all}
+#srch .sres .it .nx{grid-column:2;text-align:left;white-space:normal}
+#srch .sres .it .ty{grid-column:2;word-break:keep-all}
+#srch .sres .it .snb{grid-column:2}
+#srch .sres .it .nm.wide~.nx,#srch .sres .it .nm.wide~.ty,#srch .sres .it .nm.wide~.snb{grid-column:1/-1}
+}
 #srch .eqh .snb{display:flex;width:fit-content;max-width:100%;min-width:0;box-sizing:border-box;margin:9px 0 8px;padding:5px 13px 5px 5px;border-radius:11px;background:#fff;border:0;box-shadow:0 3px 12px rgba(0,0,0,.16)}
 #srch .eqh .snb .k{padding:3px 9px;font-size:12.5px;background:#2f6bed}
 #srch .eqh .snb .v{font-size:18px;color:#13306b}
@@ -12507,10 +12520,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-04-11";
+var APP_VER = "2026-12-05-1";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-05-1", ["장비 검색 결과에서 대체 프로젝트가 있는 장비의 칸이 좁아져 글자가 세로로 길게 깨지던 것을 고쳤습니다", "장비 검색 결과를 장비명 · 업체와 담당자 · 다음 공정 · 장비 정보 · 대체 프로젝트 순서로 한 줄씩 정리해 보여 줍니다"]],
   ["2026-12-04-11", ["PC 대시보드 이번 주 출하 · 다음 주 출하 칸에 날짜와 주차를 함께 표시합니다", "PC 대시보드 표에서 진행 중인 공정 칸이 회색 상자로 보이던 것을 고쳤습니다", "장비 목록 창이 옆으로 밀리지 않게 긴 이름은 줄을 바꿔 보여 줍니다"]],
   ["2026-12-04-10", ["PC 대시보드의 이번 주 · 다음 주를 달력처럼 월요일 ~ 일요일로 셉니다. 이번 주는 오늘부터 이번 일요일까지이며 몇 주차인지 함께 표시합니다", "배치도는 열 때마다 항상 전체부터 보입니다"]],
   ["2026-12-04-9", ["PC 검수 업로드 화면을 새로 설계했습니다. 위에 한 줄 요약, 사람별 보기, 출하 빠른 순 표로 정리하고 작업자는 표 안에서 바로 넣습니다", "PC 대시보드에서 업로드를 누르면 창으로 열려 그 자리에서 완료 처리 · 작업자 입력을 할 수 있습니다", "PC 모든 표 왼쪽에 NO를 넣어 몇 건인지 바로 보입니다", "PC 대시보드로 넘어갈 때도 화면이 부드럽게 나타납니다", "업데이트 진행 표시가 중간에 멈춰 보이지 않게 고쳤습니다. 서버 응답이 늦을 때는 연결 실패 대신 잠시 뒤 다시 확인합니다"]],
