@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-05-8";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-06-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -1476,6 +1476,9 @@ html.vip .nfbtn{display:none!important}
 #sched .fc.sel{outline:0;box-shadow:0 0 0 2px var(--accent) inset,0 6px 14px -8px var(--accent)}
 #sched .mnav{border-radius:11px;border-color:var(--cbd);background:var(--card)}
 /* 장비통계 */
+#stats .styr{display:flex;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--chip,rgba(127,127,127,.1))}
+#stats .styr button{flex:1;border:0;background:transparent;color:var(--sub);font:inherit;font-size:13.5px;font-weight:750;padding:9px 0;border-radius:10px;font-variant-numeric:tabular-nums}
+#stats .styr button.on{background:var(--card,#fff);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 #stats .sgrid .sc{border-radius:18px;padding:14px 15px;border:1px solid var(--cbd);box-shadow:var(--csh)}
 #stats .sgrid .sc h4{font-size:12.5px;font-weight:800}
 #stats .sgrid .sc:first-child h4{color:rgba(255,255,255,.88)}
@@ -4841,7 +4844,7 @@ var cur = 0, store = {};
 var H = { meta: null, loaded: false, confirm: false, token: 0, busy: false };
 var U = { loaded: false, data: null, msg: null, pend: [] };
 var LV = { loaded: false, data: null, open: {}, y: "", yd: {}, ge: false, gb: false };   // 🗓 y: 보고 있는 해 (빈칸 = 올해) · yd: 지난 해 데이터 · ge: 생성연차 고치기 열림
-var ST = { loaded: false, data: null, open: {}, sel: "" };   // sel: 위 요약에서 고른 달 (비면 이번 달)
+var ST = { loaded: false, data: null, open: {}, sel: "", yr: "", py: {} };   // yr: 지난해 보기(비면 올해) · py: 지난해 장비통계 (2026-12-06)   // sel: 위 요약에서 고른 달 (비면 이번 달)
 var CF = { it: null, s: null };
 var G = { busy: false, timer: null };
 var mem = {};
@@ -5374,7 +5377,7 @@ function wipeScreens() {
   store = {};
   U = { loaded: false, data: null, msg: null, pend: [] };
   LV = { loaded: false, data: null, open: {}, y: "", yd: {}, ge: false, gb: false };
-  ST = { loaded: false, data: null, open: {} };
+  ST = { loaded: false, data: null, open: {}, sel: "", yr: "", py: {} };
   H = { meta: null, loaded: false, confirm: false, token: 0, busy: false };
   ["main", "upload", "leave", "stats", "sched", "dash"].forEach(function (id) { $(id).innerHTML = ""; });
   $("d6").textContent = "";
@@ -9688,6 +9691,7 @@ function renderStats(d) {
   var box = $("stats");
   box.innerHTML = "";
   if (!d) { box.appendChild(el("div", "msg", "불러오는 중…")); return; }
+  var yb0 = stYearBar(d); if (yb0) box.appendChild(yb0);   // 📅 연도 고르기 (지난해 기록이 있을 때만)
   if (d.error) { box.appendChild(el("div", "warn", d.error)); return; }
   $("upd").textContent = updTxt(d, "stats");
 
@@ -9697,9 +9701,9 @@ function renderStats(d) {
   if (!ST.sel || okM.indexOf(ST.sel) < 0) ST.sel = d.current;
   var cm = null;
   months.forEach(function (m) { if (m.m === ST.sel) cm = m; });
-  var isCur = ST.sel === d.current, mLbl = parseInt(ST.sel.slice(5), 10) + "월" + (isCur ? " (이번 달)" : "");
+  var isCur = !d.past && ST.sel === d.current, mLbl = parseInt(ST.sel.slice(5), 10) + "월" + (isCur ? " (이번 달)" : "");
   var si = okM.indexOf(ST.sel);
-  var goM = function (k) { var n = okM[si + k]; if (!n) return; ST.sel = n; renderStats(ST.data); };
+  var goM = function (k) { var n = okM[si + k]; if (!n) return; ST.sel = n; renderStats(stView()); };
   var plan = isCur && d.info && d.info.planned != null;
 
   // 🌟 맨 위 요약 (고른 달)
@@ -9714,7 +9718,7 @@ function renderStats(d) {
     var nx = el("button", "sv", "›"); nx.type = "button"; nx.setAttribute("aria-label", "다음 달"); nx.disabled = si >= okM.length - 1; nx.onclick = function () { goM(1); };
     nv.appendChild(pv); nv.appendChild(pl); nv.appendChild(nx);
     ht.insertBefore(nv, ht.firstChild);
-    if (!isCur) { var bk = el("button", "snow", "이번 달로"); bk.type = "button"; bk.onclick = function () { ST.sel = d.current; renderStats(ST.data); }; ht.appendChild(bk); }
+    if (!isCur && !d.past) { var bk = el("button", "snow", "이번 달로"); bk.type = "button"; bk.onclick = function () { ST.sel = d.current; renderStats(stView()); }; ht.appendChild(bk); }
     // 옆으로 밀어서도 달 넘기기
     var sx = 0, sy = 0;
     hx.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
@@ -9742,7 +9746,7 @@ function renderStats(d) {
   grid.appendChild(c1);
 
   var c2 = el("div", "sc");
-  c2.appendChild(el("h4", null, "올해 누적"));
+  c2.appendChild(el("h4", null, d.past ? d.year + "년 누적" : "올해 누적"));
   var tp = d.totals && d.totals.pts, tc = d.totals && d.totals.cnt;
   if (tp) {
     c2.appendChild(srow("A", tp.A, tc ? tc.A : null, (tp.A || 0) > (tp.B || 0)));
@@ -9786,8 +9790,8 @@ function renderStats(d) {
   }
 
   if (d.info && d.info.total != null)
-    box.appendChild(el("div", "hint", "제조1팀 올해 총 " + d.info.total + "대 출하" +
-      (d.info.sheetUpdated ? " · 시트 업데이트 " + d.info.sheetUpdated : "")));
+    box.appendChild(el("div", "hint", "제조1팀 " + (d.past ? d.year + "년" : "올해") + " 총 " + d.info.total + "대 출하" +
+      (d.past ? " · " + d.year + "년 12월 31일 마감" : d.info.sheetUpdated ? " · 장비통계 갱신 " + d.info.sheetUpdated : "")));
 
   // 월별 막대그래프
   var p1 = el("div", "panel");
@@ -9802,7 +9806,7 @@ function renderStats(d) {
   var chart = el("div", "chart");
   months.forEach(function (m) {
     var col = el("div", "mc" + (m.m === d.current ? " now" : "") + (m.m === ST.sel ? " sel" : "") + (m.m <= d.current ? " pk" : ""));
-    if (m.m <= d.current) col.onclick = function () { ST.sel = m.m; renderStats(ST.data); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    if (m.m <= d.current) col.onclick = function () { ST.sel = m.m; renderStats(stView()); window.scrollTo({ top: 0, behavior: "smooth" }); };
     var bars = el("div", "bars");
     var a = el("b", "a"), b = el("b", "b");
     a.style.height = max ? Math.round((m.aPts || 0) / max * 100) + "%" : "0";
@@ -9835,7 +9839,7 @@ function renderStats(d) {
     var ta = el("td", "a" + (aw ? " hi" : ""), empty ? "-" : fp(m.aPts)); if (!empty) ta.appendChild(el("small", null, fc(m.aCnt)));
     var tb = el("td", "b" + (bw ? " hi" : ""), empty ? "-" : fp(m.bPts)); if (!empty) tb.appendChild(el("small", null, fc(m.bCnt)));
     tr.appendChild(ta); tr.appendChild(tb);
-    if (hasCats) tr.onclick = function () { ST.open[m.m] = !ST.open[m.m]; renderStats(ST.data); };
+    if (hasCats) tr.onclick = function () { ST.open[m.m] = !ST.open[m.m]; renderStats(stView()); };
     tbl.appendChild(tr);
     if (ST.open[m.m] && hasCats) {
       var dr = el("tr", "det");
@@ -9882,19 +9886,40 @@ function renderStats(d) {
 function sameData(a, b) {
   try { var f = function (k, v) { return (k === "updated" || k === "_at" || k === "built") ? undefined : v; }; return !!a && !!b && JSON.stringify(a, f) === JSON.stringify(b, f); } catch (e) { return false; }
 }
+/* 📅 2026-12-06 장비통계 연도 고르기: 올해 = '장비통계' · 지난해 = '장비통계_YYYY' (해가 바뀌면 장비통계.gs가 남김) · 지난해는 폰에 한 번 받으면 그대로 */
+function stView() { if (!ST.py) ST.py = {}; return ST.yr && ST.py[ST.yr] ? ST.py[ST.yr] : ST.data; }
+function stYearBar(d) {
+  var ys = (ST.data && ST.data.years) || (d && d.years) || [];
+  if (ys.length < 2) return null;
+  var on = ST.yr || (ST.data && ST.data.year) || ys[0], w = el("div", "styr");
+  ys.forEach(function (y) { var b = el("button", y === on ? "on" : "", y + "년"); b.type = "button"; b.onclick = function () { stYear(y); }; w.appendChild(b); });
+  return w;
+}
+function stYear(y) {
+  var thisY = ST.data && ST.data.year;
+  ST.sel = ""; if (!ST.py) ST.py = {};
+  if (!y || y === thisY) { ST.yr = ""; renderStats(ST.data); return; }
+  ST.yr = y;
+  if (ST.py[y]) { renderStats(ST.py[y]); return; }
+  renderStats(null); try { var yb = stYearBar(ST.data); if (yb) $("stats").insertBefore(yb, $("stats").firstChild); } catch (eB) {}
+  call("getStatsData", [false, y]).then(function (d) {
+    if (d && !d.error) { d.current = y + "-12"; d.past = true; d.updated = y + "년 12월 31일"; ST.py[y] = d; }
+    if (cur === 5 && ST.yr === y) renderStats(d && !d.error ? d : { error: (d && d.error) || "불러오기 실패", years: ST.data && ST.data.years });
+  }).catch(function (e) { if (cur === 5 && ST.yr === y) renderStats({ error: "불러오기 실패: " + errText(e) }); });
+}
 function loadStats(force) {
   ST.loaded = true;
   R.stats = true;
   return call("getStatsData", [!!force])
     .then(function (d) {
       var old = ST.data; R.stats = false; ST.data = d; if (!d.error) cset("stats", d);
-      if (cur === 5) { if (!d.error && old && !old.error && sameData(old, d) && $("stats").querySelector(".hx, .panel")) $("upd").textContent = updTxt(d, "stats"); else renderStats(d); }
+      if (cur === 5 && !ST.yr) { if (!d.error && old && !old.error && sameData(old, d) && $("stats").querySelector(".hx, .panel")) $("upd").textContent = updTxt(d, "stats"); else renderStats(d); }
       return d.error || "";
     })
     .catch(function (e) {
       R.stats = false;
       if (!ST.data || ST.data.error) ST.data = { error: "불러오기 실패: " + errText(e) };
-      if (cur === 5) renderStats(ST.data);
+      if (cur === 5 && !ST.yr) renderStats(ST.data);
       return errText(e);
     });
 }
@@ -10155,7 +10180,7 @@ function setTab(n) {
   else if (n === 2) { renderUpload(U.data); if (!U.loaded) loadUpload(); }
   else if (n === 3) { $("upd").textContent = ""; hMeFirst(); hmFold(true); try { $("hteam").open = false; } catch (eT) {} if (!hoursLock()) { updLock(); if (!H.loaded) loadHoursMeta(); else idle(hAutoRefresh, "hauto"); } }
   else if (n === 4) { renderLeave(LV.data); if (!LV.loaded && !R.leave) { loadLeave(); if (LV.data && !LV.data.error) $("upd").textContent = "최신 확인 중…"; } }
-  else { renderStats(ST.data); if (!ST.loaded) loadStats(); }
+  else { renderStats(stView()); if (!ST.loaded) loadStats(); }
   moreSync();
   demoBar();
 }
@@ -11085,7 +11110,7 @@ $("ref").onclick = function () {
   else if (cur === 3) p = hoursLock() ? Promise.resolve() : loadHoursMeta();
   else if (cur === 2) { p = loadUpload(true); renderUpload(U.data); }   // 🔄 2026-11-23 새로고침 = 서버 캐시 말고 시트에서 바로 (업로드 현황은 0.3초대로 가벼움)
   else if (cur === 4) { p = loadLeave(true); renderLeave(LV.data); }
-  else if (cur === 5) { p = loadStats(true); renderStats(ST.data); }
+  else if (cur === 5) { p = loadStats(true); renderStats(stView()); }
   else if (cur === 7) { p = loadInsp(true); }
   else if (cur === 8) { p = loadNc(true); }
   else if (cur === 9) { p = MT.prj ? loadMatTab(MT.prj, true, true) : loadMatList(true); }
@@ -12561,10 +12586,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-05-8";
+var APP_VER = "2026-12-06-1";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-06-1", ["장비통계에 연도 고르기를 넣었습니다 · 해가 바뀌면 올해 기록을 먼저 보여 드리고, 지난해 기록도 연도를 눌러 그대로 볼 수 있습니다"]],
   ["2026-12-05-8", ["PC 왼쪽 메뉴에 Ai_Sheet · NIA(니아)를 추가했습니다 · 누르면 NIA(니아)가 새 창으로 열립니다"]],
   ["2026-12-05-6", ["PC 업로드에서 작업자가 비어 있는 장비는 Backlog 담당자 이름으로 보여 드립니다 · 검수를 완료로 기록할 때 그 이름이 작업자로 함께 저장되고, 다르면 바꾸기로 고칩니다", "PC에서 업로드 완료 처리 · 장비 목록 · 거르기 · 꾸미기 창의 닫기와 완료 기록이 멈추던 것을 고쳤습니다"]],
   ["2026-12-05-5", ["PC 근무시간 칸을 누르자마자 숫자를 넣어도 바로 저장됩니다", "주말 · 공휴일에는 근무시간 미입력 대신 그날 출근해서 근무시간을 넣은 분을 '휴일 출근'으로 보여 드립니다", "PC 금일 · 명일 위 줄에도 제조1팀 출하 · 이번 달 출하 예정을 함께 보여 드립니다", "대시보드 위 근무시간 칸이 금일 · 명일을 다녀오면 사라지던 것을 고쳤습니다"]],

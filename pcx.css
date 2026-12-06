@@ -3239,3 +3239,9 @@ html.pcx #pcinsp #pcR .btns .clr.lock{color:var(--pcmute)!important;border:1px s
 .pcdc .ms.ho b,.bdh .pcdc .ms.ho b{color:var(--pcacc)}
 .pcdc .ms.ho:not(.z),.bdh .pcdc .ms.ho:not(.z){background:var(--pcaccS);border-color:transparent;cursor:pointer}
 .pcdc .ms.ho>span{font-weight:750}
+
+/* 2026-12-06 장비통계 연도 고르기 */
+html.pcx #stats .styrw{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+html.pcx #stats .styr{display:inline-flex!important;flex:none;gap:2px;padding:3px;margin:0!important;border:1px solid var(--pcline);border-radius:10px;background:transparent!important;box-shadow:none}
+html.pcx #stats .styr button{flex:none!important;border:0;background:transparent;color:var(--pcmute);font:inherit;font-size:12.5px;font-weight:750;padding:6px 13px!important;border-radius:7px;cursor:pointer;font-variant-numeric:tabular-nums;box-shadow:none!important}
+html.pcx #stats .styr button.on{background:var(--pcink)!important;color:var(--pcbg,#000)!important}

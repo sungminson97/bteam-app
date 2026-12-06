@@ -933,18 +933,19 @@
   function th(tr, t, cls) { tr.appendChild(E("th", cls || null, t)); }
   function statsPc(d) {
     var box = $("stats"); box.innerHTML = ""; var anim = SP2.anim; SP2.anim = false;
+    var yb0 = stYearBar(d); if (yb0) box.appendChild(yb0);   // 📅 연도 고르기 (지난해 기록이 있을 때만 · 2026-12-06)
     if (!d) { box.appendChild(homeSkel()); return; }
     if (d.error) { box.appendChild(E("div", "warn", d.error)); return; }
     $("upd").textContent = updTxt(d, "stats");
     var months = d.months || [], okM = months.filter(function (m) { return m.m <= d.current; }).map(function (m) { return m.m; });
     if (!ST.sel || okM.indexOf(ST.sel) < 0) ST.sel = d.current;
-    var cm = months.filter(function (m) { return m.m === ST.sel; })[0] || {}, isCur = ST.sel === d.current, plan = isCur && d.info && d.info.planned != null;
+    var cm = months.filter(function (m) { return m.m === ST.sel; })[0] || {}, isCur = !d.past && ST.sel === d.current, plan = isCur && d.info && d.info.planned != null;
     var tp = d.totals && d.totals.pts, tc = d.totals && d.totals.cnt, ML = function (k) { return +String(k).slice(5) + "월"; };
     var g = E("div", "spg");
     // 달 고르기
     var hd = E("div", "sphd"); hd.setAttribute("data-a", "");
     var h1 = E("div"); h1.appendChild(E("h1", null, ML(ST.sel) + " 출하 점수")); h1.appendChild(E("p", null, (isCur ? "이번 달 · " : "") + "세트 환산 점수 · 장비 대수" + (d.info && d.info.total != null ? " · 제조1팀 올해 " + d.info.total + "대 출하" : ""))); hd.appendChild(h1);
-    var seg = E("div", "spms"); okM.forEach(function (k) { var b = E("button", k === ST.sel ? "on" : "", ML(k)); b.type = "button"; b.onclick = function () { ST.sel = k; statsPc(ST.data); }; seg.appendChild(b); }); hd.appendChild(seg); g.appendChild(hd);
+    var seg = E("div", "spms"); okM.forEach(function (k) { var b = E("button", k === ST.sel ? "on" : "", ML(k)); b.type = "button"; b.onclick = function () { ST.sel = k; statsPc(stView()); }; seg.appendChild(b); }); hd.appendChild(seg); g.appendChild(hd);
     // 숫자 칸
     var kp = E("div", "hkp h4"), dn = (cm.aCnt || 0) + (cm.bCnt || 0);
     function k4(l, v, u, s, cls, dec) { var c = E("div", "hk " + (cls || "")); c.setAttribute("data-a", ""); c.appendChild(E("span", "l", l)); var vv = E("div", "v"); vv.appendChild(num(v, "", dec)); vv.appendChild(E("small", null, u)); c.appendChild(vv); if (s) c.appendChild(E("span", "s", s)); kp.appendChild(c); }
@@ -960,7 +961,7 @@
     months.forEach(function (m) { mx = Math.max(mx, m.aPts || 0, m.bPts || 0); });
     var ch = E("div", "spc");
     months.forEach(function (m, i) {
-      var ok = m.m <= d.current, c = E(ok ? "button" : "div", "c" + (m.m === ST.sel ? " on" : "") + (ok ? "" : " fu")); if (ok) { c.type = "button"; c.onclick = function () { ST.sel = m.m; statsPc(ST.data); }; }
+      var ok = m.m <= d.current, c = E(ok ? "button" : "div", "c" + (m.m === ST.sel ? " on" : "") + (ok ? "" : " fu")); if (ok) { c.type = "button"; c.onclick = function () { ST.sel = m.m; statsPc(stView()); }; }
       c.style.setProperty("--i", i);
       var gg = E("span", "gg"); [["b", m.bPts], ["a", m.aPts]].forEach(function (x) { var w = E("span", "w " + x[0]); w.appendChild(E("u", null, x[1] ? f1x(x[1]) : "")); var b = E("i"); b.dataset.g = ((x[1] || 0) / mx).toFixed(3); w.appendChild(b); gg.appendChild(w); }); c.appendChild(gg);
       c.appendChild(E("em", null, ML(m.m))); c.title = ML(m.m) + " · B팀 " + f1x(m.bPts) + "점 " + (m.bCnt || 0) + "대 · A팀 " + f1x(m.aPts) + "점 " + (m.aCnt || 0) + "대"; ch.appendChild(c);
@@ -978,7 +979,7 @@
       var empty = m.m > d.current || (!m.aPts && !m.bPts && m.aCnt == null && m.bCnt == null), r = E("tr", "r" + (m.m === ST.sel ? " sel" : "") + (empty ? " em" : "")); r.style.setProperty("--i", i);
       var dif = Math.round(((m.bPts || 0) - (m.aPts || 0)) * 10) / 10;
       [ML(m.m), empty ? "-" : f1x(m.bPts), empty || m.bCnt == null ? "-" : m.bCnt, empty ? "-" : f1x(m.aPts), empty || m.aCnt == null ? "-" : m.aCnt, empty ? "-" : (m.aCnt || 0) + (m.bCnt || 0), empty ? "-" : dif === 0 ? "동점" : (dif > 0 ? "B팀 +" : "A팀 +") + Math.abs(dif).toFixed(1)].forEach(function (v, j) { var td = E("td", j ? "nm" : "", String(v)); if (j === 1 && dif > 0) td.className += " w"; if (j === 3 && dif < 0) td.className += " w"; r.appendChild(td); });
-      if (m.m <= d.current) r.onclick = function () { ST.sel = m.m; statsPc(ST.data); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      if (m.m <= d.current) r.onclick = function () { ST.sel = m.m; statsPc(stView()); window.scrollTo({ top: 0, behavior: "smooth" }); };
       tb.appendChild(r);
     });
     if (tp) { var tt = E("tr", "tot"); ["합계", f1x(tp.B), tc ? tc.B : "-", f1x(tp.A), tc ? tc.A : "-", tc ? (tc.A || 0) + (tc.B || 0) : "-", ""].forEach(function (v, j) { tt.appendChild(E("td", j ? "nm" : "", String(v))); }); tb.appendChild(tt); }
@@ -2270,16 +2271,19 @@
 
   /* ── 장비통계: 가운데 = 월별 점수 그래프 + 월별 표 · 오른쪽 = 고른 달 · 카테고리 · 올해 누적 · 검토 ── */
   var ML = function (k) { return +String(k).slice(5) + "월"; };
-  PGR[5] = function (p) { stIns(p, ST.data); };
+  PGR[5] = function (p) { stIns(p, stView()); };
   statsPc = function (d) {
     var box = $("stats"); box.innerHTML = ""; var anim = SP2.anim; SP2.anim = false;
+    var yb0 = stYearBar(d);   // 📅 연도 고르기 (지난해 기록이 있을 때만 · 2026-12-06) · 제목 줄 오른쪽 달 고르기 앞에
+    if (!d || d.error) { if (yb0) box.appendChild(yb0); }
     if (!d) { box.appendChild(homeSkel()); return; }
     if (d.error) { box.appendChild(E("div", "warn", d.error)); return; }
     $("upd").textContent = updTxt(d, "stats");
     var months = d.months || [], okM = months.filter(function (m) { return m.m <= d.current; }).map(function (m) { return m.m; });
     if (!ST.sel || okM.indexOf(ST.sel) < 0) ST.sel = d.current;
-    var g = E("div", "pgw"), go2 = function (k) { ST.sel = k; statsPc(ST.data); };
-    g.appendChild(pgHead("장비통계", "세트 환산 점수 · 장비 대수" + (d.info && d.info.total != null ? " · 제조1팀 올해 " + d.info.total + "대 출하" : ""), pgSeg(okM.map(function (k) { return [k, ML(k)]; }), ST.sel, go2)));
+    var g = E("div", "pgw"), go2 = function (k) { ST.sel = k; statsPc(stView()); };
+    g.appendChild(pgHead("장비통계", "세트 환산 점수 · 장비 대수" + (d.info && d.info.total != null ? " · 제조1팀 " + (d.past ? d.year + "년 " : "올해 ") + d.info.total + "대 출하" : ""), pgSeg(okM.map(function (k) { return [k, ML(k)]; }), ST.sel, go2)));
+    if (yb0) { try { var hh = g.querySelector(".pgh"), sg0 = hh && hh.lastElementChild; if (hh) { var rw = E("div", "styrw"); rw.appendChild(yb0); if (sg0 && sg0 !== hh.firstElementChild) { hh.removeChild(sg0); rw.appendChild(sg0); } hh.appendChild(rw); } } catch (eY) { box.appendChild(yb0); } }
     try { g.appendChild(stCards(d)); } catch (eC) { console.error(eC); }
     // 월별 점수 (B팀 · A팀 나란히)
     var lg = E("div", "pglg"); lg.innerHTML = '<span><i class="b"></i>B팀</span><span><i class="a"></i>A팀</span>';
@@ -2336,21 +2340,21 @@
     function monthLine(now, prev) { var l = E("div", "stml"); var a = E("span"); a.appendChild(D.createTextNode(mm + "월 ")); var nb0 = num(now); a.appendChild(nb0); a.appendChild(E("b", null, "대")); l.appendChild(a); l.appendChild(dBadge(now, prev)); if (pm) l.appendChild(E("span", "mut", pmm + "월 " + (prev == null ? "-" : prev + "대") + (isCur ? " (달 전체)" : ""))); return l; }
     var w = E("div", "stcards");
     // 제조1팀
-    var c0 = E("div", "pcpane stc t"); c0.appendChild(head("제조1팀 총 출하", "올해 출하 · 오늘까지"));
-    c0.appendChild(big(yT, "올해 출하")); var n0 = (cm.aCnt || 0) + (cm.bCnt || 0), p0 = pm ? (pm.aCnt || 0) + (pm.bCnt || 0) : null; c0.appendChild(monthLine(n0, p0));
+    var c0 = E("div", "pcpane stc t"); c0.appendChild(head("제조1팀 총 출하", (d.past ? d.year + "년 출하 · 12월 31일까지" : "올해 출하 · 오늘까지")));
+    c0.appendChild(big(yT, (d.past ? d.year + "년 출하" : "올해 출하"))); var n0 = (cm.aCnt || 0) + (cm.bCnt || 0), p0 = pm ? (pm.aCnt || 0) + (pm.bCnt || 0) : null; c0.appendChild(monthLine(n0, p0));
     c0.appendChild(bars(function (m) { return (m.aCnt || 0) + (m.bCnt || 0); }, "t"));
     var tl = E("div", "stlg"); [["a", "A팀 " + yA], ["b", "B팀 " + yB]].concat(yN ? [["n", "담당자 없음 " + yN]] : []).forEach(function (x) { var sp = E("span"); sp.appendChild(E("i", x[0])); sp.appendChild(D.createTextNode(x[1])); tl.appendChild(sp); }); c0.appendChild(tl);
     var sc = E("div", "stsc"), dfp = Math.round(((tp.B || 0) - (tp.A || 0)) * 10) / 10;
-    var sh = E("div", "sth2"); sh.appendChild(E("span", null, "올해 장비 점수")); sh.appendChild(E("em", dfp ? "g" : "", dfp === 0 ? "동점" : (dfp > 0 ? "B팀 " : "A팀 ") + Math.abs(dfp).toFixed(1) + "점 앞섬")); sc.appendChild(sh);
+    var sh = E("div", "sth2"); sh.appendChild(E("span", null, (d.past ? d.year + "년 장비 점수" : "올해 장비 점수"))); sh.appendChild(E("em", dfp ? "g" : "", dfp === 0 ? "동점" : (dfp > 0 ? "B팀 " : "A팀 ") + Math.abs(dfp).toFixed(1) + "점 앞섬")); sc.appendChild(sh);
     var sr = E("div", "stab"); [["A", "A팀", tp.A], ["B", "B팀", tp.B]].forEach(function (x) { var c = E("div", "stt " + x[0].toLowerCase() + ((x[0] === "B" ? dfp > 0 : dfp < 0) ? " win" : "")); c.appendChild(E("span", null, x[1])); var v = E("b"); v.appendChild(num(Math.round((+x[2] || 0) * 10) / 10, null, 1)); v.appendChild(E("small", null, "점")); c.appendChild(v); sr.appendChild(c); }); sc.appendChild(sr); c0.appendChild(sc);
     w.appendChild(c0);
     // A팀 · B팀
     [["A", "a", yA], ["B", "b", yB]].forEach(function (T) {
       var k = T[0], c = E("div", "pcpane stc " + T[1]), cntK = k === "A" ? "aCnt" : "bCnt";
       c.appendChild(head(k + "팀 출하", "제조1팀의 " + (yT ? Math.round(T[2] / yT * 100) : 0) + "%"));
-      c.appendChild(big(T[2], "올해 출하")); c.appendChild(monthLine(cm[cntK] || 0, pm ? pm[cntK] || 0 : null));
+      c.appendChild(big(T[2], (d.past ? d.year + "년 출하" : "올해 출하"))); c.appendChild(monthLine(cm[cntK] || 0, pm ? pm[cntK] || 0 : null));
       c.appendChild(bars(function (m) { return m[cntK] || 0; }, T[1]));
-      var ps = E("div", "stsc"), h2 = E("div", "sth2"); h2.appendChild(E("span", null, "올해 장비 점수")); var pv = E("b", "stpv"); pv.appendChild(num(Math.round((+tp[k] || 0) * 10) / 10, null, 1)); pv.appendChild(E("small", null, "점")); h2.appendChild(pv);
+      var ps = E("div", "stsc"), h2 = E("div", "sth2"); h2.appendChild(E("span", null, (d.past ? d.year + "년 장비 점수" : "올해 장비 점수"))); var pv = E("b", "stpv"); pv.appendChild(num(Math.round((+tp[k] || 0) * 10) / 10, null, 1)); pv.appendChild(E("small", null, "점")); h2.appendChild(pv);
       var o = Math.round(((tp[k] || 0) - (tp[k === "A" ? "B" : "A"] || 0)) * 10) / 10; if (o > 0) h2.appendChild(E("em", "g", Math.abs(o).toFixed(1) + "점 앞섬")); ps.appendChild(h2);
       var cg = E("div", "stcg"), row = ov[k] || {};
       keys.forEach(function (h, i) { var pts = +row[h] || 0, rp = rules[i] && rules[i].pts ? +rules[i].pts : 0, cnt = rp ? Math.round(pts / rp) : null; var x = E("div", "stk" + (pts ? "" : " z")); x.appendChild(E("span", null, String(h).replace(/\s*,\s*/, "·"))); x.title = h; x.appendChild(num(Math.round(pts * 10) / 10, null, 1)); x.appendChild(E("small", null, cnt == null ? "" : cnt + "대")); cg.appendChild(x); });
@@ -2362,7 +2366,7 @@
   }
   function stIns(p, d) {
     p.innerHTML = ""; if (!d || d.error || !d.months) { p.appendChild(E("div", "inote ipad", d && d.error ? d.error : "불러오는 중입니다")); return; }
-    var cm = d.months.filter(function (m) { return m.m === ST.sel; })[0] || {}, isCur = ST.sel === d.current, dn = (cm.aCnt || 0) + (cm.bCnt || 0), plan = isCur && d.info && d.info.planned != null;
+    var cm = d.months.filter(function (m) { return m.m === ST.sel; })[0] || {}, isCur = !d.past && ST.sel === d.current, dn = (cm.aCnt || 0) + (cm.bCnt || 0), plan = isCur && d.info && d.info.planned != null;
     var s1 = iSec(ML(ST.sel), isCur ? "이번 달" : "지난 달");
     s1.appendChild(iRow(plan ? "출하 / 예정" : "출하", plan ? dn + " / " + d.info.planned : dn, "", plan ? "대 · " + Math.round(dn / Math.max(1, d.info.planned) * 100) + "%" : "대"));
     var bw = (cm.bPts || 0) > (cm.aPts || 0), aw = (cm.aPts || 0) > (cm.bPts || 0);
@@ -2376,7 +2380,7 @@
     if (keys.length && (cats.A || cats.B)) s2.appendChild(catMini(keys, cats)); else s2.appendChild(E("div", "inote", "이 달 카테고리 점수가 없습니다"));
     p.appendChild(s2);
     var tp = d.totals && d.totals.pts;
-    if (tp) { var s3 = iSec("올해 누적", ""), d2 = Math.round(((tp.B || 0) - (tp.A || 0)) * 10) / 10; s3.appendChild(iRow("B팀", f1x(tp.B), d2 > 0 ? "g" : "", "점")); s3.appendChild(iRow("A팀", f1x(tp.A), d2 < 0 ? "g" : "", "점")); s3.appendChild(iRow(d2 >= 0 ? "B팀이 앞섬" : "A팀이 앞섬", Math.abs(d2).toFixed(1), "", "점")); p.appendChild(s3); }
+    if (tp) { var s3 = iSec(d.past ? d.year + "년 누적" : "올해 누적", ""), d2 = Math.round(((tp.B || 0) - (tp.A || 0)) * 10) / 10; s3.appendChild(iRow("B팀", f1x(tp.B), d2 > 0 ? "g" : "", "점")); s3.appendChild(iRow("A팀", f1x(tp.A), d2 < 0 ? "g" : "", "점")); s3.appendChild(iRow(d2 >= 0 ? "B팀이 앞섬" : "A팀이 앞섬", Math.abs(d2).toFixed(1), "", "점")); p.appendChild(s3); }
     if (d.overall && (d.overall.heads || []).length) { var s4 = iSec(d.overall.title || "전체 기간 합산", "카테고리별"); s4.appendChild(catMini(d.overall.heads, d.overall.rows || {})); p.appendChild(s4); }
     if (d.review) {
       var s5 = iSec("검토 필요", d.review.count ? d.review.count + "건" : "없음");
