@@ -4144,7 +4144,7 @@
   };
   function ftDraw(box) {
     box.innerHTML = ""; var D0 = ftCached(), T = ftToday(), M = ftEqMap(), g = E("div", "pgw");
-    var segs = ftpCan() ? pgSeg([["run", "구동 기록"], ["ppl", "작업자별 실적"]], FT.v, function (k) { if (FT.v === k) return; if (FT.v === "run" && ftDirty() && !confirm("입력한 값이 아직 저장되지 않았습니다. 화면을 바꾸시겠습니까?")) return; FT.v = k; FTP2.drawn = 0; renderFt(); }) : null;
+    var segs = ftpCan() ? pgSeg([["run", "구동 기록"], ["ppl", "작업자별 실적"]], FT.v, function (k) { if (FT.v === k) return; if (FT.v === "run" && ftDirty() && !confirm("입력한 값이 아직 저장되지 않았습니다. 화면을 바꿀지 확인합니다.")) return; FT.v = k; FTP2.drawn = 0; renderFt(); }) : null;
     g.appendChild(pgHead("FT · Final Test", "DRY + FULL CYCLE 합계 " + FT_NEED + "시간 이상이면 OK · 동탄 장비 1차 검수 후 ~ 출하 전", segs)); box.appendChild(g);
     if (FT.v === "ppl" && ftpCan()) { var pp = E("div", "ftpw"); try { ftpPc(pp); } catch (e) { console.error(e); try { ftPeople(pp); } catch (e2) {} } g.appendChild(pp); return; }
     if (!D0) { g.appendChild(E("div", FT.err ? "warn" : "pcempty", FT.err ? "불러오지 못했습니다 · " + FT.err : "FT 기록을 불러오는 중입니다")); if (!FT.ld && !FT.err) loadFt(false); return; }
@@ -4282,7 +4282,7 @@
     if (fresh) setTimeout(function () { var i0 = q("#pcftm .zi input"); if (i0) try { i0.focus(); } catch (e) {} }, 260);
   }
   function ftClose() {
-    if (ftDirty() && !confirm("입력한 값이 아직 저장되지 않았습니다. 창을 닫으시겠습니까?")) return;
+    if (ftDirty() && !confirm("입력한 값이 아직 저장되지 않았습니다. 창을 닫을지 확인합니다.")) return;
     var ov = D.getElementById("pcftm"); if (ov && ov._key) { D.removeEventListener("keydown", ov._key, true); ov._key = null; }
     ftSelect("");
   }

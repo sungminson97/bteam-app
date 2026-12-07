@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-07-10";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-07-11";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4402,7 +4402,7 @@ SPX.start();
 <span>입력·수정은 할 수 없습니다</span></div>
     <label class="vnm" for="vwnm">
       <b>이름</b>
-      <input id="vwnm" type="text" autocomplete="name" maxlength="12" placeholder="이름을 입력해 주십시오" enterkeyhint="done">
+      <input id="vwnm" type="text" autocomplete="name" maxlength="12" placeholder="이름을 입력합니다" enterkeyhint="done">
       <small>관리자 확인용으로만 쓰입니다</small>
     </label>
     <div class="ver" id="vwer"></div>
@@ -4410,7 +4410,7 @@ SPX.start();
 한 번 본 화면은 다음부터 바로 뜹니다</div>
     <div class="vst" id="vwst"><s></s><b>첫 화면 불러오는 중…</b></div>
     <button type="button" class="vgo" id="vwgo">보기 전용으로 시작하겠습니다</button>
-    <button type="button" class="vtm" id="vwtm">B팀원이시면 편집 PIN을 입력해 주십시오</button>
+    <button type="button" class="vtm" id="vwtm">B팀원이시면 편집 PIN을 입력합니다</button>
   </div>
 </div>
 <div id="rlov" aria-live="polite">
@@ -4537,7 +4537,7 @@ SPX.start();
 <section id="upload"></section>
 
 <section id="hours">
-  <div id="hvlk"><b>보기 전용에서는 근무시간을 볼 수 없습니다</b><span>근무시간은 B팀 팀원만 볼 수 있습니다.<br>팀원이면 위의 보기 전용 표시를 눌러<br>이름을 골라 주십시오.</span></div>
+  <div id="hvlk"><b>보기 전용에서는 근무시간을 볼 수 없습니다</b><span>근무시간은 B팀 팀원만 볼 수 있습니다.<br>팀원이면 위의 보기 전용 표시를 눌러<br>이름을 고릅니다.</span></div>
   <div class="hgrp" id="hstat">
   <div id="hmiss" style="display:none"></div>
   <div id="hprev" class="prevmiss" style="display:none"></div>
@@ -4558,7 +4558,7 @@ SPX.start();
       <input type="date" id="hdate">
     </div>
 
-    <div id="hcur" class="cur">이름과 날짜를 선택하십시오.</div>
+    <div id="hcur" class="cur">이름과 날짜를 선택합니다.</div>
 
     <div>
       <label for="hval">입력값</label>
@@ -4806,10 +4806,10 @@ SPX.start();
   <div class="obst" id="nmst"></div>
   <div class="box">
     <div class="obic nmic">제조1-B</div>
-    <h3 id="nmttl">본인 이름을 골라 주십시오</h3>
+    <h3 id="nmttl">본인 이름을 고릅니다</h3>
     <p id="nmdesc">처음 한 번만 선택합니다. 선택하면 이 폰에 <b style="color:var(--accent)">고정</b>되고, 바꾸려면 관리자에게 요청해야 합니다.</p>
     <div class="chips" id="nmchips"><span class="hint">이름 불러오는 중…</span></div>
-    <div id="nmcf"><div class="av" id="nmcfav"></div><div class="nmq">이 폰을 쓰실 분이 맞는지<br>한 번 더 확인해 주십시오</div><div class="nmcard"><div class="nmtop"><div class="nmk">제조1-B팀</div><div class="nm"><b id="nmcfnm"></b><span>님</span></div></div><div class="nmrows"><div><span>알림</span><b>이 이름으로 받습니다</b></div><div><span>근무시간</span><b>퇴근할 때마다 입력해 주십시오</b></div></div></div></div>
+    <div id="nmcf"><div class="av" id="nmcfav"></div><div class="nmq">이 폰을 쓰실 분이 맞는지<br>한 번 더 확인합니다</div><div class="nmcard"><div class="nmtop"><div class="nmk">제조1-B팀</div><div class="nm"><b id="nmcfnm"></b><span>님</span></div></div><div class="nmrows"><div><span>알림</span><b>이 이름으로 받습니다</b></div><div><span>근무시간</span><b>퇴근할 때마다 입력합니다</b></div></div></div></div>
     <input type="password" id="nmpin" inputmode="numeric" autocomplete="off" placeholder="총괄팀장 PIN" style="display:none">
     <p class="sub" id="nmmsg"></p>
     <div class="ob" id="nmob" style="grid-template-columns:1fr"><button id="nmno" type="button" style="display:none">취소</button><button id="nmgo" type="button" class="go" style="background:var(--accent);border-color:var(--accent)" disabled>이 이름으로 정하기</button></div>
@@ -4829,8 +4829,8 @@ SPX.start();
       <label>입사일<input type="date" id="rshire"></label>
       <div class="lb">상태<div class="chips" id="rsst"></div></div>
       <label id="rsdatew">날짜<input type="date" id="rsdate"></label>
-      <label>장비통계 표시 (선택)<input type="text" id="rsmark" maxlength="10" autocomplete="off" placeholder="예) 트랙 · 출하 담당이 아니면 비워 두십시오"></label>
-      <label>메모 (선택)<input type="text" id="rsmemo" maxlength="40" autocomplete="off" placeholder="특이사항이 없으면 비워 두십시오"></label>
+      <label>장비통계 표시 (선택)<input type="text" id="rsmark" maxlength="10" autocomplete="off" placeholder="예) 트랙 · 출하 담당이 아니면 비워 둡니다"></label>
+      <label>메모 (선택)<input type="text" id="rsmemo" maxlength="40" autocomplete="off" placeholder="특이사항이 없으면 비워 둡니다"></label>
       <div id="rsinfo"></div>
       <button type="button" id="rsdel">명단에서 지우기</button>
       <div id="rsdc" style="display:none"></div>
@@ -4892,7 +4892,7 @@ function $(id) { return document.getElementById(id); }
 function errText(e) {
   var m = e && e.message ? e.message : String(e);
   if (/network timeout/i.test(m)) return "서버 응답이 늦습니다. 잠시 뒤 다시 확인합니다.";   // ⏱ 2026-12-04 시간 초과는 연결 끊김과 구분 (서버가 바쁜 경우)
-  if (/failed to fetch|load failed|network/i.test(m)) return "서버에 연결할 수 없습니다. 네트워크를 확인해 주십시오.";
+  if (/failed to fetch|load failed|network/i.test(m)) return "서버에 연결할 수 없습니다. 네트워크를 확인합니다.";
   return m;
 }
 
@@ -5234,7 +5234,7 @@ function callRun(fn, args, editPin) {
   var pin0 = getPin();
   return rawCall(pin0, fn, args, editPin).then(function (j) {
     if (!j.ok) {
-      if (j.code === "PIN" && pin0 && getPin() === pin0) lockApp("PIN이 변경되었거나 맞지 않습니다. 다시 입력해 주십시오.");   // 2026-12-02 로그아웃 뒤(빈 PIN) 뒤에서 도는 요청이 로그인 화면을 처음으로 되돌리던 문제
+      if (j.code === "PIN" && pin0 && getPin() === pin0) lockApp("PIN이 변경되었거나 맞지 않습니다. 다시 입력합니다.");   // 2026-12-02 로그아웃 뒤(빈 PIN) 뒤에서 도는 요청이 로그인 화면을 처음으로 되돌리던 문제
       var err = new Error(j.error || "요청 실패");
       if (j.code === "EDIT") err.edit = true;
       throw err;
@@ -5297,7 +5297,7 @@ $("epgo").onclick = function () {
     EP.busy = false;
     $("epgo").disabled = false; $("epgo").textContent = "확인";
     if (j.ok) { sset("editPin", v); updLock(); closeEdit(true); return; }
-    if (j.code === "PIN") { closeEdit(false); lockApp("PIN이 변경되었거나 맞지 않습니다. 다시 입력해 주십시오."); return; }
+    if (j.code === "PIN") { closeEdit(false); lockApp("PIN이 변경되었거나 맞지 않습니다. 다시 입력합니다."); return; }
     $("epmsg").textContent = j.error || "편집 PIN이 올바르지 않습니다.";
     $("epmsg").className = "bad";
     $("epin").value = "";
@@ -5407,7 +5407,7 @@ var OB_IC = {
   block: obSvg('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>')
 };
 // ① PIN 화면 제목 (모드별)
-var GATE_T = { enter: "PIN을 입력해 주십시오", loading: "확인하고 있습니다", error: "연결할 수 없습니다", locked: "잠시 잠겼습니다", denied: "PIN이 필요합니다" };
+var GATE_T = { enter: "PIN을 입력합니다", loading: "확인하고 있습니다", error: "연결할 수 없습니다", locked: "잠시 잠겼습니다", denied: "PIN이 필요합니다" };
 
 function setGate(mode, msg, bad) {
   if (UPM.on) upReset();   // 🔑 개인 PIN 화면이었으면 원래 PIN 화면으로
@@ -5429,7 +5429,7 @@ function setGate(mode, msg, bad) {
   gi.className = "gicon obic" + (bad && mode !== "enter" ? " bad" : "");
   gi.style.display = mode === "enter" ? "none" : "";
   document.querySelector("#gate .gtitle").textContent = GATE_T[mode] || "제조1-B";
-  if (mode === "enter" && (!msg || msg === "PIN을 입력해 주십시오.")) { m.textContent = "B팀원은 개인톡으로 받은 편집 PIN을 입력해 주십시오\n보기 PIN은 열람용입니다"; m.style.whiteSpace = "pre-line"; }   // 👀 2026-11-19 보기 PIN · 편집 PIN 헷갈리지 않게
+  if (mode === "enter" && (!msg || msg === "PIN을 입력합니다.")) { m.textContent = "B팀원은 개인톡으로 받은 편집 PIN을 입력합니다\n보기 PIN은 열람용입니다"; m.style.whiteSpace = "pre-line"; }   // 👀 2026-11-19 보기 PIN · 편집 PIN 헷갈리지 않게
   obSteps("gst", ONB.on ? 1 : 0);
   $("gate").style.display = "flex";
   $("app").style.display = "none";
@@ -5454,7 +5454,7 @@ function showLocked() {
     if (left <= 0) {
       stopTimer();
       sdel("lockUntil"); sdel("pinFails");
-      setGate("enter", "다시 PIN을 입력해 주십시오.");
+      setGate("enter", "다시 PIN을 입력합니다.");
       return;
     }
     var min = Math.floor(left / 60000), sec = Math.ceil((left % 60000) / 1000);
@@ -5478,7 +5478,7 @@ function wipeScreens() {
   if (typeof SR !== "undefined") { SR.open = false; SR.idx = null; SR.sel = -1; $("sbar").style.display = "none"; $("srch").style.display = "none"; $("sq").value = ""; }
   $("hname").innerHTML = ""; $("hval").value = "";
   $("htop").style.display = "none"; $("hmiss").innerHTML = "";
-  $("hcur").textContent = "이름과 날짜를 선택하십시오."; $("hres").innerHTML = "";
+  $("hcur").textContent = "이름과 날짜를 선택합니다."; $("hres").innerHTML = "";
   $("hmon").innerHTML = ""; $("hmon").style.display = "none";
   $("upd").textContent = ""; $("d0").textContent = ""; $("d1").textContent = ""; $("d2").innerHTML = "";
 }
@@ -5492,7 +5492,7 @@ function lockApp(msg) {
   closeConfirm();
   $("epov").className = "ov"; EP.res = EP.rej = null;
   if (lockLeft() > 0) { showLocked(); return; }
-  setGate("enter", msg || "PIN을 입력해 주십시오.");
+  setGate("enter", msg || "PIN을 입력합니다.");
 }
 
 function unlock(pin, pre) {
@@ -5524,7 +5524,7 @@ function unlock(pin, pre) {
       if (pj && pj.code === "PIN") return;   // 잠금 처리됨
       if (cur < 2) render();
       if (cur === 6) renderSched();
-      toast("⚠️ " + ((pj && pj.error) || "서버에 연결할 수 없습니다. 네트워크를 확인해 주십시오."), true);
+      toast("⚠️ " + ((pj && pj.error) || "서버에 연결할 수 없습니다. 네트워크를 확인합니다."), true);
     });
   } else loadDash();
   if (cur === 2) loadUpload(); else idle(function () { if (!U.loaded) loadUpload(); }, "up");   // 🚦 금일/명일 먼저 · 업로드 현황은 그다음 (배지는 지난 값으로 먼저 보임)
@@ -5551,7 +5551,7 @@ function verify(pin, typed) {
     if (!j.ok && j.code === "VIPNAME") {   // 열람 PIN인데 이 폰 이름이 명단에 없음
       if (typed) { sdel("editPin"); sdel("viewOnly"); vipAsk(pin, null); return; }
       sdel("appPin"); sdel("vip");
-      setGate("enter", "명단에서 확인되지 않아 이용하실 수 없습니다.\n손성민님께 문의해 주십시오.", true); $("gmsg").style.whiteSpace = "pre-line";
+      setGate("enter", "명단에서 확인되지 않아 이용하실 수 없습니다.\n손성민님께 문의합니다.", true); $("gmsg").style.whiteSpace = "pre-line";
       return;
     }
     if (j.ok && j.data && j.data.level === "vip") {   // 열람 계정 (총괄팀장 · 생산관리 등): 데이터는 팀과 같게 · 수정은 못 함
@@ -5564,7 +5564,7 @@ function verify(pin, typed) {
       sset("vip", "1"); unlock(pin, pre); return;
     }
     if (j.ok && j.data && j.data.level === "dev") {   // 🛠 개발자 PIN → 개발자(이름) 게스트 (이 폰엔 게스트 열쇠만 저장)
-      if (!typed || !j.data.gt) { setGate("enter", "개발자 PIN은 이 화면에서 직접 넣어 주십시오.", true); return; }
+      if (!typed || !j.data.gt) { setGate("enter", "개발자 PIN은 이 화면에서 직접 넣습니다.", true); return; }
       guestAsk(j.data.gt, pre);
       return;
     }
@@ -5585,7 +5585,7 @@ function verify(pin, typed) {
       cwipe();
       if (!typed) {            // 저장돼 있던 PIN이 서버와 다름 (횟수에 넣지 않음)
         sdel("appPin");
-        setGate("enter", "저장된 PIN이 맞지 않습니다. 다시 입력해 주십시오.", true);
+        setGate("enter", "저장된 PIN이 맞지 않습니다. 다시 입력합니다.", true);
         return;
       }
       var f = parseInt(sget("pinFails") || "0", 10) + 1;
@@ -5598,11 +5598,11 @@ function verify(pin, typed) {
       }
       return;
     }
-    setGate("error", (j.error || "서버 오류") + "\n잠시 후 다시 시도해 주십시오.", true);
+    setGate("error", (j.error || "서버 오류") + "\n잠시 후 다시 시도합니다.", true);
     $("gmsg").style.whiteSpace = "pre-line";
   }).catch(function (e) {
     G.busy = false;
-    setGate("error", "서버에 연결할 수 없습니다.\n네트워크를 확인하고 다시 시도해 주십시오.", true);
+    setGate("error", "서버에 연결할 수 없습니다.\n네트워크를 확인하고 다시 시도합니다.", true);
     $("gmsg").style.whiteSpace = "pre-line";
   });
 }
@@ -5684,14 +5684,14 @@ function vipAsk(pin, pre, fixed, named) {
   var btn2 = function (t, fn) { if (!t) { sub.style.display = "none"; sub.onclick = null; return; } sub.style.display = ""; sub.disabled = false; sub.textContent = t; sub.onclick = fn; };
   var busy = function (b, t) { b.disabled = true; b.textContent = t; };
   function askName(msg, bad) {
-    view("본인 이름을 적어 주십시오", msg || "정자로 적어 주십시오\n예) 홍길동", bad); st("");
+    view("본인 이름을 적습니다", msg || "정자로 적습니다\n예) 홍길동", bad); st("");
     inp.parentNode.style.display = ""; inp.value = nm || sget("vipPend") || ""; go.textContent = "확인"; go.disabled = !inp.value.trim();
     btn2("");
     inp.oninput = function () { go.disabled = !inp.value.trim(); };
     inp.onkeydown = function (e) { if (e.key === "Enter" && !go.disabled) go.onclick(); };
     go.onclick = function () {
       var v = inp.value.replace(/\s+/g, "").trim();
-      if (!/^[가-힣]{2,5}$/.test(v)) { view("본인 이름을 적어 주십시오", "이름을 한글로 정확히 적어 주십시오\n예) 홍길동", true); return; }
+      if (!/^[가-힣]{2,5}$/.test(v)) { view("본인 이름을 적습니다", "이름을 한글로 정확히 적습니다\n예) 홍길동", true); return; }
       nm = v; check(go, "확인 중…");
     };
     setTimeout(function () { try { inp.focus(); } catch (e) {} }, 150);
@@ -5700,10 +5700,10 @@ function vipAsk(pin, pre, fixed, named) {
     busy(b, t);
     rawCall(pin, "vipCheck", [nm]).then(function (j) {
       var r = j && j.ok ? j.data : null;
-      if (!r || r.error) { b.disabled = false; b.textContent = "다시 시도"; view(T.textContent, (r && r.error) || (j && j.error) || "서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주십시오.", true); return; }
+      if (!r || r.error) { b.disabled = false; b.textContent = "다시 시도"; view(T.textContent, (r && r.error) || (j && j.error) || "서버에 연결할 수 없습니다. 잠시 후 다시 시도합니다.", true); return; }
       if (r.allowed) { if (r.title) VIP_TITLE[nm] = r.title; welcome(); return; }
       if (r.pending) waiting(); else notListed();
-    }).catch(function () { b.disabled = false; b.textContent = "다시 시도"; view(T.textContent, "서버에 연결할 수 없습니다.\n네트워크를 확인하고 다시 시도해 주십시오.", true); });
+    }).catch(function () { b.disabled = false; b.textContent = "다시 시도"; view(T.textContent, "서버에 연결할 수 없습니다.\n네트워크를 확인하고 다시 시도합니다.", true); });
   }
   function notListed() {
     inp.parentNode.style.display = "none"; st("");
@@ -5717,25 +5717,25 @@ function vipAsk(pin, pre, fixed, named) {
     var kind = ""; try { kind = devInfo().kind || ""; } catch (e) {}
     rawCall(pin, "vipRequest", [nm, kind]).then(function (j) {
       var r = j && j.ok ? j.data : null;
-      if (!r || r.error) { b.disabled = false; b.textContent = again ? "알림 다시 보내기" : "손성민님께 승인 요청"; view(T.textContent, (r && r.error) || (j && j.error) || "요청을 보내지 못했습니다. 잠시 후 다시 시도해 주십시오.", true); return; }
+      if (!r || r.error) { b.disabled = false; b.textContent = again ? "알림 다시 보내기" : "손성민님께 승인 요청"; view(T.textContent, (r && r.error) || (j && j.error) || "요청을 보내지 못했습니다. 잠시 후 다시 시도합니다.", true); return; }
       if (r.allowed) { welcome(); return; }
       try { sset("vipPend", nm); } catch (e) {}
       waiting(); notify();
-    }).catch(function () { b.disabled = false; b.textContent = "다시 시도"; view(T.textContent, "서버에 연결할 수 없습니다.\n네트워크를 확인하고 다시 시도해 주십시오.", true); });
+    }).catch(function () { b.disabled = false; b.textContent = "다시 시도"; view(T.textContent, "서버에 연결할 수 없습니다.\n네트워크를 확인하고 다시 시도합니다.", true); });
   }
   function notify() {
     st("손성민님 폰으로 알림 보내는 중", "ing"); sub.disabled = true;
     rawCall(pin, "vipNotify", []).then(function (j) {
       var r = j && j.ok ? j.data : null; sub.disabled = false;
       if (r && r.allowed) { if (r.title) VIP_TITLE[nm] = r.title; welcome(); return; }
-      if (!r || r.error) { st((r && r.error) || (j && j.error) || "알림을 보내지 못했습니다. 아래 버튼으로 다시 보내 주십시오.", "bad"); return; }
+      if (!r || r.error) { st((r && r.error) || (j && j.error) || "알림을 보내지 못했습니다. 아래 버튼으로 다시 보냅니다.", "bad"); return; }
       if (r.wait) st((r.at ? r.at + "에 알림을 보냈습니다" : "방금 알림을 보냈습니다") + " · 5분 뒤 다시 보낼 수 있습니다", "ok");
       else st("손성민님 폰으로 알림을 보냈습니다 · " + (r.at || ""), "ok");
-    }).catch(function () { sub.disabled = false; st("알림을 보내지 못했습니다. 아래 버튼으로 다시 보내 주십시오.", "bad"); });
+    }).catch(function () { sub.disabled = false; st("알림을 보내지 못했습니다. 아래 버튼으로 다시 보냅니다.", "bad"); });
   }
   function waiting() {
     inp.parentNode.style.display = "none";
-    view("승인을 기다리고 있습니다", nm + "님의 승인 요청이 접수되었습니다.\n승인되면 아래 [승인 확인]을 눌러 주십시오.");
+    view("승인을 기다리고 있습니다", nm + "님의 승인 요청이 접수되었습니다.\n승인되면 아래 [승인 확인]을 누릅니다.");
     go.disabled = false; go.textContent = "승인 확인";
     go.onclick = function () {
       busy(go, "확인 중…");
@@ -5743,7 +5743,7 @@ function vipAsk(pin, pre, fixed, named) {
         var r = j && j.ok ? j.data : null;
         if (r && r.allowed) { if (r.title) VIP_TITLE[nm] = r.title; welcome(); return; }
         go.disabled = false; go.textContent = "승인 확인";
-        view("승인을 기다리고 있습니다", "아직 승인 전입니다.\n승인되면 다시 [승인 확인]을 눌러 주십시오.");
+        view("승인을 기다리고 있습니다", "아직 승인 전입니다.\n승인되면 다시 [승인 확인]을 누릅니다.");
       }).catch(function () { go.disabled = false; go.textContent = "승인 확인"; toast("연결 실패", true); });
     };
     btn2("알림 다시 보내기", function () { notify(); });
@@ -5771,7 +5771,7 @@ function guestAsk(gt, pre) {
   $("gin").style.display = "none"; $("gpin").style.display = "none"; $("gbtns").style.display = "none";
   document.querySelector("#gate .gtitle").textContent = "개발자님 환영합니다";
   $("gicon").innerHTML = OB_IC.shield; $("gicon").className = "gicon obic";
-  var m = $("gmsg"); m.className = ""; m.textContent = "이 폰에서 쓸 이름을 넣어 주십시오.";
+  var m = $("gmsg"); m.className = ""; m.textContent = "이 폰에서 쓸 이름을 넣습니다.";
   $("gguest").style.display = "grid";
   var inp = $("ggname"), go = $("gggo");
   inp.value = ""; go.disabled = true;
@@ -5960,9 +5960,9 @@ $("gno").onclick = function () {
   setGate("denied", "PIN을 입력하지 않아서 화면을 표시할 수 없습니다.", true);
 };
 $("gretry").onclick = function () {
-  if (G.mode === "denied") { setGate("enter", "PIN을 입력해 주십시오."); return; }
+  if (G.mode === "denied") { setGate("enter", "PIN을 입력합니다."); return; }
   var p = getPin();
-  if (p) verify(p, false); else setGate("enter", "PIN을 입력해 주십시오.");
+  if (p) verify(p, false); else setGate("enter", "PIN을 입력합니다.");
 };
 // 위쪽 이름 표시 (잠그기 버튼 자리 · 2026-11-11)
 function meSync() {
@@ -6354,7 +6354,7 @@ function renderSched() {
 
   var s = schedData();
   if (!s) {
-    box.appendChild(el("div", "msg", R.dash ? "불러오는 중…" : out ? "출하 일정이 아직 없습니다. 새로고침을 눌러 보십시오. (서버 DashboardApp.gs 새 버전 배포 필요)" : "입고 일정 정보가 없습니다. 서버(DashboardApp.gs)를 새 버전으로 배포했는지 확인해 주십시오."));
+    box.appendChild(el("div", "msg", R.dash ? "불러오는 중…" : out ? "출하 일정이 아직 없습니다. 새로고침을 눌러 봅니다. (서버 DashboardApp.gs 새 버전 배포 필요)" : "입고 일정 정보가 없습니다. 서버(DashboardApp.gs)를 새 버전으로 배포했는지 확인합니다."));
     return;
   }
   if (s.error) { box.appendChild(el("div", "warn", s.error)); return; }
@@ -6700,7 +6700,7 @@ function upUndo(x, btn) {
     .then(function (r) {
       if (r && r.error) {
         var old = /이미 '완료'/.test(r.error);   // 예전 서버 (되돌리기 없음)
-        toast("⚠️ " + (old ? "서버가 아직 되돌리기를 모릅니다.\n손성민에게 알려 주십시오." : r.error), true);
+        toast("⚠️ " + (old ? "서버가 아직 되돌리기를 모릅니다.\n손성민에게 알립니다." : r.error), true);
         if (btn) { btn.disabled = false; btn.classList.remove("sure"); btn.textContent = "되돌리기"; }
         return;
       }
@@ -6768,7 +6768,7 @@ function renderUpload(d) {
   box.appendChild(sum);
 
   if (d.total) box.appendChild(el("div", "hint", "출하 빠른 순입니다. 서버 업로드를 마친 검수를 누르면 완료 처리 확인창이 열립니다. 작업자가 비어 있는 장비는 작업자 이름까지 입력해야 목록에서 사라집니다."));
-  if (d.people.some(function (p) { return p.items.some(function (it) { return it.un; }); })) box.appendChild(el("div", "hint", "Backlog 담당자 미지정은 Backlog에 팀과 담당자가 아직 없는 장비입니다. Backlog에서 지정해 주십시오."));
+  if (d.people.some(function (p) { return p.items.some(function (it) { return it.un; }); })) box.appendChild(el("div", "hint", "Backlog 담당자 미지정은 Backlog에 팀과 담당자가 아직 없는 장비입니다. Backlog에서 지정합니다."));
 
   d.people.forEach(function (p) {
     var card = el("div", "card up");
@@ -6991,7 +6991,7 @@ function renderInsp() {
     if (IN.lf && !ks.length) { var lfb = el("div", "lfbar"); lfb.appendChild(el("b", null, (IN.lf === "urg" ? "긴급 대기" : "NG") + " 장비 " + items.length + "대")); var lfx = el("button", null, "전체 보기"); lfx.type = "button"; lfx.onclick = function () { IN.lf = ""; renderInsp(); }; lfb.appendChild(lfx); list.appendChild(lfb); }
     if (!items.length) {
       var other = k && IN.site !== "all" && d.list.some(function (x) { return inspKey(x.e).indexOf(k) >= 0; });
-      list.appendChild(el("div", "msg", k ? "'" + IN.q + "' 장비의 " + (IN.site === "all" ? "" : IN.site + " ") + "수입검사가 없습니다." + (other ? "\n다른 사업장에는 있습니다 · 위에서 '전체'를 눌러 보십시오" : "") : "검사 대기 중인 " + (IN.site === "all" ? "B팀" : IN.site) + " 장비가 없습니다"));
+      list.appendChild(el("div", "msg", k ? "'" + IN.q + "' 장비의 " + (IN.site === "all" ? "" : IN.site + " ") + "수입검사가 없습니다." + (other ? "\n다른 사업장에는 있습니다 · 위에서 '전체'를 눌러 봅니다" : "") : "검사 대기 중인 " + (IN.site === "all" ? "B팀" : IN.site) + " 장비가 없습니다"));
       list.lastChild.style.whiteSpace = "pre-line";
       if (ks.length === 1 && items.length === 0) inspPre(k);
       return;
@@ -7358,7 +7358,7 @@ function nfCopy(t) {
     var ta = el("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta);
     ta.select(); try { document.execCommand("copy"); } catch (e) {} document.body.removeChild(ta);
   }
-  var ok = function () { toast("📋 복사했습니다\n나인벨 앱 '부적합 처리요청' 방에 붙여넣기 하십시오"); };
+  var ok = function () { toast("📋 복사했습니다\n나인벨 앱 '부적합 처리요청' 방에 붙여넣습니다"); };
   try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(ok, function () { fb(); ok(); }); return; } } catch (e) {}
   fb(); ok();
 }
@@ -7509,13 +7509,13 @@ function qrScan(done, onClose, opts) {
   var fitT = function () { setTimeout(fitBox, 60); };
   window.addEventListener("resize", fitT); if (window.visualViewport) window.visualViewport.addEventListener("resize", fitT);
   var stream = null, live = true, busy = false, tm = null, pause = 0, seen = {}, n = 0, cv = el("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
-  var base = "QR을 네모 안에 맞춰 주십시오";
+  var base = "QR을 네모 안에 맞춥니다";
   var fullT = false;   // 네모 / 화면 전체 번갈아
   var lab = null;   // 🔤 라벨 읽기 단계 { t, best, n, tries, t0, busy }
   function mode() {
     s1.className = multi ? "" : "on"; s2.className = multi ? "on" : "";
     cl.textContent = multi && n ? "완료 (" + n + "개)" : "닫기";
-    if (stream && !lab) msg.textContent = multi ? base + "\n한 장씩 비추면 계속 넣습니다" : opts && opts.label ? "라벨 전체를 네모 안에 맞춰 주십시오\nQR이 라벨 어디에 있어도 읽습니다" : base;
+    if (stream && !lab) msg.textContent = multi ? base + "\n한 장씩 비추면 계속 넣습니다" : opts && opts.label ? "라벨 전체를 네모 안에 맞춥니다\nQR이 라벨 어디에 있어도 읽습니다" : base;
   }
   s1.onclick = function () { multi = false; sset("qrMulti", "0"); mode(); };
   s2.onclick = function () { multi = true; sset("qrMulti", "1"); mode(); };
@@ -7539,7 +7539,7 @@ function qrScan(done, onClose, opts) {
       cl.textContent = "글자 없이 넣기"; cl.classList.add("go"); cl.style.visibility = "hidden";
       var L0 = lab;
       L0.t6 = setTimeout(function () { if (lab === L0 && !L0.done && live && !L0.wait && !L0.quick) cl.style.visibility = ""; }, 6000);
-      L0.t15 = setTimeout(function () { if (lab !== L0 || L0.done || !live) return; if (L0.busy) { L0.wait = true; msg.textContent = "✅ QR 확인 · " + L0.t + "\n🔤 거의 다 읽었습니다 · 잠시만 기다려 주십시오"; } else quickGo(); }, 15000);
+      L0.t15 = setTimeout(function () { if (lab !== L0 || L0.done || !live) return; if (L0.busy) { L0.wait = true; msg.textContent = "✅ QR 확인 · " + L0.t + "\n🔤 거의 다 읽었습니다 · 잠시만 기다립니다"; } else quickGo(); }, 15000);
       msg.textContent = "✅ QR 확인 · " + t + "\n라벨 글자도 읽겠습니다 · 그대로 잠깐만";
     }
     if (t !== lab.t || lab.busy || !shot) return;
@@ -7549,8 +7549,8 @@ function qrScan(done, onClose, opts) {
     lab.top.push({ shot: shot, sc: sc }); lab.top.sort(function (a, b) { return b.sc - a.sc; }); if (lab.top.length > 3) lab.top.length = 3;   // 선명한 장면 3장까지
     if (lab.quick && !lab.busy && lab.n >= 3) { quickGo(); return; }
     var bg = lab.best.g;
-    if (bg.inside < 0.99) msg.textContent = "✅ QR 확인 · " + t + "\n📏 라벨 글자가 다 보이게 조금 멀리서 비춰 주십시오";
-    else if (bg.q < 55) msg.textContent = "✅ QR 확인 · " + t + "\n🔍 조금만 더 가까이 비춰 주십시오";
+    if (bg.inside < 0.99) msg.textContent = "✅ QR 확인 · " + t + "\n📏 라벨 글자가 다 보이게 조금 멀리서 비춥니다";
+    else if (bg.q < 55) msg.textContent = "✅ QR 확인 · " + t + "\n🔍 조금만 더 가까이 비춥니다";
     var ready = lab.n >= 4 && bg.inside >= 0.99 && bg.q >= 55;
     if (ready || lab.n >= 14 || force) labRead();   // 사진 한 장이면 바로
   }
@@ -7578,7 +7578,7 @@ function qrScan(done, onClose, opts) {
       if (L.wait || (r.prj && r.ven) || r.pur || ((r.prj || r.ven) && L.tries >= 2) || L.tries >= 3) { labDone(r); return; }   // 발주번호만 읽혀도 자재팀 시트로 다 찾음
       // 못 읽었으면 다시 몇 장 모아서 한 번 더
       L.busy = false; L.best = null; L.n = 0; pause = 0;
-      msg.textContent = "✅ QR 확인 · " + L.t + "\n🔤 라벨 글자 한 번 더 읽는 중… (" + (L.tries + 1) + "/3) · 그대로 들고 있어 주십시오";
+      msg.textContent = "✅ QR 확인 · " + L.t + "\n🔤 라벨 글자 한 번 더 읽는 중… (" + (L.tries + 1) + "/3) · 그대로 들고 있습니다";
     }
   }
   function labDone(r) {
@@ -7600,7 +7600,7 @@ function qrScan(done, onClose, opts) {
     var c = el("span", r.ok ? "ok" : "no", (r.ok ? "✅ " : "⚠️ ") + t); got_.appendChild(c); got_.scrollLeft = 99999;
     box.classList.add("hit"); setTimeout(function () { box.classList.remove("hit"); }, 500);
     pause = Date.now() + 900; mode();
-    msg.textContent = r.ok ? "✅ " + t + " 넣었습니다\n다음 라벨을 비춰 주십시오" : "⚠️ " + t + "\n" + (r.msg || "못 넣었습니다");
+    msg.textContent = r.ok ? "✅ " + t + " 넣었습니다\n다음 라벨을 비춥니다" : "⚠️ " + t + "\n" + (r.msg || "못 넣었습니다");
   }
   // 이대로 넣기: ① 글자 읽는 중이면 끝날 때까지 기다림(바로 넣으면 처음부터 다시 읽어야 해서 더 느림)
   //            ② 아직 장면이 적으면 0.8초 더 모아서 가장 선명한 장면으로 → 창 닫고 글자는 뒤에서 읽음 (안 되면 2·3번째 장면으로 한 번 더)
@@ -7613,7 +7613,7 @@ function qrScan(done, onClose, opts) {
   cl.onclick = function () {
     if (lab && !lab.done) {
       var L = lab;
-      if (L.busy) { L.wait = true; cl.style.visibility = "hidden"; msg.textContent = "✅ QR 확인 · " + L.t + "\n🔤 거의 다 읽었습니다 · 잠시만 기다려 주십시오"; return; }
+      if (L.busy) { L.wait = true; cl.style.visibility = "hidden"; msg.textContent = "✅ QR 확인 · " + L.t + "\n🔤 거의 다 읽었습니다 · 잠시만 기다립니다"; return; }
       if (L.n >= 3) { quickGo(); return; }
       L.quick = true; cl.style.visibility = "hidden"; pause = 0;
       L.qt = setTimeout(quickGo, 800); return;
@@ -7630,7 +7630,7 @@ function qrScan(done, onClose, opts) {
       URL.revokeObjectURL(u);
       var W = im.naturalWidth, H = im.naturalHeight, tries = [1600, 1000, 2400];
       (function next(i) {
-        if (i >= tries.length || !live) { if (live) msg.textContent = "사진에서 QR을 못 찾았습니다 · QR이 크게 나오게 다시 찍어 주십시오"; return; }
+        if (i >= tries.length || !live) { if (live) msg.textContent = "사진에서 QR을 못 찾았습니다 · QR이 크게 나오게 다시 찍습니다"; return; }
         var k = Math.min(1, tries[i] / Math.max(W, H)); cv.width = Math.round(W * k); cv.height = Math.round(H * k);
         cx.drawImage(im, 0, 0, cv.width, cv.height);
         qrRead(cx.getImageData(0, 0, cv.width, cv.height), true).then(function (o) {
@@ -7649,7 +7649,7 @@ function qrScan(done, onClose, opts) {
         }).catch(function (e) { msg.textContent = (e && e.message) || "QR을 못 읽었습니다"; });
       })(0);
     };
-    im.onerror = function () { URL.revokeObjectURL(u); msg.textContent = "이 사진은 열 수 없는 형식입니다\n화면을 캡처한 사진이나 카메라로 다시 찍은 사진으로 올려 주십시오"; };
+    im.onerror = function () { URL.revokeObjectURL(u); msg.textContent = "이 사진은 열 수 없는 형식입니다\n화면을 캡처한 사진이나 카메라로 다시 찍은 사진으로 올립니다"; };
     im.src = u;
   };
   qrLib().catch(function (e) { msg.textContent = e.message; });
@@ -7678,7 +7678,7 @@ function qrScan(done, onClose, opts) {
     })
       .catch(function () { busy = false; tm = setTimeout(tick, 400); });
   }
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = "이 화면에선 카메라를 못 켭니다 · [사진으로]를 눌러 주십시오"; return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg.textContent = "이 화면에선 카메라를 못 켭니다 · [사진으로]를 누릅니다"; return; }
   qrCamGet()
     .then(function (st) {
       if (!live) { qrCamKeep(st); return; }
@@ -7686,7 +7686,7 @@ function qrScan(done, onClose, opts) {
       var p = vid.play(); if (p && p.catch) p.catch(function () {});
       mode(); tick();
     })
-    .catch(function () { msg.textContent = "카메라를 못 켰습니다 (권한 확인) · [사진으로]를 눌러 주십시오"; });
+    .catch(function () { msg.textContent = "카메라를 못 켰습니다 (권한 확인) · [사진으로]를 누릅니다"; });
 }
 /* ---------- 📷 카메라 다시 쓰기 ----------
  *  아이폰 홈 화면 앱은 카메라를 끄면 다음에 켤 때 '허용'을 또 물어봄 → QR 창을 닫아도 카메라를 바로 끄지 않고 쉬게(영상 멈춤) 둠
@@ -8095,7 +8095,7 @@ function renderMat() {
         }
       }
       var tip = el("div", "mtempty");
-      tip.appendChild(el("b", null, home.children.length ? "다른 장비는 위에서 찾아 주십시오" : "장비명을 찾아 보십시오"));
+      tip.appendChild(el("b", null, home.children.length ? "다른 장비는 위에서 찾습니다" : "장비명을 찾아 봅니다"));
       tip.appendChild(el("span", null, "전체 " + MT.list.length + "대 · 몇 글자만 쳐도 됩니다 (예: 159, GY03, MISC)"));
       home.appendChild(tip);
     };
@@ -8111,7 +8111,7 @@ function renderMat() {
       L = L.map(function (p, i) { return [p, i, nfPrjKey(p).indexOf(k)]; }).sort(function (a, b) { return a[2] - b[2] || (MC[b[0]] || 0) - (MC[a[0]] || 0) || a[1] - b[1]; }).map(function (x) { return x[0]; });
       var E = []; L.slice(0, 40).forEach(function (p) { mtEntries(p).forEach(function (x) { if (nfPrjKey(x[0]).indexOf(k) >= 0 || nfPrjKey(p).indexOf(k) >= 0) E.push(x); }); });
       E.forEach(function (x) { var b = el("button", null); b.type = "button"; b.appendChild(el("b", null, x[0])); if (x[2]) { b.className = "ty"; b.appendChild(el("small", null, x[2])); } b.onclick = function () { openMat(x[1], x[2]); }; b.addEventListener("pointerdown", function () { mtPre(x[1]); }, { passive: true }); lst.appendChild(b); });   // 🏷 Backlog처럼 장비명(EFEM · PROCESS) + TYPE, TYPE마다 한 칸
-      if (L.length > 40) lst.appendChild(el("div", "hint", "외 " + (L.length - 40) + "대 · 더 쳐서 좁혀 주십시오"));
+      if (L.length > 40) lst.appendChild(el("div", "hint", "외 " + (L.length - 40) + "대 · 더 쳐서 좁힙니다"));
     };
     inp.oninput = function () { MT.q = inp.value; draw();
       clearTimeout(MT.nar); MT.nar = setTimeout(function () {   // ⚡ 2026-12-01 몇 글자 쳐서 후보가 3대 이하로 좁혀지면 누르기 전에 미리 받음 (PC와 같게)
@@ -8271,7 +8271,7 @@ function renderMat() {
       c.appendChild(it);
     });
     wrap.appendChild(c);
-    if (shown > 400) wrap.appendChild(el("div", "hint", "너무 많아서 400개까지만 보입니다 · 찾기로 좁혀 주십시오"));
+    if (shown > 400) wrap.appendChild(el("div", "hint", "너무 많아서 400개까지만 보입니다 · 찾기로 좁힙니다"));
   };
   var tm;
   si.oninput = function () { MT.s = si.value; clearTimeout(tm); tm = setTimeout(draw, 150); };
@@ -8325,7 +8325,7 @@ function nfForm(box) {
     if (MV.length) MR = MV;   // 라벨 업체가 읽혔으면 그 업체가 납품한 장비만
     var MP = !S.prj && !S.st && !nfClean(f.proj) ? MR.map(function (x) { return x[0]; }).filter(function (v, i, a) { return v && a.indexOf(v) === i; }) : [];
     if (MP.length >= 2 && MP.length <= 8) {   // 라벨에서 장비를 못 읽었는데 이 품번을 발주한 장비가 몇 대면 → 눌러서 고르기
-      var dq = el("div", "nfsl w"); dq.appendChild(el("i", null, "장비")); dq.appendChild(el("b", null, "이 품번을 발주한 장비 중에서 골라 주십시오")); scanBox.appendChild(dq);
+      var dq = el("div", "nfsl w"); dq.appendChild(el("i", null, "장비")); dq.appendChild(el("b", null, "이 품번을 발주한 장비 중에서 고릅니다")); scanBox.appendChild(dq);
       var cq = el("div", "nfsalt");
       MP.forEach(function (p) { var b = el("button", null, p); b.type = "button"; b.onclick = function () { f.proj = f.pAuto = ""; setPrj(p, "직접 고름"); matApply(S); nfSave(); drawScan(); upd(); prjRe(); }; cq.appendChild(b); });
       scanBox.appendChild(cq);
@@ -8334,7 +8334,7 @@ function nfForm(box) {
       if (!S.prjChk) { var cg = el("div", "nfsalt"), bg = el("button", null, "그래도 " + S.prjGuess + " 넣기"); bg.type = "button"; bg.onclick = function () { f.proj = f.pAuto = ""; setPrj(S.prjGuess, "직접 고름"); S.prjGuess = ""; nfSave(); drawScan(); upd(); prjRe(); }; cg.appendChild(bg); scanBox.appendChild(cg); }
     } else line("장비", S.prj || (S.st ? "" : "못 찾음 · 직접 입력"), S.prjSrc || "", !S.prj && !S.st);
     if (S.venAlt && !S.ven) {
-      var d2 = el("div", "nfsl w"); d2.appendChild(el("i", null, "업체")); d2.appendChild(el("b", null, "라벨 글자가 흐립니다 · 맞는 업체를 눌러 주십시오")); scanBox.appendChild(d2);
+      var d2 = el("div", "nfsl w"); d2.appendChild(el("i", null, "업체")); d2.appendChild(el("b", null, "라벨 글자가 흐립니다 · 맞는 업체를 누릅니다")); scanBox.appendChild(d2);
       var ch = el("div", "nfsalt");
       S.venAlt.forEach(function (v) { var b = el("button", null, v); b.type = "button"; b.onclick = function () { S.ven = v; S.venAlt = null; nfSave(); drawScan(); upd(); }; ch.appendChild(b); });
       scanBox.appendChild(ch);
@@ -8354,7 +8354,7 @@ function nfForm(box) {
       var E = nfEntries(h.f), dt = new Date(h.t), b = el("button"); b.type = "button";
       b.appendChild(el("b", null, (dt.getMonth() + 1) + "/" + dt.getDate() + " " + ("0" + dt.getHours()).slice(-2) + ":" + ("0" + dt.getMinutes()).slice(-2)));
       b.appendChild(el("span", null, [E.map(function (e) { return e.proj; }).filter(Boolean).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(", "), E.map(function (e) { return e.pn; }).filter(Boolean).join(", "), nfClean(h.f.desc)].filter(Boolean).join(" · ")));
-      b.onclick = function () { NC.f = JSON.parse(JSON.stringify(h.f)); NC.f.req = myName() || NC.f.req || ""; nfSave(); renderNc(); window.scrollTo(0, 0); toast("최근 요청을 불러왔습니다 · 바꿀 곳만 고치십시오"); };
+      b.onclick = function () { NC.f = JSON.parse(JSON.stringify(h.f)); NC.f.req = myName() || NC.f.req || ""; nfSave(); renderNc(); window.scrollTo(0, 0); toast("최근 요청을 불러왔습니다 · 바꿀 곳만 고칩니다"); };
       hdt.appendChild(b);
     });
     top.appendChild(hdt);
@@ -8399,7 +8399,7 @@ function nfForm(box) {
       else if (!mv.length && f.vAuto && f.vend === f.vAuto && !wait) { f.vend = f.vAuto = ""; vin.value = ""; drawV(); }
     }
     var auto = mv.length === 1 && f.vend === mv[0] && f.vAuto === mv[0], asrc = auto ? (found.filter(function (x) { return x.mat && x.v === mv[0]; })[0] || {}).src || "" : "";
-    hint("vsrc", auto ? "📦 " + asrc.replace("자재팀 발주", "자재팀 발주거래처") + "로 자동으로 넣었습니다\n⚠️ 업체가 정확하지 않을 수 있습니다 · 맞는지 꼭 확인해 주십시오 (우리 쪽 귀책이면 아래 제조1팀 · 제조2팀 · 전장)" : wait && !found.length ? "업체 찾는 중…" : "", auto ? "w" : "");
+    hint("vsrc", auto ? "📦 " + asrc.replace("자재팀 발주", "자재팀 발주거래처") + "로 자동으로 넣었습니다\n⚠️ 업체가 정확하지 않을 수 있습니다 · 맞는지 꼭 확인합니다 (우리 쪽 귀책이면 아래 제조1팀 · 제조2팀 · 전장)" : wait && !found.length ? "업체 찾는 중…" : "", auto ? "w" : "");
     drawRef(auto ? [] : found);
   }
   // 📚 참고 버튼: 이 품번을 다른 장비에서 쓴 업체 (자동으로는 안 넣음 · 누르면 귀책에)
@@ -8410,7 +8410,7 @@ function nfForm(box) {
     var rec = [], bad = [];
     (found || []).forEach(function (x) { if (x.v) { if (!rec.some(function (y) { return y.v === x.v; })) rec.push(x); } else if (x.raw && bad.indexOf(x.raw) < 0) bad.push(x.raw); });
     if (rec.length) {
-      refBox.appendChild(el("div", "nfrech", "📦 자재팀 발주거래처 · 맞는 업체를 눌러 주십시오 (우리 쪽 귀책이면 아래 제조1팀 · 제조2팀)"));
+      refBox.appendChild(el("div", "nfrech", "📦 자재팀 발주거래처 · 맞는 업체를 누릅니다 (우리 쪽 귀책이면 아래 제조1팀 · 제조2팀)"));
       var rc = el("div", "nfc nfref nfrec");
       rec.forEach(function (x) {
         var b = el("button", f.vend === x.v ? "on" : ""); b.type = "button";
@@ -8421,7 +8421,7 @@ function nfForm(box) {
       refBox.appendChild(rc);
       return;   // 찾은 업체가 있으면 다른 장비 참고는 안 보여줌 (헷갈림 방지)
     }
-    if (bad.length) refBox.appendChild(el("div", "nfhint", "📦 발주 업체 '" + bad.join(", ") + "' 는 귀책 목록에 없는 이름입니다 · 목록에서 골라 주십시오"));
+    if (bad.length) refBox.appendChild(el("div", "nfhint", "📦 발주 업체 '" + bad.join(", ") + "' 는 귀책 목록에 없는 이름입니다 · 목록에서 고릅니다"));
     return;   // 다른 장비에서 쓴 업체(참고)는 안 띄움 · 장비를 넣으면 그 장비 자재팀 발주거래처가 귀책에 바로 들어감
     var has = 0;
     var pn = nfClean(f.pn), V = pn && !nfQuick(pn) ? NFV[nfPnKey(pn)] : null, MM = pn && !nfQuick(pn) ? NFM[nfPnKey(pn)] : null;
@@ -8439,7 +8439,7 @@ function nfForm(box) {
         if (String(x[2]) > o.at) o.at = String(x[2]);
       });
     });
-    if (!list.length) { if (!nfClean(f.vend) && !(V.i.length || V.n.length || V.l.length || (V.m || []).length)) refBox.appendChild(el("div", "nfhint", "이 품번은 수입검사·부적합·이전 요청 기록이 없습니다 · 귀책을 직접 골라 주십시오")); return; }
+    if (!list.length) { if (!nfClean(f.vend) && !(V.i.length || V.n.length || V.l.length || (V.m || []).length)) refBox.appendChild(el("div", "nfhint", "이 품번은 수입검사·부적합·이전 요청 기록이 없습니다 · 귀책을 직접 고릅니다")); return; }
     list.sort(function (a, b) { return b.n - a.n || (a.at < b.at ? 1 : -1); });
     refBox.appendChild(el("div", "nfhint", nfClean(f.proj)
       ? "📚 참고: 이 품번을 다른 장비에서 쓴 업체 (장비마다 다를 수 있습니다 · 누르면 들어갑니다)"
@@ -8472,7 +8472,7 @@ function nfForm(box) {
           var same = rows.filter(function (x) { return pns.indexOf(nfPnKey(x[6])) >= 0; });
           if (same.length) {
             var x = same[same.length - 1], open = same.filter(function (y) { return !y[0]; }).length;
-            t = "⚠️ 이 장비 부적합 대장에 같은 품번 " + same.length + "건" + (open ? " (미처리 " + open + ")" : "") + " · 최근: " + [ncShow(x[2]), x[5] || x[12]].filter(Boolean).join(" ") + "\n이미 요청한 건 아닌지 확인해 주십시오";
+            t = "⚠️ 이 장비 부적합 대장에 같은 품번 " + same.length + "건" + (open ? " (미처리 " + open + ")" : "") + " · 최근: " + [ncShow(x[2]), x[5] || x[12]].filter(Boolean).join(" ") + "\n이미 요청한 건 아닌지 확인합니다";
           }
         }
       }
@@ -8500,7 +8500,7 @@ function nfForm(box) {
     var pr = nfClean(f.proj);
     PW.forEach(function (d) { d(); });
     var vn = nfClean(f.vend);
-    hint("ven", vn && !nfVenOk(vn) ? "'" + vn + "'는 귀책 목록에 없습니다. 목록에서 골라 주십시오. (메시지에 안 들어갑니다)" : "", "e");
+    hint("ven", vn && !nfVenOk(vn) ? "'" + vn + "'는 귀책 목록에 없습니다. 목록에서 고릅니다. (메시지에 안 들어갑니다)" : "", "e");
     var rq = nfClean(f.req);
     hint("req", rq && R && R.who && R.who.length && R.who.indexOf(rq) < 0 ? "B팀 명단에 없는 이름입니다." : "", "w");
     selfBtn.classList.toggle("on", NF_SELF.test(f.note || ""));
@@ -8559,7 +8559,7 @@ function nfForm(box) {
       var lx = LQ.filter(function (x) { return !here.some(function (h) { return nfPrjKey(h[0]) === nfPrjKey(x[0]); }); });
       if (lx.length && !srv || lx.length && !here.length) { lst.appendChild(el("div", "nfpsh lrn", "🧠 '" + nfClean(v) + "'(으)로 " + (lx.some(function (x) { return x[3]; }) ? "전에 고른" : "팀이 고른") + " 품번")); lx.slice(0, 4).forEach(function (x) { btn([x[0], x[1], ""], true); }); }
       if (here.length || lx.length) {}
-      else if (ok && hasP && matOn && !srv.hit) lst.appendChild(el("div", "nfpsh", (nfCode(f.proj) ? nfPrjFix(f.proj) : nfClean(f.proj)) + " 발주 품목에 없습니다 · 다른 말로 찾거나 품번을 직접 쳐 주십시오"));
+      else if (ok && hasP && matOn && !srv.hit) lst.appendChild(el("div", "nfpsh", (nfCode(f.proj) ? nfPrjFix(f.proj) : nfClean(f.proj)) + " 발주 품목에 없습니다 · 다른 말로 찾거나 품번을 직접 칩니다"));
       if (all.length) { if (here.length || nfClean(f.proj)) lst.appendChild(el("div", "nfpsh", "전체 품번 목록 (모든 장비)")); all.slice(0, here.length ? 4 : 10).forEach(function (x) { btn(x, false); }); }
     }
     function look(fix) {
@@ -8573,7 +8573,7 @@ function nfForm(box) {
         srv = r ? { q: v, nm: [], here: r.here || [], matOk: !!r.matOk, hit: !!(r.hit && r.hit.length) } : null;
         draw();
         if (r && ((r.eq && r.eq.length) || r.vs)) upd();   // 이 품번이 들어온 장비 · 귀책 업체 · 참고 버튼 갱신
-        if (!r) { setPend(false); upd(); hint(hk, "응답이 늦습니다 · 칸을 다시 눌러 주십시오", "w"); return; }
+        if (!r) { setPend(false); upd(); hint(hk, "응답이 늦습니다 · 칸을 다시 누릅니다", "w"); return; }
         // 품번이 정확히 같은지는 하이픈·띄어쓰기·대소문자 빼고 비교 (12pf00p52 = 12P-F00P5-2)
         var ex = (r.hit || []).filter(function (h) { return nfPnKey(h[0]) === nfPnKey(v); })[0]
           || (r.here || []).filter(function (h) { return nfPnKey(h[0]) === nfPnKey(v); })[0];
@@ -8582,9 +8582,9 @@ function nfForm(box) {
         var cand = (r.here && r.here.length) || lrnQ(v).length;
         setPend(!ex && !!cand); draw(); upd();   // 정확한 품번이거나 목록에 없는 품번(직접 입력)이면 완료 · 후보만 있으면 고를 때까지 필수
         if (ex) hint(hk, "품명: " + (ex[1] || "-"));
-        else if (cand) hint(hk, "👇 아래 목록에서 품번을 눌러 주십시오", "pick");
+        else if (cand) hint(hk, "👇 아래 목록에서 품번을 누릅니다", "pick");
         else if (!nfClean(f.proj) && !/[0-9]/.test(v)) hint(hk, "🏭 장비를 먼저 넣으면 품명으로 찾을 수 있습니다", "pick");
-        else hint(hk, foc ? "" : "자재팀 발주 목록에 없는 품번입니다 · 맞는지 확인해 주십시오", "w");   // 치는 중엔 경고 안 띄움
+        else hint(hk, foc ? "" : "자재팀 발주 목록에 없는 품번입니다 · 맞는지 확인합니다", "w");   // 치는 중엔 경고 안 띄움
       }, false, nfClean(f.proj));
     }
     input.addEventListener("focus", function () { foc = true; draw(); });
@@ -8632,10 +8632,10 @@ function nfForm(box) {
         bt.onclick = function () { set(p[0]); input.value = p[0]; foc = false; draw(); upd(); input.blur(); };
         lst.appendChild(bt);
       });
-      if (foc && hit.length > 8) lst.appendChild(el("div", "nfhint", "외 " + (hit.length - 8) + "개 · 더 쳐서 좁혀 주십시오"));
+      if (foc && hit.length > 8) lst.appendChild(el("div", "nfhint", "외 " + (hit.length - 8) + "개 · 더 쳐서 좁힙니다"));
       // 경고는 맞는 게 하나도 없을 때 · 또는 칸에서 나왔을 때만
       var bad = q && R && R.prj && R.prj.length && !exact && (!foc || !hit.length);
-      hint(hk, bad ? "프로젝트 목록에 없는 이름입니다. 맞는지 확인해 주십시오." : "", "w");
+      hint(hk, bad ? "프로젝트 목록에 없는 이름입니다. 맞는지 확인합니다." : "", "w");
     }
     input.addEventListener("focus", function () { foc = true; draw(); });
     input.addEventListener("blur", function () {
@@ -8815,7 +8815,7 @@ function nfForm(box) {
       matApply(S);
       S.st = ""; S.ms = Date.now() - t0; S.done = "읽기 완료 · " + Math.max(1, Math.round(S.ms / 1000)) + "초";
       nfSave(); drawScan(); upd();
-      toast(S.prj || S.prjGuess ? "라벨 읽기 완료" : "라벨 읽기 완료 · 장비는 직접 넣어 주십시오");
+      toast(S.prj || S.prjGuess ? "라벨 읽기 완료" : "라벨 읽기 완료 · 장비는 직접 넣습니다");
     }).catch(function (e) { OCR_PROG = null; if (f.scan !== S) return; S.st = "🔤 라벨 글자를 못 읽었습니다 (" + ((e && e.message) || "오류") + ")"; drawScan(); });
   }
   qb.onclick = function () {
@@ -8828,7 +8828,7 @@ function nfForm(box) {
       return r;
     }, function () {   // 창 닫힐 때 한 번에 다시 그림
       drawRows(); nin3.dispatchEvent(new Event("input")); upd();
-      if (n0 > 1 && f.scan) { f.scan.st = "📷 " + n0 + "개 넣었습니다 · 품번마다 수량을 넣어 주십시오"; drawScan(); }
+      if (n0 > 1 && f.scan) { f.scan.st = "📷 " + n0 + "개 넣었습니다 · 품번마다 수량을 넣습니다"; drawScan(); }
     }, { label: ocrP, onQr: function (t) { OCR_PN = t; OCR_TXT = ""; nfPart(t, function () {}, true); } });
   };
   pnw.appendChild(nin3); pnw.appendChild(qb);
@@ -8837,7 +8837,7 @@ function nfForm(box) {
   var needP = el("div", "nfhn w"); needP.style.display = "none"; r3.insertBefore(needP, pnw.nextSibling);
   function needPrj() {
     if (nfClean(f.proj)) { needP.style.display = "none"; return false; }
-    needP.textContent = "장비명을 먼저 입력해 주십시오"; needP.style.display = "";
+    needP.textContent = "장비명을 먼저 입력합니다"; needP.style.display = "";
     var rr = pin.closest(".nfr"); if (rr) { rr.classList.remove("flash"); void rr.offsetWidth; rr.classList.add("flash"); rr.scrollIntoView({ behavior: "smooth", block: "center" }); }
     setTimeout(function () { try { pin.focus({ preventScroll: true }); } catch (e) {} }, 350);
     return true;
@@ -9258,7 +9258,7 @@ function openOpCard(p, names) {
   OP.it = null; OP.prev = "";
   $("opttl").textContent = "작업자 수정 (FT)";
   $("opwho").textContent = p.name + " 이름으로 적힌 장비";
-  $("opnow").style.display = ""; $("opnow").textContent = "고칠 장비를 골라 주십시오.";
+  $("opnow").style.display = ""; $("opnow").textContent = "고칠 장비를 고릅니다.";
   $("opsub").style.display = "none"; $("opclr").style.display = "none";
   $("opin").style.display = "none"; $("opgo").style.display = "none"; $("opno").style.gridColumn = "1 / -1";
   var ch = $("opchips"); ch.innerHTML = "";
@@ -9299,7 +9299,7 @@ $("opgo").onclick = function () {
   var it = OP.it;
   var op = ($("opin").value.trim() || OP.pick).trim();
   if (!it) return;
-  if (!op) { toast("⚠️ 작업자를 고르거나 이름을 입력해 주십시오.", true); return; }
+  if (!op) { toast("⚠️ 작업자를 고르거나 이름을 입력합니다.", true); return; }
   // ⚡ 2026-11-14: 편집 PIN이 이미 있으면 기다리지 않음 → 바로 닫고 목록에서 빼고, 서버 저장은 뒤에서 (실패하면 되돌리고 알림)
   if (sget("editPin")) {
     var prv = OP.prev;
@@ -9315,7 +9315,7 @@ $("opgo").onclick = function () {
       .catch(function (e) {
         U.pend = U.pend.filter(function (x) { return !(x.row === it.row && x.op); });   // 목록에 다시 보이게
         U.msg = { err: true, t: "저장 실패: " + errText(e) };
-        toast(U.msg.t + " · 다시 입력해 주십시오", true);
+        toast(U.msg.t + " · 다시 입력합니다", true);
         loadUpload();
       });
     return;
@@ -9884,7 +9884,7 @@ function renderStats(d) {
       });
       if (d.review.items.length) rv.appendChild(ul);
       else rv.appendChild(el("div", "rvd", "※ '장비통계_검토필요' 시트를 찾지 못해 장비 목록은 표시할 수 없습니다."));
-      rv.appendChild(el("div", "rvd", "점수 확정은 시트 '장비통계_검토필요'의 F열(수동점수)에 입력해 주십시오."));
+      rv.appendChild(el("div", "rvd", "점수 확정은 시트 '장비통계_검토필요'의 F열(수동점수)에 입력합니다."));
       box.appendChild(rv);
     }
   }
@@ -10460,7 +10460,7 @@ function loadEquipIndex(force) {
     return "";
   }).catch(function (e) {
     SR.loading = false;
-    SR.err = /알 수 없는/.test(errText(e)) ? "서버(Api.gs, DashboardApp.gs)를 새 버전으로 배포해 주십시오." : errText(e);
+    SR.err = /알 수 없는/.test(errText(e)) ? "서버(Api.gs, DashboardApp.gs)를 새 버전으로 배포합니다." : errText(e);
     renderSearch();
     return SR.err;
   });
@@ -11085,7 +11085,7 @@ function venStamp(idx) {   // Backlog 데이터 기준 시각 (예전 안내 줄
   return el("div", "hint", "Backlog Data · " + (idx.built || "--:--") + " 기준");
 }
 function renderVendor(box, idx, today) {
-  if (!idx.rows.length || idx.rows[0].length < 9) { box.appendChild(el("div", "msg", SR.loading ? "업체 정보 받는 중…" : "서버(DashboardApp.gs)를 새 버전으로 배포해 주십시오.")); return; }
+  if (!idx.rows.length || idx.rows[0].length < 9) { box.appendChild(el("div", "msg", SR.loading ? "업체 정보 받는 중…" : "서버(DashboardApp.gs)를 새 버전으로 배포합니다.")); return; }
   var gs = venGroups(idx, today), m = +today.slice(5, 7);
   if (SR.ven === "") {   // 📋 업체 목록
     gs.sort(function (a, b) { return (b.ing.length - a.ing.length) || (b.out.length - a.out.length) || (a.v < b.v ? -1 : 1); });
@@ -11335,7 +11335,7 @@ function renderEquipDetail(box, r, stages, today, canBack) {
   if (!r[3]) {   // ▲ 팀/담당자 미지정 → 상세 바로 아래 눈에 띄는 안내
     var uw = el("div", "unwarn");
     uw.appendChild(el("b", null, "▲ 팀/담당자 미지정 장비입니다"));
-    uw.appendChild(el("span", null, "Backlog에 담당 팀(A/B)과 담당자가 아직 없습니다.\nBacklog에서 지정해 주십시오."));
+    uw.appendChild(el("span", null, "Backlog에 담당 팀(A/B)과 담당자가 아직 없습니다.\nBacklog에서 지정합니다."));
     box.appendChild(uw);
   }
 
@@ -11720,7 +11720,7 @@ function renderMissing(m) {
   if (m.weekend) {   // 🗓 주말: 미입력 체크 안 함, 출근해서 입력한 사람만
     if (!m.worked || !m.worked.length) { b.style.display = "none"; return; }   // 아무도 안 적었으면 줄 자체를 안 보여줌
     b.className = "wkmsg";
-    b.appendChild(document.createTextNode("주말(" + m.label + ") · 출근했으면 근무시간을 입력해 주십시오"));
+    b.appendChild(document.createTextNode("주말(" + m.label + ") · 출근했으면 근무시간을 입력합니다"));
     b.appendChild(document.createElement("br"));
     b.appendChild(el("small", null, "오늘 입력: " + m.worked.join(", ")));
     return;
@@ -12077,7 +12077,7 @@ function checkMonth() {
     var k = hMonthInfo(d);
     w.style.display = "block";
     if (!k.view) { w.textContent = "근무시간은 올해 1월부터 " + k.nx + "월까지만 볼 수 있습니다."; ok = false; }
-    else if (k.leaveOnly) { w.className = "warn info"; w.textContent = "" + k.m + "월은 아직이라 연차·반차·공가만 미리 넣을 수 있습니다.\n근무시간은 " + k.m + "월이 되면 넣어 주십시오."; }
+    else if (k.leaveOnly) { w.className = "warn info"; w.textContent = "" + k.m + "월은 아직이라 연차·반차·공가만 미리 넣을 수 있습니다.\n근무시간은 " + k.m + "월이 되면 넣습니다."; }
     else if (!k.cur) { w.className = "warn info"; w.textContent = "" + k.m + "월 근무시간입니다. 여기서 바로 입력·수정할 수 있습니다."; }
     else w.style.display = "none";
   }
@@ -12326,7 +12326,7 @@ function gridCell(name, date) {
 function refreshCell() {
   var name = $("hname").value, date = $("hdate").value;
   var box = $("hcur");
-  if (!H.meta || !name || !date) { box.textContent = "이름과 날짜를 선택하십시오."; $("hmon").style.display = "none"; return; }
+  if (!H.meta || !name || !date) { box.textContent = "이름과 날짜를 선택합니다."; $("hmon").style.display = "none"; return; }
   checkMonth();
   if (!hMonthInfo(date).view) { box.textContent = "-"; $("hmon").style.display = "none"; return; }
   var t = ++H.token;
@@ -12460,10 +12460,10 @@ function updNote() {
 function hRangeDays() {
   var a = $("hrstart").value || $("hdate").value, b = $("hrend").value, mx = $("hdate").max || "";
   var o = { days: [], we: 0, hol: [], err: "" };
-  if (!a) { o.err = "시작 날짜를 골라 주십시오."; return o; }
-  if (!b) { o.err = "끝나는 날을 골라 주십시오."; return o; }
+  if (!a) { o.err = "시작 날짜를 고릅니다."; return o; }
+  if (!b) { o.err = "끝나는 날을 고릅니다."; return o; }
   if (b < a) { o.err = "끝나는 날이 시작 날짜보다 앞입니다."; return o; }
-  if (mx && b > mx) { o.err = "끝나는 날은 " + (+mx.slice(5, 7)) + "/" + (+mx.slice(8)) + "까지만 고를 수 있습니다.\n그 뒤는 다음 달에 이어서 넣어 주십시오."; return o; }
+  if (mx && b > mx) { o.err = "끝나는 날은 " + (+mx.slice(5, 7)) + "/" + (+mx.slice(8)) + "까지만 고를 수 있습니다.\n그 뒤는 다음 달에 이어서 넣습니다."; return o; }
   var p = a.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]), n = 0;
   while (n++ < 120) {
     var y = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
@@ -12474,7 +12474,7 @@ function hRangeDays() {
     else o.days.push(y);
     d.setDate(d.getDate() + 1);
   }
-  if (o.days.length > 45) o.err = "한 번에 45일까지만 넣을 수 있습니다. 나눠서 넣어 주십시오.";
+  if (o.days.length > 45) o.err = "한 번에 45일까지만 넣을 수 있습니다. 나눠서 넣습니다.";
   else if (!o.days.length) o.err = "고른 기간이 전부 주말 · 공휴일입니다.";
   return o;
 }
@@ -12518,7 +12518,7 @@ function doRangeSave(kind, note, force) {
   function show() {
     var n = Math.min(i, list.length);
     $("hsave").textContent = "저장 중… " + n + "/" + list.length + "일";
-    prog.textContent = "저장 중입니다 · " + n + "/" + list.length + "일 완료 · 화면을 닫지 말아 주십시오";
+    prog.textContent = "저장 중입니다 · " + n + "/" + list.length + "일 완료 · 화면을 닫으면 저장이 멈춥니다";
     fill.style.width = Math.round(n * 100 / list.length) + "%";
   }
   function finish(errMsg) {
@@ -12546,7 +12546,7 @@ function doRangeSave(kind, note, force) {
     if (needOw) {
       H.confirm = true; H.rangeSkip = tot.skip.map(function (x) { return x.d; });
       $("hsave").textContent = "덮어쓰기 확인"; $("hsave").className = "save confirm";
-      res.appendChild(el("div", "warn", "이미 값이 있는 날 " + tot.skip.length + "일은 건너뛰었습니다: " + tot.skip.map(function (x) { return md(x.d) + "(" + x.cur + ")"; }).join(", ") + "\n이 날들도 " + kind + "로 덮어쓰려면 한 번 더 눌러 주십시오."));
+      res.appendChild(el("div", "warn", "이미 값이 있는 날 " + tot.skip.length + "일은 건너뛰었습니다: " + tot.skip.map(function (x) { return md(x.d) + "(" + x.cur + ")"; }).join(", ") + "\n이 날들도 " + kind + "로 덮어쓰려면 한 번 더 누릅니다."));
       hReloadSoon();   // ⚡ 2026-11-23
       return;
     }
@@ -12572,9 +12572,9 @@ function doRangeSave(kind, note, force) {
 function doSave(value, force, delForce) {
   if (H.busy) return;
   var name = $("hname").value, date = $("hdate").value;
-  if (!name || !date) { showHErr("이름과 날짜를 선택해 주십시오."); return; }
+  if (!name || !date) { showHErr("이름과 날짜를 선택합니다."); return; }
   if (!checkMonth()) return;
-  if (!value || !String(value).trim()) { showHErr("입력값을 넣어 주십시오."); return; }
+  if (!value || !String(value).trim()) { showHErr("입력값을 넣습니다."); return; }
   // 🔒 남의 이름: 연차류(입력·덮어쓰기·지우기)는 본인 또는 관리자만
   if (isChief()) { showHErr("총괄팀장은 근무시간을 보기만 할 수 있습니다."); return; }
   // 🔒 남의 이름: 숫자 대신 입력은 OK, 연차류(입력·덮어쓰기·schedule 삭제)와 칸 비우기는 본인 또는 관리자만
@@ -12586,7 +12586,7 @@ function doSave(value, force, delForce) {
   // ✋ 남의 이름으로 저장할 때 확인 (칸 비우기는 지우기 창에서 이미 확인)
   if (isOther(name) && value !== "__CLEAR__" && !H.otherOK) {
     var dp = date.split("-");
-    $("otmsg").textContent = name + "님 " + (+dp[1]) + "/" + (+dp[2]) + " 근무시간을 " + myName() + "님이 입력합니다. 계속하시겠습니까?";
+    $("otmsg").textContent = name + "님 " + (+dp[1]) + "/" + (+dp[2]) + " 근무시간을 " + myName() + "님이 입력합니다. 확인을 누르면 계속합니다.";
     $("otov").className = "ov on";
     H.otherArgs = [value, force, delForce];
     return;
@@ -12602,14 +12602,14 @@ function doSave(value, force, delForce) {
   var lo = hMonthInfo(date).leaveOnly;
   if (lo && value !== "__CLEAR__" && !LEAVE_RX.test(String(value).trim())) {
     var mm0 = +date.slice(5, 7);
-    showHErr(mm0 + "월은 아직이라 연차·반차·공가만 미리 넣을 수 있습니다.\n근무시간은 " + mm0 + "월이 되면 넣어 주십시오."); return;
+    showHErr(mm0 + "월은 아직이라 연차·반차·공가만 미리 넣을 수 있습니다.\n근무시간은 " + mm0 + "월이 되면 넣습니다."); return;
   }
   if (value !== "__CLEAR__") {
     var lm = String(value).trim().match(LEAVE_RX);
     if (lm && HALF_HRS[lm[1]] && lo) { leave = lm[1]; value = HALF_HRS[lm[1]]; }   // 다음 달 반차: 근무시간은 그 달에 (서버는 schedule에만 기록)
     else if (lm && HALF_HRS[lm[1]]) {   // 반차: 칸에는 근무시간 숫자, schedule에는 반차
       var hrs = $("hhrs").value.trim();
-      if (!/^\d+(\.\d+)?$/.test(hrs)) { showHErr("반차일 때는 실제 근무시간을 숫자로 넣어 주십시오. (예: 4)"); return; }
+      if (!/^\d+(\.\d+)?$/.test(hrs)) { showHErr("반차일 때는 실제 근무시간을 숫자로 넣습니다. (예: 4)"); return; }
       leave = lm[1]; value = hrs;
     }
   }
@@ -12618,7 +12618,7 @@ function doSave(value, force, delForce) {
   if (!H.confirm && !force && value !== "__CLEAR__" && lc0 && lc0.name === name && lc0.ymd === date && !lc0.past && ((cv0 !== "" && !WEEKEND_MARK.test(cv0)) || lc0.formula)) {
     H.confirm = true; $("hsave").textContent = "덮어쓰기 확인"; $("hsave").className = "save confirm";
     var res0 = $("hres"); res0.innerHTML = "";
-    res0.appendChild(el("div", "warn", "이미 '" + (cv0 === "" ? "(수식)" : cv0) + "' 값이" + (lc0.formula ? "(수식)" : "") + " 들어 있습니다. 덮어쓰려면 한 번 더 눌러 주십시오."));
+    res0.appendChild(el("div", "warn", "이미 '" + (cv0 === "" ? "(수식)" : cv0) + "' 값이" + (lc0.formula ? "(수식)" : "") + " 들어 있습니다. 덮어쓰려면 한 번 더 누릅니다."));
     return;
   }
   var fv = hFastOK(name, date, value, note, leave, delSched, force);
@@ -12640,7 +12640,7 @@ function doSave(value, force, delForce) {
         $("hsave").className = "save confirm";
         res.appendChild(el("div", "warn",
           "이미 '" + (r.cur === "" ? "(수식)" : r.cur) + "' 값이" + (r.formula ? "(수식)" : "") +
-          " 들어 있습니다. 덮어쓰려면 한 번 더 눌러 주십시오."));
+          " 들어 있습니다. 덮어쓰려면 한 번 더 누릅니다."));
         return;
       }
       if (r.ok) {
@@ -12682,7 +12682,7 @@ function doSave(value, force, delForce) {
         var want = value === "__CLEAR__" ? "" : String(value).replace(/\s*\(.*$/, "").trim(), md2 = (+date.slice(5, 7)) + "/" + (+date.slice(8, 10));
         var rs = $("hres"); rs.innerHTML = ""; rs.appendChild(el("div", "okmsg", "서버 응답이 늦어 " + md2 + " 저장 여부를 확인하고 있습니다"));
         hVerify(name, date, want, function (cv) { resetConfirm(); H.otherOK = false; rs.innerHTML = ""; rs.appendChild(el("div", "okmsg", "저장 완료 · " + name + " " + md2 + " → " + (cv === "" ? "(비움)" : cv))); toast("저장 완료 · " + name + " " + md2); $("hval").value = ""; H.loaded = false; refreshCell(); },
-          function () { showHErr("저장되지 않았습니다 · 다시 눌러 주십시오"); toast(md2 + " 저장되지 않았습니다 · 다시 눌러 주십시오", true); });
+          function () { showHErr("저장되지 않았습니다 · 다시 누릅니다"); toast(md2 + " 저장되지 않았습니다 · 다시 누릅니다", true); });
         return;
       }
       showHErr("저장 실패: " + errText(e));
@@ -12808,11 +12808,11 @@ function hSaveFast(name, date, v, sendV, note, leave, ow) {
         });
         return;
       }
-      if (r.error) { if (r.admBad) adminOff(); back(r.error + " · 다시 입력해 주십시오"); toast(md + " 저장 실패: " + r.error, true); return; }
+      if (r.error) { if (r.admBad) adminOff(); back(r.error + " · 다시 입력합니다"); toast(md + " 저장 실패: " + r.error, true); return; }
       if (r.needConfirm) {   // 그 사이 다른 사람이 값을 넣음 → 덮어쓰기 확인 단계로
-        back("이미 '" + (r.cur === "" ? "(수식)" : r.cur) + "' 값이" + (r.formula ? "(수식)" : "") + " 들어 있습니다. 덮어쓰려면 한 번 더 눌러 주십시오.");
+        back("이미 '" + (r.cur === "" ? "(수식)" : r.cur) + "' 값이" + (r.formula ? "(수식)" : "") + " 들어 있습니다. 덮어쓰려면 한 번 더 누릅니다.");
         if ($("hname").value === name && $("hdate").value === date) { H.confirm = true; $("hsave").textContent = "덮어쓰기 확인"; $("hsave").className = "save confirm"; refreshCell(); }
-        toast(md + "에 이미 값이 있습니다 · 확인해 주십시오", true); return;
+        toast(md + "에 이미 값이 있습니다 · 확인합니다", true); return;
       }
       if (!r.ok) return;
       resetConfirm();
@@ -12837,12 +12837,12 @@ function hSaveFast(name, date, v, sendV, note, leave, ow) {
           res.innerHTML = ""; res.appendChild(el("div", "okmsg", "저장 완료 · " + name + " " + md + " → " + cv)); toast("저장 완료 · " + name + " " + md + " → " + cv);
           try { H.meta.grid.rows[name].v[d - 1] = cv; cset("hours", H.meta); renderTeamDay(); } catch (eg) {}
         }, function (net) {
-          if (net) { back("서버와 연결이 늦어 저장을 확인하지 못했습니다 · 잠시 뒤 다시 눌러 주십시오"); toast(md + " 저장 확인 실패 · 잠시 뒤 다시 눌러 주십시오", true); }
-          else { back("저장되지 않았습니다 · 다시 눌러 주십시오"); toast(md + " 저장되지 않았습니다 · 다시 눌러 주십시오", true); }
+          if (net) { back("서버와 연결이 늦어 저장을 확인하지 못했습니다 · 잠시 뒤 다시 누릅니다"); toast(md + " 저장 확인 실패 · 잠시 뒤 다시 누릅니다", true); }
+          else { back("저장되지 않았습니다 · 다시 누릅니다"); toast(md + " 저장되지 않았습니다 · 다시 누릅니다", true); }
         });
         return;
       }
-      back("저장 실패: " + errText(e) + " · 다시 눌러 주십시오"); toast(md + " 저장 실패: " + errText(e), true);
+      back("저장 실패: " + errText(e) + " · 다시 누릅니다"); toast(md + " 저장 실패: " + errText(e), true);
     });
 }
 
@@ -12851,7 +12851,7 @@ $("hsave").onclick = function () { doSave($("hval").value); };
 $("hclr").onclick = function () {
   if (H.busy) return;
   var name = $("hname").value, date = $("hdate").value;
-  if (!name || !date) { showHErr("이름과 날짜를 선택해 주십시오."); return; }
+  if (!name || !date) { showHErr("이름과 날짜를 선택합니다."); return; }
   if (!checkMonth()) return;
   var cur = H.curVal || "";
   if (!cur) { toast("이미 비어 있는 칸입니다."); return; }
@@ -12860,7 +12860,7 @@ $("hclr").onclick = function () {
   $("clrwho").textContent = name + " · " + (+p[1]) + "/" + (+p[2]) + "(" + wd + ")";
   if (isChief()) { showHErr("총괄팀장은 근무시간을 보기만 할 수 있습니다."); return; }
   if (leaveLocked()) { showHErr("다른 사람 칸 비우기는 본인 또는 관리자만 할 수 있습니다."); toast("다른 사람 칸은 본인 또는 관리자만 비울 수 있습니다", true); return; }
-  $("clrmsg").textContent = (isOther(name) ? name + "님 칸을 " + myName() + "님이 지웁니다.\n" : "") + "현재 값 '" + cur + "'을(를) 지우시겠습니까?";
+  $("clrmsg").textContent = (isOther(name) ? name + "님 칸을 " + myName() + "님이 지웁니다.\n" : "") + "현재 값 '" + cur + "'을(를) 지울지 확인합니다.";
   var sc = $("clrsch");
   if (H.curSched) { sc.style.display = "block"; sc.textContent = "📅 schedule의 '" + H.curSched + "' 기록도 같이 지워집니다."; }
   else sc.style.display = "none";
@@ -12890,10 +12890,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-07-10";
+var APP_VER = "2026-12-07-11";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-07-11", ["화면 안내 문구를 모두 '~습니다'로 맞춰 더 읽기 쉽게 다듬었습니다"]],
   ["2026-12-07-10", ["근무시간 · 업로드 완료를 저장할 때 인터넷이 끊겨 있으면 폰에 보관했다가 연결되면 자동으로 저장합니다"]],
   ["2026-12-07-9", ["근무시간 알림을 누르면 추천 시간 버튼 한 번으로 바로 저장됩니다", "근무시간에 이번 주 52시간까지 남은 시간과 하루 몇 시간이면 채우는지 막대로 보여 드립니다", "찾기에서 '다음 주 출하' · '이번 주 QC' · '이름 근무시간'처럼 말로 찾고 그 화면으로 바로 갑니다", "저장이 오래 걸리면 버튼에 진행 단계와 걸린 시간을 보여 드립니다"]],
   ["2026-12-07-8", ["PC 근무시간 화면 제목 줄에도 오늘 휴가 · 근무시간 미입력을 대시보드와 같이 보여 드립니다"]],
@@ -13028,7 +13029,7 @@ var APP_HISTORY = [
   ["2026-11-19-3", ["수입검사에 'NG 이력'이 추가되었습니다 · 수입검사 NG를 한 건씩 불량유형 · 불량내용 · 조치 · 재검사 결과까지 볼 수 있고, 조치 중 · 완료로 골라 볼 수 있습니다", "장비 수입검사 화면에도 그 장비의 NG 이력이 보이고, 장비 목록에는 NG 조치 중 숫자가 표시됩니다"]],
   ["2026-11-19-2", ["자재 화면의 상태를 자재팀 입출고 현황판과 같은 기준으로 맞췄습니다 · 3공장 · 1공장 구분도 품목마다 정해진 공장 기준으로 바뀌었습니다", "공용자재는 미입고 수에서 빼고 '공용자재'로 따로 표시합니다", "품목마다 ERP 종결 · 사급 · 부적합 · 성남 입고 표시가 붙고, 부적합은 빨간 테두리, 성남 입고는 노란 테두리로 보입니다"]],
   ["2026-11-19-1", ["보기 PIN으로 들어왔어도 메뉴의 '팀원이신가요? 편집 PIN으로 바꾸기'에서 편집 PIN을 넣으면 바로 팀원으로 쓸 수 있습니다", "PIN 화면에서 편집 PIN과 보기 PIN을 구분해 안내합니다 · 메뉴 맨 아래에 내 기기 번호가 보입니다"]],
-  ["2026-11-17-19", ["협력업체 보고 알림을 누르면 앱 안에서 협력업체 일일보고를 바로 볼 수 있습니다 · 처음 한 번은 협력업체 일일보고 화면에서 로그인해 주십시오"]],
+  ["2026-11-17-19", ["협력업체 보고 알림을 누르면 앱 안에서 협력업체 일일보고를 바로 볼 수 있습니다 · 처음 한 번은 협력업체 일일보고 화면에서 로그인합니다"]],
   ["2026-11-17-18", ["근무시간을 저장하면 금일 미입력 명단과 맨 위 이번 달 · 이번 주 · 52시간까지 숫자가 바로 바뀝니다", "팀 근무시간 현황이 근무시간 많은 순으로 먼저 보입니다"]],
   ["2026-11-17-15", ["FT에서 더 돌린 시간을 넣을 때 메모를 남길 수 있습니다 (예: 볼스크류 교체로 12시간 더 돌림) · 기록에 같이 보입니다"]],
   ["2026-11-17-14", ["근무시간 저장이 더 빨라졌습니다 · 값이 있는 칸을 덮어쓸 때도 바로 확인 단계로 넘어갑니다"]],
@@ -13141,9 +13142,9 @@ var APP_HISTORY = [
   ["2026-11-06-3", ["🟢 앱을 켜 둔 동안 일정이 바뀌면 위에 '일정이 변경되었습니다'가 뜹니다 · 새로고침을 누르면 최신 일정으로 바뀝니다"]],
   ["2026-11-06-2", ["🗺 더보기 → 배치도: 동탄 CR4 자리마다 지금 있는 장비 · 공정 · 입고 예정 · 🔍 확대하면 옆으로 밀어서 크게 (누르면 장비 일정)", "장비 일정 맨 위에 'Backlog 몇 시 기준'인지 보입니다 · 날짜를 더 자주 새로 받습니다"]],
   ["2026-11-06-1", ["⚡ 시트 업로드: '완료로 기록'을 누르면 바로 목록에서 빠집니다 (저장은 뒤에서 · 실패하면 다시 나타나고 알려 드립니다)"]],
-  ["2026-11-05-3", ["📝 부적합 요청: 장비명을 먼저 넣어야 품번을 넣을 수 있습니다 (품번부터 누르면 '장비명을 먼저 입력해 주십시오')"]],
+  ["2026-11-05-3", ["📝 부적합 요청: 장비명을 먼저 넣어야 품번을 넣을 수 있습니다 (품번부터 누르면 '장비명을 먼저 입력합니다')"]],
   ["2026-11-05-2", ["📝 부적합 요청: 귀책 아래 '다른 장비에서 쓴 업체' 참고 목록은 빼서 덜 헷갈립니다"]],
-  ["2026-11-05-1", ["📝 부적합 요청: 장비 + 품번(도번)을 넣으면 그 장비 자재팀 발주거래처가 귀책에 자동으로 들어갑니다 · 업체가 맞는지 꼭 확인해 주십시오", "🏭 같은 번호의 EFEM · PROCESS도 장비별 업체로 구분합니다"]],
+  ["2026-11-05-1", ["📝 부적합 요청: 장비 + 품번(도번)을 넣으면 그 장비 자재팀 발주거래처가 귀책에 자동으로 들어갑니다 · 업체가 맞는지 꼭 확인합니다", "🏭 같은 번호의 EFEM · PROCESS도 장비별 업체로 구분합니다"]],
   ["2026-11-04-7", ["📊 더보기 → 대시보드: 오늘 공정 · 입고/출하 · 이번 달 출하 · 업로드 · 부적합 · 수입검사 · 근무시간 · 연차를 한 화면에", "👆 카드를 누르면 그 화면으로 바로 갑니다"]],
   ["2026-11-04-6", ["🏭 수입검사: 성남 · 동탄 버튼에 대기 · 전체 건수 표시 · 동탄 검사도 모두 보입니다", "⚡ 수입검사: 서버가 새로 정리 중일 때 기다리지 않고 잠시 뒤 자동으로 다시 불러옵니다"]],
   ["2026-11-04-5", ["⚡ 안정성 개선"]],
@@ -13710,7 +13711,7 @@ function nmChips(names) {
 // 첫 선택 / 관리자 변경 화면 전환
 function nmMode(change) {
   NM.change = change;
-  $("nmttl").textContent = change ? "바꿀 이름을 선택해 주십시오" : "본인 이름을 골라 주십시오";
+  $("nmttl").textContent = change ? "바꿀 이름을 선택합니다" : "본인 이름을 고릅니다";
   var d = $("nmdesc"); d.innerHTML = "";
   if (change) {
     d.appendChild(document.createTextNode("지금 이름: "));
@@ -13757,7 +13758,7 @@ function vIntro(pre, done, pin) {
   var asked = "";
   go.onclick = function () {
     var v = ok();
-    if (!v) { er.textContent = "이름을 한글 또는 영문으로 2자 이상 입력해 주십시오"; try { inp.focus(); } catch (e2) {} return; }
+    if (!v) { er.textContent = "이름을 한글 또는 영문으로 2자 이상 입력합니다"; try { inp.focus(); } catch (e2) {} return; }
     var vk = v.replace(/\s+/g, ""), hit = (TN || []).filter(function (x) { return String(x && x.n || x).replace(/\s+/g, "") === vk; })[0];
     if (hit && asked !== vk) { asked = vk; voTeamAsk(v); return; }
     go.onclick = null; inp.blur();
@@ -13775,12 +13776,12 @@ function voTeamAsk(v) {
   o.q("보기 전용으로 계속하겠습니다", function () { o.close(); try { $("vwgo").click(); } catch (e) {} });
 }
 function voToEdit() {
-  var o = voBox("편집 PIN으로 바꾸기", "개인톡으로 받은 편집 PIN을 입력해 주십시오.\n바꾸면 이름을 고르고 팀원과 똑같이 쓰실 수 있습니다.");
+  var o = voBox("편집 PIN으로 바꾸기", "개인톡으로 받은 편집 PIN을 입력합니다.\n바꾸면 이름을 고르고 팀원과 똑같이 쓰실 수 있습니다.");
   var inp = el("input"); inp.type = "password"; inp.inputMode = "numeric"; inp.maxLength = 12; inp.autocomplete = "off"; inp.placeholder = "편집 PIN"; inp.className = "voin";
   o.body.appendChild(inp);
   var msg = el("div", "vomsg"); o.body.appendChild(msg);
   var busy = false, go = o.q("확인", function () {
-    var p = inp.value.trim(); if (!p || busy) { if (!p) msg.textContent = "편집 PIN을 입력해 주십시오."; return; }
+    var p = inp.value.trim(); if (!p || busy) { if (!p) msg.textContent = "편집 PIN을 입력합니다."; return; }
     busy = true; go.disabled = true; go.textContent = "확인 중…"; msg.className = "vomsg";
     rawCall(p, "ping").then(function (j) {
       busy = false; go.disabled = false; go.textContent = "확인";
@@ -13792,7 +13793,7 @@ function voToEdit() {
         return;
       }
       inp.value = ""; msg.className = "vomsg bad";
-      msg.textContent = lv === "view" ? "보기 PIN입니다. 개인톡으로 받은 편집 PIN을 입력해 주십시오." : lv ? "편집 PIN이 아닙니다. 다시 확인해 주십시오." : (j && j.error) || "PIN이 맞지 않습니다.";
+      msg.textContent = lv === "view" ? "보기 PIN입니다. 개인톡으로 받은 편집 PIN을 입력합니다." : lv ? "편집 PIN이 아닙니다. 다시 확인합니다." : (j && j.error) || "PIN이 맞지 않습니다.";
     }).catch(function (e) { busy = false; go.disabled = false; go.textContent = "확인"; msg.className = "vomsg bad"; msg.textContent = "확인 실패: " + errText(e); });
   }, "p");
   inp.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); go.click(); } };
@@ -13867,11 +13868,11 @@ $("nmback").onclick = function () {
 $("nmgo").onclick = function () {
   if (!NM.pick) return;
   if (!NM.confirm) {   // 한 번 더 확인
-    if (NM.change && NM.pick === myName()) { $("nmmsg").textContent = "지금 이름과 같습니다. 다른 이름을 골라 주십시오."; return; }
+    if (NM.change && NM.pick === myName()) { $("nmmsg").textContent = "지금 이름과 같습니다. 다른 이름을 고릅니다."; return; }
     NM.confirm = true;
     if (nmConfirmView(true)) { $("nmgo").textContent = "네, 맞습니다"; $("nmmsg").textContent = ""; return; }   // 처음: 확정 화면
     $("nmgo").textContent = "'" + NM.pick + "' 맞습니다 (확정)";
-    $("nmmsg").textContent = "정한 뒤에는 직접 바꿀 수 없습니다. 맞으면 한 번 더 눌러 주십시오.";
+    $("nmmsg").textContent = "정한 뒤에는 직접 바꿀 수 없습니다. 맞으면 한 번 더 누릅니다.";
     return;
   }
   // 👔 총괄팀장은 총괄팀장 PIN 확인 후에만 정해짐
@@ -13885,7 +13886,7 @@ $("nmgo").onclick = function () {
       return;
     }
     var pv = pe.value.trim();
-    if (!pv) { $("nmmsg").textContent = "총괄팀장 PIN을 입력해 주십시오."; return; }
+    if (!pv) { $("nmmsg").textContent = "총괄팀장 PIN을 입력합니다."; return; }
     $("nmgo").disabled = true; $("nmgo").textContent = "확인 중…";
     call("checkChief", [pv]).then(function (r) {
       $("nmgo").disabled = false; $("nmgo").textContent = "PIN 확인";
@@ -13901,12 +13902,12 @@ $("nmgo").onclick = function () {
     if (ap.style.display === "none") {
       ap.style.display = ""; ap.value = ""; ap.placeholder = "관리자 PIN";
       $("nmgo").textContent = "PIN 확인";
-      $("nmmsg").textContent = "🔒 '" + NM.pick + "' 이름은 다른 폰에서 이미 쓰고 있습니다.\n새 폰으로 바꿨거나 앱을 다시 깔았다면 관리자 PIN을 입력해 주십시오.";
+      $("nmmsg").textContent = "🔒 '" + NM.pick + "' 이름은 다른 폰에서 이미 쓰고 있습니다.\n새 폰으로 바꿨거나 앱을 다시 깔았다면 관리자 PIN을 입력합니다.";
       setTimeout(function () { try { ap.focus(); } catch (e) {} }, 100);
       return;
     }
     var av = ap.value.trim();
-    if (!av) { $("nmmsg").textContent = "관리자 PIN을 입력해 주십시오."; return; }
+    if (!av) { $("nmmsg").textContent = "관리자 PIN을 입력합니다."; return; }
     $("nmgo").disabled = true; $("nmgo").textContent = "확인 중…";
     call("checkAdmin", [av]).then(function (r) {
       $("nmgo").disabled = false; $("nmgo").textContent = "PIN 확인";
@@ -13956,8 +13957,8 @@ function welcomeShow(nm, next) {
   var ft = el("div", "wwft"); ft.appendChild(el("span", null, "NINEBELL 제조1-B")); ft.appendChild(el("span", null, dt)); hr.appendChild(ft);
   w.appendChild(hr);
   var ms = el("p", "wwms"); ms.appendChild(document.createTextNode("제조1-B팀에 오신 것을 ")); ms.appendChild(el("b", null, "진심으로 환영합니다"));
-  ms.appendChild(el("br")); ms.appendChild(document.createTextNode("궁금한 점은 언제든 팀원에게 물어봐 주십시오"));
-  ms.appendChild(el("br")); ms.appendChild(document.createTextNode("퇴근할 때마다 근무시간 입력도 잊지 마십시오"));
+  ms.appendChild(el("br")); ms.appendChild(document.createTextNode("궁금한 점은 언제든 팀원에게 물어봅니다"));
+  ms.appendChild(el("br")); ms.appendChild(document.createTextNode("퇴근할 때마다 근무시간도 꼭 입력합니다"));
   w.appendChild(ms);
   w.appendChild(el("div", "wwsp"));
   var go = el("button", "wwgo", "시작하기"); go.type = "button"; w.appendChild(go);
@@ -13978,7 +13979,7 @@ function onbPush() {
   openPush();
   $("pushov").className = "ov on first";
   PUSH.skipAsk = false;
-  $("pushttl").textContent = pushDenied() ? "알림이 차단돼 있습니다" : "알림을 켜고 시작하십시오";
+  $("pushttl").textContent = pushDenied() ? "알림이 차단돼 있습니다" : "알림을 켜고 시작합니다";
   $("pushlead").style.display = pushDenied() ? "none" : "";
   $("pushsub").textContent = "";
   if (!pushDenied() && !$("pushgo").disabled) $("pushgo").textContent = "알림 켜고 시작하기";
@@ -13991,7 +13992,7 @@ function pfxFill() {
   var b = $("pfx"); if (!b) return;
   var denied = pushDenied(), ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   b.innerHTML = ""; b.className = "pfx" + (denied ? " dn" : "");
-  $("pushttl").textContent = denied ? "알림이 꺼져 있습니다" : "알림을 켜고 시작하십시오";
+  $("pushttl").textContent = denied ? "알림이 꺼져 있습니다" : "알림을 켜고 시작합니다";
   if (!denied) {
     var pv = el("div", "pfpv");
     var ic = el("img"); ic.src = "icon.png"; ic.alt = ""; ic.onerror = function () { ic.style.visibility = "hidden"; };
@@ -14001,11 +14002,11 @@ function pfxFill() {
     tx.appendChild(el("p", null, (myName() || "팀원") + "님, 오늘 근무시간이 아직 비어 있습니다"));
     pv.appendChild(tx); b.appendChild(pv);
     var mu = el("div", "pfmu");
-    mu.appendChild(el("b", null, "알림은 꼭 켜 주십시오"));
+    mu.appendChild(el("b", null, "알림은 꼭 켭니다"));
     mu.appendChild(el("p", null, "근무시간 입력을 깜빡하면 알림으로 챙겨 드립니다\n이미 입력했으면 알림이 오지 않습니다"));
     b.appendChild(mu);
   } else {
-    b.appendChild(el("p", "pfld", "예전에 '허용 안 함'을 눌러서 막혀 있습니다\n휴대폰 설정에서 한 번만 켜 주십시오"));
+    b.appendChild(el("p", "pfld", "예전에 '허용 안 함'을 눌러서 막혀 있습니다\n휴대폰 설정에서 한 번만 켭니다"));
     var steps = ios
       ? [["아이폰 ", "설정", " 앱을 엽니다"], ["", "알림", " 메뉴에서 제조1-B를 누릅니다"], ["", "알림 허용", "을 켭니다"], ["앱으로 돌아와 ", "다시 확인", "을 누릅니다"]]
       : [["홈 화면의 ", "제조1-B 아이콘", "을 길게 누릅니다"], ["", "앱 정보", "에서 알림을 누릅니다"], ["", "알림 허용", "을 켭니다"], ["앱으로 돌아와 ", "다시 확인", "을 누릅니다"]];
@@ -14159,8 +14160,8 @@ function rsFormSync() {
   var nm = f.orig || $("rsname").value.trim() || "새 팀원", d = $("rsdate").value, hire = $("rshire").value, info;
   if (!f.orig) info = nm + "님이 앱 이름 목록 · 근무시간 시트 · 연차 표(Main_Log)에 자동으로 들어갑니다." +
     (hire && hire > rsToday() ? "\n입사일(" + rsMd(hire) + ") 전 평일은 근무시간 시트에 - 로 표시되고, 미입력 체크에서도 빠집니다." : "") +
-    (RS.dev ? "" : "\n저장한 뒤에는 고치거나 지울 수 없습니다. 잘못 넣었으면 개발자에게 알려 주십시오.");
-  else if (gone) info = d ? rsNext(d) + "부터 " + nm + " 이름으로는 앱을 쓸 수 없고, 이름 목록 · 알림 · 근무시간 체크 · 연차 · 장비통계에서 빠집니다.\n그 전 기록은 그대로 남습니다." : "날짜를 넣어 주십시오.";
+    (RS.dev ? "" : "\n저장한 뒤에는 고치거나 지울 수 없습니다. 잘못 넣었으면 개발자에게 알립니다.");
+  else if (gone) info = d ? rsNext(d) + "부터 " + nm + " 이름으로는 앱을 쓸 수 없고, 이름 목록 · 알림 · 근무시간 체크 · 연차 · 장비통계에서 빠집니다.\n그 전 기록은 그대로 남습니다." : "날짜를 넣습니다.";
   else info = f.st !== (RS.rows.filter(function (p) { return p.name === f.orig; })[0] || {}).st ? nm + "님을 다시 재직으로 돌립니다. 명단이 걸어 둔 앱 차단도 풀립니다." : "입사일 · 표시를 고치면 장비통계 순서 · 근무시간 체크에 반영됩니다.";
   $("rsinfo").textContent = info;
 }
@@ -14225,16 +14226,16 @@ function rsSend(op, done) {
     rsApply(r.name);
   }).catch(function (e) {
     RS.busy = false; $("rsgo").disabled = false; $("rsgo").textContent = old;
-    rsMsg("저장 실패: " + errText(e) + "\n목록을 다시 열어서 들어갔는지 확인해 주십시오.");
+    rsMsg("저장 실패: " + errText(e) + "\n목록을 다시 열어서 들어갔는지 확인합니다.");
   });
 }
 $("rsgo").onclick = function () {
   if (!RS.edit) { rsForm(null); return; }
   var f = RS.edit, name = f.orig || $("rsname").value.replace(/\s/g, "");
-  if (!/^[가-힣A-Za-z]{2,10}$/.test(name)) { rsMsg("이름은 띄어쓰기 없이 2~10글자로 적어 주십시오."); return; }
+  if (!/^[가-힣A-Za-z]{2,10}$/.test(name)) { rsMsg("이름은 띄어쓰기 없이 2~10글자로 적습니다."); return; }
   if (!f.orig && RS.rows && RS.rows.some(function (p) { return p.name === name; })) { rsMsg("'" + name + "'은(는) 이미 명단에 있습니다."); return; }
   var d = $("rsdate").value;
-  if (f.st !== "재직" && !d) { rsMsg((f.st === "퇴사" ? "퇴사일" : "이동일") + "을 넣어 주십시오."); return; }
+  if (f.st !== "재직" && !d) { rsMsg((f.st === "퇴사" ? "퇴사일" : "이동일") + "을 넣습니다."); return; }
   rsSend({ act: "save", dev: rsDev(), orig: f.orig, name: name, role: f.role, hire: $("rshire").value, st: f.st, date: f.st === "재직" ? "" : d, mark: $("rsmark").value.trim(), memo: $("rsmemo").value.trim() },
     function (n) { return f.orig ? n + " 저장했습니다" : n + " 추가했습니다"; });
 };
@@ -14242,7 +14243,7 @@ $("rsno").onclick = function () { if (RS.edit) { RS.edit = null; rsMsg(""); rsVi
 $("rsdel").onclick = function () {
   var f = RS.edit; if (!f || !f.orig) return;
   var c = $("rsdc"); c.innerHTML = "";
-  c.appendChild(el("p", null, f.orig + "님을 명단에서 지우시겠습니까?\n앱 이름 목록 · 근무시간 시트 · 연차 표(Main_Log)에서도 빠집니다."));
+  c.appendChild(el("p", null, f.orig + "님을 명단에서 지울지 확인합니다.\n앱 이름 목록 · 근무시간 시트 · 연차 표(Main_Log)에서도 빠집니다."));
   c.firstChild.style.whiteSpace = "pre-line";
   var bt = el("div", "bt"), no = el("button", null, "취소"), go = el("button", "x", "지우기");
   no.type = go.type = "button";
@@ -14527,7 +14528,7 @@ function qhSync() {
   if (!go || QH.busy) return;
   go.disabled = !v;
   go.textContent = v ? v + "시간 저장" : "저장";
-  $("qhmsg").textContent = raw && !v ? "숫자로 넣어 주십시오 (예: 9, 8.5) · 연차·반차는 '다른 시간·연차'에서" : "";
+  $("qhmsg").textContent = raw && !v ? "숫자로 넣습니다 (예: 9, 8.5) · 연차·반차는 '다른 시간·연차'에서" : "";
 }
 function qhBtns(on) { [].forEach.call($("qhov").querySelectorAll("button"), function (b) { b.disabled = !on; }); }
 function qhSave(me, ymd, v) {
@@ -14542,7 +14543,7 @@ function qhSave(me, ymd, v) {
     .then(function (r) {
       done();
       if (r.error) { $("qhmsg").textContent = r.error; return; }
-      if (r.needConfirm) { qhClose(); toast("이미 '" + (r.cur === "" ? "(수식)" : r.cur) + "' 값이 있습니다 · 근무시간 탭에서 확인해 주십시오"); goPrevInput(me, ymd); return; }
+      if (r.needConfirm) { qhClose(); toast("이미 '" + (r.cur === "" ? "(수식)" : r.cur) + "' 값이 있습니다 · 근무시간 탭에서 확인합니다"); goPrevInput(me, ymd); return; }
       if (!r.ok) return;
       qhClose();
       toast("✔ 저장 완료 · " + (+ymd.slice(5, 7)) + "/" + (+ymd.slice(8, 10)) + " → " + (r.cur === "" ? v : r.cur) + "시간" + (QH.queue.length ? " · 다음 날로 넘어갑니다" : ""));
@@ -14607,7 +14608,7 @@ function qhSaveFast(me, ymd, v) {
         return;
       }
       if (r.error) { toast(md + " 저장 실패: " + r.error, true); redo(); return; }
-      if (r.needConfirm) { toast(md + "에 이미 '" + (r.cur === "" ? "(수식)" : r.cur) + "' 값이 있습니다 · 근무시간 탭에서 확인해 주십시오", true); redo(); goPrevInput(me, ymd); return; }
+      if (r.needConfirm) { toast(md + "에 이미 '" + (r.cur === "" ? "(수식)" : r.cur) + "' 값이 있습니다 · 근무시간 탭에서 확인합니다", true); redo(); goPrevInput(me, ymd); return; }
       if (!r.ok) return;
       toast(md + " → " + (r.cur === "" ? v : r.cur) + "시간 저장 완료");
       try {
@@ -14628,10 +14629,10 @@ function qhSaveFast(me, ymd, v) {
     .catch(function (e) {
       if (/timeout/.test((e && e.message) || "")) {   // ⏱ 2026-12-04 응답이 늦어 끊김 → 실제로 저장됐는지 확인하고 정함
         toast(md + " 서버 응답이 늦어 저장 여부를 확인하고 있습니다");
-        hVerify(me, ymd, v, function (cv) { toast(md + " → " + cv + "시간 저장 완료"); qhLocal(me, ymd, cv); H.loaded = false; }, function () { toast(md + " 저장되지 않았습니다 · 다시 입력해 주십시오", true); redo(); });
+        hVerify(me, ymd, v, function (cv) { toast(md + " → " + cv + "시간 저장 완료"); qhLocal(me, ymd, cv); H.loaded = false; }, function () { toast(md + " 저장되지 않았습니다 · 다시 입력합니다", true); redo(); });
         return;
       }
-      toast(md + " 저장 실패: " + errText(e) + " · 다시 입력해 주십시오", true); redo();
+      toast(md + " 저장 실패: " + errText(e) + " · 다시 입력합니다", true); redo();
     });
 }
 
@@ -14676,7 +14677,7 @@ function pushChips() {
   if (myName() && !PUSH.unlocked) {   // 이름 고정: 내 이름만 보여주고, 변경은 관리자 PIN
     PUSH.pick = myName();
     box.appendChild(el("span", "chip on", "👤 " + myName() + " (고정)"));
-    var lk = el("span", "hint", "이름이 틀렸으면 " + DEV_NAME + "에게 말해 주십시오.");
+    var lk = el("span", "hint", "이름이 틀렸으면 " + DEV_NAME + "에게 말합니다.");
     if (false) lk.onclick = function () {
       u.innerHTML = "";
       var row = el("div", "row");
@@ -14713,7 +14714,7 @@ function openPush() {
   var ng = $("pushnag");
   if (PUSH.nag && PUSH.nag.from) {
     ng.innerHTML = "";
-    ng.appendChild(el("b", null, "📣 알림을 켜 주십시오"));
+    ng.appendChild(el("b", null, "📣 알림을 켭니다"));
     ng.appendChild(document.createTextNode("팀 공지를 폰으로 바로 받을 수 있습니다. (요청: " + PUSH.nag.from + ")"));
     ng.style.display = "";
   } else ng.style.display = "none";
@@ -14722,14 +14723,14 @@ function openPush() {
   PUSH.skipAsk = false; $("pushno").textContent = "나중에 하겠습니다";
   // 🔕 예전에 '허용 안 함'을 눌러서 막힌 폰 → 설정에서 켜는 방법
   var hp = $("pushhelp"), denied = pushDenied();
-  $("pushttl").textContent = denied ? "🔕 알림이 차단돼 있습니다" : "🔔 알림을 꼭 켜 주십시오";
+  $("pushttl").textContent = denied ? "🔕 알림이 차단돼 있습니다" : "🔔 알림을 꼭 켭니다";
   $("pushlead").style.display = denied ? "none" : "";
   document.querySelector("#pushov .pben").style.display = denied ? "none" : "";   // 차단된 폰은 켜는 법만 짧게
   $("pushsub").style.display = "none";
   if (denied) {
     hp.innerHTML = "";
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-    hp.appendChild(el("h5", null, "예전에 '허용 안 함'을 눌러서 막혀 있습니다.\n폰 설정에서 한 번만 켜 주십시오."));
+    hp.appendChild(el("h5", null, "예전에 '허용 안 함'을 눌러서 막혀 있습니다.\n폰 설정에서 한 번만 켭니다."));
     hp.lastChild.style.whiteSpace = "pre-line";
     var ol = el("ol");
     var steps = ios
@@ -14741,7 +14742,7 @@ function openPush() {
     $("pushgo").textContent = "다시 확인";
   } else hp.style.display = "none";
   if (!pushStandaloneOk()) {
-    msg.textContent = "📱 아이폰은 홈 화면에 추가한 앱으로 열어야 알림을 받을 수 있습니다. 홈 화면 아이콘으로 다시 열어서 눌러 주십시오.";
+    msg.textContent = "📱 아이폰은 홈 화면에 추가한 앱으로 열어야 알림을 받을 수 있습니다. 홈 화면 아이콘으로 다시 열어서 누릅니다.";
     $("pushgo").disabled = true;
   } else if (!("Notification" in window)) {
     msg.textContent = "이 브라우저는 알림을 지원하지 않습니다. (아이폰은 iOS 16.4 이상, 갤럭시는 크롬으로 설치한 앱)";
@@ -14782,9 +14783,9 @@ $("pushno").onclick = function () {
 $("pushov").onclick = function (e) { if (e.target === this && this.className.indexOf("first") < 0) closePush(); };
 $("pushgo").onclick = function () {
   var n = PUSH.pick;
-  if (!n) { $("pushmsg").textContent = "내 이름을 먼저 골라 주십시오."; return; }
-  if (pushDenied()) { $("pushmsg").textContent = "아직 차단돼 있습니다.\n위 순서대로 폰 설정에서 켠 다음 다시 눌러 주십시오."; $("pushmsg").style.whiteSpace = "pre-line"; return; }
-  if (!PUSH.ready || !window.OneSignal) { $("pushmsg").textContent = "알림 준비 중입니다. 잠시 후 다시 눌러 주십시오."; return; }
+  if (!n) { $("pushmsg").textContent = "내 이름을 먼저 고릅니다."; return; }
+  if (pushDenied()) { $("pushmsg").textContent = "아직 차단돼 있습니다.\n위 순서대로 폰 설정에서 켠 다음 다시 누릅니다."; $("pushmsg").style.whiteSpace = "pre-line"; return; }
+  if (!PUSH.ready || !window.OneSignal) { $("pushmsg").textContent = "알림 준비 중입니다. 잠시 후 다시 누릅니다."; return; }
   $("pushgo").disabled = true; $("pushgo").textContent = "허용 중…";
   window.OneSignalDeferred.push(async function (OS) {
     try {
@@ -14798,7 +14799,7 @@ $("pushgo").onclick = function () {
         toast("🔔 알림이 켜졌습니다 · " + n);
         call("pushRegister", [n]).catch(function () {});   // 누가 켰는지 시트에 기록
       } else {
-        $("pushmsg").textContent = "알림이 허용되지 않았습니다. 폰 설정 → 알림에서 '제조1-B'를 허용한 뒤 다시 눌러 주십시오.";
+        $("pushmsg").textContent = "알림이 허용되지 않았습니다. 폰 설정 → 알림에서 '제조1-B'를 허용한 뒤 다시 누릅니다.";
       }
     } catch (e) {
       $("pushmsg").textContent = "알림 설정 실패: " + (e && e.message ? e.message : e);
@@ -15003,7 +15004,7 @@ $("apgo").onclick = function () {
   var pin = $("appin").value.trim(), msg = $("apmsg");
   msg.style.color = "var(--warn)";
   var dev = NT.next === "dev", chief = NT.next === "chief";
-  if (!pin) { msg.textContent = (dev ? "개발자" : chief ? "총괄팀장" : "관리자") + " PIN을 입력해 주십시오."; return; }
+  if (!pin) { msg.textContent = (dev ? "개발자" : chief ? "총괄팀장" : "관리자") + " PIN을 입력합니다."; return; }
   $("apgo").disabled = true; $("apgo").textContent = "확인 중…";
   call(dev ? "checkDev" : chief ? "checkChief" : "checkAdmin", [pin]).then(function (r) {
     $("apgo").disabled = false; $("apgo").textContent = "확인";
@@ -15026,8 +15027,8 @@ $("ntgo").onclick = function () {
   var msg = $("ntmsg");
   msg.style.color = "var(--warn)";
   var body = $("ntbody").value.trim(), pin = NT.pin || "";
-  if (!NT.from) { msg.textContent = "보낸 사람을 골라 주십시오."; return; }
-  if (!body) { msg.textContent = "내용을 입력해 주십시오."; return; }
+  if (!NT.from) { msg.textContent = "보낸 사람을 고릅니다."; return; }
+  if (!body) { msg.textContent = "내용을 입력합니다."; return; }
   var asChief = NT.from === CHIEF;
   if (asChief && !NT.chiefPin) { $("ntov").className = "ov"; openAdminGate("chief"); return; }   // 👔 총괄팀장 이름으로 보낼 땐 총괄팀장 PIN
   if (!asChief && !pin) { closeNotice(); openAdminGate(); return; }
@@ -15064,7 +15065,7 @@ function openMenu() {
     L.appendChild(b);
   }
   if (viewOnly()) item("편집 PIN으로 바꾸기", "B팀원 전용", voToEdit);   // 👀 2026-11-19
-  if (myName()) item("👤 내 이름", myName() + " (고정)", function () { toast("이름이 틀렸으면 " + DEV_NAME + "에게 말해 주십시오"); });
+  if (myName()) item("👤 내 이름", myName() + " (고정)", function () { toast("이름이 틀렸으면 " + DEV_NAME + "에게 말합니다"); });
   if (ONESIGNAL_APP_ID) item("🔔 알림 설정", pushOn() ? "켜짐" : "꺼짐", openPush, "pushov");
   if (noticeIsAdmin()) item("🔑 관리자 모드", adminOn() ? "켜짐 · 누르면 끄기" : "꺼짐", function () {
     if (adminOn()) { adminOff(); toast("🔑 관리자 모드 꺼짐"); } else openAdminGate("mode");
@@ -15160,9 +15161,9 @@ function showSec(j) {
     var st = $("secst");
     st.className = "secst wait"; st.textContent = "승인 요청 보내는 중…";
     rawCall(secPin(), "deviceRegister", [myName() || "", devInfo()]).then(function (r) {
-      if (r && r.ok) { st.className = "secst"; st.textContent = "손성민에게 승인 요청을 보냈습니다\n승인되면 [승인됐는지 확인]을 눌러 주십시오"; }
-      else { st.className = "secst wait"; st.textContent = "요청을 못 보냈습니다. 아래 버튼으로 다시 보내 주십시오."; }
-    }).catch(function () { st.className = "secst wait"; st.textContent = "요청을 못 보냈습니다. 아래 버튼으로 다시 보내 주십시오."; });
+      if (r && r.ok) { st.className = "secst"; st.textContent = "손성민에게 승인 요청을 보냈습니다\n승인되면 [승인됐는지 확인]을 누릅니다"; }
+      else { st.className = "secst wait"; st.textContent = "요청을 못 보냈습니다. 아래 버튼으로 다시 보냅니다."; }
+    }).catch(function () { st.className = "secst wait"; st.textContent = "요청을 못 보냈습니다. 아래 버튼으로 다시 보냅니다."; });
   }
 }
 $("secrq").onclick = function () {
@@ -15172,7 +15173,7 @@ $("secrq").onclick = function () {
     var r = j && j.data;
     if (r && r.approved) { $("secre").onclick(); return; }
     if (j && j.ok && r && r.wait) toast("⏳ 방금 보냈습니다\n5분 뒤에 다시 보낼 수 있습니다", true);
-    else if (j && j.ok && r && r.ok) { $("secst").className = "secst"; $("secst").textContent = "📨 승인 요청을 다시 보냈습니다\n승인되면 [승인됐는지 확인]을 눌러 주십시오"; toast("📨 다시 보냈습니다"); }
+    else if (j && j.ok && r && r.ok) { $("secst").className = "secst"; $("secst").textContent = "📨 승인 요청을 다시 보냈습니다\n승인되면 [승인됐는지 확인]을 누릅니다"; toast("📨 다시 보냈습니다"); }
     else toast("⚠️ " + ((r && r.error) || (j && j.error) || "요청 실패"), true);
   }).catch(function () { b.disabled = false; b.textContent = "승인 요청 다시 보내기"; toast("⚠️ 연결 실패", true); });
 };
@@ -15202,7 +15203,7 @@ $("secic").onclick = function () {
 $("secdev").onclick = function () { $("secdevbox").style.display = $("secdevbox").style.display === "none" ? "grid" : "none"; try { $("secdevpin").focus(); } catch (e) {} };
 $("secdevgo").onclick = function () {
   var v = $("secdevpin").value.trim(), b = this;
-  if (!v) { toast("⚠️ 개발자 PIN을 넣어 주십시오", true); return; }
+  if (!v) { toast("⚠️ 개발자 PIN을 넣습니다", true); return; }
   b.disabled = true; b.textContent = "확인 중…";
   rawCall(secPin(), "secSelfApprove", [v]).then(function (j) {
     b.disabled = false; b.textContent = "승인";
@@ -15773,7 +15774,7 @@ function openDevPanel() {
   });
   if (ONESIGNAL_APP_ID) item("🔁 알림 다시 연결", "알림이 안 올 때", function (b) {
     var n = myName();
-    if (!n || !pushOn()) { $("dvmsg").style.color = "var(--warn)"; $("dvmsg").textContent = "이 폰은 알림이 꺼져 있습니다.\n🔔 알림 설정에서 먼저 켜 주십시오."; return; }
+    if (!n || !pushOn()) { $("dvmsg").style.color = "var(--warn)"; $("dvmsg").textContent = "이 폰은 알림이 꺼져 있습니다.\n🔔 알림 설정에서 먼저 켭니다."; return; }
     b.disabled = true; $("dvmsg").style.color = ""; $("dvmsg").textContent = "다시 연결 중…";
     if (window.OneSignalDeferred) window.OneSignalDeferred.push(async function (OS) { try { await OS.login(n); await OS.User.PushSubscription.optIn(); } catch (e) {} });
     call("pushRegister", [n]).then(function () { b.disabled = false; $("dvmsg").textContent = "✅ '" + n + "' 이름으로 다시 연결했습니다."; })
@@ -15912,13 +15913,13 @@ function instGate() {
     b.onclick = function () {
       var u = igUrl();
       function ok() { b.lastChild.textContent = "복사되었습니다"; setTimeout(function () { b.lastChild.textContent = L; }, 2000); }
-      try { navigator.clipboard.writeText(u).then(ok, function () { prompt("아래 주소를 복사하십시오", u); }); }
-      catch (e) { prompt("아래 주소를 복사하십시오", u); }
+      try { navigator.clipboard.writeText(u).then(ok, function () { prompt("아래 주소를 복사합니다", u); }); }
+      catch (e) { prompt("아래 주소를 복사합니다", u); }
     };
     W.appendChild(b);
   }
   function note(t) { W.appendChild(el("div", "note", t)); }
-  var HELP = "설치했는데도 이 화면이 계속 뜨면 손성민에게 알려 주십시오.";
+  var HELP = "설치했는데도 이 화면이 계속 뜨면 손성민에게 알립니다.";
   // 미니 그림 (실제 화면 모양)
   var MK = {
     safariBar: "<div class='mk tb'>" + SV.back + SV.fwd + "<span class='hl'>" + SV.share + "</span>" + SV.book + SV.tabs + "</div>",
@@ -15931,7 +15932,7 @@ function instGate() {
   var HOME4 = ["<b>제조1-B</b> 아이콘으로 열기", "다음부터는 이 아이콘만 누르면 바로 열립니다", MK.home];
 
   if (env.pc) {
-    h2("휴대폰에서 열어 주십시오");
+    h2("휴대폰에서 엽니다");
     why("제조1-B는 휴대폰 앱 전용입니다.\n카메라로 QR을 찍으면 바로 열립니다.");
     var qr = el("div", "qr"); qr.id = "igqr"; W.appendChild(qr);
     W.appendChild(el("div", "or", "또는 주소로 열기"));
@@ -15944,31 +15945,31 @@ function instGate() {
     document.head.appendChild(sc);
   } else if (env.inapp) {
     var BR = env.ios ? "Safari" : "Chrome";
-    h2(BR + "에서 열어 주십시오");
+    h2(BR + "에서 엽니다");
     why((env.kakao ? "카톡" : "이 앱") + " 안에서는 설치할 수 없습니다.\n" + BR + "로 옮기면 바로 설치할 수 있습니다.");
     meta("1분이면 끝납니다", "한 번만");
     if (env.kakao) steps(env.ios
       ? [["오른쪽 아래 <b>" + SV.dots.replace("<svg", "<svg style='width:16px;height:16px;display:inline;vertical-align:-3px'") + "</b> 누르기", ""],
          ["<b>Safari로 열기</b> 누르기", "'다른 브라우저로 열기'로 보일 수도 있습니다"],
-         ["Safari에서 <b>홈 화면에 추가</b>", "열리면 나오는 안내를 따라 주십시오"]]
+         ["Safari에서 <b>홈 화면에 추가</b>", "열리면 나오는 안내를 따릅니다"]]
       : [["오른쪽 위 <b>⋮</b> 누르기", ""],
          ["<b>다른 브라우저로 열기</b> → <b>Chrome</b>", ""],
-         ["Chrome에서 <b>앱 설치하기</b> 누르기", "열리면 나오는 버튼을 눌러 주십시오"]]);
-    else steps([["메뉴에서 <b>다른 브라우저로 열기</b>", "안 보이면 아래 링크를 복사해서 " + BR + " 주소창에 붙여넣어 주십시오"]]);
+         ["Chrome에서 <b>앱 설치하기</b> 누르기", "열리면 나오는 버튼을 누릅니다"]]);
+    else steps([["메뉴에서 <b>다른 브라우저로 열기</b>", "안 보이면 아래 링크를 복사해서 " + BR + " 주소창에 붙여넣습니다"]]);
     W.appendChild(el("div", "or", "안 되면"));
     copyBtn("링크 복사해서 " + BR + "에 붙여넣기");
   } else if (env.ios) {
-    h2("홈 화면에 추가하고\n시작하십시오");
+    h2("홈 화면에 추가하고\n시작합니다");
     why("제조1-B는 홈 화면 앱에서만 열립니다.");
     meta("1분이면 끝납니다", "한 번만");
     if (env.safari) steps([
-      ["화면 아래 <b>공유</b> 버튼 누르기", "안 보이면 화면을 살짝 위로 올리거나 <b>⋯</b> 부터 눌러 주십시오", MK.safariBar],
+      ["화면 아래 <b>공유</b> 버튼 누르기", "안 보이면 화면을 살짝 위로 올리거나 <b>⋯</b> 부터 누릅니다", MK.safariBar],
       ["<b>홈 화면에 추가</b> 누르기", "목록을 아래로 내리면 있습니다", MK.addRow],
       ["오른쪽 위 <b>추가</b> 누르기", "", MK.nav],
       HOME4]);
     else steps([
       ["주소창 옆 <b>공유</b> 버튼 누르기", "", MK.safariBar],
-      ["<b>홈 화면에 추가</b> 누르기", "안 보이면 아래 링크를 복사해서 Safari에서 열어 주십시오", MK.addRow],
+      ["<b>홈 화면에 추가</b> 누르기", "안 보이면 아래 링크를 복사해서 Safari에서 엽니다", MK.addRow],
       HOME4]);
     if (!env.safari) copyBtn("링크 복사 (Safari에서 열기)");
     if (env.safari) {   // 📍 공유 버튼이 있는 화면 아래쪽을 화살표로 가리킴
@@ -15980,7 +15981,7 @@ function instGate() {
     }
     note("알림은 iOS 16.4 이상에서 받을 수 있습니다.\n" + HELP);
   } else {   // 안드로이드
-    h2("앱을 설치하고\n시작하십시오");
+    h2("앱을 설치하고\n시작합니다");
     why("제조1-B는 설치한 앱에서만 열립니다.");
     meta("10초면 끝납니다", "한 번만");
     // 🌐 삼성 인터넷: 설치 버튼이 안 뜨는 폰이 많아서 → 버튼 하나로 크롬에서 열기 (크롬은 [앱 설치하기] 버튼이 뜸)
@@ -15995,7 +15996,7 @@ function instGate() {
     W.appendChild(bi);
     var wt = el("div", "wait", env.samsung ? "" : "설치 버튼 준비 중…"); if (!env.samsung) W.appendChild(wt);
     setTimeout(function () { if (!IG.prompt) wt.style.display = "none"; }, 3000);
-    var done = el("div", "ok", "✅ 설치되었습니다!\n홈 화면의 제조1-B 아이콘으로 열어 주십시오."); done.style.display = "none";
+    var done = el("div", "ok", "✅ 설치되었습니다!\n홈 화면의 제조1-B 아이콘으로 엽니다."); done.style.display = "none";
     W.appendChild(done);
     function showBtn() { if (IG.prompt) { bi.style.display = ""; wt.style.display = "none"; } }
     bi.onclick = function () {
@@ -16011,7 +16012,7 @@ function instGate() {
          ["<b>현재 페이지 추가</b> → <b>홈 화면</b>", "", MK.samsungRow],
          HOME4]
       : [["오른쪽 위 <b>⋮</b> 누르기", ""],
-         ["<b>앱 설치</b> 누르기", "'홈 화면에 추가'만 보이면 누르고 <b>설치</b>를 골라 주십시오 (바로가기 말고)", MK.chromeRow],
+         ["<b>앱 설치</b> 누르기", "'홈 화면에 추가'만 보이면 누르고 <b>설치</b>를 고릅니다 (바로가기 말고)", MK.chromeRow],
          HOME4]);
     note(HELP);
   }
@@ -16218,7 +16219,7 @@ function splashReplay(first) {
       setTimeout(function () {
         n.className = "out"; setTimeout(function () { n.style.display = "none"; }, 450);
         try { animIn($(cur < 2 ? "main" : SECTIONS[[0, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11][cur]] || "main")); tabInd(); } catch (eA) {}
-        if (!fresh && !haveToday) toast("최신 정보를 아직 못 받았습니다\n잠시 후 새로고침해 주십시오", true);
+        if (!fresh && !haveToday) toast("최신 정보를 아직 못 받았습니다\n잠시 후 새로고침합니다", true);
       }, 1800);   // 100% · 완료를 눈으로 볼 수 있게
       return;
     }
@@ -16308,11 +16309,11 @@ function boot() {
   if (PCX && sget("pcKeep") !== "1") { var alive = ""; try { alive = sessionStorage.getItem(SP + "pcAlive") || ""; } catch (eS) {} if (!alive) { sdel("appPin"); sdel("editPin"); } }   // 💻 'PC 기억'을 안 켰으면 브라우저를 닫았다 열 때 PIN부터
   var p = getPin();
   if (p && viewOnly() && igEnv().pc) { sdel("appPin"); p = ""; }   // 💻 보기 전용은 PC에서 못 씀
-  if (!p) { setGate("enter", "PIN을 입력해 주십시오."); splashHide(ONB.on); return; }
+  if (!p) { setGate("enter", "PIN을 입력합니다."); splashHide(ONB.on); return; }
   // ⚡ 저장된 PIN이 있으면 PIN 확인을 기다리지 않고 지난 화면부터 바로 보여줌.
   //    금일/명일 요청이 PIN 확인을 겸하고, PIN이 바뀌었으면 그때 잠금 화면으로.
   var pre = rawCall(p, "getDashboardAll", [false]).then(function (j) {
-    if (!j.ok && j.code === "PIN" && getPin() === p) lockApp("저장된 PIN이 맞지 않습니다. 다시 입력해 주십시오.");
+    if (!j.ok && j.code === "PIN" && getPin() === p) lockApp("저장된 PIN이 맞지 않습니다. 다시 입력합니다.");
     return j;
   }).catch(function () { return null; });
   splStat("AI 시스템 부팅 중");
@@ -16439,7 +16440,7 @@ function ftSb(fn, body) {
   var ctl = typeof AbortController !== "undefined" ? new AbortController() : null, tm = ctl ? setTimeout(function () { ctl.abort(); }, 10000) : 0;
   return fetch(FT_SB + fn, { method: "POST", headers: { apikey: FT_SBK, "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify(body || {}), signal: ctl ? ctl.signal : undefined })
     .then(function (r) { clearTimeout(tm); return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) {} if (!r.ok) { var er = new Error((j && (j.message || j.hint)) || ("서버 오류 " + r.status)); er.http = r.status; throw er; } return j; }); },
-          function (e) { clearTimeout(tm); throw new Error(e && e.name === "AbortError" ? "응답이 늦습니다. 잠시 후 다시 시도해 주십시오." : "인터넷 연결을 확인해 주십시오."); });
+          function (e) { clearTimeout(tm); throw new Error(e && e.name === "AbortError" ? "응답이 늦습니다. 잠시 후 다시 시도합니다." : "인터넷 연결을 확인합니다."); });
 }
 function ftDirect() { return ftHash(getPin()).then(function (h) { return h ? ftSb("bt_ft_read", { pin_h: h }).then(function (j) { return j && j.ok ? j : null; }, function () { return null; }) : null; }); }
 var FT = { v: "run", m: "add", sig: "", data: null, ld: null, err: "", at: 0, sel: "", q: "", all: false, f: "", lim: 30, d: "", fu: "", c: false, why: "", busy: false, pend: false };
@@ -16485,7 +16486,7 @@ function loadFt(force) {
     return FT.err;
   }).catch(function (e) {
     FT.ld = null;
-    var m = errText(e); FT.err = /알 수 없는/.test(m) ? "서버(Api.gs · FtApp.gs)를 새 버전으로 배포해 주십시오." : m;
+    var m = errText(e); FT.err = /알 수 없는/.test(m) ? "서버(Api.gs · FtApp.gs)를 새 버전으로 배포합니다." : m;
     if (cur === 13 && !SR.open) renderFt(true);
     return FT.err;
   });
@@ -16566,7 +16567,7 @@ function ftForm(M, T, elig, idxOk) {
   var sub = ftSub(row); if (sub) tt.appendChild(el("span", null, sub));
   sl.appendChild(tt);
   var chg = el("button", null, "다른 장비"); chg.type = "button";
-  chg.onclick = function () { if (ftDirty() && !confirm("입력한 값이 아직 저장되지 않았습니다. 다른 장비를 고르시겠습니까?")) return; ftSelect(""); };
+  chg.onclick = function () { if (ftDirty() && !confirm("입력한 값이 아직 저장되지 않았습니다. 다른 장비를 고를지 확인합니다.")) return; ftSelect(""); };
   sl.appendChild(chg); c.appendChild(sl);
   var md = el("div", "zmd");
   [["add", "이번에 더 돌린 시간 입력"], ["set", "누적 시간 고치기"]].forEach(function (o) {
@@ -16580,7 +16581,7 @@ function ftForm(M, T, elig, idxOk) {
     if (r) {
       [["DRY", s0.d], ["FULL CYCLE", s0.f], ["합계", s0.t]].forEach(function (x) { var sp = el("span"); sp.appendChild(document.createTextNode(x[0] + " ")); sp.appendChild(el("b", null, ftH(x[1]))); cu.appendChild(sp); });
       cu.appendChild(el("span", "zcw", ftDt(r[4]) + (r[3] ? " · " + r[3] : "")));
-    } else cu.appendChild(el("span", null, "아직 기록이 없습니다 · 처음 돌린 시간을 입력해 주십시오"));
+    } else cu.appendChild(el("span", null, "아직 기록이 없습니다 · 처음 돌린 시간을 입력합니다"));
     c.appendChild(cu);
   }
 
@@ -16669,7 +16670,7 @@ function ftPrev() {
     R.classList.toggle("yok", x[3] >= 24);
   });
   var S = $("ftS"), cn = t < FT_NEED && FT.c;
-  if (bad) { S.className = ""; S.textContent = "숫자를 확인해 주십시오"; }
+  if (bad) { S.className = ""; S.textContent = "숫자를 확인합니다"; }
   else if (t >= FT_NEED) { S.className = "yok"; S.textContent = "48h 달성 · OK"; }
   else if (cn) { S.className = "ycd"; S.textContent = "조건부 OK · " + ftH(FT_NEED - t) + " 미달"; }
   else { S.className = ""; S.textContent = ftH(FT_NEED - t) + " 남음"; }
@@ -16678,11 +16679,11 @@ function ftPrev() {
     w.textContent = V.add ? (a ? ftH(was) + " + " + ftH(a) + " = " + ftH(now) : "현재 " + ftH(was)) : r && now !== was ? "저장된 값 " + ftH(was) : "";
   });
   var C = $("ftC"); if (C) C.hidden = !(t < FT_NEED && (t > 0 || (r && r[5])));
-  var sv = $("ftSv"); if (sv && !FT.busy) { var dir = ftDirty(); sv.disabled = bad || !dir; sv.textContent = !dir ? (V.add ? "더 돌린 시간을 입력해 주십시오" : r ? "저장된 값과 같습니다" : "저장") : V.add && ad ? "+" + ftH(ad) + " 추가 저장" : "저장"; }
+  var sv = $("ftSv"); if (sv && !FT.busy) { var dir = ftDirty(); sv.disabled = bad || !dir; sv.textContent = !dir ? (V.add ? "더 돌린 시간을 입력합니다" : r ? "저장된 값과 같습니다" : "저장") : V.add && ad ? "+" + ftH(ad) + " 추가 저장" : "저장"; }
 }
 // 저장 · 삭제: 대시보드 서버에 바로 (편집 PIN 지문) · 지문 미등록이면 시트 서버로 한 번 (그때 등록됨)
 function ftWrite(fn, body, gsFn, gsArg) {
-  var me = whoName(); if (!me) return Promise.reject(new Error("본인 이름을 먼저 정해 주십시오"));
+  var me = whoName(); if (!me) return Promise.reject(new Error("본인 이름을 먼저 정합니다"));
   var direct = function () {
     return ((vipEd() || voEd()) && !sget("editPin") ? Promise.resolve(sget("vipEh") || "") : ftHash(sget("editPin"))).then(function (h) { return h ? ftSb(fn, Object.assign({ pin_h: h, who: me }, body)) : { ok: false, nopin: true }; })
       .catch(function (e) { if (e.http === 404) return { ok: false, nopin: true }; throw e; });
@@ -16690,11 +16691,11 @@ function ftWrite(fn, body, gsFn, gsArg) {
   var run = function (again) {
     return direct().then(function (j) {
       if (j && j.ok) return j;
-      if (j && j.edit && (vipEd() || voEd()) && !sget("editPin")) { if (gsFn) return callEdit(gsFn, [gsArg]); return call("getDashboardAll", [false]).then(function () { if (again) throw new Error("잠시 후 다시 시도해 주십시오"); return run(true); }); }   // ✏️ 편집 PIN이 바뀐 직후: 새 지문 받아서 한 번 더
+      if (j && j.edit && (vipEd() || voEd()) && !sget("editPin")) { if (gsFn) return callEdit(gsFn, [gsArg]); return call("getDashboardAll", [false]).then(function () { if (again) throw new Error("잠시 후 다시 시도합니다"); return run(true); }); }   // ✏️ 편집 PIN이 바뀐 직후: 새 지문 받아서 한 번 더
       if (j && j.edit) { sdel("editPin"); updLock(); if (again) throw new Error(j.error); return askEdit(j.error).then(function () { return run(true); }); }
       if (j && j.nopin) {
         if (gsFn) return callEdit(gsFn, [gsArg]);
-        return call("getFtData", [true]).then(function () { return direct(); }).then(function (j2) { if (j2 && j2.ok) return j2; throw new Error((j2 && j2.error) || "잠시 후 다시 시도해 주십시오"); });   // 지문 등록 후 한 번 더
+        return call("getFtData", [true]).then(function () { return direct(); }).then(function (j2) { if (j2 && j2.ok) return j2; throw new Error((j2 && j2.error) || "잠시 후 다시 시도합니다"); });   // 지문 등록 후 한 번 더
       }
       throw new Error((j && j.error) || "저장하지 못했습니다");
     });
@@ -16709,11 +16710,11 @@ function ftLocal(eq, row) {   // 저장 직후 화면에 바로 반영 (곧바�
 function ftSave() {
   if (FT.busy || !FT.sel) return;
   var V = ftVals(), d = V.d, f = V.f;
-  if (d == null || f == null) { toast("구동 시간은 숫자로 입력해 주십시오 (소수점 한 자리까지)", true); return; }
-  if (V.bad) { toast(V.add ? "누적 구동 시간이 200시간을 넘습니다. 값을 확인해 주십시오" : "구동 시간은 0 ~ 200시간 사이로 입력해 주십시오", true); return; }
-  if (V.add && !ftDirty()) { toast("이번에 더 돌린 시간을 입력해 주십시오", true); return; }
+  if (d == null || f == null) { toast("구동 시간은 숫자로 입력합니다 (소수점 한 자리까지)", true); return; }
+  if (V.bad) { toast(V.add ? "누적 구동 시간이 200시간을 넘습니다. 값을 확인합니다" : "구동 시간은 0 ~ 200시간 사이로 입력합니다", true); return; }
+  if (V.add && !ftDirty()) { toast("이번에 더 돌린 시간을 입력합니다", true); return; }
   var t = ftR1(d + f), r = ftRun(FT.sel), cond = t < FT_NEED ? !!FT.c : null, why = String(FT.why || "").replace(/\s+/g, " ").trim().slice(0, 60);
-  if (cond && !why) { toast("48h 미달 진행 사유를 입력해 주십시오", true); var wi = document.querySelector("#ftC input"); if (wi) wi.focus(); return; }
+  if (cond && !why) { toast("48h 미달 진행 사유를 입력합니다", true); var wi = document.querySelector("#ftC input"); if (wi) wi.focus(); return; }
   var eq = FT.sel, sv = $("ftSv");
   FT.busy = true; if (sv) { sv.disabled = true; sv.textContent = "저장 중…"; stepBtn(sv, "저장"); }
   var memo = V.add ? String(FT.memo || "").replace(/\s+/g, " ").trim().slice(0, 80) : "";
@@ -16764,7 +16765,7 @@ function ftEntDel(x, btn) {
   var eq = FT.sel, r = ftRun(eq); if (!r) return;
   var what = [+x[2] ? "DRY +" + ftH(x[2]) : "", +x[3] ? "FULL CYCLE +" + ftH(x[3]) : ""].filter(Boolean).join(" · ");
   var nd = Math.max(0, ftR1(+r[1] - +x[2])), nf = Math.max(0, ftR1(+r[2] - +x[3]));
-  if (!confirm(eq + "\n" + what + " 입력 (" + ftDt(x[5]) + (x[4] ? " · " + x[4] : "") + ")을 지우시겠습니까?\n\n지우면 DRY " + ftH(nd) + " · FULL CYCLE " + ftH(nf) + "가 됩니다.")) return;
+  if (!confirm(eq + "\n" + what + " 입력 (" + ftDt(x[5]) + (x[4] ? " · " + x[4] : "") + ")을 지울지 확인합니다.\n\n지우면 DRY " + ftH(nd) + " · FULL CYCLE " + ftH(nf) + "가 됩니다.")) return;
   ftXRun("bt_ft_entry_del", { entry_id: x[0] }, btn, what + " 입력을 지웠습니다", function () {
     FT.data.ent = (FT.data.ent || []).filter(function (y) { return y[0] !== x[0]; });
     ftLocal(eq, nd || nf ? [eq, nd, nf, myName(), ftNow(), r[5], r[6], r[7], r[8]] : null);
@@ -16773,7 +16774,7 @@ function ftEntDel(x, btn) {
 function ftPartDel(part, btn) {
   var eq = FT.sel, r = ftRun(eq); if (!r) return;
   var lb = part === "dry" ? "DRY " + ftH(r[1]) : "FULL CYCLE " + ftH(r[2]);
-  if (!confirm(eq + "\n" + lb + " 기록을 지우시겠습니까?\n\n" + (part === "dry" ? "DRY" : "FULL CYCLE") + "만 0h가 되고, 다른 쪽 기록은 그대로 남습니다.")) return;
+  if (!confirm(eq + "\n" + lb + " 기록을 지울지 확인합니다.\n\n" + (part === "dry" ? "DRY" : "FULL CYCLE") + "만 0h가 되고, 다른 쪽 기록은 그대로 남습니다.")) return;
   ftXRun("bt_ft_part_del", { eq_name: eq, part: part }, btn, lb + " 기록을 지웠습니다", function () {
     var nd = part === "dry" ? 0 : +r[1], nf = part === "full" ? 0 : +r[2];
     FT.data.ent = (FT.data.ent || []).filter(function (y) { return ftKey(y[1]) !== ftKey(eq); });
@@ -16782,7 +16783,7 @@ function ftPartDel(part, btn) {
 }
 function ftDel() {
   var eq = FT.sel, r = ftRun(eq); if (!r || FT.busy) return;
-  if (!confirm(eq + "\nDRY " + ftH(r[1]) + " · FULL CYCLE " + ftH(r[2]) + (r[5] ? " · 조건부 OK" : "") + "\n\n이 장비 구동 기록 전체를 삭제하시겠습니까? 동탄 대시보드에서도 함께 삭제되고 '미입력'으로 돌아갑니다.")) return;
+  if (!confirm(eq + "\nDRY " + ftH(r[1]) + " · FULL CYCLE " + ftH(r[2]) + (r[5] ? " · 조건부 OK" : "") + "\n\n이 장비 구동 기록 전체를 삭제할지 확인합니다. 동탄 대시보드에서도 함께 삭제되고 '미입력'으로 돌아갑니다.")) return;
   var b = $("ftDel"); FT.busy = true; if (b) { b.disabled = true; b.textContent = "삭제 중…"; stepBtn(b, "삭제"); }
   ftWrite("bt_ft_remove", { eq_name: eq }, "delFt", { eq: eq, prev: [r[1], r[2], r[5]] }).then(function () {
     FT.busy = false; ftLocal(eq, null); if (FT.data) FT.data.ent = (FT.data.ent || []).filter(function (y) { return ftKey(y[1]) !== ftKey(eq); });
@@ -16828,7 +16829,7 @@ function ftPick(c, M, T, elig, idxOk) {
       b.onclick = function () { ftSelect(p.n); };
       lst.appendChild(b);
     });
-    if (k && L.length > lim) lst.appendChild(el("div", "ze", "더 있습니다 · 번호를 조금 더 입력해 주십시오"));
+    if (k && L.length > lim) lst.appendChild(el("div", "ze", "더 있습니다 · 번호를 조금 더 입력합니다"));
   }
   paint();
 }
@@ -16868,7 +16869,7 @@ function ftList(box, L, ing, okL, out) {
     var r4 = el("div", "zq4"); r4.appendChild(el("span", null, ftDt(x.r[4]) + (x.r[3] ? " · " + x.r[3] : "")));
     r4.appendChild(el("em", null, "합계 " + ftH(s.t) + " · " + (x.out ? "출하 완료" : s.full ? "48h 달성" : s.cd ? ftH(FT_NEED - s.t) + " 미달" : ftH(FT_NEED - s.t) + " 남음")));
     c.appendChild(r4);
-    c.onclick = function () { if (!ftCan()) return; if (x.out) { toast("출하된 장비는 기록할 수 없습니다"); return; } if (ftDirty() && ftKey(FT.sel) !== ftKey(x.n) && !confirm("입력한 값이 아직 저장되지 않았습니다. 이 장비로 바꾸시겠습니까?")) return; ftSelect(x.n); };
+    c.onclick = function () { if (!ftCan()) return; if (x.out) { toast("출하된 장비는 기록할 수 없습니다"); return; } if (ftDirty() && ftKey(FT.sel) !== ftKey(x.n) && !confirm("입력한 값이 아직 저장되지 않았습니다. 이 장비로 바꿀지 확인합니다.")) return; ftSelect(x.n); };
     rl.appendChild(c);
   });
   if (list.length > FT.lim) { var m = el("button", "zmo", "더 보기 (" + (list.length - FT.lim) + "대)"); m.type = "button"; m.onclick = function () { FT.lim += 30; renderFt(); }; rl.appendChild(m); }
@@ -16889,7 +16890,7 @@ function ftViewSeg(box) {
   var sg = el("div", "zvs");
   [["run", "구동 기록"], ["ppl", "작업자별 실적"]].forEach(function (o) {
     var b = el("button", FT.v === o[0] ? "yon" : "", o[1]); b.type = "button";
-    b.onclick = function () { if (FT.v === o[0]) return; if (FT.v === "run" && ftDirty() && !confirm("입력한 값이 아직 저장되지 않았습니다. 화면을 바꾸시겠습니까?")) return; FT.v = o[0]; renderFt(); window.scrollTo(0, 0); };
+    b.onclick = function () { if (FT.v === o[0]) return; if (FT.v === "run" && ftDirty() && !confirm("입력한 값이 아직 저장되지 않았습니다. 화면을 바꿀지 확인합니다.")) return; FT.v = o[0]; renderFt(); window.scrollTo(0, 0); };
     sg.appendChild(b);
   });
   box.appendChild(sg);
@@ -16903,7 +16904,7 @@ function ftpLoad2(force) {
     FTP2.ld = null;
     if (j && j.ok) { j._at = Date.now(); FTP2.d = j; FTP2.err = ""; FTP2.retry = 0; try { cset("ftp2", j); } catch (e) {} }
     else if (j && j.nopin && FTP2.retry < 1) { FTP2.retry++; return call("getFtData", [true]).then(function () { return ftpLoad2(true); }, function (e) { FTP2.err = errText(e); }); }   // PIN 지문 등록 후 한 번 더
-    else FTP2.err = (j && j.error) || (j && j.nopin ? "잠시 후 다시 열어 주십시오" : "불러오지 못했습니다");
+    else FTP2.err = (j && j.error) || (j && j.nopin ? "잠시 후 다시 엽니다" : "불러오지 못했습니다");
     if (cur === 13 && FT.v === "ppl" && !SR.open) renderFt(true);
     return FTP2.err;
   }, function (e) {
@@ -17113,7 +17114,7 @@ function renderPj() {
   box.appendChild(seg);
   var w = el("div", "pjw"); w.style.display = "grid"; w.style.gap = "12px"; box.appendChild(w);
   if (PJ.sub === "map") pjMap(w); else if (PJ.sub === "st") pjStatus(w); else if (PJ.sub === "mfg") pjMfg(w); else pjLog(w);
-  w.appendChild(el("div", "pjnote", "생산관리팀 PJ 전환 자료 기준입니다 (10분마다 반영 · 보기 전용). 입력 · 수정은 PJ 전환 웹앱에서 해 주십시오."));
+  w.appendChild(el("div", "pjnote", "생산관리팀 PJ 전환 자료 기준입니다 (10분마다 반영 · 보기 전용). 입력 · 수정은 PJ 전환 웹앱에서 합니다."));
 }
 function pjSearch(w, val, ph, fn) {
   var q = el("label", "iq");
