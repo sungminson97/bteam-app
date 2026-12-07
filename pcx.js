@@ -1591,11 +1591,11 @@
     if (window.cur !== 3 || HM.on || D.hidden || !appOn() || !window.H || !H.loaded || H.busy || H.confirm || HS.ing || HG.clr) return;
     try { if (hoursLock()) return; } catch (e) {}
     if (q("#pchg td.ed") || String(($("hval") || {}).value || "").trim()) return;
-    if (!force && Date.now() - HS.t < 9500) return; if (HG.mon) return;   // 지난달 보는 중엔 안 받음
+    if (!force && Date.now() - HS.t < 29500) return; if (HG.mon) return;   // ⚡ 2026-12-07 속도 분석: 10초 → 30초   // 지난달 보는 중엔 안 받음
     if (hgMis()) hgPast(hgCurYm());   // 서버 표가 아직 지난달이면 이번 달 표를 12초마다 새로
     HS.t = Date.now(); HS.ing = true;
-    Promise.resolve(true).then(function () {   // 앱에서 저장한 값은 서버 표에 바로 들어가 있어서, 표를 그대로 다시 받아 비교 (작은 요청 1개)
-      return true;
+    (force ? Promise.resolve(true) : hVerNeed()).then(function (need) {   // ⚡ 2026-12-07 속도 분석: 예전엔 10초마다 팀 전체 근무시간을 통째로 다시 받았음(PC 한 대가 1시간 70번+) → '바뀐 시각'만 먼저 묻고 바뀌었을 때만 받음
+      return need;
     }, function () { return false; }).then(function (need) {
       if (!need || window.cur !== 3 || H.busy || q("#pchg td.ed") || HG.clr) { HS.ing = false; return; }
       var before = JSON.stringify(H.meta && H.meta.grid && H.meta.grid.rows || {}), p = loadHoursMeta(true);
@@ -1765,14 +1765,15 @@
     ft.appendChild(tx); ft.appendChild(b); c.appendChild(ft);
     D.body.appendChild(c); UP5.el = c;
     // ⏱ 2026-12-04: 1분 뒤 자동 업데이트 (새 버전 확인 15초 + 1분 → 5분 안) · 입력 · 저장 · 창이 열려 있으면 끝날 때까지 기다림 (적던 내용 안 날아가게)
-    UP5.end = now() + UP_AUTO;
+    UP5.jit = Math.floor(Math.random() * 180000);   // ⚡ 2026-12-07 속도 분석: 배포하면 켜 있는 PC가 같은 순간에 다시 열려 서버가 막혔음 → PC마다 0~3분 흩어서
+    UP5.end = now() + UP_AUTO + UP5.jit; UP5.t0 = now();
     var tk = function () {
       if (UP5.going) return;
       var busy = upBusy(), left = Math.max(0, UP5.end - now());
       if (busy) { UP5.end = Math.max(UP5.end, now() + 8000); left = UP5.end - now(); tx.textContent = "입력을 마치면 자동으로 업데이트합니다"; }
       else tx.textContent = Math.ceil(left / 1000) + "초 뒤 자동으로 업데이트합니다";
-      bi.style.width = (left / UP_AUTO * 100).toFixed(1) + "%";
-      if (!busy && (left <= 0 || D.hidden)) { b.disabled = true; b.textContent = "업데이트하고 있습니다"; upGo(); }   // 화면을 안 보고 있으면 기다리지 않음
+      bi.style.width = (left / (UP_AUTO + (UP5.jit || 0)) * 100).toFixed(1) + "%";
+      if (!busy && (left <= 0 || (D.hidden && now() - UP5.t0 >= (UP5.jit || 0)))) { b.disabled = true; b.textContent = "업데이트하고 있습니다"; upGo(); }   // 화면을 안 보고 있으면 기다리지 않음
     };
     clearInterval(UP5.tm); UP5.tm = setInterval(tk, 1000); tk();
   }
@@ -4692,10 +4693,13 @@
   function pfRun() {
     if (PF.ing || !appOn() || D.hidden) return; try { if (viewOnly()) return; } catch (e) {}
     var J = pfJobs(); if (!J.length) return; PF.ing = true; PF.at = Date.now();
-    var nx = function () { var j = J.shift(); if (!j) { PF.ing = false; return; } var p; try { p = j(); } catch (e) { p = null; } Promise.resolve(p).then(function () { setTimeout(nx, 250); }, function () { setTimeout(nx, 250); }); };
+    var bad = 0, slow = function (e) { return /network timeout|서버 응답이 늦|failed to fetch|load failed/i.test(String(e && e.message || e)); };
+    var nx = function () { var j = J.shift(); if (!j) { PF.ing = false; return; } var p; try { p = j(); } catch (e) { p = null; }
+      Promise.resolve(p).then(function () { bad = 0; setTimeout(nx, 250); }, function (e) { if (slow(e) && ++bad >= 2) { PF.ing = false; PF.at = Date.now(); return; } setTimeout(nx, 250); }); };   // ⚡ 연달아 2번 응답 없음 → 서버가 바쁨: 미리 받기는 10분 쉼
     nx();
   }
-  setInterval(function () { if (!appOn() || PF.ing) return; if (!PF.go) { if (BT.on) return; PF.go = Date.now(); return; } if (Date.now() - PF.go < 2500) return; if (!PF.at || Date.now() - PF.at > 600000) pfRun(); }, 2000);
+  PF.wait = 20000 + Math.floor(Math.random() * 70000);   // ⚡ 2026-12-07 속도 분석: 첫 미리 받기 2.5초 → PC마다 20~90초 (여러 PC가 같이 다시 열려도 한꺼번에 몰리지 않게)
+  setInterval(function () { if (!appOn() || PF.ing) return; if (!PF.go) { if (BT.on) return; PF.go = Date.now(); return; } if (Date.now() - PF.go < PF.wait) return; if (!PF.at || Date.now() - PF.at > 600000) pfRun(); }, 2000);
 
   /* 처음 한 번 */
   function first() {
