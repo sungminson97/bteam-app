@@ -1347,12 +1347,12 @@
     var me = myName(), past = g !== gCur;
     box.innerHTML = "";
     /* 한 표에 다 담음: 주는 월~일로 묶고(주 52시간 체크와 같은 기준) 주 합계 칸 = 서버 주 합계(휴가 인정 · 지난달 포함) · 끝난 주만 색으로 판정 */
-    var W = m.week && m.week.weeks ? m.week : null, lim = (W && W.limit) || 52, wrow = {}; if (W) (W.rows || []).forEach(function (r) { wrow[r.n] = r.h || []; });
+    var W = m.week && m.week.weeks ? m.week : null, lim = (W && W.limit) || 52, wrow = {}, wlv = {}; if (W) (W.rows || []).forEach(function (r) { wlv[r.n] = r.lv || []; wrow[r.n] = (r.h || []).map(function (h, i) { return h === "" || h == null ? h : Math.round(((+h || 0) - (+(r.lv || [])[i] || 0)) * 10) / 10; }); });   /* 2026-12-07 주 합계 = 순수 근무시간 (연차 · 공가 인정 시간 빼고) */
     function wIdx(k) { if (!W) return -1; for (var i = 0; i < W.weeks.length; i++) if (k >= W.weeks[i].from && k <= W.weeks[i].to) return i; return -1; }
     var cols = [], grp = [], cg = null;
     for (var d = 1; d <= nd; d++) { var w = new Date(y, mon - 1, d).getDay(), k0 = pre + ("0" + d).slice(-2); if (!cg) { cg = { a: d, n: 0, wi: wIdx(k0) }; grp.push(cg); } cols.push({ d: d, w: w }); cg.n++; if (w === 0 || d === nd) { cols.push({ ws: 1, end: d, g: cg }); cg.b = d; cg = null; } }
     var ph = E("div", "pcph"); ph.appendChild(E("h2", null, mon + "월 근무시간"));
-    ph.appendChild(E("span", "c", "주는 월요일부터 일요일까지 · 주 합계는 휴가 인정 시간 포함 · 끝난 주만 " + lim + "시간 판정"));
+    ph.appendChild(E("span", "c", "주는 월요일부터 일요일까지 · 주 합계는 실제 근무시간만 (연차 · 공가 빼고) · 끝난 주만 " + lim + "시간 판정 · 휴가가 있는 주는 모자람 판정을 하지 않습니다"));
     ph.appendChild(E("span", "sp"));
     var lgd = E("div", "hlgd"); [["q0", "8 이하"], ["q1", "9"], ["q2", "10"], ["q3", "11 이상"]].forEach(function (x) { var c = E("span"); c.appendChild(E("i", x[0])); c.appendChild(D.createTextNode(x[1])); lgd.appendChild(c); });
     var l2 = E("span", "wl"); l2.appendChild(E("i", "wun")); l2.appendChild(D.createTextNode(lim + " 미달")); lgd.appendChild(l2); var l3 = E("span", "wl"); l3.appendChild(E("i", "wov")); l3.appendChild(D.createTextNode(lim + " 넘음")); lgd.appendChild(l3);
@@ -1390,9 +1390,10 @@
       cols.forEach(function (c) {
         if (c.ws) {
           var gp = c.g, endK = pre + ("0" + c.end).slice(-2), srv = gp.wi >= 0 && wrow[n] ? wrow[n][gp.wi] : null, hv = srv != null && srv !== "" ? +srv || 0 : ws, done = W && gp.wi >= 0 ? gp.wi < W.cur : endK < today;
-          var cl = !hv ? "wz" : !done ? "wp" : hv < lim ? "wun" : hv > lim ? "wov" : "wok"; if (done && hv && hv < lim) unN++;
+          var lvw = gp.wi >= 0 && wlv[n] ? +wlv[n][gp.wi] || 0 : 0;
+          var cl = !hv ? "wz" : !done ? "wp" : hv > lim ? "wov" : hv < lim ? (lvw ? "wp" : "wun") : "wok"; if (done && hv && hv < lim && !lvw) unN++;
           var wc = E("td", "ws " + cl + (W && gp.wi === W.cur ? " wkn" : "")); wc.appendChild(E("b", null, hv ? fmtN(hv) : "-"));
-          wc.title = pnm(n) + " · " + (gp.wi >= 0 && W ? md(W.weeks[gp.wi].from) + " ~ " + md(W.weeks[gp.wi].to) : "") + " 주 합계 " + fmtN(hv) + "시간" + (done ? (hv < lim ? " · " + fmtN(lim - hv) + "시간 모자람" : hv > lim ? " · " + fmtN(hv - lim) + "시간 넘음" : "") : " · 아직 진행 중인 주");
+          wc.title = pnm(n) + " · " + (gp.wi >= 0 && W ? md(W.weeks[gp.wi].from) + " ~ " + md(W.weeks[gp.wi].to) : "") + " 주 실제 근무 " + fmtN(hv) + "시간" + (lvw ? " (휴가 " + fmtN(lvw) + "시간은 빼고 셈)" : "") + (done ? (hv < lim && lvw ? " · 휴가가 있는 주라 모자람 판정 안 함" : hv < lim ? " · " + fmtN(lim - hv) + "시간 모자람" : hv > lim ? " · " + fmtN(hv - lim) + "시간 넘음" : "") : " · 아직 진행 중인 주");
           tr.appendChild(wc); ws = 0; wd = 0; return; }
         var k = pre + ("0" + c.d).slice(-2), raw = String(v[c.d - 1] == null ? "" : v[c.d - 1]).trim(), we = c.w === 0 || c.w === 6;
         if (/^(토|일|토요일|일요일)$/.test(raw)) raw = "";
@@ -1519,13 +1520,13 @@
     var pn = D.getElementById("pcwk"); if (!pn) { pn = E("div", "pcpane"); pn.id = "pcwk"; }
     var gb = D.getElementById("pchg"); if (gb && pn.previousSibling !== gb) hs.insertBefore(pn, gb.nextSibling);
     var lim = w.limit || 52, sig = JSON.stringify(w.rows) + w.cur; if (pn._s === sig) return; pn._s = sig; pn.innerHTML = "";
-    var ph = E("div", "pcph"); ph.appendChild(E("h2", null, "주 " + lim + "시간 체크")); ph.appendChild(E("span", "c", "월~일 · 끝난 주만 판정합니다 · " + lim + "시간을 못 채운 주는 주황, 넘은 주는 빨강")); pn.appendChild(ph);
+    var ph = E("div", "pcph"); ph.appendChild(E("h2", null, "주 " + lim + "시간 체크")); ph.appendChild(E("span", "c", "월~일 · 실제 근무시간만 (연차 · 공가 빼고) · 끝난 주만 판정합니다 · " + lim + "시간을 못 채운 주는 주황, 넘은 주는 빨강 · 휴가가 있는 주는 모자람 판정을 하지 않습니다")); pn.appendChild(ph);
     var t = E("table", "pctb xt hwk"), hd = E("thead"), tr = E("tr"); tr.appendChild(E("th", null, "이름"));
     w.weeks.forEach(function (k, i) { var x = E("th", "nm" + (i === w.cur ? " wcur" : ""), md(k.from) + " ~ " + md(k.to)); if (i === w.cur) x.appendChild(E("small", null, " 이번 주")); tr.appendChild(x); });
     tr.appendChild(E("th", "nm", "못 채운 주")); hd.appendChild(tr); t.appendChild(hd); var tb = E("tbody"), me = myName();
     w.rows.filter(function (r) { return names.indexOf(r.n) >= 0; }).forEach(function (r) {
       var row = E("tr", r.n === me ? "mine" : ""), un = 0; row.appendChild(E("td", "pn" + (r.n === me ? " me" : ""), pnm(r.n)));
-      w.weeks.forEach(function (k, i) { var h = +(r.h || [])[i] || 0, done = i < w.cur, cls = !h ? "mut" : !done ? "mut" : h > lim ? "r b" : h < lim ? "w b" : "g b"; if (done && h && h < lim) un++; var c = E("td", "nm " + cls, h ? fmtN(h) : "-"); if (i === w.cur) c.className += " wcur"; row.appendChild(c); });
+      w.weeks.forEach(function (k, i) { var lvw = +(r.lv || [])[i] || 0, h = Math.round(((+(r.h || [])[i] || 0) - lvw) * 10) / 10, done = i < w.cur, cls = !h ? "mut" : !done ? "mut" : h > lim ? "r b" : h < lim ? (lvw ? "mut" : "w b") : "g b"; if (done && h && h < lim && !lvw) un++;   /* 실제 근무시간만 · 휴가 있는 주는 모자람 판정 안 함 */ var c = E("td", "nm " + cls, h ? fmtN(h) : "-"); if (i === w.cur) c.className += " wcur"; row.appendChild(c); });
       row.appendChild(E("td", "nm" + (un ? " w b" : " mut"), un ? un + "주" : "-")); tb.appendChild(row);
     });
     t.appendChild(tb); var sw = E("div", "xrs"); sw.appendChild(t); pn.appendChild(sw);
@@ -2561,7 +2562,7 @@
     if (me && g.rows[me]) {   // 내 근무시간
       var sme = iSec("내 근무시간", pnm(me)), wk = m.week, wr = wk && wk.rows ? wk.rows.filter(function (x) { return x.n === me; })[0] : null;
       sme.appendChild(iRow("이번 달", fmtN(tot[me] || 0), "", "시간"));
-      if (wr && wk.cur != null && wr.h) { var wh = +wr.h[wk.cur] || 0, lim = wk.limit || 52, left = Math.max(0, lim - wh); sme.appendChild(iRow("이번 주", fmtN(wh), "", "시간")); sme.appendChild(iRow(lim + "시간까지", fmtN(left), left <= 4 ? "w" : "d", "시간")); }
+      if (wr && wk.cur != null && wr.h) { var wh = wkPure(wr, wk.cur), lim = wk.limit || 52, left = Math.max(0, lim - wh); sme.appendChild(iRow("이번 주", fmtN(wh), "", "시간")); sme.appendChild(iRow(lim + "시간까지", fmtN(left), left <= 4 ? "w" : "d", "시간")); }
       sum.appendChild(sme);
     }
     var s2 = iSec("사람별 합계", "많은 순"), mxh = Math.max.apply(null, names.map(function (n) { return tot[n]; }).concat([1])), avg = names.length ? all / names.length : 0;

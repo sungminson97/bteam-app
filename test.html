@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-07-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-07-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -11191,12 +11191,15 @@ function wkLastDone(w) {
   return last;
 }
 
+// 2026-12-07 주 합계 = 실제 근무시간만 (연차 · 공가 인정 시간 빼고)
+function wkPure(r, i) { var h = +(r.h || [])[i] || 0, lv = +((r.lv || [])[i]) || 0; return Math.round((h - lv) * 10) / 10; }
 // 그 주에 휴가 말고 실제 근무 시간이 있는지
 function wkWorked(r, i) { return r.h[i] - ((r.lv && r.lv[i]) || 0) > 0; }
 
 // 칸 색: ok(달성) / x(미달) / z(판정 안 함)
 function wkCls(h, w, i, r) {
   if (r && h < w.limit && !wkWorked(r, i)) return "z";
+  if (r && h < w.limit && r.lv && +r.lv[i]) return "z";   // 휴가가 있는 주는 모자람 판정 안 함 (실제 근무시간만 세서)
   var k = w.weeks[i], t = wkToday();
   if (h >= w.limit) return "ok";
   if (k.part || !h) return "z";
@@ -11209,7 +11212,7 @@ function wkMine(name) {
   var w = H.meta && H.meta.week;
   if (!w || w.cur < 0) return null;
   var r = w.rows.filter(function (x) { return x.n === name; })[0];
-  return r ? r.h[w.cur] : null;
+  return r ? wkPure(r, w.cur) : null;
 }
 
 function renderWeek(w) {
@@ -11223,7 +11226,7 @@ function renderWeek(w) {
   var ld = wkLastDone(w);
   var miss = [];
   // 실제 근무 숫자가 하나도 없는 주(입사 전, 휴일 표시만 있는 주 등)는 제외
-  if (ld >= 0) w.rows.forEach(function (r) { if (wkWorked(r, ld) && r.h[ld] < w.limit) miss.push(r.n); });
+  if (ld >= 0) w.rows.forEach(function (r) { if (wkWorked(r, ld) && !(r.lv && +r.lv[ld]) && wkPure(r, ld) < w.limit) miss.push(r.n); });
   b.className = "wk" + (miss.length ? " x" : "");
 
   var sm = el("summary");
@@ -11246,7 +11249,7 @@ function renderWeek(w) {
     sm.appendChild(el("span", "bx", "이번 달 끝난 주 없음"));
   }
   if (cw >= 0) {
-    var done = w.rows.filter(function (r) { return r.h[cw] >= w.limit; }).length;
+    var done = w.rows.filter(function (r) { return wkPure(r, cw) >= w.limit; }).length;
     sm.appendChild(el("small", null, "이번 주 " + wkMd(w.weeks[cw].from) + "~" + wkMd(w.weeks[cw].to) +
       " 진행 중 · 달성 " + done + "/" + w.rows.length + "명 · 월~일 기준"));
   } else {
@@ -11272,8 +11275,8 @@ function renderWeek(w) {
     nm.onclick = function () { goMon(r.n); };
     row.appendChild(nm);
     r.h.forEach(function (h, i) {
-      var td = el("td", (i === cw ? "cur " : "") + wkCls(h, w, i, r), h ? wkFmt(h) : "-");
-      if (r.lv && r.lv[i]) td.appendChild(el("small", "lv", "휴" + wkFmt(r.lv[i])));   // 휴가 인정시간 포함
+      var hp = wkPure(r, i), td = el("td", (i === cw ? "cur " : "") + wkCls(hp, w, i, r), hp ? wkFmt(hp) : "-");
+      if (r.lv && r.lv[i]) td.appendChild(el("small", "lv", "휴가 " + wkFmt(r.lv[i]) + " 제외"));   // 실제 근무시간만 · 휴가는 따로 표시
       td.onclick = function () { openWeekDetail(r, i); };   // 숫자를 누르면 하루씩 상세
       row.appendChild(td);
     });
@@ -11327,7 +11330,7 @@ function openWeekDetail(r, i) {
   if (!w) return;
   var k = w.weeks[i], sch = w.sch || {};
   var row = g && g.rows && g.rows[r.n];
-  var h = r.h[i], lv = (r.lv && r.lv[i]) || 0, work = Math.round((h - lv) * 10) / 10;
+  var lv = (r.lv && r.lv[i]) || 0, work = wkPure(r, i), h = work;   // 2026-12-07 실제 근무시간만
   var box = $("wkbox");
   box.innerHTML = "";
   box.appendChild(el("h3", null, "" + r.n + " · " + wkMd(k.from) + " ~ " + wkMd(k.to) + " 주"));
@@ -11335,16 +11338,14 @@ function openWeekDetail(r, i) {
   var cls = wkCls(h, w, i, r);
   var big = el("div", "big");
   var bc = el("div", "bc " + (i === w.cur && cls !== "ok" ? "cur" : cls), h ? wkFmt(h) : "0");
-  if (lv) bc.appendChild(el("small", null, "휴" + wkFmt(lv)));
   big.appendChild(bc);
   var eq = el("div", "eqn");
   eq.appendChild(document.createTextNode("= 실제 근무 "));
   eq.appendChild(el("b", null, wkFmt(work)));
   eq.appendChild(document.createTextNode("시간"));
   eq.appendChild(document.createElement("br"));
-  eq.appendChild(document.createTextNode("+ 휴가 인정 "));
-  eq.appendChild(el("b", "lvh", wkFmt(lv)));
-  eq.appendChild(document.createTextNode("시간"));
+  eq.appendChild(document.createTextNode(lv ? "휴가 " : "휴가 없음"));
+  if (lv) { eq.appendChild(el("b", "lvh", wkFmt(lv))); eq.appendChild(document.createTextNode("시간은 더하지 않습니다")); }
   big.appendChild(eq);
   box.appendChild(big);
 
@@ -11386,7 +11387,7 @@ function openWeekDetail(r, i) {
   else if (k.to < wkToday() ) { vd = "" + w.limit + "시간 미달 · " + wkFmt(w.limit - h) + "시간 부족"; vc = "x"; }
   else vd = "진행 중 · " + w.limit + "시간까지 " + wkFmt(w.limit - h) + "시간 남음";
   box.appendChild(el("div", "vd " + vc, vd));
-  box.appendChild(el("p", "sub", "연차·공가·대휴 8시간 / 반차 4시간 / 반반차 2시간을 휴가로 인정합니다. 주황 칸 = 휴가가 들어간 날 (휴가 일정에만 적힌 휴가 포함). 자세한 내용은 [입력 내역 보기]에서 그 날을 누르면 보입니다."));
+  box.appendChild(el("p", "sub", "주 합계는 실제 근무시간만 셉니다. 연차 · 공가 · 대휴 · 반차 · 반반차는 더하지 않고, 휴가가 있는 주는 모자람 판정을 하지 않습니다. 주황 칸 = 휴가가 들어간 날 (휴가 일정에만 적힌 휴가 포함). 자세한 내용은 [입력 내역 보기]에서 그 날을 누르면 보입니다."));
 
   var ob = el("div", "ob");
   var b1 = el("button", null, "닫기"); b1.type = "button"; b1.onclick = closeWeekDetail;
@@ -11591,7 +11592,7 @@ function renderTeamAll() {
       cells.push([d, c, v || sv]);
     }
     var wr = w && w.rows ? w.rows.filter(function (x) { return x.n === n; })[0] : null;
-    var wk = wr && w.cur != null && w.cur >= 0 && wr.h ? +wr.h[w.cur] || 0 : null;
+    var wk = wr && w.cur != null && w.cur >= 0 && wr.h ? wkPure(wr, w.cur) : null;
     rows.push({ n: n, sum: Math.round(sum * 10) / 10, wk: wk, inN: inN, lvN: lvN, gaps: gaps, cells: cells });
   });
   if (!rows.length) { b.style.display = "none"; return; }
@@ -11694,7 +11695,7 @@ function hoursHero() {
   if (g && g.t !== "" && g.t != null) tiles.push(["이번 달", fnum(+g.t), "시간"]);
   var w = m.week, wr = w && w.rows ? w.rows.filter(function (x) { return x.n === nm; })[0] : null;
   if (wr && w.cur != null && wr.h) {
-    var wh = +wr.h[w.cur] || 0, lim = w.limit || 52, left = Math.max(0, lim - wh);
+    var wh = wkPure(wr, w.cur), lim = w.limit || 52, left = Math.max(0, lim - wh);
     tiles.push(["이번 주", fnum(wh), "시간"]);
     tiles.push([lim + "시간까지", fnum(left), "시간", left <= 4]);
   }
@@ -12586,10 +12587,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-07-3";
+var APP_VER = "2026-12-07-4";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-07-4", ["근무시간 주 합계를 실제 근무시간으로만 셉니다 · 연차 · 공가는 8시간으로 더하지 않고 따로 표시하며, 휴가가 있는 주는 모자람 판정을 하지 않습니다"]],
   ["2026-12-07-3", ["PC 근무시간 순위의 '○일까지' 표시가 PC를 켜 둔 채 날짜가 바뀌어도 그날 날짜로 바뀝니다"]],
   ["2026-12-07-2", ["PC 근무시간 순위에서 이번 달 칸에 '오늘 날짜까지'를 표시하고, 월 평균은 다 끝난 달로만 계산합니다"]],
   ["2026-12-07-1", ["서버가 바쁠 때 응답이 늦어지지 않도록 PC 근무시간 · 새 버전 적용 · 미리 받기 요청을 줄이고 기기마다 시간을 나눠 보냅니다"]],
