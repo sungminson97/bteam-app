@@ -1441,7 +1441,7 @@
       names.forEach(function (n) { var v = +rows[n] || 0; (data[n] = data[n] || {})[x[0]] = v; if (v) has[x[0]] = 1; });
     });
     var shown = yms.filter(function (x) { return has[x[0]]; }).map(function (x) { return x[0]; }), first = shown[0];
-    var sig = JSON.stringify([y, data, miss.length, myName()]); if (pn._s === sig) return; pn._s = sig; pn.innerHTML = "";
+    var sig = JSON.stringify([y, data, miss.length, myName(), today]); if (pn._s === sig) return;   /* today: 날짜가 바뀌면 '○일까지'도 다시 */ pn._s = sig; pn.innerHTML = "";
     var ph = E("div", "pcph"); ph.appendChild(E("h2", null, y + "년 근무시간 순위"));
     ph.appendChild(E("span", "c", m1 + "월 ~ " + m2 + "월 합계" + (m1 > 1 ? " · 근무시간을 앱으로 넣기 시작한 " + m1 + "월부터 셉니다" : "")));
     if (ty > +HY_START.slice(0, 4)) {   // 해가 바뀌면 지난해 순위도 ‹ ›로
