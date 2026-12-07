@@ -3248,3 +3248,11 @@ html.pcx #stats .styr button.on{background:var(--pcink)!important;color:var(--pc
 
 /* 2026-12-07 근무시간 순위: 이번 달 머리에 '7일까지' */
 html.pcx .hyr th .hyto{display:block;margin-top:2px;font-size:10.5px;font-weight:650;letter-spacing:0;color:var(--pcmute);text-transform:none}
+
+/* 2026-12-07 배치도 공정 흐름: 오늘 날짜인 공정 */
+.itl .t em{display:inline-flex;align-items:center;gap:6px;color:var(--pcacc);font-weight:800}
+.itl .t em b{font-size:10.5px;font-weight:800;line-height:1;padding:3px 6px;border-radius:999px;background:var(--pcacc);color:#fff;letter-spacing:0}
+.itl .t span{color:var(--pcink);font-weight:800}
+.irow.wide{grid-template-columns:76px 1fr}
+.irow.wide .iv{height:auto;min-height:36px;padding-top:8px;padding-bottom:8px}
+.irow.wide .iv b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35;word-break:keep-all}

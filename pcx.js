@@ -2613,9 +2613,13 @@
         var ipn = E("div", "ipn ipw2" + (o.u ? " u" : "")), mg = eqNm(mgrOf(r || o.r)); ipn.appendChild(E("span", null, o.n)); ipn.appendChild(E("em", mg ? "" : "un", mg || "담당 미지정")); s2.appendChild(ipn);   /* 장비명 오른쪽 = 제조1팀 담당자 */
         s2.appendChild(E("div", "ipt", [o.t || "", o.v || "", o.u ? "긴급" : ""].filter(Boolean).join(" · ")));
         s2.appendChild(iRow("FRAME 입고", o.inD ? md(o.inD) : "-", o.inD && o.inD > T ? "g" : "", o.inD && o.inD > T ? "예정" : ""));
-        s2.appendChild(iRow("지금 공정", o.inD && o.inD <= T ? LSN(Math.max(0, o.st)) : "입고 전", ""));
+        var tdN = r && r[5] ? STG.filter(function (sg, j) { return r[5][j] === T; }).map(function (sg) { return sg[1]; }) : [];   /* 2026-12-07 오늘 날짜인 공정이 여러 개면 같이 (예: QC 검수 · ACM 검수) */
+        var nwR = iRow("지금 공정", o.inD && o.inD <= T ? (tdN.length > 1 ? tdN.join(" · ") : LSN(Math.max(0, o.st))) : "입고 전", ""); if (tdN.length > 1 && o.inD && o.inD <= T) nwR.classList.add("wide"); s2.appendChild(nwR);
         var sh = r && r[5] ? r[5][shipI()] : ""; s2.appendChild(iRow("출하", sh ? md(sh) : "-", sh && dday(sh) <= 3 && dday(sh) >= 0 ? "r" : "", sh && dday(sh) >= 0 ? (dday(sh) === 0 ? "D-DAY" : "D-" + dday(sh)) : ""));
-        if (i === 0 && r && r[5]) { var tl = E("div", "itl"); STG.forEach(function (sg, j) { var dt = r[5][j] || "", st = dt && dt <= T && (!r[5][j + 1] || r[5][j + 1] > T) ? "c" : dt && dt < T ? "d" : ""; var rr = E("div", st); rr.appendChild(E("i")); rr.appendChild(E("span", null, sg[1])); rr.appendChild(E("em", null, dt ? md(dt) : "-")); tl.appendChild(rr); }); s2.appendChild(tl); }
+        if (i === 0 && r && r[5]) { var tl = E("div", "itl"); var anyT = STG.some(function (sg, j) { return r[5][j] === T; });
+          STG.forEach(function (sg, j) { var dt = r[5][j] || "", nx = "", jj; for (jj = j + 1; jj < STG.length && !nx; jj++) nx = r[5][jj] || "";   /* 2026-12-07 오늘 날짜인 공정은 전부 '지금' + '오늘' 표시 · 오늘 공정이 없으면 마지막으로 지난 공정이 지금 */
+            var st = dt === T ? "c t" : !anyT && dt && dt < T && (!nx || nx > T) ? "c" : dt && dt < T ? "d" : "";
+            var rr = E("div", st); rr.appendChild(E("i")); rr.appendChild(E("span", null, sg[1])); var em = E("em", null, dt ? md(dt) : "-"); if (dt === T) em.insertBefore(E("b", null, "오늘"), em.firstChild); rr.appendChild(em); tl.appendChild(rr); }); s2.appendChild(tl); }
         var ac = E("div", "iacts one"); ac.appendChild(iBtn("장비 상세", function () { try { openEquip(o.n); } catch (e) {} }, i === 0)); s2.appendChild(ac);
         if (i < LS.pick.length - 1) s2.appendChild(E("hr", "isp"));
       });
