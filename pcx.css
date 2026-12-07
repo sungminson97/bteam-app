@@ -3265,3 +3265,7 @@ html.pcx .hyr th .hyto{display:block;margin-top:2px;font-size:10.5px;font-weight
 .upside{display:grid;gap:16px;align-content:start}
 .upshp .updl{max-height:420px;overflow-y:auto}
 .upshp .updl .lb{color:var(--pcsub)}
+
+/* 2026-12-07 근무시간 제목 줄 휴가 · 미입력 */
+.pgh .pcdc.hrc{margin-left:auto}
+.pcdc .ms.here:not(.z){cursor:default}

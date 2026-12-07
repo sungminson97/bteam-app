@@ -1946,6 +1946,16 @@
     if (ms && ms.names) { var b = E("span", "ms" + (ms.names.length ? "" : " z")); b.appendChild(E("b", null, "근무시간 미입력" + (ms.label ? " " + ms.label : ""))); b.appendChild(E("span", null, ms.names.length ? ms.names.map(pnm).join(" · ") : "모두 입력")); if (ms.names.length) { b.title = "누르면 근무시간으로 갑니다"; b.onclick = function () { pcGo(3); }; } w.appendChild(b); }
     return w;
   }
+  /* 2026-12-07 근무시간 화면 제목 줄에도 대시보드와 같은 '오늘 휴가 · 근무시간 미입력' (받아 둔 값으로만 · 요청 없음) */
+  function hrsChips() {
+    var hd = D.getElementById("pchh"), h = hd && q(".pgh", hd); if (!h) return;
+    var c = dayChips(0); c.classList.add("hrc");
+    qa(".ms", c).forEach(function (b) { b.onclick = null; b.removeAttribute("title"); b.classList.add("here"); });   // 이미 근무시간 화면이라 누를 곳 없음
+    var old = q(".pcdc", h), sg = c.innerHTML;
+    if (old && old._s === sg) return; c._s = sg;
+    if (old) h.replaceChild(c, old); else h.appendChild(c);
+  }
+  window.hrsChips = hrsChips;
   function todaySync() {
     var h1 = q("#app header h1"); if (!h1) return; var el = D.getElementById("pctoday");
     var on = !HM.on && (window.cur || 0) < 2 && appOn();
@@ -1955,7 +1965,7 @@
     var sg = c.innerHTML; el.style.display = "";
     if (el._s !== sg) { el._s = sg; el.innerHTML = ""; el.appendChild(c); }
   }
-  var _ps = pcSync; pcSync = window.pcSync = function () { _ps(); try { todaySync(); var t = $("ttlbtn"), nm = t ? t.firstChild.nodeValue : "대시보드"; D.getElementById("pctname").textContent = nm; D.getElementById("pccur").textContent = nm; var pk0 = pgKey(); H0.classList.toggle("pcinsp", !HM.on && pk0 != null && !PGN[pk0]); /* 대시보드는 오른쪽 칸 없이 표를 넓게 */ pgShow(); topSync(); } catch (e) {} };
+  var _ps = pcSync; pcSync = window.pcSync = function () { _ps(); try { todaySync(); try { if (!HM.on && window.cur === 3) hrsChips(); } catch (eHc) {} var t = $("ttlbtn"), nm = t ? t.firstChild.nodeValue : "대시보드"; D.getElementById("pctname").textContent = nm; D.getElementById("pccur").textContent = nm; var pk0 = pgKey(); H0.classList.toggle("pcinsp", !HM.on && pk0 != null && !PGN[pk0]); /* 대시보드는 오른쪽 칸 없이 표를 넓게 */ pgShow(); topSync(); } catch (e) {} };
 
   // 오른쪽 속성 칸 (현황판에서만)
   var insp = E("aside"); insp.id = "pcinsp"; D.body.appendChild(insp);
@@ -2567,6 +2577,7 @@
     names.forEach(function (n) { var v = g.rows[n].v || [], t = 0; v.forEach(function (x) { if (/^\d+(\.\d+)?$/.test(String(x).trim())) t += +x; }); tot[n] = t; all += t; var tv = String(v[d - 1] || "").trim(); if (tv && !/^(토|일)$/.test(tv)) inN++; });
     var w = m.week, over = 0; if (w && w.rows) w.rows.forEach(function (r) { (r.h || []).forEach(function (h, i) { if (i < w.cur && +h > (w.limit || 52)) over++; }); });
     var hd = D.getElementById("pchh"), hsig = mon + ":" + names.length; if (hd && hd._s !== hsig) { hd._s = hsig; hd.innerHTML = ""; hd.appendChild(pgHead("근무시간", mon + "월 · " + names.length + "명 · 내 줄 칸을 누르고 숫자를 넣은 뒤 Enter로 저장합니다 · 다른 사람 줄은 보기만 합니다", null)); }
+    try { hrsChips(); } catch (eHc) {}
     var me = myName(), sig = JSON.stringify(tot) + inN + over + (HG.sel ? HG.sel[0] : ""); if (sum._sig === sig && sum.childNodes.length) return; sum._sig = sig;
     sum.innerHTML = "";
     var s1 = iSec(mon + "월 근무시간", "1일 ~ 오늘"), miss = m.missing && m.missing.names ? m.missing.names : [];
