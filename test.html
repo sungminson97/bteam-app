@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-07-8";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-07-9";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -645,6 +645,15 @@ li:first-child{border-top:0}
 .ob button:disabled{opacity:.6}
 #apmsg,#ntmsg,#pushmsg,#nmdesc,#nmmsg{white-space:pre-line;word-break:keep-all;line-height:1.5}
 .ntpv{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:16px;background:var(--bg);border:1px solid var(--line);margin-bottom:10px;font-size:14px;line-height:1.4}
+/* 🌙 밤 공지: 언제 보낼지 · 예약된 공지 */
+#ntov .ntwhen{display:grid;gap:8px;margin:12px 0 2px;padding:14px;border-radius:14px;background:color-mix(in srgb,var(--accent) 7%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
+#ntov .ntwhen b{font-size:15px;font-weight:800}#ntov .ntwhen span{font-size:12.5px;color:var(--sub);line-height:1.5;word-break:keep-all}
+#ntov .ntwhen button{padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:14px;font-weight:700}
+#ntov .ntwhen button.go{background:var(--accent);border-color:var(--accent);color:#fff}
+#ntov .ntwhen button.bk{border:0;background:none;color:var(--sub);font-size:13px;padding:6px}
+#ntov .ntlater{display:flex;align-items:center;gap:10px;margin:8px 0 4px;padding:11px 12px;border-radius:12px;background:color-mix(in srgb,var(--accent) 7%,var(--card))}
+#ntov .ntlater .tx{flex:1;min-width:0;display:grid;gap:2px}#ntov .ntlater b{font-size:13.5px;font-weight:800;color:var(--accent)}#ntov .ntlater span{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ntov .ntlater button{flex:none;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--warn);font:inherit;font-size:12.5px;font-weight:700}
 .ntpv .ic{flex:none;width:34px;height:34px;border-radius:8px;background:#123;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
 .ntpv .tx{min-width:0;flex:1;white-space:pre-line;word-break:keep-all}
 .ntpv .t{font-weight:700}
@@ -698,6 +707,18 @@ li.tap:active{background:rgba(47,111,237,.08)}
 .wkt th.cur{color:var(--accent)}
 .wkt td.ok{color:var(--ok);font-weight:700}
 .msum .okc{color:var(--ok)}
+/* ⏳ 저장 단계 막대 */
+button.stp{position:relative;overflow:hidden}button.stp::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:var(--stp,0%);background:currentColor;opacity:.4;border-radius:0 2px 2px 0;transition:width .2s linear}
+/* 📏 이번 주 52시간 게이지 */
+.wkg{margin:10px 0 2px;padding:11px 12px 10px;border-radius:12px;background:rgba(47,111,237,.06);border:1px solid rgba(47,111,237,.14)}
+.wkg .t{display:flex;align-items:baseline;gap:6px}.wkg .t b{font-size:20px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text)}.wkg .t span{font-size:12px;color:var(--sub);font-weight:600}
+.wkg .bar{position:relative;height:8px;border-radius:5px;background:rgba(120,135,150,.18);margin:8px 0 7px;overflow:visible}
+.wkg .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--accent)}
+.wkg .bar em{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--text);opacity:.55}
+.wkg .s{font-size:12px;line-height:1.5;color:var(--sub);word-break:keep-all}
+.wkg.ok{background:rgba(31,157,85,.07);border-color:rgba(31,157,85,.2)}.wkg.ok .bar i{background:var(--ok)}.wkg.ok .s{color:var(--ok);font-weight:700}
+.wkg.ov{background:rgba(229,72,77,.07);border-color:rgba(229,72,77,.22)}.wkg.ov .bar i{background:var(--warn)}.wkg.ov .s{color:var(--warn);font-weight:700}
+.wkg.hero{margin:12px 0 0;padding:0;background:none;border:0}.wkg.hero .bar{height:6px;margin:0 0 7px;background:rgba(255,255,255,.22)}.wkg.hero .bar i{background:#fff}.wkg.hero .bar em{background:#fff;opacity:.9}.wkg.hero .s,.wkg.hero.ok .s,.wkg.hero.ov .s{color:rgba(255,255,255,.92);font-weight:600}.wkg.hero.ov .s,.wkg.hero.ok .s{font-weight:800}
 .wkt td.x{background:rgba(229,72,77,.16);color:var(--warn);font-weight:800}
 .wkt td.z{color:var(--sub)}
 .wkt tr.me td:first-child{color:var(--accent)}
@@ -2387,6 +2408,13 @@ html.xmas #sched .card.sday .hd .ttl{position:relative}
 #srch .vjump{display:flex;flex-direction:column;gap:3px;padding:14px 16px;border-radius:18px;color:#fff;background:var(--grd);box-shadow:var(--grdsh);cursor:pointer}
 #srch .vjump b{font-size:15.5px;font-weight:900}
 #srch .vjump span{font-size:12.5px;font-weight:700;opacity:.9}
+/* 🗣 말로 찾기: 바로 가기 */
+#srch .srj{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;grid-column:1/-1}
+#srch .srj .sj{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 13px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);text-align:left;cursor:pointer;font:inherit}
+#srch .srj .sj b{font-size:14.5px;font-weight:800}#srch .srj .sj span{font-size:11.5px;color:var(--sub);font-weight:600}
+#srch .srj .sj.f{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+#srch .sih{font-weight:800;color:var(--text)}
+.srfl{outline:2px solid var(--accent)!important;outline-offset:-2px;background:rgba(47,111,237,.1)!important;transition:background .3s}
 #srch .prl{display:grid;gap:10px}
 #srch .prc{display:grid;gap:7px;padding:14px 15px;border-radius:18px;background:var(--card);border:1px solid var(--line);cursor:pointer}
 #srch .prc.un{border-color:var(--warn)}
@@ -2819,6 +2847,7 @@ html.xmas #sched .card.sday .hd .ttl{position:relative}
 #qhov .qhin::placeholder{color:color-mix(in srgb,var(--sub) 55%,transparent);font-weight:700}
 #qhov .qhinw span{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:16px;font-weight:800;color:var(--sub);pointer-events:none}
 #qhov .qhrec{justify-self:start;padding:9px 13px;border-radius:999px;border:1px dashed color-mix(in srgb,var(--accent) 50%,transparent);background:color-mix(in srgb,var(--accent) 6%,var(--card));color:var(--accent);font:inherit;font-size:13px;font-weight:700}
+#qhov .qhrec.one{justify-self:stretch;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px 16px;border-radius:16px;border:0;background:var(--accent);color:#fff;text-align:left}#qhov .qhrec.one b{font-size:17px;font-weight:900;letter-spacing:-.01em}#qhov .qhrec.one span{font-size:12px;font-weight:600;opacity:.88;line-height:1.45;word-break:keep-all}
 #qhpick{display:grid;gap:10px}
 #qhov .qhb{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #dlov .dlbh{margin:14px 2px 2px;font-size:12.5px;font-weight:800;color:var(--sub);border-top:1px dashed var(--line);padding-top:12px}
@@ -6499,7 +6528,7 @@ $("cfgo").onclick = function () {
   if (sget("editPin")) { upOpAuto(it); upDoneFast(it, s); return; }   // ⚡ 편집 PIN이 이미 있으면: 창 바로 닫고 목록에서 바로 빼고, 저장은 뒤에서
   $("cfgo").disabled = true;
   $("cfno").disabled = true;
-  $("cfgo").textContent = "처리 중…";
+  $("cfgo").textContent = "처리 중…"; stepBtn($("cfgo"), "처리");
   callEdit("markUploadDone", [it.row, s.col, it.n])
     .then(function (r) {
       var m = (r && r.error) ? { err: true, t: r.error } : { err: false, t: it.n + " " + s.label + " 완료로 기록했습니다" };
@@ -6597,7 +6626,7 @@ function upLocal(it, sheet, opDone, opName) {
 
 // ↩ 완료 되돌리기 (같은 markUploadDone에 "undo" · 3일 안에 완료한 것)
 function upUndo(x, btn) {
-  if (btn) { btn.disabled = true; btn.textContent = "되돌리는 중…"; }
+  if (btn) { btn.disabled = true; btn.textContent = "되돌리는 중…"; stepBtn(btn, "되돌리는"); }
   callEdit("markUploadDone", [x.row, x.col, x.n, "undo"])
     .then(function (r) {
       if (r && r.error) {
@@ -9101,7 +9130,7 @@ function openSite(it) {
 function saveSite(it, s, b) {
   if (it.site === s) { $("siteov").className = "ov"; return; }
   [].forEach.call($("sitepick").children, function (x) { x.disabled = true; });
-  b.textContent = "저장 중…";
+  b.textContent = "저장 중…"; stepBtn(b, "저장");
   callEdit("setSite", [it.row, it.n, s || "__CLEAR__"]).then(function (r) {
     $("siteov").className = "ov";
     if (r && r.error) { toast("⚠️ " + r.error, true); return; }
@@ -9178,7 +9207,7 @@ $("opclr").onclick = function () {
   var it = OP.it;
   if (!it || !OP.prev) return;
   $("opclr").disabled = true; $("opgo").disabled = true; $("opno").disabled = true;
-  $("opclr").textContent = "비우는 중…";
+  $("opclr").textContent = "비우는 중…"; stepBtn($("opclr"), "비우는");
   callEdit("setOperator", [it.row, it.n, "__CLEAR__", OP.prev])
     .then(function (r) {
       if (r && r.error) U.msg = { err: true, t: r.error };
@@ -9223,7 +9252,7 @@ $("opgo").onclick = function () {
     return;
   }
   $("opgo").disabled = true; $("opno").disabled = true;
-  $("opgo").textContent = "저장 중…";
+  $("opgo").textContent = "저장 중…"; stepBtn($("opgo"), "저장");
   callEdit("setOperator", OP.prev ? [it.row, it.n, op, OP.prev] : [it.row, it.n, op])
     .then(function (r) {
       var m = (r && r.error) ? { err: true, t: r.error } : { err: false, t: it.n + " 작업자 → " + op + (OP.prev ? " (수정)" : "") + " ✔" };
@@ -9508,7 +9537,7 @@ function lvNag() {
   go.onclick = function () {
     var v = String(ip.value || "").trim();
     if (!lvGenOk(v)) { msg.textContent = "0~40 사이 숫자로 입력해야 합니다 (0.5 · 0.25 단위 가능)."; msg.className = "lvgm bad"; return; }
-    go.disabled = true; go.textContent = "저장 중…"; msg.textContent = ""; msg.className = "lvgm";
+    go.disabled = true; go.textContent = "저장 중…"; stepBtn(go, "저장"); msg.textContent = ""; msg.className = "lvgm";
     lvSaveGen(+v, function () { LVN.at = 0; close(); }, function (e) { go.disabled = false; go.textContent = "저장"; msg.textContent = e; msg.className = "lvgm bad"; });
   };
   ip.onkeydown = function (e) { if (e.key === "Enter") go.onclick(); };
@@ -9539,7 +9568,7 @@ function lvGenBox(d, rr) {   // 본인 생성연차가 비었거나 '생성연�
   sv.onclick = function () {
     var v = String(ip.value || "").trim();
     if (!lvGenOk(v)) { msg.textContent = "0~40 사이 숫자로 입력해야 합니다 (0.5 · 0.25 단위 가능)."; msg.className = "m bad"; return; }
-    if (LV.gb) return; sv.disabled = true; sv.textContent = "저장 중…"; msg.textContent = ""; msg.className = "m";
+    if (LV.gb) return; sv.disabled = true; sv.textContent = "저장 중…"; stepBtn(sv, "저장"); msg.textContent = ""; msg.className = "m";
     lvSaveGen(+v, function () { (rr || renderLeave)(LV.data); }, function (e) { sv.disabled = false; sv.textContent = "저장"; msg.textContent = e; msg.className = "m bad"; });
   };
   ip.onkeydown = function (e) { if (e.key === "Enter") sv.onclick(); };
@@ -10322,6 +10351,24 @@ if (window.visualViewport) window.visualViewport.addEventListener("resize", func
 var SR = { open: false, idx: null, loading: false, at: 0, sel: -1, err: "", ven: null, venBack: null };   // ven: 🏭 업체 현황 ("" = 업체 목록)
 var SECTIONS = ["main", "upload", "hours", "leave", "stats", "sched", "insp", "nc", "mat", "dash", "lay", "pj", "ft"];
 
+/* ⏳ 2026-12-07 오래 걸리는 저장 · 처리 단계 표시 (버튼 안)
+ *  1.5초까지는 그대로 → "저장 중 · N초" → 5초부터 "서버 응답 기다리는 중 · N초" → 12초부터 "조금 더 걸립니다 · N초"
+ *  버튼 아래 얇은 막대가 조금씩 참 · 원래 코드가 버튼 글자를 바꾸면(끝나면) 저절로 멈춤 · 요청 없음 */
+function stepBtn(b, verb) {
+  if (!b || b._stp) return;
+  var t0 = Date.now(), first = b.textContent, lastTxt = first, iv = 0;
+  var end = function () { clearInterval(iv); b._stp = 0; b.classList.remove("stp"); b.style.removeProperty("--stp"); };
+  var tick = function () {
+    if (!b.isConnected || b.textContent !== lastTxt || (!b.disabled && b.textContent === first && Date.now() - t0 > 400 && b._stpDis)) { end(); return; }
+    var sec = (Date.now() - t0) / 1000, n = Math.floor(sec);
+    b.style.setProperty("--stp", (92 * (1 - Math.exp(-sec / 4))).toFixed(1) + "%");
+    if (sec < 1.5) return;
+    var t = sec < 5 ? verb + " 중 · " + n + "초" : sec < 12 ? "서버 응답 기다리는 중 · " + n + "초" : "조금 더 걸립니다 · " + n + "초";
+    if (t !== lastTxt) { b.textContent = t; lastTxt = t; }
+  };
+  b._stp = 1; b._stpDis = b.disabled; b.classList.add("stp");
+  iv = setInterval(tick, 200); tick();
+}
 function normQ(s) { return String(s || "").toUpperCase().replace(/[\s\-_#.]/g, ""); }
 
 // 끝나면 "" (성공) 또는 오류 문구 → 새로고침 알림에 사용
@@ -10394,7 +10441,7 @@ function closeSearch(silent) {
 $("srchbtn").onclick = function () { if (SR.open) closeSearch(); else openSearch(); };
 $("sclose").onclick = function () { closeSearch(); };
 $("sq").oninput = function () { SR.sel = -1; SR.ven = null; SR.venBack = null; SR.pr = false; SR.prBack = false; renderSearch(); };
-$("sq").onkeydown = function (e) { if (e.key === "Enter") { try { $("sq").blur(); } catch (x) {} } };
+$("sq").onkeydown = function (e) { if (e.key === "Enter") { var fj = document.querySelector("#srch .srj .sj.f"), hasL = document.querySelector("#srch .sres"); if (fj && !hasL) { fj.click(); return; } try { $("sq").blur(); } catch (x) {} } };   // 🗣 바로 가기만 있으면 Enter = 첫 번째
 
 /* ── 🗺 동탄 배치도 (동탄 대시보드와 같은 도면 · CR4) ──
  *  장비 검색 목록(Backlog_raw · '동탄 FRAME배치현황' 자리)에서 그림 → 서버 요청 안 늘어남
@@ -10673,6 +10720,127 @@ function eqUploads(name) {
   return out;
 }
 
+/* 🗣 2026-12-07 말로 찾기: "다음 주 출하", "이번 주 QC", "손성민 근무시간", "업로드", "긴급"
+ *  받아 둔 장비 목록 · 이름 안에서 단어만 알아듣고 → 그 기간 장비 목록 또는 그 화면으로 바로 가기 (서버 요청 · AI 없음) */
+var SRI_ST = [
+  ["mat", /자재\s*불출|불출/], ["frameIn", /프레임\s*입고|frame\s*입고|frame\s*in/], ["wire", /배선/], ["module", /모듈|module/],
+  ["io", /i\s*\/\s*o|io\s*체크|io\s*check|아이오/], ["lv1", /1\s*차\s*레벨|1\s*차\s*level|레벨|level/], ["insp1", /1\s*차\s*검수|일차\s*검수/],
+  ["done", /제조\s*완료/], ["qc", /\bqc\b|큐씨|qc검수/], ["acm", /\bacm\b|acm\s*검수/], ["pack", /패킹|packing|포장/], ["ship", /출하|shipping/]
+];
+var SRI_TAB = [
+  [/업로드/, 2, "업로드", "검수 업로드 남은 장비"], [/근무\s*시간|근무|근태|미입력/, 3, "근무시간", "입력 · 주 52시간"], [/연차|휴가|반차|공가/, 4, "연차 현황", "사람별 사용 · 남은 연차"],
+  [/장비\s*통계|통계|실적/, 5, "장비통계", "월별 입고 · 출하"], [/입출하|달력/, 6, "입출하 일정", "달력으로 보기"], [/수입\s*검사/, 7, "수입검사", "검사 대기 · 결과"],
+  [/부적합/, 8, "부적합", "처리 현황"], [/입고\s*불출|자재\s*현황|자재/, 9, "입고 불출", "자재 불출 현황"], [/대시보드/, 10, "대시보드", "오늘 한눈에"],
+  [/배치도|자리/, 11, "배치도", "동탄 자리 현황"], [/pj\s*전환|\bpj\b|프로젝트\s*전환/, 12, "PJ 전환", "PJ 변경 기록"], [/\bft\b|구동|final\s*test/, 13, "FT", "구동 기록"],
+  [/금일|오늘\s*공정/, 0, "금일", "오늘 공정"], [/명일|내일\s*공정/, 1, "명일", "내일 공정"]
+];
+var SRI_FILL = /(보기|보여\s*줘|보여\s*주세요|찾아\s*줘|알려\s*줘|현황|목록|리스트|언제|몇\s*대|장비|일정|예정|있는\s*거|뭐야|\?)/g;
+function sriClean(x) { return String(x || "").replace(SRI_FILL, " ").replace(/(^|\s)(의|을|를|은|는|이|가|에|도|좀|만|들)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim(); }   // 조사는 따로 떨어진 것만 (업체 · 장비 이름 속 글자는 그대로)
+function sriYmd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function sriMd(k) { return (+k.slice(5, 7)) + "/" + (+k.slice(8, 10)); }
+function sriRange(t, today) {
+  var T0 = new Date(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)), add = function (n) { var d = new Date(T0); d.setDate(d.getDate() + n); return d; };
+  var mon = add(-((T0.getDay() + 6) % 7)), wk = function (o, nm) { var a = new Date(mon); a.setDate(a.getDate() + o * 7); var b = new Date(a); b.setDate(b.getDate() + 6); return { a: sriYmd(a), b: sriYmd(b), t: nm + "(" + sriMd(sriYmd(a)) + " ~ " + sriMd(sriYmd(b)) + ")" }; };
+  var mo = function (y, m, nm) { var a = new Date(y, m, 1), b = new Date(y, m + 1, 0); return { a: sriYmd(a), b: sriYmd(b), t: nm }; };
+  var m;
+  if ((m = t.match(/(\d{1,2})\s*\/\s*(\d{1,2})/))) { var k = today.slice(0, 4) + "-" + ("0" + m[1]).slice(-2) + "-" + ("0" + m[2]).slice(-2); return { a: k, b: k, t: sriMd(k), re: m[0] }; }
+  if ((m = t.match(/(이번|금)\s*주/))) return Object.assign(wk(0, "이번 주"), { re: m[0] });
+  if ((m = t.match(/(다음|차)\s*주/))) return Object.assign(wk(1, "다음 주"), { re: m[0] });
+  if ((m = t.match(/(지난|저번)\s*주/))) return Object.assign(wk(-1, "지난 주"), { re: m[0] });
+  if ((m = t.match(/(이번|금)\s*달|금월/))) return Object.assign(mo(T0.getFullYear(), T0.getMonth(), (T0.getMonth() + 1) + "월"), { re: m[0] });
+  if ((m = t.match(/다음\s*달/))) return Object.assign(mo(T0.getFullYear(), T0.getMonth() + 1, ((T0.getMonth() + 1) % 12 + 1) + "월"), { re: m[0] });
+  if ((m = t.match(/(지난|저번)\s*달/))) return Object.assign(mo(T0.getFullYear(), T0.getMonth() - 1, ((T0.getMonth() + 11) % 12 + 1) + "월"), { re: m[0] });
+  if ((m = t.match(/(^|\s)(1[0-2]|[1-9])\s*월/))) { var mm = +m[2], yy = T0.getFullYear() + (mm < T0.getMonth() + 1 - 6 ? 1 : 0); return Object.assign(mo(yy, mm - 1, mm + "월"), { re: m[0] }); }
+  if ((m = t.match(/오늘|금일/))) { var k0 = sriYmd(T0); return { a: k0, b: k0, t: "오늘(" + sriMd(k0) + ")", re: m[0] }; }
+  if ((m = t.match(/내일|명일/))) { var k1 = sriYmd(add(1)); return { a: k1, b: k1, t: "내일(" + sriMd(k1) + ")", re: m[0] }; }
+  if ((m = t.match(/모레/))) { var k2 = sriYmd(add(2)); return { a: k2, b: k2, t: "모레(" + sriMd(k2) + ")", re: m[0] }; }
+  if ((m = t.match(/어제/))) { var k3 = sriYmd(add(-1)); return { a: k3, b: k3, t: "어제(" + sriMd(k3) + ")", re: m[0] }; }
+  return null;
+}
+function sriNames() {
+  try { var cn = cget("names"); return (cn && cn.names) || (H.meta && H.meta.names) || (typeof PUSH === "object" && PUSH.names) || []; } catch (e) { return []; }
+}
+function srIntent(raw, idx, today, ok) {
+  var t = String(raw || "").toLowerCase().replace(/\s+/g, " ").trim(), out = { jumps: [], list: null, rest: raw, on: false };
+  if (!t || t.length < 2) return out;
+  var rest = t, used = false, rg = sriRange(t, today);
+  // 사람 이름 (성 빼고 두 글자도)
+  var who = "";
+  sriNames().forEach(function (n) { if (who) return; var g = n.length === 3 ? n.slice(1) : ""; if (t.indexOf(n) >= 0) { who = n; rest = rest.replace(n, " "); } else if (g && new RegExp("(^|\\s)" + g + "(\\s|$|님|의|프로|팀장)").test(t)) { who = n; rest = rest.replace(g, " "); } });
+  rest = rest.replace(/님|프로|팀장/g, " ");
+  // 공정 + 기간 → 그 기간에 그 공정이 잡힌 장비 목록
+  var st = null;
+  if (idx && idx.stages) SRI_ST.forEach(function (x) { if (st) return; var m = t.match(x[1]); if (!m) return; var k = -1; idx.stages.forEach(function (s0, j) { if (s0[0] === x[0]) k = j; }); if (k >= 0) { st = { k: k, label: idx.stages[k][1], re: m[0] }; } });
+  if (!st && rg && idx && idx.stages && /입고/.test(t) && !/불출|수입/.test(t)) idx.stages.forEach(function (s0, j) { if (s0[0] === "frameIn") st = { k: j, label: s0[1], re: "입고" }; });   // "다음 주 입고" = FRAME 입고
+  if (st) {
+    used = true; rest = rest.replace(st.re, " "); if (rg) rest = rest.replace(rg.re, " ");
+    var r0 = rg || sriRange("이번 주", today);
+    var term = normQ(sriClean(rest.replace(/\d{1,2}\s*월/g, " ")));
+    var hits = [];
+    idx.rows.forEach(function (r, i) {
+      var d = r[5] && r[5][st.k]; if (!d || d < r0.a || d > r0.b) return;
+      if (ok && !ok(r)) return;
+      if (term && !(normQ(r[0]).indexOf(term) >= 0 || (r[2] && normQ(r[2]).indexOf(term) >= 0) || (r[8] && normQ(r[8]).indexOf(term) >= 0) || (r[1] && normQ(r[1]).indexOf(term) >= 0) || (who && r[2] && r[2].indexOf(who) >= 0))) return;
+      if (who && !term && !(r[2] && r[2].indexOf(who) >= 0)) return;
+      hits.push({ i: i, sc: 0, d: d });
+    });
+    hits.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; });
+    out.list = { k: st.k, label: st.label, title: r0.t + " " + st.label + (who ? " · " + who : "") + (term ? " · " + sriClean(rest).toUpperCase() : ""), hits: hits, range: r0 };
+    out.on = true; out.rest = ""; return out;
+  }
+  // 사람 + 근무시간 · 연차
+  var hrs = /근무|근태|시간|미입력/.test(t), lv = /연차|휴가|반차|공가/.test(t), canH = !(typeof viewOnly === "function" && viewOnly());
+  if (who) {
+    var gv = who;
+    if (canH && (hrs || !lv)) out.jumps.push({ t: gv + " 근무시간", s: "이번 달 입력 · 이번 주 52시간", go: function () { srGoName(3, who); } });
+    if (lv || !hrs) out.jumps.push({ t: gv + " 연차", s: "올해 사용 · 남은 연차", go: function () { srGoName(4, who); } });
+    used = true; rest = hrs || lv ? "" : who;   // 이름만 쳤으면 담당 장비도 아래에 그대로
+  }
+  // 화면 이름 → 바로 가기
+  if (!who) SRI_TAB.forEach(function (x) {
+    if (!x[0].test(t)) return;
+    if (x[1] === 3 && !canH) return;
+    if (out.jumps.some(function (j) { return j.k === x[1]; })) return;
+    out.jumps.push({ k: x[1], t: x[2], s: x[3], go: function () { srGo(x[1]); } });
+    used = true; rest = rest.replace(x[0], " ");
+  });
+  if (/긴급|pr\s*\.?\s*1\b|1\s*순위|우선\s*순위/.test(t)) { out.jumps.unshift({ t: "긴급 장비 (PR. 1)", s: "1순위 장비 출하 빠른 순", go: function () { $("sq").value = ""; openPr(); } }); used = true; rest = rest.replace(/긴급|pr\s*\.?\s*1\b|1\s*순위|우선\s*순위/g, " "); }
+  if (/업체\s*현황|업체별/.test(t)) { out.jumps.unshift({ t: "업체 현황", s: "업체별 진행 중 · 출하 대수", go: function () { $("sq").value = ""; openVendor(""); } }); used = true; rest = rest.replace(/업체\s*현황|업체별/g, " "); }
+  if (!used) return out;
+  out.on = true; out.rest = sriClean(rest);
+  if (normQ(out.rest).length < 2) out.rest = "";
+  return out;
+}
+function srGo(k) {
+  try { if (window.pcGo && document.documentElement.classList.contains("pcx")) { window.pcGo(k === 10 ? "home" : k); return; } } catch (e) {}
+  setTab(k);
+}
+function srGoName(k, name) {
+  if (k === 4) { try { LV.open[name] = true; } catch (e) {} }
+  if (k === 3 && !document.documentElement.classList.contains("pcx")) {   // 📱 근무시간: 그 사람 · 오늘 날짜로
+    H.keepName = 1; setTab(3);
+    var tries = 0, go = function () { if (!H.meta) { if (tries++ < 30) setTimeout(go, 300); return; } if (H.meta.names.indexOf(name) >= 0) { $("hname").value = name; H.otherOK = false; resetConfirm(); refreshCell(); } };
+    go(); return;
+  }
+  srGo(k);
+  srFlash(name);
+}
+function srFlash(name) {   // 그 화면에서 이름 줄을 찾아 가운데로 · 잠깐 표시
+  var tries = 0, find = function () {
+    var sec = document.querySelector("#hours:not([style*='none']),#leave:not([style*='none'])") || document.body, hit = null;
+    [].some.call(sec.querySelectorAll("td,th,button,b,span"), function (e) { if (e.children.length > 2) return false; var x = (e.textContent || "").replace(/\s+/g, ""); if (x === name || x === name + "팀장" || x.indexOf(name) === 0 && x.length <= name.length + 3) { hit = e.closest("tr") || e; return true; } return false; });
+    if (!hit) { if (tries++ < 20) setTimeout(find, 250); return; }
+    try { hit.scrollIntoView({ block: "center", behavior: "smooth" }); } catch (e) {}
+    hit.classList.add("srfl"); setTimeout(function () { hit.classList.remove("srfl"); }, 2200);
+  };
+  setTimeout(find, 300);
+}
+function srJumpRow(jumps) {   // 바로 가기 줄 (휴대폰 · PC 같이)
+  var w = el("div", "srj");
+  jumps.slice(0, 4).forEach(function (j, k) { var b = el("button", "sj" + (k === 0 ? " f" : "")); b.type = "button"; b.appendChild(el("b", null, j.t)); if (j.s) b.appendChild(el("span", null, j.s)); b.onclick = function () { j.go(); }; w.appendChild(b); });
+  return w;
+}
+
 function renderSearch() {
   if (SR.want && SR.idx && SR.idx.rows) {   // 목록에서 누른 장비: 정확히 같은 이름을 바로 선택
     var wq = normQ(SR.want), wi = -1;
@@ -10694,11 +10862,24 @@ function renderSearch() {
   var today = ymdLocal();
   if (SR.ven != null && !q) { renderVendor(box, idx, today); return; }   // 🏭 업체 현황
   if (SR.pr && !q) { renderPr(box, idx, today); return; }                 // 1순위 장비 (PR. 1)
+  var SI = q && SR.sel < 0 ? srIntent($("sq").value, idx, today, null) : { on: false };   // 🗣 말로 찾기
+  if (SI.on) {
+    if (SI.jumps.length) box.appendChild(srJumpRow(SI.jumps));
+    if (SI.list) {
+      var lh = SI.list.hits;
+      box.appendChild(el("div", "hint sih", SI.list.title + " " + lh.length + "대" + (lh.length > 50 ? " (위 50대만 표시)" : "") + (lh.length ? " · 날짜 빠른 순 · 누르면 상세 일정" : "")));
+      if (!lh.length) box.appendChild(el("div", "msg", "이 기간에 " + SI.list.label + " 일정이 잡힌 장비가 없습니다."));
+      else box.appendChild(srListM(lh, idx, today, SI.list));
+      return;
+    }
+    q = normQ(SI.rest);
+    if (!q) return;
+  }
 
   if (!q) {
     var vb3 = el("div", "vjump"); vb3.appendChild(el("b", null, "🏭 업체 현황")); vb3.appendChild(el("span", null, "업체별 진행 중·출하 대수 보기 ›")); vb3.onclick = function () { openVendor(""); }; box.appendChild(vb3);
     box.appendChild(fltPanel(idx, today, true));   // 필터로 보기 (우선순위 · 사업장 · 상태)
-    box.appendChild(el("div", "hint", "장비명 일부(예: 373), 대체 프로젝트, 담당자 이름(예: 손성민), 업체명을 입력하십시오. Backlog 전체 " +
+    box.appendChild(el("div", "hint", "장비명 일부(예: 373), 대체 프로젝트, 담당자 이름(예: 손성민), 업체명으로 찾습니다. '다음 주 출하' · '이번 주 QC' · '손성민 근무시간'처럼 말로도 찾습니다. Backlog 전체 " +
       idx.rows.length + "대에서 찾습니다." + (SR.loading ? " · 최신 목록 받는 중…" : " · " + (idx.built || "") + " 기준")));
     return;
   }
@@ -10741,6 +10922,9 @@ function renderSearch() {
   if (SR.sel >= 0) { renderEquipDetail(box, idx.rows[SR.sel], idx.stages, today, hits.length > 1); return; }
 
   box.appendChild(el("div", "hint", hits.length + "대" + (hits.length > 50 ? " (위 50대만 표시)" : "") + " · 누르면 상세 일정"));
+  box.appendChild(srListM(hits, idx, today, null));
+}
+function srListM(hits, idx, today, lst) {   // 📱 찾은 장비 목록 (말로 찾기 목록도 같이 · lst = 그 공정)
   var list = el("div", "sres");
   hits.slice(0, 50).forEach(function (h) {
     var r = idx.rows[h.i];
@@ -10751,7 +10935,8 @@ function renderSearch() {
     if (r[2]) nm.appendChild(el("span", "ow", r[2]));
     it.appendChild(nm);
     var nx = eqNext(r, idx.stages, today);
-    it.appendChild(el("span", "nx", nx ? (nx.done ? nx.label + " 완료" : (nx.now ? "오늘 " : "") + nx.label + " " + mdw(nx.d)) : "일정 없음"));
+    if (lst) it.appendChild(el("span", "nx", lst.label + " " + mdw(h.d) + (h.d === today ? " · 오늘" : h.d < today ? " · 지남" : "")));
+    else it.appendChild(el("span", "nx", nx ? (nx.done ? nx.label + " 완료" : (nx.now ? "오늘 " : "") + nx.label + " " + mdw(nx.d)) : "일정 없음"));
     var ty = el("span", "ty", r[1] + (r[4] ? " · 📍" + r[4] : "") + (r[6] && r[6][0] ? " · 🧱" + r[6][0][1] : ""));
     if (!r[3]) ty.insertBefore(el("span", "tmtag u unas", "▲팀/담당자 미지정"), ty.firstChild);
     it.appendChild(ty);
@@ -10759,7 +10944,7 @@ function renderSearch() {
     it.onclick = function () { SR.sel = h.i; renderSearch(); window.scrollTo(0, 0); };
     list.appendChild(it);
   });
-  box.appendChild(list);
+  return list;
 }
 
 /* ---------- 🏭 업체 현황 ----------
@@ -11217,6 +11402,49 @@ function wkMine(name) {
   return r ? wkPure(r, w.cur) : null;
 }
 
+/* 📏 2026-12-07 이번 주 52시간 게이지 (순수 근무시간 · 받아 둔 값으로만 · 요청 없음)
+ *  이번 주 N / 52시간 막대 + 52 표시 · 남은 평일과 하루 몇 시간이면 채우는지 · 넘으면 빨강 */
+function wkLeftDays(name) {
+  try {
+    var t = new Date(), td = new Date(t.getFullYear(), t.getMonth(), t.getDate()), dow = td.getDay(), out = [];
+    var M = H.meta || cget("hours"), g = M && M.grid, row = g && g.rows && g.rows[name] ? g.rows[name].v || [] : [];
+    var ymdOf = function (x) { return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); };
+    var cell = function (x) { return g && +g.m === x.getMonth() + 1 ? String(row[x.getDate() - 1] == null ? "" : row[x.getDate() - 1]).trim() : ""; };
+    var left = dow === 0 ? 0 : 7 - dow;   // 오늘 ~ 이번 일요일
+    for (var i = 0; i <= left; i++) {
+      var d = new Date(td); d.setDate(td.getDate() + i);
+      var w = d.getDay(); if (w === 0 || w === 6 || KR_HOLI[ymdOf(d)]) continue;
+      var v = cell(d);
+      if (i === 0 && v && !WEEKEND_MARK.test(v)) continue;          // 오늘 이미 넣었으면 내일부터
+      if (i > 0 && v && !/^\d/.test(v) && !WEEKEND_MARK.test(v)) continue;   // 미리 넣은 연차 · 공가 날은 뺌
+      out.push(d);
+    }
+    return out;
+  } catch (e) { return []; }
+}
+function wkGauge(name, pc) {
+  var w = H.meta && H.meta.week, wm = wkMine(name);
+  if (wm == null || !w) return null;
+  var lim = w.limit || 52, over = wm > lim, full = wm >= lim, sc = Math.max(lim * 1.08, wm), days = full ? [] : wkLeftDays(name);
+  var g = el("div", "wkg" + (over ? " ov" : full ? " ok" : "") + (pc === "hero" ? " hero" : pc ? " pc" : ""));
+  if (pc !== "hero") { var t = el("div", "t"); t.appendChild(el("b", null, wkFmt(wm))); t.appendChild(el("span", null, "/ " + lim + "시간 · 이번 주")); g.appendChild(t); }   // 휴대폰 위 요약 카드엔 숫자가 이미 있어서 막대 · 글만
+  var bar = el("div", "bar"), fill = el("i"), mk = el("em");
+  fill.style.width = Math.min(100, wm / sc * 100).toFixed(1) + "%"; mk.style.left = (lim / sc * 100).toFixed(1) + "%";
+  bar.appendChild(fill); bar.appendChild(mk); g.appendChild(bar);
+  var txt;
+  if (over) txt = lim + "시간을 " + wkFmt(wm - lim) + "시간 넘었습니다";
+  else if (full) txt = lim + "시간을 채웠습니다";
+  else {
+    var lf = lim - wm;
+    txt = lim + "시간까지 " + wkFmt(lf) + "시간 남았습니다";
+    if (days.length) {
+      var per = Math.ceil(lf / days.length * 2) / 2, dl = days.map(function (d) { return (d.getMonth() + 1) + "/" + d.getDate() + "(" + "일월화수목금토".charAt(d.getDay()) + ")"; });
+      txt = (pc === "hero" ? "" : txt + " · ") + "남은 평일 " + days.length + "일" + (days.length <= 2 ? " " + dl.join(" · ") : "") + " · 하루 " + wkFmt(per) + "시간이면 " + (pc === "hero" ? lim + "시간을 " : "") + "채웁니다";   // 위 요약 카드엔 남은 시간이 이미 있어서 빼고
+    } else txt += " · 이번 주에 남은 평일이 없습니다";
+  }
+  g.appendChild(el("div", "s", txt));
+  return g;
+}
 function renderWeek(w) {
   var b = $("hweek");
   if (!w || !w.rows || !w.rows.length || !w.weeks.length) { b.style.display = "none"; return; }
@@ -11703,6 +11931,7 @@ function hoursHero() {
   }
   var h = heroX(m.month + "월 근무시간", nm, null, tiles);
   h.id = "hhero";
+  try { var hg = wkGauge(nm, "hero"); if (hg) h.appendChild(hg); } catch (eHg) {}   // 📏 2026-12-07 52시간 막대 · 하루 몇 시간이면 채우는지
   sec.insertBefore(h, sec.firstChild);
 }
 
@@ -11874,12 +12103,6 @@ function renderMonth(name, r) {
   h4.onclick = function () { hmFold(!HMF); };   // 제목 줄을 누르면 접기 · 펴기
   b.appendChild(h4);
   var sum = el("div", "msum", "입력 " + filled + "일 · " + mm + "월 계 " + (r.total || "-"));
-  var wm = wkMine(name), wl = H.meta && H.meta.week;
-  if (wm != null && wl && isNow) {
-    sum.appendChild(document.createElement("br"));
-    var wt = "이번 주 " + wkFmt(wm) + "시간" + (wm >= wl.limit ? " · " + wl.limit + "시간 달성" : " · " + wl.limit + "시간까지 " + wkFmt(wl.limit - wm) + "시간 남음");
-    if (wm >= wl.limit) sum.appendChild(el("b", "okc", wt)); else sum.appendChild(document.createTextNode(wt));
-  }
   if (gaps.length) {
     sum.appendChild(document.createElement("br"));
     sum.appendChild(el("b", null, "빈 평일 " + gaps.length + "일: " + gaps.join(", ")));
@@ -12333,7 +12556,7 @@ function doSave(value, force, delForce) {
   if (fv) return hSaveFast(name, date, fv, value, note, leave, H.confirm || !!force);
   H.busy = true;
   $("hsave").disabled = true; $("hclr").disabled = true;
-  $("hsave").textContent = "저장 중…";
+  $("hsave").textContent = "저장 중…"; stepBtn($("hsave"), "저장");
   callEdit("saveHours", [name, date, value, H.confirm || !!force, note, leave, delSched])
     .then(function (r) {
       H.busy = false;
@@ -12589,10 +12812,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-07-8";
+var APP_VER = "2026-12-07-9";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-07-9", ["근무시간 알림을 누르면 추천 시간 버튼 한 번으로 바로 저장됩니다", "근무시간에 이번 주 52시간까지 남은 시간과 하루 몇 시간이면 채우는지 막대로 보여 드립니다", "찾기에서 '다음 주 출하' · '이번 주 QC' · '이름 근무시간'처럼 말로 찾고 그 화면으로 바로 갑니다", "저장이 오래 걸리면 버튼에 진행 단계와 걸린 시간을 보여 드립니다"]],
   ["2026-12-07-8", ["PC 근무시간 화면 제목 줄에도 오늘 휴가 · 근무시간 미입력을 대시보드와 같이 보여 드립니다"]],
   ["2026-12-07-7", ["PC 업로드 오른쪽 위에 이번 달 출하 완료 장비(검수 업로드까지 끝낸 장비)를 따로 보여 드립니다"]],
   ["2026-12-07-6", ["장비를 누르면 이름 옆 긴급 · PR 오른쪽에 개발 / 양산을 함께 표시합니다"]],
@@ -13912,7 +14136,7 @@ document.addEventListener("visibilitychange", function () { if (!document.hidden
 function rsSend(op, done) {
   if (RS.busy) return;
   RS.busy = true; $("rsgo").disabled = true; rsMsg("");
-  var old = $("rsgo").textContent; $("rsgo").textContent = "저장 중…";
+  var old = $("rsgo").textContent; $("rsgo").textContent = "저장 중…"; stepBtn($("rsgo"), "저장");
   call("saveRoster", [op]).then(function (r) {
     RS.busy = false; $("rsgo").disabled = false; $("rsgo").textContent = old;
     if (r && r.error) { rsDevBad(r); rsMsg(r.error); return; }
@@ -14179,7 +14403,7 @@ function qhOpen(me, ymd, label, queue) {
   var total = QH.queue.length + 1 + (QH.done || 0);
   var today = ymd === ymdLocal(), rec = hRec(me, ymd), gv = me.length === 3 ? me.slice(1) : me;
   $("qhttl").textContent = today ? label + " 근무시간 넣을 차례입니다" : label + " 근무시간이 비어 있습니다";
-  $("qhsub").textContent = gv + "님, 몇 시간 일했는지 직접 넣어 주십시오.";
+  $("qhsub").textContent = rec ? gv + "님, 아래 버튼 한 번이면 저장됩니다. 다르면 직접 넣습니다." : gv + "님, 몇 시간 일했는지 넣으면 바로 저장됩니다.";
   $("qhmsg").textContent = "";
   var P = $("qhpick"); P.innerHTML = "";
   if (total > 1) {   // 📅 빈 날이 여러 날: 몇 번째인지 + 남은 날
@@ -14198,10 +14422,12 @@ function qhOpen(me, ymd, label, queue) {
     ch.appendChild(b);
   });
   P.appendChild(ch);
-  if (rec) {   // 💡 추천은 참고만 — 누르면 칸에 채워지기만 하고 저장은 직접
-    var rb = el("button", "qhrec", "💡 지난 " + rec.dow + "요일엔 주로 " + rec.v + "시간 넣었습니다 · 채우기"); rb.type = "button";
-    rb.onclick = function () { inp.value = rec.v; qhSync(); };
-    P.appendChild(rb);
+  if (rec) {   // ⚡ 2026-12-07 한 번 눌러 바로 저장 (알림 누르고 들어와서 한 번에 끝) · 다르면 위 칸에 직접
+    var rb = el("button", "qhrec one"); rb.type = "button";
+    rb.appendChild(el("b", null, rec.v + "시간으로 바로 저장"));
+    rb.appendChild(el("span", null, "지난 " + rec.dow + "요일엔 주로 " + rec.v + "시간을 넣었습니다 · 다르면 위 칸에 직접 넣습니다"));
+    rb.onclick = function () { if (QH.busy) return; inp.value = rec.v; qhSync(); qhSave(me, ymd, String(rec.v)); };
+    P.insertBefore(rb, w);   // 맨 위 (입력 칸보다 먼저)
   }
   var go = el("button", "qhgo", "저장"); go.type = "button";
   go.onclick = function () { var v = qhVal(); if (v) qhSave(me, ymd, v); };
@@ -14230,7 +14456,7 @@ function qhSave(me, ymd, v) {
   if (sget("editPin")) return qhSaveFast(me, ymd, v);   // ⚡ 2026-11-14: PIN 있으면 기다리지 않음
   QH.busy = true; qhBtns(false); $("qhmsg").textContent = "";
   var go = $("qhpick").querySelector(".qhgo");
-  if (go) go.textContent = "저장 중…";
+  if (go) go.textContent = "저장 중…"; stepBtn(go, "저장");
   try { $("qhin").disabled = true; } catch (e) {}
   var done = function () { QH.busy = false; qhBtns(true); try { $("qhin").disabled = false; } catch (e) {} qhSync(); };
   callEdit("saveHours", [me, ymd, v, false, "", "", false])
@@ -14551,10 +14777,73 @@ function openNotice() {
   $("ntmsg").style.color = "";
   $("ntgo").disabled = false; $("ntgo").textContent = "보내기";
   ntChips(); ntPreview();
+  NT.when = ""; ntWhenHide();
   $("ntov").className = "ov on";
+  try { ntLaterLoad(); } catch (eNl) {}
   setTimeout(function () { try { $("ntbody").focus(); } catch (e) {} }, 200);
 }
-function closeNotice() { $("ntov").className = "ov"; }
+function closeNotice() { $("ntov").className = "ov"; NT.when = ""; ntWhenHide(); }
+/* 🌙 2026-12-07 밤(21시 ~ 아침 7시) 공지: 바로 보낼지 · 다음 근무일 08:30에 보낼지 고르기 (예약은 서버 NoticeLater.gs) */
+function ntNextWork() {
+  var t = new Date(), d = new Date(t.getFullYear(), t.getMonth(), t.getDate());
+  if (t.getHours() >= 7) d.setDate(d.getDate() + 1);
+  var k = function (x) { return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); };
+  for (var i = 0; i < 5 && (d.getDay() === 0 || d.getDay() === 6 || KR_HOLI[k(d)]); i++) d.setDate(d.getDate() + 1);
+  return { ymd: k(d), lab: (d.getMonth() + 1) + "/" + d.getDate() + "(" + "일월화수목금토".charAt(d.getDay()) + ") 08:30" };
+}
+function ntWhenHide() { var w = $("ntwhen"); if (w) w.parentNode.removeChild(w); try { $("ntov").querySelector(".ob").style.display = ""; } catch (e) {} }
+function ntWhenAsk() {
+  ntWhenHide();
+  var nw = ntNextWork(), t = new Date(), hm = ("0" + t.getHours()).slice(-2) + ":" + ("0" + t.getMinutes()).slice(-2);
+  var w = el("div", "ntwhen"); w.id = "ntwhen";
+  w.appendChild(el("b", null, "지금은 " + hm + "입니다"));
+  w.appendChild(el("span", null, "팀원들이 쉬는 시간이라 알림이 방해될 수 있습니다. 언제 보낼지 고릅니다."));
+  var a = el("button", "go", nw.lab + "에 보내기"); a.type = "button";
+  a.onclick = function () { NT.when = nw.ymd; ntWhenHide(); $("ntgo").click(); };
+  var b = el("button", null, "지금 바로 보내기"); b.type = "button";
+  b.onclick = function () { NT.when = "now"; ntWhenHide(); $("ntgo").click(); };
+  var c = el("button", "bk", "내용 고치기"); c.type = "button";
+  c.onclick = function () { ntWhenHide(); try { $("ntbody").focus(); } catch (e) {} };
+  w.appendChild(a); w.appendChild(b); w.appendChild(c);
+  var ob = $("ntov").querySelector(".ob"); ob.style.display = "none"; ob.parentNode.insertBefore(w, ob);
+  $("ntmsg").textContent = ""; 
+}
+function ntSendLater(pin, asChief, body, ymd) {
+  var msg = $("ntmsg"), go = $("ntgo");
+  go.disabled = true; go.textContent = "예약하는 중…"; stepBtn(go, "예약");
+  call("sendNoticeLater", [{ pin: pin, chiefPin: asChief ? NT.chiefPin : "", sender: NT.from, body: body, at: ymd }])
+    .then(function (r) {
+      go.disabled = false; go.textContent = "보내기";
+      if (r && r.error) { msg.style.color = "var(--warn)"; msg.textContent = r.error; if (r.adminPin) { NT.pin = ""; if (adminOn()) adminOff(); } if (r.chiefPin) { NT.chiefPin = ""; if (isChief()) sdel("chiefPin"); } return; }
+      closeNotice();
+      toast(r.at + "에 보내도록 예약했습니다 · " + r.count + "명");
+    })
+    .catch(function (e) {
+      go.disabled = false; go.textContent = "보내기";
+      msg.style.color = "var(--warn)";
+      msg.textContent = /unknown|not.*function|없는 기능|알 수 없는/i.test(errText(e)) ? "서버를 새 버전으로 배포한 뒤부터 예약할 수 있습니다." : "예약 실패: " + errText(e);
+    });
+}
+/* 걸려 있는 예약 보기 · 취소 (공지 창 맨 위 한 줄) */
+function ntLaterLoad() {
+  var old = $("ntlater"); if (old) old.parentNode.removeChild(old);
+  if (!NT.pin && !NT.chiefPin) return;
+  call("getNoticeLater", [{ pin: NT.pin || "", chiefPin: NT.pin ? "" : (NT.chiefPin || "") }]).then(function (r) {
+    if (!r || r.error || !r.later || $("ntov").className.indexOf("on") < 0) return;
+    var L = r.later, w = el("div", "ntlater"); w.id = "ntlater";
+    var tx = el("div", "tx"); tx.appendChild(el("b", null, "예약된 공지 · " + L.at)); tx.appendChild(el("span", null, (L.body || "").slice(0, 60) + ((L.body || "").length > 60 ? "…" : "") + " – " + L.sender)); w.appendChild(tx);
+    var cb = el("button", null, "예약 취소"); cb.type = "button";
+    cb.onclick = function () {
+      cb.disabled = true; cb.textContent = "취소하는 중…";
+      call("cancelNoticeLater", [{ pin: NT.pin || "", chiefPin: NT.pin ? "" : (NT.chiefPin || "") }]).then(function (x) {
+        if (x && x.error) { cb.disabled = false; cb.textContent = "예약 취소"; toast(x.error, true); return; }
+        if (w.parentNode) w.parentNode.removeChild(w); toast("예약한 공지를 취소했습니다");
+      }).catch(function (e) { cb.disabled = false; cb.textContent = "예약 취소"; toast("취소 실패: " + errText(e), true); });
+    };
+    w.appendChild(cb);
+    var h = $("ntov").querySelector("h3"); h.parentNode.insertBefore(w, h.nextSibling);
+  }).catch(function () {});
+}
 
 // 📢 공지 알림 모양 (서버 PushApp.gs noticeFmt_ 와 같은 규칙)
 // 제목 "📢 공지" / 내용 "쓴 내용⏎– 보낸 사람" (아이폰은 제목 밑에 "from 앱이름" 줄을 자동으로 붙임)
@@ -14658,7 +14947,11 @@ $("ntgo").onclick = function () {
   var asChief = NT.from === CHIEF;
   if (asChief && !NT.chiefPin) { $("ntov").className = "ov"; openAdminGate("chief"); return; }   // 👔 총괄팀장 이름으로 보낼 땐 총괄팀장 PIN
   if (!asChief && !pin) { closeNotice(); openAdminGate(); return; }
-  $("ntgo").disabled = true; $("ntgo").textContent = "보내는 중…";
+  var nh = new Date().getHours();
+  if (!NT.when && (nh >= 21 || nh < 7)) { ntWhenAsk(); return; }   // 🌙 2026-12-07 밤에는 지금 / 다음 근무일 08:30 고르기
+  var when = NT.when || "now"; NT.when = "";
+  if (when !== "now") { ntSendLater(pin, asChief, body, when); return; }
+  $("ntgo").disabled = true; $("ntgo").textContent = "보내는 중…"; stepBtn($("ntgo"), "보내는");
   call("sendNotice", [{ pin: pin, chiefPin: asChief ? NT.chiefPin : "", sender: NT.from, title: "", body: body, to: [] }])   // 제목은 서버 기본값 "📢 제조1-B 공지", 받는 사람은 전체
     .then(function (r) {
       $("ntgo").disabled = false; $("ntgo").textContent = "보내기";
@@ -14789,7 +15082,7 @@ function showSec(j) {
   }
 }
 $("secrq").onclick = function () {
-  var b = this; b.disabled = true; b.textContent = "보내는 중…";
+  var b = this; b.disabled = true; b.textContent = "보내는 중…"; stepBtn(b, "보내는");
   rawCall(secPin(), "secRequest", []).then(function (j) {
     b.disabled = false; b.textContent = "승인 요청 다시 보내기";
     var r = j && j.data;
@@ -14856,7 +15149,7 @@ function devPingLater(pg) {
   $("pingtx").textContent = "이 폰을 아직 쓰는지 확인하고 있습니다.\n아래 버튼만 누르면 끝입니다.\n\n이 폰: 기기-" + devId() + " · " + d.kind + (IS_TEST ? " (테스트앱)" : "") + "\n이름: " + (myName() || "-");
   $("pingyes").disabled = false; $("pingyes").textContent = "네, 이 폰을 사용합니다";
   $("pingyes").onclick = function () {
-    var b = $("pingyes"); b.disabled = true; b.textContent = "보내는 중…";
+    var b = $("pingyes"); b.disabled = true; b.textContent = "보내는 중…"; stepBtn(b, "보내는");
     call("devPingAck", []).then(function () {
       sset("pingSeen", String(pg.at)); ov.className = "ov"; toast("✔ 확인했습니다 · 감사합니다");
     }).catch(function (e) { b.disabled = false; b.textContent = "다시 누르기"; toast("⚠️ " + errText(e), true); });
@@ -14931,7 +15224,7 @@ function dlVipPeople(vs) {
       var b = el("button", on ? "x" : "on", on ? "보기 전용으로" : "편집 권한"); b.type = "button";
       b.onclick = function () {
         var to = !on, t0 = Date.now();
-        b.disabled = true; b.textContent = "저장 중…"; vm.className = "em vipe ing"; vm.textContent = "서버에 저장하는 중…";
+        b.disabled = true; b.textContent = "저장 중…"; stepBtn(b, "저장"); vm.className = "em vipe ing"; vm.textContent = "서버에 저장하는 중…";
         call("vipEditSet", [DV.pin, n, to]).then(function (r) {
           if (r && r.error) { vm.className = "em vipe"; vm.textContent = r.error; b.disabled = false; b.textContent = on ? "보기 전용으로" : "편집 권한"; return; }
           V.edNames = (r && r.edNames) || (to ? ed.concat([n]) : ed.filter(function (x) { return x !== n; }));
@@ -14973,7 +15266,7 @@ function dlUpSec(L) {
     rr.appendChild(a);
     var m = el("div", "em upe"); m.dataset.n = x.n;
     var act = function (fn, args, b, ok) {
-      b.disabled = true; b.textContent = "저장 중…"; m.className = "em upe ing"; m.textContent = "서버에 저장하는 중…";
+      b.disabled = true; b.textContent = "저장 중…"; stepBtn(b, "저장"); m.className = "em upe ing"; m.textContent = "서버에 저장하는 중…";
       call(fn, args).then(function (r) {
         if (r && r.error) { m.className = "em upe"; m.textContent = r.error; b.disabled = false; b.textContent = "다시 시도"; return; }
         toast(ok); dlUpLoad();
@@ -15026,7 +15319,7 @@ function dlVoSec(L) {
     var b = el("button", x.ed ? "x" : "on", lb()); b.type = "button";
     b.onclick = function () {
       var to = !x.ed, t0 = Date.now();
-      b.disabled = true; b.textContent = "저장 중…"; vm.className = "em voe ing"; vm.textContent = "서버에 저장하는 중…";
+      b.disabled = true; b.textContent = "저장 중…"; stepBtn(b, "저장"); vm.className = "em voe ing"; vm.textContent = "서버에 저장하는 중…";
       call("voEditSet", [DV.pin, x.dev, to]).then(function (r) {
         if (r && r.error) { vm.className = "em voe"; vm.textContent = r.error; b.disabled = false; b.textContent = lb(); return; }
         x.ed = to;
@@ -15310,7 +15603,7 @@ function dlCard(r, me, inGroup) {
 }
 function dlDo(fn, args, msg, okText) {
   var t0 = Date.now(), ab = document.activeElement && document.activeElement.tagName === "BUTTON" ? document.activeElement : null;
-  if (ab) { ab.dataset.t = ab.textContent; ab.textContent = "처리 중…"; }
+  if (ab) { ab.dataset.t = ab.textContent; ab.textContent = "처리 중…"; stepBtn(ab, "처리"); }
   msg.className = "em ing"; msg.textContent = "서버에 저장하는 중…";
   var slow = setTimeout(function () { if (msg.className.indexOf("ing") >= 0) msg.textContent = "서버 응답을 기다리는 중… (서버가 바쁘면 10초쯤 걸립니다)"; }, 4000);
   call(fn, args).then(function (r) {
@@ -16338,7 +16631,7 @@ function ftSave() {
   var t = ftR1(d + f), r = ftRun(FT.sel), cond = t < FT_NEED ? !!FT.c : null, why = String(FT.why || "").replace(/\s+/g, " ").trim().slice(0, 60);
   if (cond && !why) { toast("48h 미달 진행 사유를 입력해 주십시오", true); var wi = document.querySelector("#ftC input"); if (wi) wi.focus(); return; }
   var eq = FT.sel, sv = $("ftSv");
-  FT.busy = true; if (sv) { sv.disabled = true; sv.textContent = "저장 중…"; }
+  FT.busy = true; if (sv) { sv.disabled = true; sv.textContent = "저장 중…"; stepBtn(sv, "저장"); }
   var memo = V.add ? String(FT.memo || "").replace(/\s+/g, " ").trim().slice(0, 80) : "";
   var gsArg = { eq: eq, dry: d, full: f, cond: cond, why: why, memo: memo, prev: r ? [r[1], r[2], r[5]] : null };
   (V.add ? ftWrite("bt_ft_add", memo ? { eq_name: eq, add_dry: V.a1 || 0, add_full: V.a2 || 0, cond_set: cond, reason: why, memo: memo } : { eq_name: eq, add_dry: V.a1 || 0, add_full: V.a2 || 0, cond_set: cond, reason: why }, "saveFt", gsArg)   // ➕ 서버가 지금 누적에 더함 (동시에 넣어도 빠짐없이)
@@ -16375,7 +16668,7 @@ function ftXBox(r) {
 }
 function ftXRun(fn, body, btn, msg, local) {
   if (FT.busy) return;
-  var eq = FT.sel, t0 = btn.textContent; FT.busy = true; btn.disabled = true; btn.textContent = "삭제 중…";
+  var eq = FT.sel, t0 = btn.textContent; FT.busy = true; btn.disabled = true; btn.textContent = "삭제 중…"; stepBtn(btn, "삭제");
   ftWrite(fn, body, null, null).then(function () {
     FT.busy = false; local(); ftSelect(eq, true); renderFt(); loadFt(true); toast(msg);
   }).catch(function (e) {
@@ -16406,7 +16699,7 @@ function ftPartDel(part, btn) {
 function ftDel() {
   var eq = FT.sel, r = ftRun(eq); if (!r || FT.busy) return;
   if (!confirm(eq + "\nDRY " + ftH(r[1]) + " · FULL CYCLE " + ftH(r[2]) + (r[5] ? " · 조건부 OK" : "") + "\n\n이 장비 구동 기록 전체를 삭제하시겠습니까? 동탄 대시보드에서도 함께 삭제되고 '미입력'으로 돌아갑니다.")) return;
-  var b = $("ftDel"); FT.busy = true; if (b) { b.disabled = true; b.textContent = "삭제 중…"; }
+  var b = $("ftDel"); FT.busy = true; if (b) { b.disabled = true; b.textContent = "삭제 중…"; stepBtn(b, "삭제"); }
   ftWrite("bt_ft_remove", { eq_name: eq }, "delFt", { eq: eq, prev: [r[1], r[2], r[5]] }).then(function () {
     FT.busy = false; ftLocal(eq, null); if (FT.data) FT.data.ent = (FT.data.ent || []).filter(function (y) { return ftKey(y[1]) !== ftKey(eq); });
     ftSelect(eq, true); renderFt(); loadFt(true); toast(eq + " 구동 기록을 삭제했습니다");

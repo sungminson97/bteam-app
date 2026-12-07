@@ -2578,7 +2578,7 @@
     var w = m.week, over = 0; if (w && w.rows) w.rows.forEach(function (r) { (r.h || []).forEach(function (h, i) { if (i < w.cur && +h > (w.limit || 52)) over++; }); });
     var hd = D.getElementById("pchh"), hsig = mon + ":" + names.length; if (hd && hd._s !== hsig) { hd._s = hsig; hd.innerHTML = ""; hd.appendChild(pgHead("근무시간", mon + "월 · " + names.length + "명 · 내 줄 칸을 누르고 숫자를 넣은 뒤 Enter로 저장합니다 · 다른 사람 줄은 보기만 합니다", null)); }
     try { hrsChips(); } catch (eHc) {}
-    var me = myName(), sig = JSON.stringify(tot) + inN + over + (HG.sel ? HG.sel[0] : ""); if (sum._sig === sig && sum.childNodes.length) return; sum._sig = sig;
+    var me = myName(), sig = JSON.stringify(tot) + inN + over + (HG.sel ? HG.sel[0] : "") + "|" + (function () { try { return wkMine(me) + ":" + wkLeftDays(me).length; } catch (e) { return ""; } })(); if (sum._sig === sig && sum.childNodes.length) return; sum._sig = sig;
     sum.innerHTML = "";
     var s1 = iSec(mon + "월 근무시간", "1일 ~ 오늘"), miss = m.missing && m.missing.names ? m.missing.names : [];
     s1.appendChild(iRow("팀 합계", fmtN(all), "", "시간")); s1.appendChild(iRow("1인 평균", names.length ? fmtN(all / names.length) : "0", "", "시간 · " + names.length + "명"));
@@ -2595,7 +2595,7 @@
     if (me && g.rows[me]) {   // 내 근무시간
       var sme = iSec("내 근무시간", pnm(me)), wk = m.week, wr = wk && wk.rows ? wk.rows.filter(function (x) { return x.n === me; })[0] : null;
       sme.appendChild(iRow("이번 달", fmtN(tot[me] || 0), "", "시간"));
-      if (wr && wk.cur != null && wr.h) { var wh = wkPure(wr, wk.cur), lim = wk.limit || 52, left = Math.max(0, lim - wh); sme.appendChild(iRow("이번 주", fmtN(wh), "", "시간")); sme.appendChild(iRow(lim + "시간까지", fmtN(left), left <= 4 ? "w" : "d", "시간")); }
+      if (wr && wk.cur != null && wr.h) { var wgP = null; try { wgP = wkGauge(me, 1); } catch (eWg) {} if (wgP) sme.appendChild(wgP); else { var wh = wkPure(wr, wk.cur), lim = wk.limit || 52, left = Math.max(0, lim - wh); sme.appendChild(iRow("이번 주", fmtN(wh), "", "시간")); sme.appendChild(iRow(lim + "시간까지", fmtN(left), left <= 4 ? "w" : "d", "시간")); } }   // 📏 2026-12-07 이번 주 52시간 게이지
       sum.appendChild(sme);
     }
     var s2 = iSec("사람별 합계", "많은 순"), mxh = Math.max.apply(null, names.map(function (n) { return tot[n]; }).concat([1])), avg = names.length ? all / names.length : 0;
@@ -2880,9 +2880,9 @@
   function srHead() {
     if (SRP.head) return SRP.head;
     var q0 = E("label", "pgq"); q0.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
-    var ip = E("input"); ip.id = "pgq"; ip.type = "search"; ip.placeholder = "장비명 · 출하명 · 담당자 · 업체 (예: 373, 손성민)"; ip.setAttribute("autocomplete", "off"); ip.spellcheck = false;
+    var ip = E("input"); ip.id = "pgq"; ip.type = "search"; ip.placeholder = "장비명 · 담당자 · 업체 · '다음 주 출하'처럼 말로도 찾습니다"; ip.setAttribute("autocomplete", "off"); ip.spellcheck = false;
     ip.oninput = function () { $("sq").value = ip.value; SR.sel = -1; SR.ven = null; SR.venBack = null; SR.pr = false; SR.prBack = false; renderSearch(); };
-    ip.onkeydown = function (e) { if (e.key === "Escape") { if (ip.value) { ip.value = ""; ip.oninput(); } else closeSearch(); } };
+    ip.onkeydown = function (e) { if (e.key === "Escape") { if (ip.value) { ip.value = ""; ip.oninput(); } else closeSearch(); } if (e.key === "Enter") { var fj = q(".srj .sj.f", $("srch")); if (fj && !q("#srch .srt tbody tr")) { e.preventDefault(); fj.click(); } } };   // 🗣 바로 가기만 있으면 Enter = 첫 번째
     q0.appendChild(ip); q0.appendChild(E("kbd", null, "Esc"));
     var bk = E("button", "pgbtn", "뒤로"); bk.type = "button"; bk.title = "장비 검색을 열기 전 화면으로 돌아갑니다"; bk.onclick = function () { closeSearch(); };
     SRP.head = pgHead("장비 검색", "Backlog", pgRight(q0, bk)); var u2 = q(".pgup", SRP.head); if (u2) u2.parentNode.removeChild(u2); SRP.ip = ip; return SRP.head;
@@ -2920,24 +2920,30 @@
     var mt = q(".pgm>span:first-child", hd); if (mt) mt.textContent = idx ? "동탄 장비 " + idx.rows.filter(rOk).length + "대에서 찾습니다" + (idx.built ? " · " + idx.built + " 기준" : "") : "";
     box.appendChild(g); if (hadF) { try { SRP.ip.focus(); SRP.ip.setSelectionRange(cp, cp); } catch (e) {} }
     if (!idx) { g.appendChild(E(SR.err ? "div" : "div", SR.err ? "warn" : "pcempty", SR.err || "장비 목록을 불러오는 중입니다 (처음 한 번만)")); srIns(pgPanel("srch")); pgShow(); return; }
-    var hits = srRows(idx, qq, today);
+    var SI = { on: false }; try { if (qq) SI = srIntent(qv, idx, today, rOk); } catch (eSi) { console.error(eSi); }   // 🗣 2026-12-07 말로 찾기
+    var LS = SI.on && SI.list ? SI.list : null, onlyJ = SI.on && !LS && !normQ(SI.rest);
+    if (SI.on && !LS) qq = normQ(SI.rest);
+    var hits = LS ? LS.hits : onlyJ ? [] : srRows(idx, qq, today);
     var wantI = SR.sel; SR.sel = -1;   // 검색 화면은 목록만 · 장비는 누르면 창으로
     var L = E("div", "pcpane srt");
-    var lh = E("div", "pcph"); lh.appendChild(E("h2", null, qq ? "찾은 장비" : "진행 중 장비")); lh.appendChild(E("span", "c", hits.length + "대")); lh.appendChild(E("span", "sp"));
-    if (!qq) { var ps = pgSeg([["all", "전체"], ["u", "긴급"], ["un", "미지정"]], /^(u|un)$/.test(SRP.f) ? SRP.f : "all", function (k) { SRP.f = k; renderSearch(); }); ps.classList.add("sm"); lh.appendChild(ps); }
+    if (SI.on && SI.jumps.length) { var jr = srJumpRow(SI.jumps); jr.classList.add("pc"); g.appendChild(jr); }
+    var lh = E("div", "pcph"); lh.appendChild(E("h2", null, LS ? LS.title : qq ? "찾은 장비" : onlyJ ? "바로 가기" : "진행 중 장비")); lh.appendChild(E("span", "c", onlyJ ? "Enter를 누르면 첫 번째로 갑니다" : hits.length + "대" + (LS ? " · 날짜 빠른 순" : ""))); lh.appendChild(E("span", "sp"));
+    if (!qq && !LS && !onlyJ) { var ps = pgSeg([["all", "전체"], ["u", "긴급"], ["un", "미지정"]], /^(u|un)$/.test(SRP.f) ? SRP.f : "all", function (k) { SRP.f = k; renderSearch(); }); ps.classList.add("sm"); lh.appendChild(ps); }
     L.appendChild(lh);
-    if (!hits.length) L.appendChild(E("div", "pcempty", qq ? "'" + qv.trim() + "' 장비를 찾지 못했습니다" : "조건에 맞는 장비가 없습니다"));
+    if (onlyJ) { g.appendChild(E("div", "srjn", "누르거나 Enter를 누르면 첫 번째 화면으로 바로 갑니다 · 장비를 찾으려면 장비명 · 담당자 · 업체를 같이 씁니다")); L = null; }
+    else if (!hits.length) L.appendChild(E("div", "pcempty", LS ? "이 기간에 " + LS.label + " 일정이 잡힌 장비가 없습니다" : qq ? "'" + qv.trim() + "' 장비를 찾지 못했습니다" : "조건에 맞는 장비가 없습니다"));
     else {
       var shI = -1; idx.stages.forEach(function (s0, j) { if (s0[0] === "ship") shI = j; });
-      var t = tb0([["PROJECT NO.", ""], ["TYPE", ""], ["팀", "", "64px"], ["지금 공정", ""], ["다음 공정", ""], ["자리", "", "70px"], ["업체 · 담당", ""], ["출하", "nm", "64px"], ["남은 날", "nm", "84px"]]);
+      var lk = LS ? LS.k : shI, lLab = LS ? stName(idx.stages[LS.k]) : "출하";
+      var t = tb0([["PROJECT NO.", ""], ["TYPE", ""], ["팀", "", "64px"], ["지금 공정", ""], ["다음 공정", ""], ["자리", "", "70px"], ["업체 · 담당", ""], [lLab, "nm", LS ? "96px" : "64px"], ["남은 날", "nm", "84px"]]);
       hits.slice(0, 200).forEach(function (h, k) {
-        var r = idx.rows[h.i], nn = eqNowNext(r, idx.stages, today), sd = shI >= 0 ? r[5][shI] : "", dd = sd ? dday(sd) : null, tr = E("tr", "r" + (r[7] ? " u" : "")); tr.style.setProperty("--ri", Math.min(k, 30));
+        var r = idx.rows[h.i], nn = eqNowNext(r, idx.stages, today), sd = lk >= 0 ? r[5][lk] : "", dd = sd ? dday(sd) : null, tr = E("tr", "r" + (r[7] ? " u" : "")); tr.style.setProperty("--ri", Math.min(k, 30));
         var c1 = td(tr, "", "pn"); c1.textContent = r[0]; if (r[7]) { c1.appendChild(D.createTextNode(" ")); c1.appendChild(E("span", "pcpr", "긴급")); }
         td(tr, r[1], "mut"); td(tr, pill(r[3] ? r[3] + "팀" : "미지정", r[3] === "B" ? "b" : r[3] ? "" : "w"));
         td(tr, nn.nowI >= 0 ? stName(idx.stages[nn.nowI]) : "시작 전", nn.nowI >= 0 ? "b" : "mut");
         var nx = td(tr, nn.nxI >= 0 ? stName(idx.stages[nn.nxI]) + " " : "-", "mut"); if (nn.nxI >= 0) nx.appendChild(E("small", null, md(r[5][nn.nxI])));
         td(tr, r[4] ? locTxt(r[4]).replace(/^동탄\s*/, "") : "-", "mut"); td(tr, eqNm(r[2] || ""), "mut"); td(tr, sd ? md(sd) : "-", "nm");
-        var tdd = td(tr, "", "nm"); tdd.textContent = ""; if (dd != null) tdd.appendChild(E("span", "pcdd " + (dd < 0 ? "m" : dd <= 1 ? "r" : dd <= 3 ? "o" : "b"), dd === 0 ? "D-DAY" : dd < 0 ? "출하됨" : "D-" + dd)); else tdd.appendChild(E("span", "mut", "출하 미정"));
+        var tdd = td(tr, "", "nm"); tdd.textContent = ""; if (dd != null) tdd.appendChild(E("span", "pcdd " + (dd < 0 ? "m" : dd <= 1 ? "r" : dd <= 3 ? "o" : "b"), dd === 0 ? "D-DAY" : dd < 0 ? (LS && LS.label !== "출하" ? "지남" : "출하됨") : "D-" + dd)); else tdd.appendChild(E("span", "mut", lLab + " 미정"));
         tr.onclick = function () { eqModal(r); };
         t[1].appendChild(tr);
       });
@@ -2945,7 +2951,7 @@
       if (hits.length > 200) L.appendChild(E("div", "xnote", "외 " + (hits.length - 200) + "대 · 더 쳐서 좁힙니다"));
       L.appendChild(E("div", "xnote", "줄을 누르면 창이 열리고 그 장비 공정 일정 · 담당 · 업로드가 나옵니다"));
     }
-    g.appendChild(L);
+    if (L) g.appendChild(L);
     if (wantI >= 0 && idx.rows[wantI]) eqModal(idx.rows[wantI]);
     SRP.q = qq; srIns(pgPanel("srch")); pgShow();
   }
