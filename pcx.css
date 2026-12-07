@@ -3260,3 +3260,8 @@ html.pcx .hyr th .hyto{display:block;margin-top:2px;font-size:10.5px;font-weight
 /* 2026-12-07 장비 창 제목 옆 개발/양산 */
 #pceqm .fmh h3 .pcdv,.pcdv{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;letter-spacing:0;background:var(--pcsoft);color:var(--pcsub);border:1px solid var(--pcline)}
 #pceqm .fmh h3 .pcdv.dev,.pcdv.dev{background:color-mix(in srgb,#7c5cff 12%,transparent);color:#8f7bff;border-color:color-mix(in srgb,#7c5cff 45%,transparent)}
+
+/* 2026-12-07 업로드: 오른쪽 위 '이번 달 출하 완료' (흰 카드 따로) */
+.upside{display:grid;gap:16px;align-content:start}
+.upshp .updl{max-height:420px;overflow-y:auto}
+.upshp .updl .lb{color:var(--pcsub)}

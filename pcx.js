@@ -1204,6 +1204,26 @@
     });
     dn.appendChild(lst); return dn;
   }
+  /* 2026-12-07 이번 달 출하 완료: 검수 업로드까지 끝내고 이번 달(1일 ~ 오늘)에 출하한 B팀 장비 · 장비 목록으로 계산 (서버 요청 없음) */
+  function upShipDone(d) {
+    if (!(window.SR && SR.idx && SR.idx.rows)) return null;
+    var T = ymdLocal(), m0 = T.slice(0, 8) + "01", si = shipI(), pend = {};
+    try { upFlat(d).forEach(function (x) { pend[normQ(x.it.n)] = 1; }); } catch (e) {}
+    var L = SR.idx.rows.filter(function (r) { var sd = r[5] && r[5][si]; return r[3] === "B" && sd && sd >= m0 && sd <= T && !pend[normQ(r[0])]; });
+    L.sort(function (a, b) { var x = a[5][si], y = b[5][si]; return x < y ? 1 : x > y ? -1 : (a[0] < b[0] ? -1 : 1); });
+    return L;
+  }
+  function upShipPane(L) {
+    var T = ymdLocal(), p = pane("pcdet upshp", "이번 달 출하 완료", L.length + "대 · 검수 업로드까지 끝낸 장비", null), lst = E("div", "updl");
+    if (!L.length) lst.appendChild(E("div", "inote ipad", "이번 달에 출하한 장비가 아직 없습니다"));
+    L.forEach(function (r) {
+      var sd = r[5][shipI()], row = E("div", "r"), top = E("div", "t"), nb = E("button", "upn", r[0]); nb.type = "button"; nb.onclick = function () { try { openEquip(r[0]); } catch (e) {} };
+      top.appendChild(nb); top.appendChild(E("span", "lb", sd === T ? "오늘 출하" : md(sd) + " 출하")); row.appendChild(top);
+      var bt = E("div", "b"), mg = ""; try { mg = eqNm(mgrOf(r)); } catch (e) {}
+      bt.appendChild(E("span", "who", [r[1] || "", mg].filter(Boolean).join(" · "))); row.appendChild(bt); lst.appendChild(row);
+    });
+    p.appendChild(lst); return p;
+  }
   function upPc(d) {
     var box = $("upload"); box.innerHTML = ""; var anim = UP2.anim; UP2.anim = false;
     try { upModalDraw(); } catch (eM) {}
@@ -1215,9 +1235,11 @@
     if (U.msg) { var mm = E("div", U.msg.err ? "warn" : "okmsg", String(U.msg.t).replace(EMO, "")); mm.style.whiteSpace = "pre-line"; g.appendChild(mm); U.msg = null; }
     var st = upStats(d);
     var hd = E("div", "sphd uphd2"); var h1 = E("div"); h1.appendChild(E("h1", null, "검수 업로드")); h1.appendChild(E("p", null, "출하 빠른 순입니다. 검수를 누르면 완료 처리하고, 작업자 칸에 이름을 넣으면 목록에서 빠집니다.")); hd.appendChild(h1); hd.appendChild(upStrip(st)); g.appendChild(hd);
-    var sp = E("div", "upsp" + (d.done && d.done.length ? "" : " one"));
+    var shL = upShipDone(d); if (!shL && !UP2.ixAsk) { UP2.ixAsk = 1; try { loadEquipIndex(false).then(function () { if (window.cur === 2 && U.data) upPc(U.data); }); } catch (eI) {} }
+    var hasR = (d.done && d.done.length) || shL;
+    var sp = E("div", "upsp" + (hasR ? "" : " one"));
     var pn = E("div", "pcpane upmain"); pn.appendChild(upTable(d, st, function () { upPc(U.data); })); sp.appendChild(pn);
-    if (d.done && d.done.length) sp.appendChild(upDonePane(d));
+    if (hasR) { var rc = E("div", "upside"); if (shL) rc.appendChild(upShipPane(shL)); if (d.done && d.done.length) rc.appendChild(upDonePane(d)); sp.appendChild(rc); }   /* 오른쪽 위 = 이번 달 출하 완료 · 아래 = 최근 완료 */
     g.appendChild(sp); box.appendChild(g);
     if (anim) { box.classList.add("pa"); setTimeout(function () { box.classList.remove("pa"); }, 1600); }
     runNums(box, anim);
