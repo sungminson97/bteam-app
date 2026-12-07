@@ -3245,3 +3245,6 @@ html.pcx #stats .styrw{display:flex;align-items:center;gap:10px;flex-wrap:nowrap
 html.pcx #stats .styr{display:inline-flex!important;flex:none;gap:2px;padding:3px;margin:0!important;border:1px solid var(--pcline);border-radius:10px;background:transparent!important;box-shadow:none}
 html.pcx #stats .styr button{flex:none!important;border:0;background:transparent;color:var(--pcmute);font:inherit;font-size:12.5px;font-weight:750;padding:6px 13px!important;border-radius:7px;cursor:pointer;font-variant-numeric:tabular-nums;box-shadow:none!important}
 html.pcx #stats .styr button.on{background:var(--pcink)!important;color:var(--pcbg,#000)!important}
+
+/* 2026-12-07 근무시간 순위: 이번 달 머리에 '7일까지' */
+html.pcx .hyr th .hyto{display:block;margin-top:2px;font-size:10.5px;font-weight:650;letter-spacing:0;color:var(--pcmute);text-transform:none}

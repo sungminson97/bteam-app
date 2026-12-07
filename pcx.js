@@ -1455,11 +1455,11 @@
     }
 
     if (!miss.length) {
-    var L = names.map(function (n) { var t = 0, c = 0; shown.forEach(function (mo) { var v = data[n][mo] || 0; t += v; if (v) c++; }); return { n: n, t: t, c: c }; }).sort(function (a, b) { return (b.t - a.t) || hgOrd(a.n) - hgOrd(b.n); });
+    var L = names.map(function (n) { var t = 0, c = 0, at = 0, ac = 0; shown.forEach(function (mo) { var v = data[n][mo] || 0; t += v; if (v) c++; if (v && !(mo === tm && y === ty)) { at += v; ac++; } }); return { n: n, t: t, c: c, at: ac ? at : t, ac: ac || c }; })   /* 월 평균은 다 끝난 달로만 (이번 달은 아직 쌓이는 중) */.sort(function (a, b) { return (b.t - a.t) || hgOrd(a.n) - hgOrd(b.n); });
     var mx = Math.max.apply(null, L.map(function (x) { return x.t; }).concat([1])), me = myName(), rk = 0, prev = null;
     var mmx = {}; shown.forEach(function (mo) { mmx[mo] = Math.max.apply(null, names.map(function (n) { return data[n][mo] || 0; })); });
     var t = E("table", "pctb hyr"), cg = E("colgroup"); [52, 110].forEach(function (w) { var c = E("col"); c.style.width = w + "px"; cg.appendChild(c); }); shown.forEach(function () { cg.appendChild(E("col")); }); [70, 64, 0].forEach(function (w) { var c = E("col"); if (w) c.style.width = w + "px"; else c.style.width = "22%"; cg.appendChild(c); }); t.appendChild(cg);
-    var hd = E("thead"), hr = E("tr"); hr.appendChild(E("th", "nm", "순위")); hr.appendChild(E("th", null, "이름")); shown.forEach(function (mo) { hr.appendChild(E("th", "nm" + (mo === tm ? " hynow" : ""), mo + "월")); }); hr.appendChild(E("th", "nm", "합계")); hr.appendChild(E("th", "nm", "월 평균")); hr.appendChild(E("th", null, "")); hd.appendChild(hr); t.appendChild(hd);
+    var hd = E("thead"), hr = E("tr"); hr.appendChild(E("th", "nm", "순위")); hr.appendChild(E("th", null, "이름")); shown.forEach(function (mo) { var th0 = E("th", "nm" + (mo === tm ? " hynow" : ""), mo + "월"); if (mo === tm && y === ty) th0.appendChild(E("small", "hyto", +String(today).slice(8, 10) + "일까지")); hr.appendChild(th0); });   /* 2026-12-07 이번 달은 오늘까지 쌓이는 중이라고 표시 */ hr.appendChild(E("th", "nm", "합계")); hr.appendChild(E("th", "nm", "월 평균")); hr.appendChild(E("th", null, "")); hd.appendChild(hr); t.appendChild(hd);
     var tb = E("tbody");
     L.forEach(function (x, i) {
       if (prev === null || x.t !== prev) rk = i + 1; prev = x.t;
@@ -1467,12 +1467,12 @@
       var rc = E("td", "nm hyrk"); rc.appendChild(E("b", "r" + (x.t ? Math.min(rk, 4) : 4), x.t ? String(rk) : "-")); tr.appendChild(rc);
       tr.appendChild(E("td", "hypn", pnm(x.n)));
       shown.forEach(function (mo) { var v = data[x.n][mo] || 0; tr.appendChild(E("td", "nm" + (v && v === mmx[mo] ? " hymx" : "") + (v ? "" : " mut") + (mo === tm ? " hynow" : ""), v ? fmtN(v) : "-")); });
-      tr.appendChild(E("td", "nm hytt", fmtN(x.t))); tr.appendChild(E("td", "nm mut", x.c ? fmtN(Math.round(x.t / x.c * 10) / 10) : "-"));
+      tr.appendChild(E("td", "nm hytt", fmtN(x.t))); tr.appendChild(E("td", "nm mut", x.ac ? fmtN(Math.round(x.at / x.ac * 10) / 10) : "-"));
       var bc = E("td", "hyb"), bi = E("i"); bi.style.width = (x.t / mx * 100).toFixed(1) + "%"; bc.appendChild(bi); tr.appendChild(bc);
       tb.appendChild(tr);
     });
     t.appendChild(tb); var sw = E("div", "xrs"); sw.appendChild(t); pn.appendChild(sw);
-    pn.appendChild(E("div", "xnote", "굵은 글자 = 그 달 1위 · 숫자로 넣은 근무시간만 더합니다 (연차 · 공가 글자는 빼고) · 이번 달은 위 표와 같습니다"));
+    pn.appendChild(E("div", "xnote", "굵은 글자 = 그 달 1위 · 숫자로 넣은 근무시간만 더합니다 (연차 · 공가 글자는 빼고) · 이번 달은 오늘까지 넣은 값이라 합계에는 더하고 월 평균에서는 뺍니다"));
     }
     if (need.length && !HY.ing) {   // ⚡ 2026-12-04: 한 달씩 차례로(달마다 3~6초) → 3달씩 함께 · 없는 달 먼저 · 기억한 달은 조용히 새로
       HY.ing = true; var nm = myName() || names[0], q0 = need.slice().sort(function (a, b) { return (miss.indexOf(a) < 0) - (miss.indexOf(b) < 0) || (a < b ? 1 : -1); }), run = 0;
