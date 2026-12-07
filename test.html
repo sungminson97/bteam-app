@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-07-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-07-6";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -1900,6 +1900,8 @@ body.kb #tabbar{transform:translateY(140%)}
 /* 상세: 위 그라데이션 카드 */
 #srch .eqh .nmr{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #srch .eqh .en{font-size:27px;font-weight:900;letter-spacing:-.03em;line-height:1.15}
+#srch .eqh .dv{font-size:11.5px;font-weight:850;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.2);color:#fff;border:1px solid rgba(255,255,255,.35)}
+#srch .eqh .dv.dev{background:rgba(124,92,255,.9);border-color:transparent}
 #srch .eqh .ug{font-size:11.5px;font-weight:900;padding:3px 9px;border-radius:999px;background:rgba(255,72,90,.95);box-shadow:0 6px 14px -8px #ff3b41}
 #srch .eqh .sb{margin-top:4px;font-size:13.5px;font-weight:700;opacity:.9}
 #srch .eqh .cps{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
@@ -11049,7 +11051,7 @@ function renderEquipDetail(box, r, stages, today, canBack) {
   // 🌟 위: 장비 요약 (그라데이션)
   var nn = eqNowNext(r, stages, today), nowI = nn.nowI, nxI = nn.nxI;
   var hx = el("div", "hx eqh");
-  var nr = el("div", "nmr"); nr.appendChild(el("span", "en", r[0])); if (r[7]) nr.appendChild(el("span", "ug", "긴급"));
+  var nr = el("div", "nmr"); nr.appendChild(el("span", "en", r[0])); if (r[7]) nr.appendChild(el("span", "ug", "긴급")); if (r[13]) nr.appendChild(el("span", "dv" + (r[13] === "개발" ? " dev" : ""), r[13]));   // 2026-12-07 개발/양산
   hx.appendChild(nr);
   if (r[12]) hx.appendChild(snBadge(r[12]));   // 🚚 (대체) 출하명 (이름 바로 아래, 눈에 띄게)
   hx.appendChild(el("div", "sb", [r[1], r[2]].filter(Boolean).join(" · ")));
@@ -12587,10 +12589,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-07-5";
+var APP_VER = "2026-12-07-6";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-07-6", ["장비를 누르면 이름 옆 긴급 · PR 오른쪽에 개발 / 양산을 함께 표시합니다"]],
   ["2026-12-07-5", ["PC 배치도에서 같은 날 공정이 여러 개면 함께 '지금'으로 보여 드리고, 오늘 날짜인 공정에는 '오늘' 표시를 붙입니다"]],
   ["2026-12-07-4", ["근무시간 주 합계를 실제 근무시간으로만 셉니다 · 연차 · 공가는 8시간으로 더하지 않고 따로 표시하며, 휴가가 있는 주는 모자람 판정을 하지 않습니다"]],
   ["2026-12-07-3", ["PC 근무시간 순위의 '○일까지' 표시가 PC를 켜 둔 채 날짜가 바뀌어도 그날 날짜로 바뀝니다"]],

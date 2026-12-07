@@ -3441,7 +3441,7 @@
     var ov = E("div"); ov.id = "pceqm"; ov.className = "g2"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", r[0] + " 장비 일정"); ov.appendChild(bx);
     // 머리: 이름 · 긴급 · PR / TYPE · 대체 프로젝트 / 오른쪽 출하 D-day
     var hd = E("div", "fmh"), ht = E("div", "ht"), h3 = E("h3", null, r[0]);
-    if (r[7]) h3.appendChild(E("span", "pcpr", "긴급")); var prn = r.length > 10 && +r[10] ? +r[10] : r[7] ? 1 : 0; if (prn) h3.appendChild(E("span", "pcprn" + (prn === 1 ? " p1" : ""), "PR " + prn)); ht.appendChild(h3);
+    if (r[7]) h3.appendChild(E("span", "pcpr", "긴급")); var prn = r.length > 10 && +r[10] ? +r[10] : r[7] ? 1 : 0; if (prn) h3.appendChild(E("span", "pcprn" + (prn === 1 ? " p1" : ""), "PR " + prn)); if (r[13]) h3.appendChild(E("span", "pcdv" + (r[13] === "개발" ? " dev" : ""), r[13]));   /* 2026-12-07 개발/양산 (Backlog) */ ht.appendChild(h3);
     var sub = E("p", "sub"); sub.appendChild(E("span", null, r[1] || "TYPE 미입력")); if (r[12]) { var al = E("span", "alt"); al.appendChild(E("em", null, "대체 프로젝트")); al.appendChild(E("b", null, String(r[12]))); sub.appendChild(al); } ht.appendChild(sub);
     hd.appendChild(ht);
     var sb = E("div", "shb" + (sdd != null && sdd >= 0 && sdd <= 1 ? " r" : sdd != null && sdd >= 0 && sdd <= 3 ? " o" : ""));
@@ -3681,7 +3681,7 @@
     var ow = String(r[2] || "").split(" · ").map(function (x) { return x.trim(); }).filter(function (x) { return x && x !== String(r[8] || "").trim() && x !== "동탄" && x !== "성남"; });
     var ov = E("div"); ov.id = "pceqm"; ov.className = "v" + V; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", r[0] + " 장비 일정"); ov.appendChild(bx);
     var hd = E("div", "fmh"), ht = E("div", "ht"), h3 = E("h3", null, r[0]);
-    if (r[7]) h3.appendChild(E("span", "pcpr", "긴급")); var prn = r.length > 10 && +r[10] ? +r[10] : r[7] ? 1 : 0; if (prn) h3.appendChild(E("span", "pcprn" + (prn === 1 ? " p1" : ""), "PR " + prn)); ht.appendChild(h3);
+    if (r[7]) h3.appendChild(E("span", "pcpr", "긴급")); var prn = r.length > 10 && +r[10] ? +r[10] : r[7] ? 1 : 0; if (prn) h3.appendChild(E("span", "pcprn" + (prn === 1 ? " p1" : ""), "PR " + prn)); if (r[13]) h3.appendChild(E("span", "pcdv" + (r[13] === "개발" ? " dev" : ""), r[13]));   /* 2026-12-07 개발/양산 (Backlog) */ ht.appendChild(h3);
     var sub = E("p", "sub"); sub.appendChild(E("span", null, r[1] || "TYPE 미입력")); if (r[12]) { var al = E("span", "alt"); al.appendChild(E("em", null, "대체 프로젝트")); al.appendChild(E("b", null, String(r[12]))); sub.appendChild(al); } ht.appendChild(sub); hd.appendChild(ht);
     var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
     var body = E("div", "fmb"); bx.appendChild(body);

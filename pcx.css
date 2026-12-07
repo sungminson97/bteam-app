@@ -3256,3 +3256,7 @@ html.pcx .hyr th .hyto{display:block;margin-top:2px;font-size:10.5px;font-weight
 .irow.wide{grid-template-columns:76px 1fr}
 .irow.wide .iv{height:auto;min-height:36px;padding-top:8px;padding-bottom:8px}
 .irow.wide .iv b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.35;word-break:keep-all}
+
+/* 2026-12-07 장비 창 제목 옆 개발/양산 */
+#pceqm .fmh h3 .pcdv,.pcdv{font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;letter-spacing:0;background:var(--pcsoft);color:var(--pcsub);border:1px solid var(--pcline)}
+#pceqm .fmh h3 .pcdv.dev,.pcdv.dev{background:color-mix(in srgb,#7c5cff 12%,transparent);color:#8f7bff;border-color:color-mix(in srgb,#7c5cff 45%,transparent)}
