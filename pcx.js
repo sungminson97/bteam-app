@@ -385,7 +385,7 @@
   /* ───────── 4) 앱 틀: 왼쪽 메뉴 · 위 줄 ───────── */
   var NAV = [["오늘 작업", [["home", "대시보드"], [0, "금일"], [1, "명일"], [2, "업로드"]]], ["근태", [[3, "근무시간"], [4, "연차 현황"]]],
     ["장비", [[5, "장비통계"], [11, "배치도"], [12, "PJ 전환"], [6, "입출하 일정"], [13, "FT"], ["ven", "업체 현황"]]],
-    ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"]]], ["Ai_Sheet", [["nia", "NIA(니아)"]]], ["에이전트", [["agl", "연차 신청"]]]];   // 2026-12-05 Ai_Sheet · 니아: 새 창으로 엶   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
+    ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"]]], ["Ai_Sheet", [["nia", "NIA(니아)"]]], ["에이전트", [["wr", "주간 업무 보고"]]]];   // 2026-12-08 연차 신청 빼고 주간 업무 보고 (팀장님 · 손성민만 보임)   // 2026-12-05 Ai_Sheet · 니아: 새 창으로 엶   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
   var NAME = {}; NAV.forEach(function (g) { g[1].forEach(function (x) { NAME[x[0]] = x[1]; }); });
   var rail = E("nav"); rail.id = "pcrail"; rail.setAttribute("aria-label", "메뉴");
   var br = E("div", "br"); br.innerHTML = '<img src="logo_dark.png" alt="NINEBELL"><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span>'; rail.appendChild(br);
@@ -410,6 +410,7 @@
     if (k === "ven") { VN.anim = true; try { openVendor(""); } catch (e) {} pcSync(); return; }
     if (k === "ot") k = "home";
     if (k === "nia") { try { var wn = window.open("https://ninebell-vendor.pages.dev/Ai_Sheet.html", "ninebell_nia"); if (wn) { try { wn.opener = null; } catch (eO) {} wn.focus(); } else toast("새 창이 막혀 있습니다 · 브라우저 주소창 오른쪽에서 팝업을 허용하면 NIA(니아)가 열립니다", true); } catch (eN) {} return; }   // 니아(AI 시트 작성)는 새 창 · 지금 화면은 그대로
+    if (k === "wr") { try { wrOpen(); } catch (eW) { console.error(eW); } return; }   // 2026-12-08 주간 업무 보고 (창)
     if (k === "agl") { try { agOpen(); } catch (eA) { console.error(eA); } return; }   // 에이전트는 창으로 열고 마지막 화면은 그대로 둠   // 2026-12-02 연장근로 신청서 메뉴를 뺌 (예전에 즐겨찾기에 넣어 둔 경우 현황판으로)
     try { sessionStorage.setItem(LASTK, String(k)); } catch (e) {}
     if (k === "home") {
@@ -435,6 +436,7 @@
     if (window.pcEqOpen && q(".eqw .nv.on", rail)) window.pcEqOpen();
     var t = $("ttlbtn"); if (t) { var sm = q("small", t); t.firstChild.nodeValue = (vn ? "업체 현황" : srch ? "장비 검색" : (NAME[k] || "제조1-B")); if (sm) t.appendChild(sm); }
     if (HM.on && window.store && bS(store[0]) && !bS(store[0]).error) { try { $("upd").textContent = updTxt(bS(store[0]), "dash"); } catch (e) {} }
+    try { var wOn = wrOk(); qa('.nv[data-k="wr"]', rail).forEach(function (b) { b.style.display = wOn ? "" : "none"; var gp = b.previousElementSibling; if (gp && gp.classList.contains("gp") && !b.classList.contains("fv")) gp.style.display = wOn ? "" : "none"; }); } catch (eW) {}   // 📝 주간 업무 보고: 팀장님 · 손성민만
     var nm = myName(); D.getElementById("pcme").textContent = nm ? pnm(nm) : "이름 미선택";
     var lv = ""; try { lv = adminOn() ? "관리자 모드" : sget("editPin") ? "편집 권한" : "보기"; } catch (e) {}
     D.getElementById("pcmesub").textContent = lv + " · " + (keep() ? "이 PC 기억" : "창을 닫으면 로그아웃");
@@ -3449,6 +3451,170 @@
   }
   function fnumA(n) { n = Math.round(+n * 100) / 100; return String(n); }
   window.agOpen = agOpen;
+  /* ───────── 에이전트 · 주간 업무 보고 (2026-12-08) ─────────
+   *  고현우 팀장님 요청: 매주 수요일 오전 제출하는 제조1팀 주간업무보고 중 동탄 사업부 몫
+   *   · 2번 슬라이드: 동탄 카드 · 주차별 목표/실적 표 · 그래프 데이터 (KPI관리 '주간업무보고(기구)' 숫자 그대로)
+   *   · 금주 남은 출하 예정 (목 · 금 등)은 따로 '예정'으로 표시 (실적에는 안 더함)
+   *   · 3번 슬라이드: 리스크 3줄 (Work Day 미준수 · 초과 예상) + 종합판단 · 개선방향 초안 → 고쳐서 복사
+   *  서버 요청 1번 (getWeeklyReport · 5분 캐시) · 팀장님과 손성민만 (서버에서도 확인) · 고친 문안은 이 PC에 주차별로 기억 */
+  var WR_WHO = ["고현우", "손성민"];
+  function wrOk() { return WR_WHO.indexOf(String(myName() || "").replace(/\s+/g, "")) >= 0; }
+  var WR = { d: null, busy: false, err: "" };
+  function wrPct(v) { return v == null || v === "" || v === "-" || isNaN(+v) ? "-" : Math.round(+v * 1000) / 10 + "%"; }
+  function wrN(v) { return v == null || v === "" ? "" : isNaN(+v) ? String(v) : String(Math.round(+v * 10) / 10); }
+  function wrMon(k) { var w = dowOf(k); return addY(k, w === 0 ? -6 : 1 - w); }
+  function wrIdx(n) { var I = window.SR && SR.idx; if (!I || !I.rows) return null; var key = String(n).toUpperCase().replace(/[\s\-_#.()]/g, ""), hit = null; I.rows.forEach(function (r) { if (!hit && String(r[0]).toUpperCase().replace(/[\s\-_#.()]/g, "") === key) hit = r; }); return hit; }
+  function wrSite(n) { var r = wrIdx(n); return r ? (r[9] || (/동탄/.test(String(r[4]) + String(r[8])) ? "동탄" : "")) : null; }
+  // 금주 남은 출하 예정: KPI 출하일 기준 · 아직 완료 안 됨 · 동탄 장비 (장비 목록 사업장) · TRACK 제외
+  function wrPlan(d) {
+    var t = todayY(), mon = wrMon(t), sun = addY(mon, 6), done = {};
+    (d.ship || []).forEach(function (s) { done[s.n] = 1; });
+    return (d.next || []).filter(function (x) { return x.d >= t && x.d <= sun && !done[x.n] && !/TRACK/i.test(x.t) && wrSite(x.n) === "동탄"; });
+  }
+  function wrOver(d) {   // 이번 달 남은 출하 중 Work Day 초과 예상 (동탄)
+    var t = todayY();
+    return (d.next || []).filter(function (x) { return x.d >= t && x.wd != null && x.std != null && x.wd - (x.rk || 0) > x.std && !/TRACK/i.test(x.t) && wrSite(x.n) === "동탄"; })
+      .sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (b.wd - b.std) - (a.wd - a.std); });   // 가까운 출하부터
+  }
+  function wrKey(d) { return "wrDraft_" + (d.month || "").slice(0, 7) + "_" + (d.wk || ""); }
+  function wrLoadDraft(d) { try { return JSON.parse(localStorage.getItem(wrKey(d)) || "null"); } catch (e) { return null; } }
+  function wrSaveDraft(d, v) { try { v.at = Date.now(); localStorage.setItem(wrKey(d), JSON.stringify(v)); } catch (e) {} }
+  function wrCard(d) {
+    var v = (d.card && d.card.val) || [], ty = (d.type && d.type.dt) || [], m = d.month ? +d.month.slice(5, 7) : +todayY().slice(5, 7);
+    return { m: m, goal: v[1], cum: v[2], rate: v[3], ok: v[4], ng: v[5], pr: v[6], wk: v[7], robot: v[8], conv: v[9], full: ty[1], efem: ty[2], proc: ty[3], rb: ty[4] };
+  }
+  function wrRisks(d) {
+    var out = [];
+    (d.miss || []).forEach(function (x) { out.push({ g: "Work Day 미준수", a: x.n + (x.t ? " (" + x.t + ")" : "") + " · " + md(x.d) + " 출하 · " + (x.gap || "지연"), c: x.why || "", s: "" }); });
+    wrOver(d).forEach(function (x) { out.push({ g: "Work Day 초과 예상", a: x.n + (x.t ? " (" + x.t + ")" : "") + " · " + md(x.d) + " 출하 예정 · Work Day " + x.wd + "일 (기준 " + x.std + "일)", c: "", s: "" }); });
+    return out;
+  }
+  function wrJudge(d) {
+    var c = wrCard(d), pl = wrPlan(d), ov = wrOver(d), s = "[종합판단] " + c.m + "월 누적 출하 " + wrN(c.cum) + "대로 목표 " + wrN(c.goal) + "대 대비 " + wrPct(c.rate) + " 달성했고, ";
+    s += (+c.ok || 0) + (+c.ng || 0) ? "Work Day 준수 " + wrN(c.ok) + "대 · 미준수 " + wrN(c.ng) + "대로 납기 준수율은 " + wrPct(c.pr) + "입니다." : "납기 준수율 집계 대상은 아직 없습니다.";
+    s += " 금주 출하는 " + wrN(c.wk) + "대" + (pl.length ? "이며, 금주 남은 출하 예정 " + pl.length + "대를 더하면 누적 " + wrN((+c.cum || 0) + pl.length) + "대입니다." : "입니다.");
+    if (ov.length) s += " 이번 달 남은 출하 중 Work Day 초과가 예상되는 장비가 " + ov.length + "대(" + ov.slice(0, 3).map(function (x) { return x.n; }).join(", ") + (ov.length > 3 ? " 외" : "") + ") 있어 준수율 관리가 필요합니다.";
+    var g = "[개선방향] ";
+    if (ov.length) g += "Work Day 초과 예상 장비는 남은 공정 일정을 주 단위로 점검해 출하일을 지킵니다. ";
+    if ((d.miss || []).some(function (x) { return !x.why; })) g += "미준수 장비의 지연 사유를 출하 즉시 기록해 원인별로 관리합니다. ";
+    if (g === "[개선방향] ") g += "현재 출하 일정을 유지하며 공정별 진행을 매주 점검합니다.";
+    return { j: s, g: g.trim() };
+  }
+  function wrOpen() {
+    if (!wrOk()) { toast("주간 업무 보고는 팀장님과 담당자만 볼 수 있습니다", true); return; }
+    var old = D.getElementById("pcotm"); if (old) old.parentNode.removeChild(old);
+    var ov = E("div", "wrp"); ov.id = "pcotm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "에이전트 주간 업무 보고"); ov.appendChild(bx);
+    var hd = E("div", "fmh"), ht = E("div"); ht.appendChild(E("span", "cap", "에이전트")); ht.appendChild(E("h3", null, "주간 업무 보고"));
+    var sub = E("p", null, "제조1팀 KPI관리 기준으로 동탄 사업부 2번 · 3번 슬라이드 내용을 정리합니다. 숫자와 문안을 복사해 PPT에 붙여 넣습니다."); ht.appendChild(sub); hd.appendChild(ht);
+    var rb = E("button", "fx", "새로 받기"); rb.type = "button"; hd.appendChild(rb);
+    var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
+    var body = E("div", "wrb"); bx.appendChild(body);
+    D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
+    var nv = q('.nv[data-k="wr"]', rail); qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b === nv); });
+    function copyBtn(lab, fn) { var b = E("button", "wcp", lab); b.type = "button"; b.onclick = function () { var ok = otCopyText(fn()); b.textContent = ok ? "복사했습니다" : "복사하지 못했습니다"; b.classList.toggle("ok", ok); setTimeout(function () { b.textContent = lab; b.classList.remove("ok"); }, 1600); }; return b; }
+    function sec(t, s) { var x = E("section", "wsec"), h = E("div", "wsh"), hl = E("div"); hl.appendChild(E("h4", null, t)); if (s) hl.appendChild(E("p", null, s)); h.appendChild(hl); var tb = E("div", "wtb"); h.appendChild(tb); x.appendChild(h); body.appendChild(x); return { el: x, tools: tb }; }
+    function load(force) {
+      WR.busy = true; WR.err = ""; rb.disabled = true; rb.textContent = "받는 중";
+      if (!WR.d) { body.innerHTML = ""; var sk = E("div", "wsk"); for (var i = 0; i < 3; i++) sk.appendChild(E("i")); body.appendChild(sk); }
+      var idxP = window.SR && SR.idx ? Promise.resolve() : (function () { try { return loadEquipIndex(false); } catch (e) { return Promise.resolve(); } })();
+      Promise.all([call("getWeeklyReport", [!!force]), idxP]).then(function (r) {
+        WR.busy = false; rb.disabled = false; rb.textContent = "새로 받기";
+        var d = r[0]; if (!d || d.error) { WR.err = (d && d.error) || "자료를 받지 못했습니다."; draw(); return; }
+        WR.d = d; draw();
+      }, function (e) { WR.busy = false; rb.disabled = false; rb.textContent = "새로 받기"; WR.err = (e && e.message) || "서버에 연결할 수 없습니다."; draw(); });
+    }
+    function draw() {
+      body.innerHTML = "";
+      if (WR.err && !WR.d) { var eb = E("div", "wer"); eb.appendChild(E("b", null, "주간 업무 보고를 불러오지 못했습니다")); eb.appendChild(E("p", null, WR.err)); var again = E("button", "wcp", "다시 받기"); again.type = "button"; again.onclick = function () { load(true); }; eb.appendChild(again); body.appendChild(eb); return; }
+      var d = WR.d, c = wrCard(d), t = todayY(), mon = wrMon(t), fri = addY(mon, 4), pl = wrPlan(d);
+      sub.textContent = (d.title ? d.title.replace(/^.*\|\s*/, "") + " · " : "") + "금주 " + (d.wkRange || md(mon) + "~" + md(addY(mon, 6))) + " · " + (d.at || "") + " 기준 · 마감 매주 수요일 오전";
+      if (WR.err) body.appendChild(E("div", "wwn", "새로 받지 못해 마지막으로 받은 내용을 보여 줍니다. " + WR.err));
+      if (d.base && wrMon(d.base) !== mon) body.appendChild(E("div", "wwn", "KPI관리의 보고 기준일이 " + md(d.base) + "(" + otDw(d.base) + ")로 되어 있습니다. 이번 주 보고는 금요일 " + md(fri) + " 기준이라 보고 기준일을 바꾸면 주차 숫자가 맞습니다."));
+      if (!window.SR || !SR.idx) body.appendChild(E("div", "wwn", "장비 목록을 아직 받지 못해 금주 출하 예정과 Work Day 초과 예상은 비어 있을 수 있습니다."));
+      // ── 2번 슬라이드
+      var s1 = sec("2번 슬라이드 · 동탄 사업부 출하 실적", "KPI관리 숫자 그대로입니다. 금주 남은 출하 예정은 실적에 더하지 않고 따로 표시합니다.");
+      var cardTxt = function () { return [c.m + "월 누적 출하 " + wrN(c.cum) + "대", "목표 " + wrN(c.goal) + "대 · 달성 " + wrPct(c.rate), "Work Day 준수 " + wrN(c.ok) + "대", "미준수 " + wrN(c.ng) + "대", "납기 준수율 " + wrPct(c.pr), "목표 98%", "환산 " + (c.conv == null ? "-" : (+c.conv).toFixed(1)) + "대", "FULL " + wrN(c.full || 0) + "·EFEM " + wrN(c.efem || 0) + "·PROC " + wrN(c.proc || 0) + (+c.rb ? "·로봇 " + wrN(c.rb) : "")].join("\n"); };
+      s1.tools.appendChild(copyBtn("카드 문구 복사", cardTxt));
+      var kp = E("div", "wkp"); s1.el.appendChild(kp);
+      function kpi(lab, big, unit, sm, cls) { var k = E("div", "wk" + (cls ? " " + cls : "")); k.appendChild(E("span", null, lab)); var b = E("b"); b.appendChild(D.createTextNode(big)); if (unit) b.appendChild(E("small", null, unit)); k.appendChild(b); k.appendChild(E("em", null, sm)); kp.appendChild(k); }
+      kpi(c.m + "월 누적 출하", wrN(c.cum), "대", "목표 " + wrN(c.goal) + "대 · 달성 " + wrPct(c.rate));
+      kpi("Work Day 준수", wrN(c.ok), "대", "미준수 " + wrN(c.ng) + "대", +c.ng ? "ng" : "");
+      kpi("납기 준수율", wrPct(c.pr).replace("%", ""), wrPct(c.pr) === "-" ? "" : "%", "목표 98%", wrPct(c.pr) !== "-" && +c.pr < .98 ? "ng" : "");
+      kpi("금주 출하", wrN(c.wk), "대", pl.length ? "남은 출하 예정 " + pl.length + "대" : "남은 출하 예정 없음", pl.length ? "pl" : "");
+      kpi("환산 대수", c.conv == null ? "-" : (+c.conv).toFixed(1), "대", "FULL " + wrN(c.full || 0) + " · EFEM " + wrN(c.efem || 0) + " · PROC " + wrN(c.proc || 0) + (+c.rb ? " · 로봇 " + wrN(c.rb) : ""));
+      var g2 = E("div", "wg2"); s1.el.appendChild(g2);
+      // 주차 표
+      var rows = ((d.weeks && d.weeks.rows) || []), wkNo = +d.wk || 0;
+      var tw = E("div", "wtw"), th = E("div", "wth"); th.appendChild(E("h5", null, "주차별 목표 · 실적"));
+      var tbT = function () { var L = [["주차", "목표", "실적", "준수", "미준수", "준수율"].join("\t")]; rows.forEach(function (r, i) { var v = r.v, cur = i === wkNo - 1, ex = cur && pl.length ? " + 예정 " + pl.length : ""; L.push([v[0], wrN(v[2]), wrN(v[3]) + ex, wrN(v[4]), wrN(v[5]), v[3] == null && v[0] !== "합계" ? "" : wrPct(v[6])].join("\t")); }); return L.join("\n"); };
+      var grT = function () { var L = [["주차", "출하 실적", "WD 준수", "목표"].join("\t")]; rows.forEach(function (r) { if (r.v[0] === "합계") return; var e0 = r.v[3] == null; L.push([r.v[0], e0 ? "" : wrN(r.v[3]) || 0, e0 ? "" : wrN(r.v[4]) || 0, wrN(r.v[2])].join("\t")); }); return L.join("\n"); };
+      var tbx = E("div", "wtb"); tbx.appendChild(copyBtn("표 복사", tbT)); tbx.appendChild(copyBtn("그래프 데이터 복사", grT)); th.appendChild(tbx); tw.appendChild(th);
+      var tb = E("table", "wt"), thd = E("thead"), tr0 = E("tr"); ["주차", "기간", "목표", "실적", "준수", "미준수", "준수율", "달성률"].forEach(function (h) { tr0.appendChild(E("th", null, h)); }); thd.appendChild(tr0); tb.appendChild(thd);
+      var tbd = E("tbody"); tb.appendChild(tbd);
+      rows.forEach(function (r, i) {
+        var v = r.v, sum = v[0] === "합계", cur = i === wkNo - 1, emp = v[3] == null && !sum, tr = E("tr", (sum ? "wsum" : "") + (cur ? " cur" : "") + (emp ? " emp" : ""));
+        tr.appendChild(E("td", null, v[0] + (cur ? " (금주)" : ""))); tr.appendChild(E("td", "dt", v[1]));
+        tr.appendChild(E("td", "n", wrN(v[2])));
+        var tdA = E("td", "n b", emp ? "" : wrN(v[3])); if (cur && pl.length) tdA.appendChild(E("i", "wpl", "예정 " + pl.length)); tr.appendChild(tdA);
+        tr.appendChild(E("td", "n", emp ? "" : wrN(v[4]))); tr.appendChild(E("td", "n" + (+v[5] ? " ng" : ""), emp ? "" : wrN(v[5])));
+        tr.appendChild(E("td", "n", emp ? "" : wrPct(v[6]))); tr.appendChild(E("td", "n", emp ? "" : wrPct(v[7])));
+        tbd.appendChild(tr);
+      });
+      tw.appendChild(tb); g2.appendChild(tw);
+      // 그래프 (나란히 막대 · 목표는 점선)
+      var gw = E("div", "wgw"); gw.appendChild(E("h5", null, "주차별 출하 실적 · Work Day 준수 · 목표"));
+      var wr = rows.filter(function (r) { return r.v[0] !== "합계"; }), mx = 1;
+      wr.forEach(function (r, i) { mx = Math.max(mx, +r.v[2] || 0, (+r.v[3] || 0) + (i === wkNo - 1 ? pl.length : 0)); });
+      mx = Math.ceil(mx * 1.15);
+      var W = 520, H = 230, pl0 = 30, pb = 26, cw = (W - pl0 - 8) / Math.max(1, wr.length), y = function (v) { return H - pb - (H - pb - 12) * v / mx; };
+      var sv = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="주차별 출하 실적 그래프">';
+      for (var gi = 0; gi <= mx; gi += Math.max(1, Math.ceil(mx / 4))) sv += '<line x1="' + pl0 + '" x2="' + (W - 8) + '" y1="' + y(gi) + '" y2="' + y(gi) + '" class="gl"/><text x="' + (pl0 - 6) + '" y="' + (y(gi) + 4) + '" class="ax" text-anchor="end">' + gi + '</text>';
+      wr.forEach(function (r, i) {
+        var x0 = pl0 + cw * i, bw = Math.min(26, cw / 4), cx = x0 + cw / 2, a = +r.v[3] || 0, o = +r.v[4] || 0, gl = +r.v[2] || 0, cur = i === wkNo - 1, p = cur ? pl.length : 0;
+        if (r.v[3] != null) { sv += '<rect x="' + (cx - bw - 2) + '" y="' + y(a) + '" width="' + bw + '" height="' + Math.max(0, y(0) - y(a)) + '" rx="3" class="ba"/>'; sv += '<text x="' + (cx - bw / 2 - 2) + '" y="' + (y(a) - 5) + '" class="vl" text-anchor="middle">' + a + '</text>'; }
+        if (p) sv += '<rect x="' + (cx - bw - 2) + '" y="' + y(a + p) + '" width="' + bw + '" height="' + Math.max(0, y(a) - y(a + p)) + '" rx="3" class="bp"/>';
+        if (r.v[4] != null) { sv += '<rect x="' + (cx + 2) + '" y="' + y(o) + '" width="' + bw + '" height="' + Math.max(0, y(0) - y(o)) + '" rx="3" class="bo"/>'; sv += '<text x="' + (cx + bw / 2 + 2) + '" y="' + (y(o) - 5) + '" class="vl" text-anchor="middle">' + o + '</text>'; }
+        sv += '<line x1="' + (x0 + 8) + '" x2="' + (x0 + cw - 8) + '" y1="' + y(gl) + '" y2="' + y(gl) + '" class="gt"/>';
+        sv += '<text x="' + cx + '" y="' + (H - 8) + '" class="ax' + (cur ? ' cu' : '') + '" text-anchor="middle">' + r.v[0] + '</text>';
+      });
+      sv += "</svg>";
+      var gbox = E("div", "wgr"); gbox.innerHTML = sv; gw.appendChild(gbox);
+      var lg = E("div", "wlg"); [["ba", "출하 실적"], ["bo", "Work Day 준수"], ["gt", "목표"]].concat(pl.length ? [["bp", "금주 남은 출하 예정"]] : []).forEach(function (x) { var s = E("span"); s.appendChild(E("i", x[0])); s.appendChild(D.createTextNode(x[1])); lg.appendChild(s); }); gw.appendChild(lg);
+      g2.appendChild(gw);
+      // 금월 출하 · 금주 예정 장비
+      var eqw = E("div", "weq"), eh = E("h5", null, c.m + "월 출하 장비 · 금주 남은 출하 예정"); eqw.appendChild(eh);
+      var et = E("table", "wt eq"), etr = E("tr"); ["장비", "TYPE", "출하일", "상태", "보정 Gap"].forEach(function (h) { etr.appendChild(E("th", null, h)); }); var eth = E("thead"); eth.appendChild(etr); et.appendChild(eth); var etb = E("tbody"); et.appendChild(etb);
+      (d.ship || []).forEach(function (s) { var tr = E("tr"); tr.appendChild(E("td", "nm", s.n)); tr.appendChild(E("td", "ty", s.t)); tr.appendChild(E("td", "dt", md(s.d) + " " + otDw(s.d))); var st = E("td"); st.appendChild(E("i", "wst " + (s.ok === "준수" ? "ok" : s.ok === "지연" ? "ng" : "mu"), s.ok === "준수" ? "출하 · 준수" : s.ok === "지연" ? "출하 · 미준수" : "출하")); tr.appendChild(st); tr.appendChild(E("td", "dt", s.gap || "")); etb.appendChild(tr); });
+      pl.forEach(function (s) { var tr = E("tr", "pl"); tr.appendChild(E("td", "nm", s.n)); tr.appendChild(E("td", "ty", s.t)); tr.appendChild(E("td", "dt", md(s.d) + " " + otDw(s.d))); var st = E("td"); st.appendChild(E("i", "wst pl", "예정")); tr.appendChild(st); var over = s.wd != null && s.std != null && s.wd - (s.rk || 0) > s.std; tr.appendChild(E("td", "dt" + (over ? " ng" : ""), s.wd != null ? "Work Day " + s.wd + "일 / 기준 " + s.std + "일" : "")); etb.appendChild(tr); });
+      if (!(d.ship || []).length && !pl.length) { var tr0b = E("tr"); var td0 = E("td", "emp", "이번 달 동탄 출하 장비가 아직 없습니다."); td0.colSpan = 5; tr0b.appendChild(td0); etb.appendChild(tr0b); }
+      eqw.appendChild(et); s1.el.appendChild(eqw);
+      // ── 3번 슬라이드
+      var s2 = sec("3번 슬라이드 · 동탄 리스크 관리 및 종합 판단", "초안을 채워 두었습니다. 고친 내용은 이 PC에 이번 주 보고로 기억합니다.");
+      var cand = wrRisks(d), dr = wrLoadDraft(d), jg = wrJudge(d);
+      var M = dr || { r: cand.slice(0, 3), j: jg.j, g: jg.g };
+      while (M.r.length < 3) M.r.push({ g: "", a: "", c: "", s: "" });
+      var save = function () { wrSaveDraft(d, M); sv2.textContent = "이 PC에 저장했습니다"; };
+      var rkT = function () { var L = [["구분", "대상 장비·현황", "원인", "대책"].join("\t")]; M.r.forEach(function (x) { if (x.g || x.a || x.c || x.s) L.push([x.g, x.a, x.c, x.s].map(function (s) { return String(s || "").replace(/[\t\n]+/g, " "); }).join("\t")); }); return L.join("\n"); };
+      s2.tools.appendChild(copyBtn("리스크 표 복사", rkT));
+      s2.tools.appendChild(copyBtn("종합판단 복사", function () { return M.j + "\n" + M.g; }));
+      var rs = E("button", "wcp", "초안 다시 채우기"); rs.type = "button"; rs.onclick = function () { M = { r: cand.slice(0, 3), j: jg.j, g: jg.g }; while (M.r.length < 3) M.r.push({ g: "", a: "", c: "", s: "" }); try { localStorage.removeItem(wrKey(d)); } catch (e) {} draw(); }; s2.tools.appendChild(rs);
+      var rk = E("table", "wt rk"), rkh = E("thead"), rkr = E("tr"); ["구분", "대상 장비 · 현황", "원인", "대책"].forEach(function (h) { rkr.appendChild(E("th", null, h)); }); rkh.appendChild(rkr); rk.appendChild(rkh); var rkb = E("tbody"); rk.appendChild(rkb);
+      M.r.slice(0, 3).forEach(function (x) {
+        var tr = E("tr"); [["g", "구분을 적습니다"], ["a", "대상 장비와 현황을 적습니다"], ["c", "원인을 적습니다"], ["s", "대책을 적습니다"]].forEach(function (f) { var td = E("td"), ta = E("textarea"); ta.rows = 2; ta.value = x[f[0]] || ""; ta.placeholder = f[1]; ta.oninput = function () { x[f[0]] = ta.value; save(); }; td.appendChild(ta); tr.appendChild(td); }); rkb.appendChild(tr);
+      });
+      s2.el.appendChild(rk);
+      var more = cand.slice(3); if (more.length) { var mw = E("div", "wmo"); mw.appendChild(E("span", null, "다른 후보 " + more.length + "건")); more.slice(0, 6).forEach(function (x) { var b = E("button", null, x.a.split(" · ")[0] + " · " + x.g); b.type = "button"; b.title = "3번째 줄과 바꿉니다"; b.onclick = function () { M.r[2] = { g: x.g, a: x.a, c: x.c, s: x.s }; save(); draw(); }; mw.appendChild(b); }); s2.el.appendChild(mw); }
+      var jw = E("div", "wjg");
+      [["j", "종합판단"], ["g", "개선방향"]].forEach(function (f) { var l = E("label"); l.appendChild(E("span", null, f[1])); var ta = E("textarea"); ta.rows = f[0] === "j" ? 4 : 2; ta.value = M[f[0]] || ""; ta.oninput = function () { M[f[0]] = ta.value; save(); }; l.appendChild(ta); jw.appendChild(l); });
+      s2.el.appendChild(jw);
+      var sv2 = E("p", "wsv", dr && dr.at ? "이 PC에 저장한 문안입니다 · " + new Date(dr.at).toTimeString().slice(0, 5) + " 수정" : "숫자는 위 2번 슬라이드와 같은 값으로 채웠습니다."); s2.el.appendChild(sv2);
+    }
+    function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    function close() { D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
+    xb.onclick = close; rb.onclick = function () { if (!WR.busy) load(true); }; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
+    if (WR.d) draw(); load(false);
+  }
+  window.wrOpen = wrOpen;
   function cfModal(it, s) {
     var old = D.getElementById("pccfm"); if (old) old.parentNode.removeChild(old);
     var ov = E("div"); ov.id = "pccfm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", it.n + " 업로드 완료 처리"); ov.appendChild(bx);
@@ -4628,7 +4794,7 @@
   function cusRail() {   // 메뉴: 숨긴 화면 빼기 · '자주 쓰는 화면' 묶음을 맨 위에
     qa("#pcrail .nv").forEach(function (b) { if (!b.classList.contains("fv")) b.classList.toggle("cushide", CUS.hide.indexOf(b.dataset.k) >= 0); });
     var old = D.getElementById("pcfav"); if (old) old.parentNode.removeChild(old);
-    var fav = CUS.fav.filter(function (k) { return NAME[k] || NAME[+k]; }); if (!fav.length) return;
+    var fav = CUS.fav.filter(function (k) { return (NAME[k] || NAME[+k]) && (k !== "wr" || wrOk()); }); if (!fav.length) return;
     var w = E("div"); w.id = "pcfav"; w.appendChild(E("div", "gp", "자주 쓰는 화면"));
     fav.forEach(function (k) { var kk = /^\d+$/.test(k) ? +k : k, b = E("button", "nv fv"); b.type = "button"; b.dataset.k = String(k); b.appendChild(E("sup", null, "")); b.appendChild(E("span", null, NAME[kk])); b.appendChild(E("em")); b.onclick = function () { pcGo(kk); }; w.appendChild(b); });
     var hr = q("#pcrail > hr"); if (hr) hr.parentNode.insertBefore(w, hr.nextSibling);
@@ -4644,7 +4810,7 @@
     function seg(opts, val, fn) { var w = E("div", "cseg"); opts.forEach(function (o) { var b = E("button", o[0] === val ? "on" : "", o[1]); b.type = "button"; b.onclick = function () { qa("button", w).forEach(function (x) { x.classList.toggle("on", x === b); }); fn(o[0]); }; w.appendChild(b); }); return w; }
     function tog(lab, on, fn) { var r = E("label", "ctg"); var i = E("input"); i.type = "checkbox"; i.checked = !!on; i.onchange = function () { fn(i.checked); }; r.appendChild(i); r.appendChild(E("i")); r.appendChild(E("span", null, lab)); return r; }
     function set(k, v) { CUS[k] = v; cusSave(); cusApply(true); }
-    var ALL = []; NAV.forEach(function (g) { g[1].forEach(function (x) { ALL.push([String(x[0]), x[1], g[0]]); }); });
+    var ALL = []; NAV.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === "wr" && !wrOk()) return; ALL.push([String(x[0]), x[1], g[0]]); }); });
     // 1) 자주 쓰는 화면
     var s1 = sec("자주 쓰는 화면", "메뉴 맨 위에 따로 모읍니다 · 최대 6개 · 끌어서 순서를 바꿉니다");
     var favL = E("div", "cfl"); s1.appendChild(favL);
