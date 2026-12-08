@@ -490,6 +490,9 @@
   }
   function siteR(r) { if (typeof fltSite === "function") return fltSite(r); if (r[9] === "동탄" || r[9] === "성남") return r[9]; return /\(동탄\)/.test(r[4] || "") || !!r[8] ? "동탄" : "성남"; }
   function rOk(r) { return !!r && (isTrk(r[1]) || siteR(r) === "동탄"); }
+  function rAll(r) { return !!r; }   // 🔍 2026-12-08 찾기(장비 검색 · Ctrl K)는 성남 장비까지 모두
+  function snTag(r) { return r && !rOk(r) ? E("span", "pcsn", siteR(r)) : null; }   // 동탄이 아닌 장비는 이름 옆에 사업장
+  function srCount(idx) { var a = idx.rows.length, d = idx.rows.filter(rOk).length; return "전체 장비 " + a + "대에서 찾습니다 (동탄 " + d + "대 · 성남 " + (a - d) + "대)"; }
   function eqKey(n) { var c = (String(n || "").toUpperCase().match(/[A-Z]{2}\d{2}-\d{3}/) || [])[0]; return c || normQ(n); }
   function idxBy(n) { var I = window.SR && SR.idx; if (!I || !I.rows) return null; if (!I._k) { I._k = {}; I.rows.forEach(function (r) { var k = eqKey(r[0]); (I._k[k] = I._k[k] || []).push(r); }); } return I._k[eqKey(n)] || null; }
   function nOk(n) { var r = idxRow(n); if (r) return rOk(r); var rs = idxBy(n); return rs ? rs.some(rOk) : null; }   // null = 장비 목록에 없음
@@ -2902,9 +2905,9 @@
         else if (r[12] && normQ(r[12]).indexOf(q) >= 0) sc = 2;
         else if (r[2] && normQ(r[2]).indexOf(q) >= 0) sc = 3;
         else if (r[6] && r[6].some(function (v) { return normQ(v[1]).indexOf(q) >= 0; })) sc = 4;
-        if (sc >= 0 && rOk(r)) hits.push({ i: i, sc: sc });
+        if (sc >= 0) hits.push({ i: i, sc: sc, sn: rOk(r) ? 0 : 1 });   // 🔍 2026-12-08 성남 장비도 찾음 (같은 점수면 동탄 먼저)
       });
-      try { srRel(idx, hits, rOk); } catch (eR) {}   // 🚚 2026-12-04 대체 프로젝트로 이어진 장비도 같이
+      try { srRel(idx, hits, rAll); } catch (eR) {}   // 🚚 2026-12-04 대체 프로젝트로 이어진 장비도 같이
     } else {
       idx.rows.forEach(function (r, i) {
         if (venInfo(r, idx.stages, today).st === "out") return;
@@ -2915,7 +2918,7 @@
       });
     }
     var nd = function (h) { var nx = eqNext(idx.rows[h.i], idx.stages, today); return nx && !nx.done ? nx.d : "9999"; };
-    hits.sort(function (a, b) { if (a.sc !== b.sc) return a.sc - b.sc; var da = nd(a), db = nd(b); return da < db ? -1 : da > db ? 1 : 0; });
+    hits.sort(function (a, b) { if (a.sc !== b.sc) return a.sc - b.sc; if ((a.sn || 0) !== (b.sn || 0)) return (a.sn || 0) - (b.sn || 0); var da = nd(a), db = nd(b); return da < db ? -1 : da > db ? 1 : 0; });
     return hits;
   }
   function srPc() {
@@ -2926,7 +2929,7 @@
     var g = SRP.g || (SRP.g = E("div", "pgw"));
     if (g.parentNode !== box) { box.innerHTML = ""; box.appendChild(g); } else [].slice.call(box.childNodes).forEach(function (n) { if (n !== g) box.removeChild(n); });
     [].slice.call(g.childNodes).forEach(function (n) { if (n !== hd) g.removeChild(n); }); if (hd.parentNode !== g) g.insertBefore(hd, g.firstChild);
-    var mt = q(".pgm>span:first-child", hd); if (mt) mt.textContent = idx ? "동탄 장비 " + idx.rows.filter(rOk).length + "대에서 찾습니다" + (idx.built ? " · " + idx.built + " 기준" : "") : "";
+    var mt = q(".pgm>span:first-child", hd); if (mt) mt.textContent = idx ? srCount(idx) + (idx.built ? " · " + idx.built + " 기준" : "") : "";
     if (hadF && D.activeElement !== SRP.ip) { try { SRP.ip.focus(); SRP.ip.setSelectionRange(cp, cp); } catch (e) {} }
     if (!idx) { g.appendChild(E(SR.err ? "div" : "div", SR.err ? "warn" : "pcempty", SR.err || "장비 목록을 불러오는 중입니다 (처음 한 번만)")); srIns(pgPanel("srch")); pgShow(); return; }
     var SI = { on: false }; try { if (qq) SI = srIntent(qv, idx, today, rOk); } catch (eSi) { console.error(eSi); }   // 🗣 2026-12-07 말로 찾기
@@ -2947,7 +2950,7 @@
       var t = tb0([["PROJECT NO.", ""], ["TYPE", ""], ["팀", "", "64px"], ["지금 공정", ""], ["다음 공정", ""], ["자리", "", "70px"], ["업체 · 담당", ""], [lLab, "nm", LS ? "96px" : "64px"], ["남은 날", "nm", "84px"]]);
       hits.slice(0, 200).forEach(function (h, k) {
         var r = idx.rows[h.i], nn = eqNowNext(r, idx.stages, today), sd = lk >= 0 ? r[5][lk] : "", dd = sd ? dday(sd) : null, tr = E("tr", "r" + (r[7] ? " u" : "")); tr.style.setProperty("--ri", Math.min(k, 30));
-        var c1 = td(tr, "", "pn"); c1.textContent = r[0]; if (r[7]) { c1.appendChild(D.createTextNode(" ")); c1.appendChild(E("span", "pcpr", "긴급")); }
+        var c1 = td(tr, "", "pn"); c1.textContent = r[0]; if (r[7]) { c1.appendChild(D.createTextNode(" ")); c1.appendChild(E("span", "pcpr", "긴급")); } var sn1 = snTag(r); if (sn1) { c1.appendChild(D.createTextNode(" ")); c1.appendChild(sn1); }
         td(tr, r[1], "mut"); td(tr, pill(r[3] ? r[3] + "팀" : "미지정", r[3] === "B" ? "b" : r[3] ? "" : "w"));
         td(tr, nn.nowI >= 0 ? stName(idx.stages[nn.nowI]) : "시작 전", nn.nowI >= 0 ? "b" : "mut");
         var nx = td(tr, nn.nxI >= 0 ? stName(idx.stages[nn.nxI]) + " " : "-", "mut"); if (nn.nxI >= 0) nx.appendChild(E("small", null, md(r[5][nn.nxI])));
@@ -5214,7 +5217,7 @@
   function cpRow(r, today, sub, lk) {   // 장비 한 줄
     var idx = SR.idx, nn = eqNowNext(r, idx.stages, today), si = lk != null ? lk : shipI(), sd = r[5] && r[5][si], dd = sd ? dday(sd) : null;
     var b = E("button", "cpr" + (r[7] ? " u" : "")); b.type = "button";
-    var a = E("span", "n"); a.appendChild(E("b", null, r[0])); if (r[7]) a.appendChild(E("em", "pu", "긴급")); a.appendChild(E("i", null, r[1] || "")); b.appendChild(a);
+    var a = E("span", "n"); a.appendChild(E("b", null, r[0])); if (r[7]) a.appendChild(E("em", "pu", "긴급")); var sn2 = snTag(r); if (sn2) a.appendChild(sn2); a.appendChild(E("i", null, r[1] || "")); b.appendChild(a);
     b.appendChild(E("span", "s", sub != null ? sub : nn.nowI >= 0 ? stName(idx.stages[nn.nowI]) : "시작 전"));
     var w = E("span", "w"); w.appendChild(D.createTextNode(sd ? (lk != null ? stName(idx.stages[lk]) + " " : "출하 ") + md(sd) : "출하 미정"));
     if (dd != null) w.appendChild(E("em", "pcdd " + (dd < 0 ? "m" : dd <= 1 ? "r" : dd <= 3 ? "o" : "b"), dd === 0 ? "D-DAY" : dd < 0 ? (lk != null ? "지남" : "출하됨") : "D-" + dd)); b.appendChild(w);
@@ -5231,7 +5234,7 @@
         var me = myName(), mine = me ? mineRows(me).filter(function (r) { var sd = r[5] && r[5][shipI()]; return !sd || sd >= T; }) : [];
         mine.sort(function (a, b) { var x = (a[5] && a[5][shipI()]) || "9999", y = (b[5] && b[5][shipI()]) || "9999"; return x < y ? -1 : x > y ? 1 : 0; });
         if (mine.length) { var h0 = E("div", "cpg"); h0.appendChild(E("b", null, "내 담당 장비")); h0.appendChild(E("span", null, mine.length + "대 · 출하 빠른 순")); bd.appendChild(h0); mine.slice(0, 6).forEach(function (r) { bd.appendChild(cpRow(r, today)); }); }
-        bd.appendChild(E("div", "cpz", "동탄 장비 " + idx.rows.filter(rOk).length + "대에서 찾습니다 · 몇 글자만 쳐도 됩니다"));
+        bd.appendChild(E("div", "cpz", srCount(idx) + " · 몇 글자만 쳐도 됩니다"));
         return;
       }
       var hits = srRows(idx, qq, today);

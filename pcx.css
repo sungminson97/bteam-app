@@ -3546,3 +3546,7 @@ html.pcx[data-pct="light"] #pcotm .wst{background:#E6E8EC}
 #lay .lys.swr .lyc.pre{border:1.5px dashed #ef4444;background:rgba(239,68,68,.08);opacity:1}
 #lay .lys.swo .lyc.pre{border:1.5px dashed #f59e0b;background:rgba(245,158,11,.08);opacity:1}
 #lay .lylg .w i{width:13px;height:9px;border-radius:3px;border:1.5px dashed #ef4444;background:transparent}#lay .lylg .w.o i{border-color:#f59e0b}#lay .lylg .w.k i{border:1.5px solid var(--pcline2);opacity:.45}
+
+/* 2026-12-08 찾기: 동탄이 아닌 장비는 이름 옆에 사업장 */
+.pcsn{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700;line-height:1.5;vertical-align:1px;color:var(--pcsub);background:var(--k2);border:1px solid var(--pcline2)}
+#pccp .cpr .n .pcsn{margin-left:2px}
