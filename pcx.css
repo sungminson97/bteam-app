@@ -3511,3 +3511,23 @@ html.pcx[data-pct="light"] #pcotm .wst{background:#E6E8EC}
 #pcotm .psl tr{height:auto;background:none;border:0}
 #pcotm .psl td,#pcotm .psl th{padding:0!important;margin:0;font-size:1px;line-height:1;min-width:0;height:auto;box-shadow:none;border-radius:0;text-align:left;white-space:normal}
 #pcotm .psl tr:hover td{background-color:inherit}
+/* 주간 업무 보고: 새로 받기 · 보고 기준일 */
+#pcotm .wph{position:relative}
+#pcotm .pb.bd{border-color:color-mix(in srgb,var(--pcacc) 45%,var(--pcline));color:var(--pcacc)}
+#pcotm .wdp{position:absolute;right:18px;top:calc(100% - 4px);z-index:5;width:360px;padding:16px;border-radius:12px;background:var(--pcpane);border:1px solid var(--pcline);box-shadow:0 18px 50px rgba(0,0,0,.35);display:grid;gap:10px}
+#pcotm .wdp b{font-size:14px;font-weight:850}
+#pcotm .wdp p{margin:0;font-size:12px;line-height:1.55;color:var(--pcsub)}
+#pcotm .wdp .q{display:grid;gap:6px}
+#pcotm .wdp .q button{all:unset;cursor:pointer;padding:8px 11px;border-radius:9px;border:1px solid var(--pcline);font-size:12.5px;font-weight:700}
+#pcotm .wdp .q button:hover{background:var(--pcsoft)}
+#pcotm .wdp .q button.on{border-color:var(--pcacc);color:var(--pcacc);background:var(--pcaccS)}
+#pcotm .wdp .r{display:flex;align-items:center;gap:10px}
+#pcotm .wdp input{height:34px;padding:0 10px;border-radius:9px;border:1px solid var(--pcline);background:var(--pcsoft);color:var(--pcink);font:inherit;font-size:13px;font-weight:650}
+#pcotm .wdp .tp{font-size:12px;font-weight:700;color:var(--pcsub)}
+#pcotm .wdp .tp.w{color:var(--pcwarn)}
+#pcotm .wdp .pb.pr{justify-content:center}
+#pcotm .wbn{display:none;padding:9px 18px;font-size:12.5px;font-weight:700;background:var(--pcokS);color:var(--pcok);border-bottom:1px solid var(--pcline2)}
+#pcotm .wbn.on{display:block}
+#pcotm .wbn.wr{background:var(--pcwarnS);color:var(--pcwarn)}
+#pcotm .wst.ld::after{content:"KPI관리 (주보용)에서 새로 받는 중입니다";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--pcbg) 78%,transparent);color:var(--pcink);font-size:15px;font-weight:800;z-index:3}
+#pcotm .wsw .wchg{outline:2.5px solid #F59E0B;outline-offset:1px;box-shadow:0 0 0 6px rgba(245,158,11,.18)}

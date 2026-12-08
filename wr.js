@@ -165,7 +165,7 @@
   function pct1(v) { return v == null || v === "" || isNaN(+v) ? "-" : (Math.round(+v * 1000) / 10).toFixed(1) + "%"; }
   // 채운 곳 기록: fill = 자동으로 채운 도형 · edit = 슬라이드에서 고칠 수 있는 칸
   function fillPack(pk, d, M) {
-    var c = cardOf(d), res = { miss: [], s2: "", s3: "", n: 0, fill: new Set(), edit: new Map(), embeds: [] }, auth = d.auth || {};
+    var c = cardOf(d), res = { miss: [], s2: "", s3: "", n: 0, fill: new Set(), edit: new Map(), embeds: [], ctext: new Map() }, auth = d.auth || {};
     pk.slides.forEach(function (p) { var s = pk.files[p]; if (!res.s2 && s.indexOf('name="동탄 카드값 0"') >= 0) res.s2 = p; if (!res.s3 && s.indexOf("제조1-B팀") >= 0 && s.indexOf("공정 리스크") >= 0) res.s3 = p; });
     var wkTxt = c.m + "월 " + (d.wk || "") + "주차";
     function paras(doc, name, lines) { var s = shapeBy(doc, name); if (!s) { res.miss.push(name); return null; } setParas(bodyOf(s), lines); res.fill.add(s); res.n++; return s; }
@@ -186,6 +186,7 @@
     function chart(doc, slideP, name, cats, data) {
       var cf = shapeBy(doc, name), ce = cf && all(cf, X.C, "chart")[0], rid = ce && (ce.getAttributeNS(X.R, "id") || ce.getAttribute("r:id")), rr = rid && relOf(pk, slideP)[rid];
       if (!rr || !pk.files[rr.p]) { res.miss.push(name); return; }
+      res.ctext.set(cf, JSON.stringify([cats, data]));
       var cols = fillChart(docOf(pk, rr.p), cats, data), em = null, cr = relOf(pk, rr.p); Object.keys(cr).forEach(function (k) { if (/package$/.test(cr[k].type)) em = cr[k].p; });
       if (em) res.embeds.push({ p: em, cats: cats, cols: cols });
       res.fill.add(cf); res.n++;
@@ -365,6 +366,7 @@
     var box = E("div", "el"); box.style.cssText = "position:absolute;left:" + X0.toFixed(2) + "px;top:" + Y0.toFixed(2) + "px;width:" + W0.toFixed(2) + "px;height:" + H0.toFixed(2) + "px;" + (xf.rot ? "transform:rotate(" + xf.rot + "deg);" : "");
     var spPr = kid(el, X.P, "spPr"), style = kid(el, X.P, "style");
     if (ctx.fill && ctx.fill.has(el)) box.classList.add("wfl");
+    if (ctx.chg && ctx.chg.has(el)) box.classList.add("wchg");
     if (tag === "cxnSp" || (spPr && all(spPr, X.A, "prstGeom")[0] && all(spPr, X.A, "prstGeom")[0].getAttribute("prst") === "line")) {
       var ln = lineOf(spPr, style, th, k) || { c: "#000", w: 1, d: "" };
       var sv = '<svg width="' + Math.max(1, W0) + '" height="' + Math.max(1, H0) + '" style="position:absolute;left:0;top:0;overflow:visible"><line x1="' + (xf.fh ? W0 : 0) + '" y1="' + (xf.fv ? H0 : 0) + '" x2="' + (xf.fh ? 0 : W0) + '" y2="' + (xf.fv ? 0 : H0) + '" stroke="' + ln.c + '" stroke-width="' + ln.w + '"' + (ln.d && ln.d !== "solid" ? ' stroke-dasharray="' + (ln.w * 4) + ' ' + (ln.w * 3) + '"' : "") + "/></svg>";
@@ -534,7 +536,7 @@
     layers.forEach(function (L) {
       if (L[1] === "master" && !showM) return;
       var d = docOf(pk, L[0]), tree = d && all(d, X.P, "spTree")[0]; if (!tree) return;
-      var ctx = { pk: pk, k: k, th: th, rels: relOf(pk, L[0]), layer: L[1], no: no, fill: L[1] === "slide" ? opt.fill : null, edit: L[1] === "slide" && opt.editable ? opt.edit : null };
+      var ctx = { pk: pk, k: k, th: th, rels: relOf(pk, L[0]), layer: L[1], no: no, fill: L[1] === "slide" ? opt.fill : null, chg: L[1] === "slide" ? opt.chg : null, edit: L[1] === "slide" && opt.editable ? opt.edit : null };
       kids(tree, X.P, null).forEach(function (c) { try { drawEl(c, ctx, root, null); } catch (e) { console.error(e); } });
     });
     return root;
@@ -554,9 +556,11 @@
     // 위: 제목 · 파일 · 단추 (PowerPoint 리본 느낌)
     var hd = E("div", "wph"), ht = E("div", "wpt"); ht.appendChild(E("span", "cap", "에이전트 · 주간 업무 보고")); var fnm = E("b", "fn", "제조본부 주간 보고"); ht.appendChild(fnm); var fsub = E("span", "fs", ""); ht.appendChild(fsub); hd.appendChild(ht);
     var bts = E("div", "wpb");
+    var bD = E("button", "pb bd", "보고 기준일"); bD.type = "button"; bts.appendChild(bD);
     var bR = E("button", "pb", "새로 받기"), bS = E("button", "pb pr", "PPT 내려받기"), bX = E("button", "pb", "닫기");
     [bR, bS, bX].forEach(function (b) { b.type = "button"; bts.appendChild(b); }); hd.appendChild(bts); bx.appendChild(hd);
     // 가운데: 슬라이드 목록 | 슬라이드 | 작성 도우미
+    var bnr = E("div", "wbn"); bnr.setAttribute("role", "status"); bx.appendChild(bnr);
     var main = E("div", "wpm"), thumbs = E("nav", "wth"), stage = E("div", "wst"), side = E("aside", "wsd");
     thumbs.setAttribute("aria-label", "슬라이드 목록"); main.appendChild(thumbs); main.appendChild(stage); main.appendChild(side); bx.appendChild(main);
     var foot = E("div", "wpf"), fl = E("span", "l", ""), fr = E("span", "r", ""); foot.appendChild(fl); foot.appendChild(fr); bx.appendChild(foot);
@@ -581,7 +585,7 @@
       });
       var p0 = pk.slides[S.cur] || pk.slides[0];
       stage.innerHTML = ""; var holder = E("div", "wsh"), wsw = E("div", "wsw" + (S.mark ? " mk" : "")); wsw.style.transformOrigin = "0 0";
-      wsw.appendChild(drawSlide(pk, p0, slideNo(p0), { fill: res.fill, edit: res.edit, editable: true })); holder.appendChild(wsw); stage.appendChild(holder); fit();
+      wsw.appendChild(drawSlide(pk, p0, slideNo(p0), { fill: res.fill, edit: res.edit, editable: true, chg: S.chg })); holder.appendChild(wsw); stage.appendChild(holder); fit();
       // 고칠 수 있는 칸: 눌러서 바로 고침 → 다 쓰고 나가면 다시 채움
       qa(".wed", wsw).forEach(function (el) {
         el.onfocus = function () { el.classList.add("on"); };
@@ -637,21 +641,34 @@
       if (!S.src) return;
       var c0 = S.d ? cardOf(S.d) : null;
       fnm.textContent = "제조본부 주간 보고" + (c0 ? " · " + c0.m + "월 " + (S.d.wk || "") + "주차" : "");
-      fsub.textContent = S.d ? "제조1팀 KPI관리 (주보용) 숫자로 자동으로 채웠습니다 · " + (S.d.at || "") + " 기준" + (S.d.base ? " · 보고 기준일 " + md(S.d.base) + "(" + dw(S.d.base) + ")" : "") : "";
+      bD.textContent = S.d && S.d.base ? "보고 기준일 " + md(S.d.base) + "(" + dw(S.d.base) + ")" : "보고 기준일";
+      fsub.textContent = S.d ? "제조1팀 KPI관리 (주보용) 숫자로 자동으로 채웠습니다 · " + (S.d.at || "") + " 기준" : "";
     }
-    function refill(keep) {   // 원본에서 다시 열어 채움 (고칠 때마다 · 파일 바꿀 때)
+    // 채운 칸의 지금 글자 · 차트 숫자 (새로 받기 · 기준일 바꾼 뒤 무엇이 바뀌었는지 비교)
+    function snapOf(res) { var o = {}; if (!res) return o; res.fill.forEach(function (el) { var nmE = all(el, X.P, "cNvPr")[0], key = (nmE ? nmE.getAttribute("name") : "") + "|" + yOf(el); o[key] = res.ctext.get(el) || textOf(el); }); return o; }
+    function refill(keep, diff) {   // 틀을 다시 열어 채움 (고칠 때마다 · 새로 받을 때)
       if (!S.src || !S.d) { drawSide(); return Promise.resolve(); }
-      var t0 = Date.now(); bS.disabled = true;
+      var t0 = Date.now(), before = diff ? snapOf(S.res) : null; bS.disabled = true;
       return openPack(S.src.buf).then(function (pk) {
         closePack(S.pk); S.pk = pk;
         if (!S.M) { var dr = dLoad(S.d); S.M = dr && dr.r ? dr : draftOf(S.d); while (S.M.r.length < 3) S.M.r.push({ g: "", a: "", c: "", s: "" }); }
         S.res = fillPack(pk, S.d, S.M);
+        S.chg = null; var nChg = 0, chgSlides = {};
+        if (before) {
+          var now = snapOf(S.res); S.chg = new Set();
+          S.res.fill.forEach(function (el) { var nmE = all(el, X.P, "cNvPr")[0], key = (nmE ? nmE.getAttribute("name") : "") + "|" + yOf(el); if (before[key] !== now[key]) { S.chg.add(el); nChg++; pk.slides.forEach(function (sp, si) { if (el.ownerDocument === pk.docs[sp]) chgSlides[si] = 1; }); } });
+          S.nChg = nChg; S.chgSlides = chgSlides;
+        }
         if (!keep) { var i2 = pk.slides.indexOf(S.res.s2); S.cur = i2 >= 0 ? i2 : 0; }
         if (S.cur >= pk.slides.length) S.cur = 0;
         header(); drawAll(); drawSide();
         bS.disabled = false;
-        status(S.res.s2 || S.res.s3 ? "KPI관리 (주보용) 숫자로 " + S.res.n + "곳을 채웠습니다 · " + (Date.now() - t0) + "ms" : "이 파일에서 동탄 사업부 칸을 찾지 못했습니다. 제조본부 주간 보고 PPT인지 확인합니다.", !(S.res.s2 || S.res.s3));
+        status(S.res.s2 || S.res.s3 ? "KPI관리 (주보용) 숫자로 " + S.res.n + "곳을 채웠습니다 · " + (Date.now() - t0) + "ms" : "틀에서 채울 칸을 찾지 못했습니다.", !(S.res.s2 || S.res.s3));
+        return nChg;
       }, function (e) { bS.disabled = false; status((e && e.message) || "PPT를 열지 못했습니다.", true); console.error(e); });
+    }
+    function notice(t, warn) {   // 슬라이드 위 알림 띠 (몇 초 뒤 사라짐)
+      bnr.textContent = t; bnr.className = "wbn on" + (warn ? " wr" : ""); clearTimeout(bnr._t); bnr._t = setTimeout(function () { bnr.className = "wbn"; }, 7000);
     }
     function loadData(force) {
       S.busy = true; bR.disabled = true; bR.textContent = "받는 중";
@@ -669,7 +686,48 @@
       });
     }
     function start() { status("주간 보고 PPT를 여는 중입니다"); return Promise.all([S.src ? null : srcLoad(), S.d ? null : loadData(false), zipLib()]).then(function () { return refill(false); }, function (e) { status((e && e.message) || "열지 못했습니다.", true); }); }
-    bR.onclick = function () { if (S.busy) return; loadData(true).then(function () { return refill(true); }); };
+    // 📅 보고 기준일 바꾸기 → KPI관리 (주보용) 보고 기준일 칸에 바로 씀 → 주차 · 금주 기간 · 숫자가 그 날짜로 다시 계산됨
+    function basePop() {
+      var old = q(".wdp", hd); if (old) { old.parentNode.removeChild(old); return; }
+      if (!S.d) return;
+      var t = todayY(), fri = addY(wrMon(t), 4), cur = S.d.base || fri, pick = cur;
+      var pp = E("div", "wdp"); pp.setAttribute("role", "dialog"); pp.setAttribute("aria-label", "보고 기준일 바꾸기");
+      pp.appendChild(E("b", null, "보고 기준일"));
+      pp.appendChild(E("p", null, "고른 날짜를 KPI관리 (주보용)의 보고 기준일 칸에 바로 넣습니다. 보고 주차 · 금주 기간 · 숫자가 이 날짜에 맞춰 다시 계산됩니다."));
+      var qs = E("div", "q");
+      [[addY(fri, -7), "지난주 금요일"], [fri, "이번 주 금요일"], [addY(fri, 7), "다음 주 금요일"]].forEach(function (o) { var b = E("button", null, o[1] + " " + md(o[0])); b.type = "button"; b.dataset.k = o[0]; b.onclick = function () { pick = o[0]; inp.value = pick; mark(); }; qs.appendChild(b); });
+      pp.appendChild(qs);
+      var row = E("div", "r"), inp = E("input"); inp.type = "date"; inp.value = cur; inp.onchange = function () { pick = inp.value || pick; mark(); }; row.appendChild(inp);
+      var tip = E("span", "tp"); row.appendChild(tip); pp.appendChild(row);
+      var go = E("button", "pb pr", "KPI관리에 반영"); go.type = "button"; pp.appendChild(go);
+      function mark() { qa(".q button", pp).forEach(function (b) { b.classList.toggle("on", b.dataset.k === pick); }); tip.textContent = /^\d{4}-\d{2}-\d{2}$/.test(pick) ? md(pick) + "(" + dw(pick) + ")" + (dowOf(pick) !== 5 ? " · 금요일이 아닙니다" : "") + (pick === cur ? " · 지금 날짜와 같습니다" : "") : ""; tip.className = "tp" + (dowOf(pick) !== 5 ? " w" : ""); go.disabled = pick === cur; }
+      mark();
+      go.onclick = function () {
+        go.disabled = true; go.textContent = "반영하는 중"; stage.classList.add("ld");
+        var t0 = Date.now();
+        call("setWeeklyBase", [pick]).then(function (d) {
+          if (!d || d.error) throw new Error((d && d.error) || "바꾸지 못했습니다.");
+          var wk = !S.d || dKey(S.d) !== dKey(d); S.d = d; if (wk) S.M = null;
+          if (pp.parentNode) pp.parentNode.removeChild(pp);
+          return refill(true, true).then(function (n) {
+            stage.classList.remove("ld");
+            notice("보고 기준일을 " + md(d.base) + "(" + dw(d.base) + ")로 바꿔 KPI관리 (주보용)에 반영했습니다 · " + cardOf(d).m + "월 " + (d.wk || "") + "주차 · " + (n ? "바뀐 칸 " + n + "곳을 노란 테두리로 표시했습니다" : "바뀐 숫자는 없습니다") + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
+          });
+        }).catch(function (e) { stage.classList.remove("ld"); go.disabled = false; go.textContent = "KPI관리에 반영"; tip.textContent = (e && e.message) || "바꾸지 못했습니다."; tip.className = "tp w"; });
+      };
+      hd.appendChild(pp);
+      setTimeout(function () { D.addEventListener("mousedown", function off(e) { if (!pp.contains(e.target) && e.target !== bD) { if (pp.parentNode) pp.parentNode.removeChild(pp); D.removeEventListener("mousedown", off, true); } }, true); }, 0);
+    }
+    bD.onclick = basePop;
+    bR.onclick = function () {
+      if (S.busy) return; stage.classList.add("ld");
+      var t0 = Date.now();
+      loadData(true).then(function () { if (S.err) return null; return refill(true, true); }).then(function (n) {
+        stage.classList.remove("ld"); if (n == null) return;
+        var tm = new Date().toTimeString().slice(0, 5), sl = Object.keys(S.chgSlides || {}).map(function (i) { return slideNo(S.pk.slides[+i]) + "번"; }).join(" · ");
+        notice(tm + "에 KPI관리 (주보용)에서 새로 받았습니다 · " + (n ? "바뀐 칸 " + n + "곳" + (sl ? " (" + sl + " 슬라이드)" : "") + "을 노란 테두리로 표시했습니다" : "바뀐 숫자는 없습니다") + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
+      }, function () { stage.classList.remove("ld"); });
+    };
     bS.onclick = function () {
       if (!S.pk || !S.res) return; bS.disabled = true; bS.textContent = "만드는 중";
       // 내려받을 때는 원본에서 새로 열어 채움 (그리기용으로 쓴 문서를 건드리지 않게)
