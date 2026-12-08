@@ -4523,10 +4523,10 @@
           var c0 = td(tr, "", "pn"); c0.textContent = x.id;
           var c1 = td(tr, ""); c1.textContent = ""; if (x.A.length) x.A.forEach(function (o, j) { if (j) c1.appendChild(E("br")); c1.appendChild(E("b", null, o.n)); }); else c1.appendChild(E("span", "mut", "빈 자리"));
           td(tr, x.pk ? md(x.pk) : "-", "nm"); td(tr, x.out ? md(x.out) : "-", "nm");
-          var c4 = td(tr, ""); c4.textContent = ""; c4.appendChild(E("b", null, x.nx.n)); if (x.w > 1) { c4.appendChild(D.createTextNode(" ")); c4.appendChild(pill("외 " + (x.w - 1) + "대", "")); }
+          var c4 = td(tr, ""); c4.textContent = ""; c4.appendChild(E("b", null, x.nx.n)); if (x.w > 1) { c4.appendChild(D.createTextNode(" ")); c4.appendChild(pill("외 " + (x.w - 1) + "대", "")); } if (x.nx.sq) { c4.appendChild(D.createTextNode(" ")); var sp = pill("배치현황 표 기준", ""); sp.title = "FRAME 배치현황 표에만 있고 Backlog에는 아직 없는 장비입니다"; c4.appendChild(sp); }
           var c5 = td(tr, "", "nm"); c5.textContent = ""; c5.appendChild(E("b", null, x.nx.inD ? md(x.nx.inD) : "미정"));
           var tg = x.sw.lv ? pill(x.sw.g < 0 ? "PACKING 전 입고" : x.sw.g === 0 ? "PACKING 당일" : "PACKING 다음 날", x.sw.lv === "r" ? "r" : "w") : x.A.length ? E("span", "mut", x.sw.g != null ? "PACKING " + x.sw.g + "일 뒤" : x.sw.t) : pill("빈 자리에 입고", "b"); tg.title = x.sw.t; td(tr, tg);
-          tr.onclick = function () { layPick(x.id, [x.nx].concat(x.A)); };
+          var pl = [x.nx].concat(x.A).filter(function (o) { return o.r; }); if (pl.length) tr.onclick = function () { layPick(x.id, pl); }; else tr.style.cursor = "default";
           tt[1].appendChild(tr);
         });
         var tw = E("div", "srw"); tw.appendChild(tt[0]); pn.appendChild(tw); g.appendChild(pn);
