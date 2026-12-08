@@ -1,0 +1,655 @@
+/* 제조1-B PC · 에이전트 · 주간 업무 보고 (2026-12-08)
+ * 고현우 팀장님 요청: 제조본부 주간 보고 PPT의 동탄 몫(2번 슬라이드 동탄 사업부 · 3번 슬라이드 동탄 공정 리스크)을 자동으로 채움
+ *  · 화면 = PowerPoint처럼: 왼쪽 슬라이드 목록 · 가운데 슬라이드 · 오른쪽 작성 도우미
+ *  · 기본은 '기본 틀'(wr_tpl.pptx · 숫자 없는 빈 양식) · 'PPT 불러오기'로 이번 주 파일을 고르면 그 파일 위에 동탄 칸만 채워서 보여 줌
+ *    불러온 파일은 이 PC 브라우저에만 기억 (서버로 안 보냄) · 다음에 열면 그 파일로 시작
+ *  · 숫자: KPI관리 '주간업무보고(기구)' (getWeeklyReport · 서버 요청 1번 · 5분 캐시)
+ *  · 3번 슬라이드 동탄 리스크 표 · 종합판단은 슬라이드에서 바로 눌러 고침 (이 PC에 주차별로 기억)
+ *  · '내려받기' = 지금 보이는 그대로 .pptx (동탄 칸 · 차트 데이터까지)
+ *  pcx.js의 wrOpen이 처음 열 때만 이 파일을 불러옴 (앱 시작 속도와 무관) */
+(function () {
+  "use strict";
+  var D = document;
+  function E(t, c, x) { var e = D.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function q(s, r) { return (r || D).querySelector(s); }
+  function qa(s, r) { return Array.prototype.slice.call((r || D).querySelectorAll(s)); }
+  function ymdOf(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function todayY() { return ymdOf(new Date()); }
+  function addY(k, n) { return ymdOf(new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10) + n)); }
+  function dowOf(k) { return new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)).getDay(); }
+  function md(k) { return +k.slice(5, 7) + "/" + +k.slice(8, 10); }
+  var WDK = "일월화수목금토"; function dw(k) { return WDK[dowOf(k)]; }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  /* ───────── 1) 보고 숫자 · 초안 ───────── */
+  function wrP(v) { return v == null || v === "" || v === "-" || isNaN(+v) ? "-" : Math.round(+v * 100) + "%"; }
+  function wrN(v) { return v == null || v === "" ? "" : isNaN(+v) ? String(v) : String(Math.round(+v * 10) / 10); }
+  function wrMon(k) { var w = dowOf(k); return addY(k, w === 0 ? -6 : 1 - w); }
+  function nm(n) { return String(n || "").replace(/\s+/g, " ").trim(); }
+  function idxRow(n) { var I = window.SR && SR.idx; if (!I || !I.rows) return null; var key = String(n).toUpperCase().replace(/[\s\-_#.()]/g, ""); if (!I._wr) { I._wr = {}; I.rows.forEach(function (r) { var k = String(r[0]).toUpperCase().replace(/[\s\-_#.()]/g, ""); if (!I._wr[k]) I._wr[k] = r; }); } return I._wr[key] || null; }
+  function siteOf(n) { var r = idxRow(n); return r ? (r[9] || (/동탄/.test(String(r[4]) + String(r[8])) ? "동탄" : "")) : null; }
+  function planOf(d) { var t = todayY(), sun = addY(wrMon(t), 6), done = {}; (d.ship || []).forEach(function (s) { done[s.n] = 1; }); return (d.next || []).filter(function (x) { return x.d >= t && x.d <= sun && !done[x.n] && !/TRACK/i.test(x.t) && siteOf(x.n) === "동탄"; }); }
+  function overOf(d) { var t = todayY(); return (d.next || []).filter(function (x) { return x.d >= t && x.wd != null && x.std != null && x.wd - (x.rk || 0) > x.std && !/TRACK/i.test(x.t) && siteOf(x.n) === "동탄"; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (b.wd - b.std) - (a.wd - a.std); }); }
+  function cardOf(d) { var v = (d.card && d.card.val) || [], ty = (d.type && d.type.dt) || [], m = d.month ? +d.month.slice(5, 7) : +todayY().slice(5, 7); return { m: m, goal: v[1], cum: v[2], rate: v[3], ok: v[4], ng: v[5], pr: v[6], wk: v[7], robot: v[8], conv: v[9], full: ty[1], efem: ty[2], proc: ty[3], rb: ty[4] }; }
+  function weeksOf(d) { return ((d.weeks && d.weeks.rows) || []).map(function (r) { var v = r.v, sum = v[0] === "합계"; return { w: String(v[0]), goal: v[2], act: v[3], ok: v[4], ng: v[5], pr: v[6], sum: sum, emp: !sum && v[3] == null }; }); }
+  function txtOf(d) {
+    var c = cardOf(d), pl = planOf(d), n = (+c.ok || 0) + (+c.ng || 0);
+    return { lab0: c.m + "월 누적 출하", v0: wrN(c.cum || 0) + "대", s0: "목표 " + wrN(c.goal) + "대 · 달성 " + wrP(c.rate), v1: wrN(c.ok || 0) + "대", s1: "미준수 " + wrN(c.ng || 0) + "대", v2: n ? wrP(c.pr) : "-", s2: "목표 98%", red2: n > 0 && +c.pr < .98,
+      v3: (c.conv == null || c.conv === "" ? "-" : (+c.conv).toFixed(1)) + "대", s3: "FULL " + wrN(c.full || 0) + "·EFEM " + wrN(c.efem || 0) + "·PROC " + wrN(c.proc || 0) + (+c.rb ? "·로봇 " + wrN(c.rb) : ""),
+      note: "※ 준수·준수율은 ACM장비 기준 (단품로봇 출하 " + wrN(c.robot || 0) + "대) · 프레임 선입고 장비는 실제 투입일 기준" + (pl.length ? " · 금주 출하 예정 " + pl.length + "대 별도" : "") };
+  }
+  function draftOf(d) {
+    var c = cardOf(d), pl = planOf(d), ov = overOf(d), miss = d.miss || [], r = [];
+    if (miss.length) r.push({ g: "Work Day 미준수", a: miss.map(function (x) { return nm(x.n) + ": " + md(x.d) + " 출하, 보정 " + (x.gap || "지연"); }).join("\n"), c: miss.map(function (x) { return x.why; }).filter(Boolean).join("\n"), s: "" });
+    if (ov.length) r.push({ g: "Work Day 초과 예상", a: ov.slice(0, 2).map(function (x) { return nm(x.n) + ": " + md(x.d) + " 출하 예정, Work Day " + x.wd + "일 (기준 " + x.std + "일)"; }).join("\n") + (ov.length > 2 ? "\n외 " + (ov.length - 2) + "대 (" + ov.slice(2, 5).map(function (x) { return nm(x.n); }).join(", ") + (ov.length > 5 ? " 등" : "") + ")" : ""), c: "", s: "" });
+    while (r.length < 3) r.push({ g: "", a: "", c: "", s: "" });
+    var wkr = weeksOf(d).filter(function (x) { return !x.sum; })[(+d.wk || 1) - 1] || {};
+    var j = "[종합판단] " + c.m + "월 " + (d.wk || "") + "주차 출하 " + wrN(wkr.act || 0) + "대, " + c.m + "월 누적 " + wrN(c.cum || 0) + "대·준수 " + wrN(c.ok || 0) + "대";
+    if ((+c.ok || 0) + (+c.ng || 0)) j += "(" + wrP(c.pr) + (miss.length ? ", " + miss.map(function (x) { return nm(x.n) + " " + (x.gap || "지연"); }).join(", ") : "") + ")";
+    if (pl.length) j += ". 금주 출하 예정 " + pl.length + "대(" + pl.map(function (x) { return nm(x.n) + " " + md(x.d); }).join(" · ") + ")";
+    if (ov.length) j += ". Work Day 초과 예상 " + ov.length + "대";
+    var g = "[개선방향] ", k = 0, N = "①②③";
+    if (ov.length) g += N[k++] + " Work Day 관리: 초과 예상 장비 공정 일정 주간 점검, 출하일 사전 확보   ";
+    if (miss.length) g += N[k++] + " 지연 사유 관리: 미준수 장비 사유 즉시 입력, 원인별 대책 수립   ";
+    if (!k) g += "① 출하 일정 관리: 공정별 진행 주간 점검, 주요부품 사전 확보";
+    return { r: r.slice(0, 3), j: j, g: g.trim() };
+  }
+  function runsOf(line) {   // "[종합판단] ..." → 머리말(남색 굵게) · ① 제목: (굵게) · N주차 출하 N대 (굵게)
+    var out = [], m = line.match(/^(\[[^\]]+\]\s?)/), rest = line;
+    if (m) { out.push({ t: m[1], b: 1, c: "1F4E79" }); rest = line.slice(m[1].length); }
+    var re = /([①②③④⑤]\s?[^:：①②③④⑤]{1,20}[:：]\s?)|(\d+주차 출하 )(\d+대)/g, last = 0, x;
+    while ((x = re.exec(rest))) { if (x.index > last) out.push({ t: rest.slice(last, x.index), b: 0 }); if (x[1]) out.push({ t: x[1], b: 1 }); else { out.push({ t: x[2], b: 0 }); out.push({ t: x[3], b: 1 }); } last = re.lastIndex; }
+    if (last < rest.length) out.push({ t: rest.slice(last), b: 0 });
+    return out;
+  }
+  function dKey(d) { return "wrDraft2_" + (d.month || "").slice(0, 7) + "_" + (d.wk || ""); }
+  function dLoad(d) { try { return JSON.parse(localStorage.getItem(dKey(d)) || "null"); } catch (e) { return null; } }
+  function dSave(d, v) { try { v.at = Date.now(); localStorage.setItem(dKey(d), JSON.stringify(v)); } catch (e) {} }
+
+  /* ───────── 2) PPT 파일 (XML) ───────── */
+  var X = { A: "http://schemas.openxmlformats.org/drawingml/2006/main", P: "http://schemas.openxmlformats.org/presentationml/2006/main", C: "http://schemas.openxmlformats.org/drawingml/2006/chart", R: "http://schemas.openxmlformats.org/officeDocument/2006/relationships", S: "http://schemas.openxmlformats.org/spreadsheetml/2006/main" };
+  function kids(el, ns, tag) { var o = []; if (!el) return o; for (var i = 0; i < el.childNodes.length; i++) { var n = el.childNodes[i]; if (n.nodeType === 1 && (!tag || n.localName === tag) && (!ns || n.namespaceURI === ns)) o.push(n); } return o; }
+  function kid(el, ns, tag) { return kids(el, ns, tag)[0] || null; }
+  function all(el, ns, tag) { return el ? Array.prototype.slice.call(el.getElementsByTagNameNS(ns, tag)) : []; }
+  function textOf(el) { return all(el, X.A, "t").map(function (t) { return t.textContent; }).join(""); }
+  function parse(s) { return new DOMParser().parseFromString(s, "application/xml"); }
+  function ser(doc) { return new XMLSerializer().serializeToString(doc); }
+  function relsOf(xml, base) {   // {rId: 경로}
+    var o = {}; if (!xml) return o; var m = parse(xml), parts0 = base.split("/"); parts0.pop();
+    Array.prototype.slice.call(m.getElementsByTagName("Relationship")).forEach(function (r) {
+      var t = r.getAttribute("Target") || "", mode = r.getAttribute("TargetMode"); if (mode === "External") return;
+      var parts = t.charAt(0) === "/" ? [] : parts0.slice(); t.replace(/^\//, "").split("/").forEach(function (s) { if (s === "..") parts.pop(); else if (s !== ".") parts.push(s); });
+      o[r.getAttribute("Id")] = { p: parts.join("/"), type: r.getAttribute("Type") || "" };
+    });
+    return o;
+  }
+  function relPath(p) { return p.replace(/([^\/]+)$/, "_rels/$1.rels"); }
+  var LIB = null;
+  function zipLib() {
+    if (window.JSZip) return Promise.resolve(window.JSZip);
+    if (LIB) return LIB;
+    LIB = new Promise(function (res, rej) { var s = D.createElement("script"); s.src = "https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"; s.onload = function () { window.JSZip ? res(window.JSZip) : rej(new Error("PPT 도구를 불러오지 못했습니다.")); }; s.onerror = function () { LIB = null; rej(new Error("PPT 도구를 불러오지 못했습니다. 인터넷 연결을 확인합니다.")); }; D.head.appendChild(s); });
+    return LIB;
+  }
+  // 파일 열기: 슬라이드 · 레이아웃 · 마스터 · 테마 · 차트 · 그림까지 읽어 둠
+  function openPack(buf) {
+    var Z, zip, pk = { files: {}, rels: {}, media: {}, slides: [], docs: {} };
+    return zipLib().then(function (JZ) { Z = JZ; return Z.loadAsync(buf); }).then(function (z) {
+      zip = z; pk.zip = z; pk.Z = Z;
+      var names = Object.keys(z.files).filter(function (n) { return !z.files[n].dir && (/\.xml$|\.rels$/.test(n)); });
+      return Promise.all(names.map(function (n) { return z.file(n).async("string").then(function (s) { pk.files[n] = s; }); }));
+    }).then(function () {
+      var pres = parse(pk.files["ppt/presentation.xml"] || ""), pr = relsOf(pk.files["ppt/_rels/presentation.xml.rels"], "ppt/presentation.xml");
+      var sz = kid(pres.documentElement, X.P, "sldSz"); pk.W = sz ? +sz.getAttribute("cx") : 12192000; pk.H = sz ? +sz.getAttribute("cy") : 6858000;
+      all(pres, X.P, "sldId").forEach(function (s) { var r = pr[s.getAttributeNS(X.R, "id") || s.getAttribute("r:id")]; if (r && pk.files[r.p]) pk.slides.push(r.p); });
+      var imgs = Object.keys(zip.files).filter(function (n) { return /^ppt\/media\//.test(n) && /\.(png|jpe?g|gif|bmp|svg)$/i.test(n); });
+      return Promise.all(imgs.map(function (n) { return zip.file(n).async("blob").then(function (b) { var t = /\.svg$/i.test(n) ? "image/svg+xml" : /\.png$/i.test(n) ? "image/png" : /\.gif$/i.test(n) ? "image/gif" : "image/jpeg"; pk.media[n] = URL.createObjectURL(new Blob([b], { type: t })); }); }));
+    }).then(function () { return pk; });
+  }
+  function docOf(pk, p) { if (!pk.docs[p] && pk.files[p]) pk.docs[p] = parse(pk.files[p]); return pk.docs[p] || null; }
+  function relOf(pk, p) { if (!pk.rels[p]) pk.rels[p] = relsOf(pk.files[relPath(p)], p); return pk.rels[p]; }
+  function closePack(pk) { if (!pk) return; Object.keys(pk.media).forEach(function (k) { try { URL.revokeObjectURL(pk.media[k]); } catch (e) {} }); }
+
+  /* ── 동탄 칸 채우기 (문서 객체에 바로) ── */
+  function shapeBy(doc, name) { var hit = null; all(doc, X.P, "cNvPr").forEach(function (n) { if (!hit && n.getAttribute("name") === name) { var p = n; while (p && !(p.namespaceURI === X.P && /^(sp|graphicFrame)$/.test(p.localName))) p = p.parentNode; hit = p; } }); return hit; }
+  function yOf(el) { var o = all(el, X.A, "off")[0]; return o ? +o.getAttribute("y") : 0; }
+  function setRun(r, t, b, col) { var rp = kid(r, X.A, "rPr"), tt = kid(r, X.A, "t"); if (tt) tt.textContent = t; if (rp) { if (b != null) rp.setAttribute("b", b ? "1" : "0"); if (col) { var sf = kid(rp, X.A, "solidFill"), cl = sf && kid(sf, X.A, "srgbClr"); if (cl) cl.setAttribute("val", col); } rp.removeAttribute("err"); } }
+  function setParas(tb, lines) {
+    var ps = kids(tb, X.A, "p"); if (!ps.length) return; var p0 = ps[0], r0 = kid(p0, X.A, "r"), pPr = kid(p0, X.A, "pPr"), end = kid(p0, X.A, "endParaRPr");
+    if (!r0) { ps.forEach(function (p) { kids(p, X.A, "r").forEach(function (r) { if (!r0) r0 = r; }); }); }
+    ps.forEach(function (p) { tb.removeChild(p); });
+    lines.forEach(function (runs) {
+      var p = p0.cloneNode(false); if (pPr) p.appendChild(pPr.cloneNode(true));
+      (runs.length ? runs : [{ t: "" }]).forEach(function (ru) { if (!r0) return; var r = r0.cloneNode(true); setRun(r, ru.t, ru.b, ru.c); p.appendChild(r); });
+      if (end) p.appendChild(end.cloneNode(true)); tb.appendChild(p);
+    });
+  }
+  function bodyOf(el) { return all(el, X.P, "txBody")[0] || all(el, X.A, "txBody")[0]; }
+  function cellSet(tc, text, b, col) { var tb = kid(tc, X.A, "txBody"); if (tb) setParas(tb, String(text == null ? "" : text).split("\n").map(function (l) { return [{ t: l, b: b, c: col }]; })); }
+  function rowsOf(gf) { var t = all(gf, X.A, "tbl")[0]; return t ? kids(t, X.A, "tr") : []; }
+  function seriesName(s) { var tx = kid(s, X.C, "tx"); return tx ? all(tx, X.C, "v").map(function (v) { return v.textContent; }).join("").replace(/\s+/g, "") : ""; }
+  function fillChart(doc, cats, data) {
+    var n = cats.length, cols = {};
+    all(doc, X.C, "ser").forEach(function (s) {
+      var vals = data[seriesName(s)]; if (!vals) return;
+      var cat = kid(s, X.C, "cat"), val = kid(s, X.C, "val");
+      var sr = cat && all(cat, X.C, "strRef")[0];
+      if (sr) { var f = kid(sr, X.C, "f"); if (f) f.textContent = f.textContent.replace(/\$(\d+):\$([A-Z]+)\$\d+$/, "$$$1:$$$2$$" + (n + 1)); var sc = kid(sr, X.C, "strCache"); if (sc) { while (sc.firstChild) sc.removeChild(sc.firstChild); var pc = doc.createElementNS(X.C, "c:ptCount"); pc.setAttribute("val", n); sc.appendChild(pc); cats.forEach(function (cv, i) { var pt = doc.createElementNS(X.C, "c:pt"); pt.setAttribute("idx", i); var v = doc.createElementNS(X.C, "c:v"); v.textContent = cv; pt.appendChild(v); sc.appendChild(pt); }); } }
+      var nr = val && all(val, X.C, "numRef")[0];
+      if (nr) { var f2 = kid(nr, X.C, "f"); if (f2) { var mm = f2.textContent.match(/!\$([A-Z]+)\$/); if (mm) cols[mm[1]] = vals; f2.textContent = f2.textContent.replace(/\$(\d+):\$([A-Z]+)\$\d+$/, "$$$1:$$$2$$" + (n + 1)); } var nc = kid(nr, X.C, "numCache"); if (nc) { var fc = kid(nc, X.C, "formatCode"); while (nc.firstChild) nc.removeChild(nc.firstChild); if (fc) nc.appendChild(fc); var pc2 = doc.createElementNS(X.C, "c:ptCount"); pc2.setAttribute("val", n); nc.appendChild(pc2); vals.forEach(function (x, i) { if (x == null || x === "") return; var pt = doc.createElementNS(X.C, "c:pt"); pt.setAttribute("idx", i); var v = doc.createElementNS(X.C, "c:v"); v.textContent = String(+x); pt.appendChild(v); nc.appendChild(pt); }); } }
+    });
+    return cols;
+  }
+  function sheetXml(xml, cats, cols) {
+    var doc = parse(xml), sd = doc.getElementsByTagNameNS(X.S, "sheetData")[0]; if (!sd) return xml;
+    Array.prototype.slice.call(sd.getElementsByTagNameNS(X.S, "row")).forEach(function (r) { if (+r.getAttribute("r") >= 2) sd.removeChild(r); });
+    var L = Object.keys(cols).sort();
+    cats.forEach(function (cv, i) {
+      var rn = i + 2, row = doc.createElementNS(X.S, "row"); row.setAttribute("r", rn);
+      var a = doc.createElementNS(X.S, "c"); a.setAttribute("r", "A" + rn); a.setAttribute("t", "inlineStr"); var is = doc.createElementNS(X.S, "is"), t = doc.createElementNS(X.S, "t"); t.textContent = cv; is.appendChild(t); a.appendChild(is); row.appendChild(a);
+      L.forEach(function (c) { var x = cols[c][i]; if (x == null || x === "") return; var e = doc.createElementNS(X.S, "c"); e.setAttribute("r", c + rn); var v = doc.createElementNS(X.S, "v"); v.textContent = String(+x); e.appendChild(v); row.appendChild(e); });
+      sd.appendChild(row);
+    });
+    var dm = doc.getElementsByTagNameNS(X.S, "dimension")[0]; if (dm) dm.setAttribute("ref", "A1:" + (L[L.length - 1] || "D") + (cats.length + 1));
+    return ser(doc);
+  }
+  // 채운 곳 기록: FILL = 채운 도형 · EDIT = 고칠 수 있는 칸 (그리기에서 표시)
+  function fillPack(pk, d, M, tpl) {
+    var T = txtOf(d), W = weeksOf(d), c = cardOf(d), res = { miss: [], s2: "", s3: "", n: 0, fill: new Set(), edit: new Map(), embeds: [] };
+    pk.slides.forEach(function (p) { var s = pk.files[p]; if (!res.s2 && s.indexOf('name="동탄 카드값 0"') >= 0) res.s2 = p; if (!res.s3 && s.indexOf("제조1-B팀") >= 0 && s.indexOf("공정 리스크") >= 0) res.s3 = p; });
+    var wkTxt = c.m + "월 " + (d.wk || "") + "주차";
+    function setShape(doc, name, text, col) { var s = shapeBy(doc, name); if (!s) { res.miss.push(name); return null; } setParas(bodyOf(s), [[{ t: text, c: col }]]); res.fill.add(s); res.n++; return s; }
+    if (res.s2) {
+      var doc = docOf(pk, res.s2);
+      if (tpl) { setShape(doc, "Text 0", "제조본부 | " + c.m + "월 장비 출하 실적 현황 (성남·동탄)"); setShape(doc, "Text 1", wkTxt); }
+      setShape(doc, "동탄 카드라벨 0", T.lab0);
+      setShape(doc, "동탄 카드값 0", T.v0); setShape(doc, "동탄 카드보조 0", T.s0);
+      setShape(doc, "동탄 카드값 1", T.v1); setShape(doc, "동탄 카드보조 1", T.s1);
+      setShape(doc, "동탄 카드값 2", T.v2, T.red2 ? "DC2626" : "0B2A5B"); setShape(doc, "동탄 카드보조 2", T.s2);
+      setShape(doc, "동탄 카드값 3", T.v3); setShape(doc, "동탄 카드보조 3", T.s3);
+      setShape(doc, "동탄 비고", T.note);
+      var gf = shapeBy(doc, "동탄 산정표");
+      if (!gf) res.miss.push("동탄 산정표"); else {
+        var trs = rowsOf(gf), body = trs.slice(1), tbl = trs[0].parentNode, sumTr = body[body.length - 1], wk = body.slice(0, -1), need = W.filter(function (w) { return !w.sum; }).length;
+        while (wk.length > need && wk.length > 1) tbl.removeChild(wk.pop());
+        while (wk.length < need) { var cl = wk[wk.length - 1].cloneNode(true); tbl.insertBefore(cl, sumTr); wk.push(cl); }
+        var wi = 0;
+        W.forEach(function (w) {
+          var tr = w.sum ? sumTr : wk[wi++], tcs = kids(tr, X.A, "tc"); if (!tr || tcs.length < 6) return;
+          var hasN = (+w.ok || 0) + (+w.ng || 0) > 0, vals = [w.w, wrN(w.goal), w.emp ? "" : wrN(w.act || 0), w.emp ? "" : wrN(w.ok || 0), w.emp ? "" : wrN(w.ng || 0), w.emp ? "" : hasN ? wrP(w.pr) : "-"], reds = [0, 0, 0, 0, !w.sum && +w.ng > 0, hasN && +w.pr < .98];
+          vals.forEach(function (v, k) { cellSet(tcs[k], v, k === 0 || w.sum ? 1 : 0, reds[k] ? "DC2626" : "222222"); });
+        });
+        res.fill.add(gf); res.n++;
+      }
+      var cf = shapeBy(doc, "동탄 주차별 차트"), ce = cf && all(cf, X.C, "chart")[0], rid = ce && (ce.getAttributeNS(X.R, "id") || ce.getAttribute("r:id")), rr = rid && relOf(pk, res.s2)[rid];
+      if (!rr || !pk.files[rr.p]) res.miss.push("동탄 주차별 차트"); else {
+        var cdoc = docOf(pk, rr.p), wks = W.filter(function (w) { return !w.sum; }), cats = wks.map(function (w) { return w.w; });
+        var cols = fillChart(cdoc, cats, { "출하실적": wks.map(function (w) { return w.emp ? null : +w.act || 0; }), "WD준수": wks.map(function (w) { return w.emp ? null : +w.ok || 0; }), "목표": wks.map(function (w) { return w.goal == null ? null : +w.goal; }) });
+        var em = null, cr = relOf(pk, rr.p); Object.keys(cr).forEach(function (k) { if (/package$/.test(cr[k].type)) em = cr[k].p; });
+        if (em) res.embeds.push({ p: em, cats: cats, cols: cols });
+        res.fill.add(cf); res.n++;
+      }
+    }
+    if (res.s3) {
+      var d3 = docOf(pk, res.s3), sps = all(d3, X.P, "sp"), gfs = all(d3, X.P, "graphicFrame");
+      if (tpl) { var t1 = shapeBy(d3, "Text 1"); if (t1) { setParas(bodyOf(t1), [[{ t: wkTxt }]]); } }
+      var hd = sps.filter(function (s) { var t = textOf(s).trim(); return /^동탄/.test(t) && /공정 리스크/.test(t); })[0];
+      if (!hd) res.miss.push("동탄 공정 리스크 제목"); else {
+        var hy = yOf(hd), tb = gfs.filter(function (g) { return all(g, X.A, "tbl").length && yOf(g) > hy; }).sort(function (a, b) { return yOf(a) - yOf(b); })[0];
+        if (!tb) res.miss.push("동탄 리스크 표"); else {
+          var rows = rowsOf(tb).slice(1);
+          M.r.slice(0, 3).forEach(function (r, i) { var tr = rows[i]; if (!tr) return; var tcs = kids(tr, X.A, "tc"); if (tcs.length < 5) return; cellSet(tcs[1], r.g, 1, "0B2A5B"); cellSet(tcs[2], r.a, 0, "222222"); cellSet(tcs[3], r.c, 0, "222222"); cellSet(tcs[4], r.s, 0, "1F4E79"); ["g", "a", "c", "s"].forEach(function (f, k) { res.edit.set(tcs[k + 1], { r: i, f: f }); }); });
+          res.fill.add(tb); res.n++;
+        }
+        var ty = tb ? yOf(tb) : hy, jd = sps.filter(function (s) { return /^\[종합판단\]/.test(textOf(s).trim()) && yOf(s) > ty; }).sort(function (a, b) { return yOf(a) - yOf(b); })[0];
+        if (!jd) res.miss.push("동탄 종합판단"); else { setParas(bodyOf(jd), [M.j, M.g].map(function (l) { return runsOf(String(l || "").replace(/\n+/g, " ")).map(function (r) { return { t: r.t, b: r.b, c: r.c || "222222" }; }); })); res.edit.set(jd, { j: 1 }); res.fill.add(jd); res.n++; }
+      }
+    }
+    return res;
+  }
+  function buildFile(pk, res) {   // 지금 문서 → .pptx
+    var z = pk.zip, Z = pk.Z;
+    Object.keys(pk.docs).forEach(function (p) { z.file(p, ser(pk.docs[p])); });
+    return Promise.all(res.embeds.map(function (e) {
+      if (!z.file(e.p)) return null;
+      return z.file(e.p).async("arraybuffer").then(function (b) { return Z.loadAsync(b); }).then(function (ez) {
+        var sp = "xl/worksheets/sheet1.xml"; if (!ez.file(sp)) return;
+        return ez.file(sp).async("string").then(function (sx) { ez.file(sp, sheetXml(sx, e.cats, e.cols)); noDir(ez); return ez.generateAsync({ type: "arraybuffer", compression: "DEFLATE" }); }).then(function (nb) { if (nb) z.file(e.p, nb); });
+      });
+    })).then(function () { noDir(z); return z.generateAsync({ type: "blob", mimeType: "application/vnd.openxmlformats-officedocument.presentationml.presentation", compression: "DEFLATE" }); });
+  }
+  function noDir(z) { Object.keys(z.files).forEach(function (n) { if (z.files[n].dir) delete z.files[n]; }); }
+
+  /* ───────── 3) 슬라이드 그리기 (이 양식에 쓰인 도형 · 표 · 차트 · 그림) ───────── */
+  var BASEW = 960;   // 그리는 기준 폭(px) · 화면에서는 CSS로 맞춰 키움
+  function themeOf(pk, layoutP) {
+    var lr = relOf(pk, layoutP), mp = null; Object.keys(lr).forEach(function (k) { if (/slideMaster$/.test(lr[k].type)) mp = lr[k].p; });
+    var th = null; if (mp) { var mr = relOf(pk, mp); Object.keys(mr).forEach(function (k) { if (/theme$/.test(mr[k].type)) th = mr[k].p; }); }
+    var cs = {}, td = th && docOf(pk, th), sch = td && all(td, X.A, "clrScheme")[0];
+    if (sch) kids(sch, X.A, null).forEach(function (c) { var v = kid(c, X.A, "srgbClr"), s = kid(c, X.A, "sysClr"); cs[c.localName] = v ? v.getAttribute("val") : s ? s.getAttribute("lastClr") : "000000"; });
+    var fonts = { major: "", minor: "" };
+    if (td) { var mj = all(td, X.A, "majorFont")[0], mn = all(td, X.A, "minorFont")[0]; if (mj) { var e1 = kid(mj, X.A, "ea"), l1 = kid(mj, X.A, "latin"); fonts.major = (e1 && e1.getAttribute("typeface")) || (l1 && l1.getAttribute("typeface")) || ""; } if (mn) { var e2 = kid(mn, X.A, "ea"), l2 = kid(mn, X.A, "latin"); fonts.minor = (e2 && e2.getAttribute("typeface")) || (l2 && l2.getAttribute("typeface")) || ""; } }
+    return { master: mp, cs: cs, fonts: fonts };
+  }
+  function hexMix(hex, f) { var n = parseInt(hex, 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return f(r, g, b); }
+  function colorOf(el, th) {   // solidFill 안의 색 → "#RRGGBB" (lumMod · lumOff · tint · shade · alpha 대략)
+    if (!el) return null;
+    var c = kid(el, X.A, "srgbClr") || kid(el, X.A, "schemeClr") || kid(el, X.A, "sysClr") || kid(el, X.A, "prstClr"); if (!c) return null;
+    var hex = c.localName === "srgbClr" ? c.getAttribute("val") : c.localName === "sysClr" ? (c.getAttribute("lastClr") || "000000") : c.localName === "prstClr" ? ({ black: "000000", white: "FFFFFF", red: "FF0000" }[c.getAttribute("val")] || "000000") : (function (v) { var map = { bg1: "lt1", tx1: "dk1", bg2: "lt2", tx2: "dk2" }; return (th && th.cs[map[v] || v]) || "000000"; })(c.getAttribute("val"));
+    var lm = kid(c, X.A, "lumMod"), lo = kid(c, X.A, "lumOff"), ti = kid(c, X.A, "tint"), sh = kid(c, X.A, "shade"), al = kid(c, X.A, "alpha");
+    var rgb = hexMix(hex, function (r, g, b) { return [r, g, b]; });
+    if (lm || lo) { var m = lm ? +lm.getAttribute("val") / 1e5 : 1, o = lo ? +lo.getAttribute("val") / 1e5 : 0; rgb = rgb.map(function (v) { return Math.max(0, Math.min(255, Math.round(v * m + 255 * o))); }); }
+    if (ti) { var t = +ti.getAttribute("val") / 1e5; rgb = rgb.map(function (v) { return Math.round(255 - (255 - v) * t); }); }
+    if (sh) { var s = +sh.getAttribute("val") / 1e5; rgb = rgb.map(function (v) { return Math.round(v * s); }); }
+    var a = al ? +al.getAttribute("val") / 1e5 : 1;
+    return a < 1 ? "rgba(" + rgb.join(",") + "," + a + ")" : "#" + rgb.map(function (v) { return ("0" + v.toString(16)).slice(-2); }).join("");
+  }
+  function fillOf(spPr, style, th) {
+    if (spPr) { if (kid(spPr, X.A, "noFill")) return null; var sf = kid(spPr, X.A, "solidFill"); if (sf) return colorOf(sf, th); var gf = kid(spPr, X.A, "gradFill"); if (gf) { var gs = all(gf, X.A, "gs")[0]; if (gs) return colorOf(gs, th); } }
+    if (style) { var fr = kid(style, X.A, "fillRef"); if (fr && +fr.getAttribute("idx") > 0 && !(spPr && kid(spPr, X.A, "noFill"))) return colorOf(fr, th); }
+    return null;
+  }
+  function lineOf(spPr, style, th, k) {
+    var ln = spPr && kid(spPr, X.A, "ln");
+    if (ln) { if (kid(ln, X.A, "noFill")) return null; var sf = kid(ln, X.A, "solidFill"); var w = ln.getAttribute("w"); var dash = kid(ln, X.A, "prstDash"); if (sf) return { c: colorOf(sf, th), w: Math.max(.5, (w ? +w : 12700) * k), d: dash ? dash.getAttribute("val") : "" }; }
+    if (style && (!ln || !kids(ln, null, null).length)) { var lr = kid(style, X.A, "lnRef"); if (lr && +lr.getAttribute("idx") > 0 && ln && ln.getAttribute("w")) return { c: colorOf(lr, th), w: +ln.getAttribute("w") * k, d: "" }; }
+    return null;
+  }
+  function xfrmOf(el) { var x = all(el, X.A, "xfrm")[0] || all(el, X.P, "xfrm")[0]; if (!x) return null; var o = kid(x, X.A, "off"), e = kid(x, X.A, "ext"); return { x: o ? +o.getAttribute("x") : 0, y: o ? +o.getAttribute("y") : 0, w: e ? +e.getAttribute("cx") : 0, h: e ? +e.getAttribute("cy") : 0, rot: +(x.getAttribute("rot") || 0) / 60000, fh: x.getAttribute("flipH") === "1", fv: x.getAttribute("flipV") === "1" }; }
+  function fontCss(tf, th) { var f = tf || ""; if (/^\+m[jn]-/.test(f)) f = /^\+mj/.test(f) ? th.fonts.major : th.fonts.minor; return (f ? '"' + f.replace(/"/g, "") + '",' : "") + '"맑은 고딕","Malgun Gothic","Apple SD Gothic Neo",Pretendard,"Noto Sans KR",sans-serif'; }
+  // 글자 상자: txBody → div (안쪽 여백 · 세로 정렬 · 문단 · 글자)
+  function textBox(tb, ctx, box, def) {
+    var bp = kid(tb, X.A, "bodyPr"), k = ctx.k, th = ctx.th;
+    var ins = function (a, dv) { var v = bp && bp.getAttribute(a); return (v != null ? +v : dv) * k; };
+    var wrap = E("div", "tx"); var an = bp && bp.getAttribute("anchor") || (def && def.anchor) || "t";
+    wrap.style.cssText = "position:absolute;inset:0;display:flex;flex-direction:column;justify-content:" + (an === "ctr" ? "center" : an === "b" ? "flex-end" : "flex-start") + ";padding:" + ins("tIns", def && def.t != null ? def.t : 45720) + "px " + ins("rIns", def && def.r != null ? def.r : 91440) + "px " + ins("bIns", def && def.b != null ? def.b : 45720) + "px " + ins("lIns", def && def.l != null ? def.l : 91440) + "px;box-sizing:border-box;" + (bp && bp.getAttribute("wrap") === "none" ? "white-space:nowrap;" : "");
+    var ls = kid(tb, X.A, "lstStyle"), l1 = ls && kid(ls, X.A, "lvl1pPr"), dr = l1 && kid(l1, X.A, "defRPr");
+    var dsz = dr && dr.getAttribute("sz") ? +dr.getAttribute("sz") : def && def.sz || 1800, dcol = dr && colorOf(kid(dr, X.A, "solidFill"), th), dalg = l1 && l1.getAttribute("algn");
+    var fs = all(bp, X.A, "normAutofit")[0], scale = fs && fs.getAttribute("fontScale") ? +fs.getAttribute("fontScale") / 1e5 : 1;
+    kids(tb, X.A, "p").forEach(function (p) {
+      var pp = kid(p, X.A, "pPr"), pd = E("div"), algn = (pp && pp.getAttribute("algn")) || dalg || "l";
+      pd.style.textAlign = { ctr: "center", r: "right", just: "justify", dist: "justify" }[algn] || "left";
+      var lsp = pp && all(pp, X.A, "lnSpc")[0], pct = lsp && kid(lsp, X.A, "spcPct"); pd.style.lineHeight = pct ? (1.2 * +pct.getAttribute("val") / 1e5).toFixed(2) : "1.2";
+      var sb = pp && kid(pp, X.A, "spcBef"), sbp = sb && kid(sb, X.A, "spcPts"); if (sbp) pd.style.marginTop = (+sbp.getAttribute("val") / 100 * 12700 * k) + "px";
+      var sa = pp && kid(pp, X.A, "spcAft"), sap = sa && kid(sa, X.A, "spcPts"); if (sap) pd.style.marginBottom = (+sap.getAttribute("val") / 100 * 12700 * k) + "px";
+      var mar = pp && pp.getAttribute("marL"); if (mar && +mar) pd.style.paddingLeft = (+mar * k) + "px";
+      var any = false, maxSz = 0;
+      kids(p, null, null).forEach(function (r) {
+        if (r.namespaceURI !== X.A) return;
+        if (r.localName === "br") { pd.appendChild(E("br")); return; }
+        if (r.localName !== "r" && r.localName !== "fld") return;
+        var rp = kid(r, X.A, "rPr"), t = kid(r, X.A, "t"), s = E("span"), txt = t ? t.textContent : "";
+        if (r.localName === "fld" && /slidenum/.test(r.getAttribute("type") || "")) txt = String(ctx.no || txt);
+        s.textContent = txt;
+        var sz = (rp && rp.getAttribute("sz") ? +rp.getAttribute("sz") : dsz) * scale; maxSz = Math.max(maxSz, sz);
+        var col = (rp && colorOf(kid(rp, X.A, "solidFill"), th)) || dcol || (def && def.col) || "#000000";
+        var lat = rp && (kid(rp, X.A, "ea") || kid(rp, X.A, "latin"));
+        var b = rp && rp.getAttribute("b") != null ? rp.getAttribute("b") === "1" : !!(dr && dr.getAttribute("b") === "1") || !!(def && def.b);
+        s.style.cssText = "font-size:" + (sz / 100 * 12700 * k).toFixed(2) + "px;color:" + col + ";font-weight:" + (b ? 700 : 400) + ";" + (rp && rp.getAttribute("i") === "1" ? "font-style:italic;" : "") + (rp && rp.getAttribute("u") && rp.getAttribute("u") !== "none" ? "text-decoration:underline;" : "") + "font-family:" + fontCss(lat && lat.getAttribute("typeface"), th) + ";white-space:pre-wrap;";
+        pd.appendChild(s); if (txt) any = true;
+      });
+      if (maxSz) pd.style.fontSize = (maxSz / 100 * 12700 * k).toFixed(2) + "px";   // 줄 높이 기준 = 그 문단 글자 크기 (바깥 글자 크기로 줄이 벌어지지 않게)
+      if (!any) { var ep = kid(p, X.A, "endParaRPr"), esz = ep && ep.getAttribute("sz") ? +ep.getAttribute("sz") : dsz; pd.style.fontSize = (esz / 100 * 12700 * k).toFixed(2) + "px"; pd.style.minHeight = (esz / 100 * 12700 * k * 1.2).toFixed(2) + "px"; if (!pd.childNodes.length) pd.appendChild(D.createTextNode("​")); }
+      wrap.appendChild(pd);
+    });
+    box.appendChild(wrap); return wrap;
+  }
+  function geomCss(spPr, w, h) {
+    var pg = spPr && kid(spPr, X.A, "prstGeom"), pr = pg ? pg.getAttribute("prst") : "rect", r = "";
+    if (pr === "roundRect") { var gd = pg && all(pg, X.A, "gd")[0], adj = gd ? +(gd.getAttribute("fmla") || "val 16667").replace(/\D/g, "") : 16667; r = "border-radius:" + (Math.min(w, h) * adj / 1e5).toFixed(1) + "px;"; }
+    else if (pr === "ellipse") r = "border-radius:50%;";
+    return { prst: pr, css: r };
+  }
+  function drawEl(el, ctx, parent, off) {
+    var tag = el.localName, k = ctx.k, th = ctx.th;
+    if (tag === "grpSp") {
+      var gx = all(el, X.A, "xfrm")[0], o = gx && kid(gx, X.A, "off"), e = gx && kid(gx, X.A, "ext"), co = gx && kid(gx, X.A, "chOff"), ce = gx && kid(gx, X.A, "chExt");
+      var sx = e && ce && +ce.getAttribute("cx") ? +e.getAttribute("cx") / +ce.getAttribute("cx") : 1, sy = e && ce && +ce.getAttribute("cy") ? +e.getAttribute("cy") / +ce.getAttribute("cy") : 1;
+      var no = { x: (o ? +o.getAttribute("x") : 0), y: (o ? +o.getAttribute("y") : 0), cx: co ? +co.getAttribute("x") : 0, cy: co ? +co.getAttribute("y") : 0, sx: sx, sy: sy, p: off };
+      kids(el, X.P, null).forEach(function (c) { if (/^(sp|pic|grpSp|graphicFrame|cxnSp)$/.test(c.localName)) drawEl(c, ctx, parent, no); });
+      return;
+    }
+    if (!/^(sp|pic|graphicFrame|cxnSp)$/.test(tag)) return;
+    var nv = all(el, X.P, "nvPr")[0], ph = nv && kid(nv, X.P, "ph");
+    if (ctx.layer !== "slide" && ph) return;   // 레이아웃 · 마스터의 개체 틀은 안 그림
+    var xf = xfrmOf(tag === "graphicFrame" ? kid(el, X.P, "xfrm") ? el : el : el); if (!xf) return;
+    if (tag === "graphicFrame") { var gxf = kid(el, X.P, "xfrm"); if (gxf) { var go = kid(gxf, X.A, "off"), ge = kid(gxf, X.A, "ext"); xf = { x: +go.getAttribute("x"), y: +go.getAttribute("y"), w: +ge.getAttribute("cx"), h: +ge.getAttribute("cy"), rot: 0 }; } }
+    var fx = function (v, isX) { var o = off; while (o) { v = isX ? o.x + (v - o.cx) * o.sx : o.y + (v - o.cy) * o.sy; o = o.p; } return v; };
+    var X0 = fx(xf.x, 1) * k, Y0 = fx(xf.y, 0) * k, W0 = xf.w * k * (off ? off.sx : 1), H0 = xf.h * k * (off ? off.sy : 1);
+    var box = E("div", "el"); box.style.cssText = "position:absolute;left:" + X0.toFixed(2) + "px;top:" + Y0.toFixed(2) + "px;width:" + W0.toFixed(2) + "px;height:" + H0.toFixed(2) + "px;" + (xf.rot ? "transform:rotate(" + xf.rot + "deg);" : "");
+    var spPr = kid(el, X.P, "spPr"), style = kid(el, X.P, "style");
+    if (ctx.fill && ctx.fill.has(el)) box.classList.add("wfl");
+    if (tag === "cxnSp" || (spPr && all(spPr, X.A, "prstGeom")[0] && all(spPr, X.A, "prstGeom")[0].getAttribute("prst") === "line")) {
+      var ln = lineOf(spPr, style, th, k) || { c: "#000", w: 1, d: "" };
+      var sv = '<svg width="' + Math.max(1, W0) + '" height="' + Math.max(1, H0) + '" style="position:absolute;left:0;top:0;overflow:visible"><line x1="' + (xf.fh ? W0 : 0) + '" y1="' + (xf.fv ? H0 : 0) + '" x2="' + (xf.fh ? 0 : W0) + '" y2="' + (xf.fv ? 0 : H0) + '" stroke="' + ln.c + '" stroke-width="' + ln.w + '"' + (ln.d && ln.d !== "solid" ? ' stroke-dasharray="' + (ln.w * 4) + ' ' + (ln.w * 3) + '"' : "") + "/></svg>";
+      box.innerHTML = sv; parent.appendChild(box); return;
+    }
+    if (tag === "pic") {
+      var bl = all(el, X.A, "blip")[0], rid = bl && (bl.getAttributeNS(X.R, "embed") || bl.getAttribute("r:embed")), rr = rid && ctx.rels[rid];
+      if (rr && ctx.pk.media[rr.p]) { var im = E("img"); im.src = ctx.pk.media[rr.p]; im.alt = ""; im.style.cssText = "width:100%;height:100%;display:block;object-fit:fill"; box.appendChild(im); }
+      parent.appendChild(box); return;
+    }
+    if (tag === "graphicFrame") {
+      var tbl = all(el, X.A, "tbl")[0];
+      if (tbl) { drawTable(tbl, ctx, box); parent.appendChild(box); return; }
+      var ch = all(el, X.C, "chart")[0];
+      if (ch) { var cr = ctx.rels[ch.getAttributeNS(X.R, "id") || ch.getAttribute("r:id")]; if (cr) { var cd = docOf(ctx.pk, cr.p); if (cd) drawChart(cd, ctx, box, W0, H0); } parent.appendChild(box); return; }
+      parent.appendChild(box); return;
+    }
+    // 도형
+    var g = geomCss(spPr, W0, H0), fl = fillOf(spPr, style, th), ln2 = lineOf(spPr, style, th, k);
+    var sh = E("div"); sh.style.cssText = "position:absolute;inset:0;box-sizing:border-box;" + g.css + (fl ? "background:" + fl + ";" : "") + (ln2 ? "border:" + ln2.w.toFixed(2) + "px " + (ln2.d && ln2.d !== "solid" ? "dashed" : "solid") + " " + ln2.c + ";" : "");
+    box.appendChild(sh);
+    var tb = kid(el, X.P, "txBody");
+    if (tb && textOf(tb).length + all(tb, X.A, "fld").length) {
+      var fr = style && kid(style, X.A, "fontRef"), dcol = fr ? colorOf(fr, th) : null;
+      var tw = textBox(tb, ctx, box, { col: dcol });
+      var ed = ctx.edit && ctx.edit.get(el); if (ed) markEdit(tw, ed, ctx);
+    }
+    parent.appendChild(box);
+  }
+  function drawTable(tbl, ctx, box) {
+    var k = ctx.k, th = ctx.th, grid = all(tbl, X.A, "gridCol").map(function (g) { return +g.getAttribute("w") * k; });
+    var t = E("table", "ptb"); t.style.cssText = "border-collapse:collapse;table-layout:fixed;width:" + grid.reduce(function (a, b) { return a + b; }, 0).toFixed(2) + "px;position:absolute;left:0;top:0";
+    var cg = E("colgroup"); grid.forEach(function (w) { var c = E("col"); c.style.width = w.toFixed(2) + "px"; cg.appendChild(c); }); t.appendChild(cg);
+    kids(tbl, X.A, "tr").forEach(function (tr) {
+      var r = E("tr"); r.style.height = (+tr.getAttribute("h") * k).toFixed(2) + "px";
+      kids(tr, X.A, "tc").forEach(function (tc) {
+        if (tc.getAttribute("hMerge") === "1" || tc.getAttribute("vMerge") === "1") return;
+        var td = E("td"), pr = kid(tc, X.A, "tcPr");
+        if (tc.getAttribute("gridSpan")) td.colSpan = +tc.getAttribute("gridSpan");
+        if (tc.getAttribute("rowSpan")) td.rowSpan = +tc.getAttribute("rowSpan");
+        var css = "position:relative;padding:0;vertical-align:" + ({ ctr: "middle", b: "bottom" }[pr && pr.getAttribute("anchor")] || "top") + ";";
+        var bg = pr && kid(pr, X.A, "solidFill"); if (bg) css += "background:" + colorOf(bg, th) + ";";
+        ["L", "R", "T", "B"].forEach(function (s) { var l = pr && kid(pr, X.A, "ln" + s); var side = { L: "left", R: "right", T: "top", B: "bottom" }[s]; if (l && !kid(l, X.A, "noFill")) { var c = colorOf(kid(l, X.A, "solidFill"), th) || "#000"; css += "border-" + side + ":" + Math.max(.5, +(l.getAttribute("w") || 12700) * k).toFixed(2) + "px solid " + c + ";"; } });
+        td.style.cssText = css;
+        var tb = kid(tc, X.A, "txBody"), inner = E("div"); inner.style.cssText = "position:relative;min-height:100%";
+        var m = function (a, dv) { var v = pr && pr.getAttribute(a); return v != null ? +v : dv; };
+        if (tb) {
+          var holder = E("div"); holder.style.cssText = "position:relative;padding:" + (m("marT", 45720) * k).toFixed(2) + "px " + (m("marR", 91440) * k).toFixed(2) + "px " + (m("marB", 45720) * k).toFixed(2) + "px " + (m("marL", 91440) * k).toFixed(2) + "px";
+          var tw = textBox(tb, ctx, holder, { l: 0, r: 0, t: 0, b: 0, sz: 1800 }); tw.style.position = "relative"; tw.style.inset = "auto"; tw.style.padding = "0";
+          td.appendChild(holder);
+          var ed = ctx.edit && ctx.edit.get(tc); if (ed) markEdit(tw, ed, ctx);
+        }
+        r.appendChild(td);
+      });
+      t.appendChild(r);
+    });
+    box.appendChild(t);
+  }
+  function numFmt(v, code) {
+    if (v == null || v === "") return "";
+    code = String(code || "General"); var parts = code.split(";"), c0 = parts[0];
+    if (+v === 0 && parts.length > 2 && parts[2] === "") return "";
+    var dec = (c0.match(/\.(0+)/) || ["", ""])[1].length;
+    if (/%/.test(c0)) return (v * 100).toFixed(dec) + "%";
+    if (/^General$/i.test(c0)) return String(Math.round(v * 100) / 100);
+    return (+v).toFixed(dec);
+  }
+  function drawChart(doc, ctx, box, W, H) {
+    var k = ctx.k, th = ctx.th, cs = doc.documentElement, pa = all(cs, X.C, "plotArea")[0]; if (!pa) return;
+    var txPr = kid(all(cs, X.C, "chart")[0] && cs, X.C, "txPr"), dr0 = txPr && all(txPr, X.A, "defRPr")[0], baseSz = dr0 && dr0.getAttribute("sz") ? +dr0.getAttribute("sz") : 1000;
+    var px = function (sz) { return sz / 100 * 12700 * k; };
+    var fs = px(baseSz), ff = fontCss("", th);
+    var axes = {}; all(pa, X.C, "valAx").concat(all(pa, X.C, "catAx")).forEach(function (a) { var id = kid(a, X.C, "axId").getAttribute("val"), sc = kid(a, X.C, "scaling"), mn = sc && kid(sc, X.C, "min"), mx = sc && kid(sc, X.C, "max"), dl = kid(a, X.C, "delete"), nf = kid(a, X.C, "numFmt"), cr = kid(a, X.C, "crosses"), ax = kid(a, X.C, "axPos"); var tp = all(a, X.A, "defRPr")[0]; axes[id] = { v: a.localName === "valAx", min: mn ? +mn.getAttribute("val") : null, max: mx ? +mx.getAttribute("val") : null, del: dl && dl.getAttribute("val") === "1", fmt: nf ? nf.getAttribute("formatCode") : "General", grid: !!kid(a, X.C, "majorGridlines"), cross: cr ? cr.getAttribute("val") : "", pos: ax ? ax.getAttribute("val") : "", sz: tp && tp.getAttribute("sz") ? +tp.getAttribute("sz") : baseSz, col: tp && colorOf(kid(tp, X.A, "solidFill"), th) }; });
+    var groups = [];
+    kids(pa, X.C, null).forEach(function (g) {
+      if (!/^(barChart|lineChart)$/.test(g.localName)) return;
+      var ids = kids(g, X.C, "axId").map(function (a) { return a.getAttribute("val"); }), va = ids.map(function (i) { return axes[i]; }).filter(function (a) { return a && a.v; })[0];
+      var gap = kid(g, X.C, "gapWidth"), gdl = kid(g, X.C, "dLbls");
+      var ss = kids(g, X.C, "ser").map(function (s) {
+        var sp = kid(s, X.C, "spPr"), cat = kid(s, X.C, "cat"), val = kid(s, X.C, "val"), mk = kid(s, X.C, "marker"), dl = kid(s, X.C, "dLbls") || gdl;
+        var cats = all(cat, X.C, "pt").map(function (p) { return { i: +p.getAttribute("idx"), v: textOf(p) || all(p, X.C, "v").map(function (v) { return v.textContent; }).join("") }; });
+        var nc = val && all(val, X.C, "numCache")[0], fc = nc && kid(nc, X.C, "formatCode"), cnt = nc && kid(nc, X.C, "ptCount"), vals = [];
+        var n = cnt ? +cnt.getAttribute("val") : cats.length; for (var i = 0; i < n; i++) vals.push(null);
+        if (nc) all(nc, X.C, "pt").forEach(function (p) { vals[+p.getAttribute("idx")] = +all(p, X.C, "v")[0].textContent; });
+        var ln = sp && kid(sp, X.A, "ln"), lc = ln && colorOf(kid(ln, X.A, "solidFill"), th), fc2 = sp && colorOf(kid(sp, X.A, "solidFill"), th);
+        var dash = ln && kid(ln, X.A, "prstDash"), sym = mk && kid(mk, X.C, "symbol"), msz = mk && kid(mk, X.C, "size"), mpr = mk && kid(mk, X.C, "spPr");
+        var show = dl && kid(dl, X.C, "showVal") && kid(dl, X.C, "showVal").getAttribute("val") === "1" && !(kid(dl, X.C, "delete") && kid(dl, X.C, "delete").getAttribute("val") === "1");
+        var dlf = dl && kid(dl, X.C, "numFmt"), dtp = dl && all(dl, X.A, "defRPr")[0];
+        return { name: seriesName(s) ? all(kid(s, X.C, "tx"), X.C, "v").map(function (v) { return v.textContent; }).join("") : "", cats: cats, vals: vals, fmt: dlf ? dlf.getAttribute("formatCode") : (fc ? fc.textContent : "General"), color: fc2 || lc || "#4472C4", lcol: lc || fc2 || "#4472C4", lw: ln && ln.getAttribute("w") ? +ln.getAttribute("w") * k : 2.25 * 12700 * k, dash: dash ? dash.getAttribute("val") : "", sym: sym ? sym.getAttribute("val") : "none", msz: msz ? +msz.getAttribute("val") : 5, mcol: mpr ? colorOf(kid(mpr, X.A, "solidFill"), th) : null, show: !!show, dsz: dtp && dtp.getAttribute("sz") ? +dtp.getAttribute("sz") : baseSz, dcol: dtp && colorOf(kid(dtp, X.A, "solidFill"), th), dbold: dtp && dtp.getAttribute("b") === "1", order: kid(s, X.C, "order") ? +kid(s, X.C, "order").getAttribute("val") : 0 };
+      }).sort(function (a, b) { return a.order - b.order; });
+      var grp = kid(g, X.C, "grouping"); groups.push({ type: g.localName, ax: va, gap: gap ? +gap.getAttribute("val") : 150, ser: ss, stack: !!grp && /stacked/i.test(grp.getAttribute("val") || "") });
+    });
+    if (!groups.length) return;
+    var cats = []; groups.forEach(function (g) { g.ser.forEach(function (s) { s.cats.forEach(function (c) { cats[c.i] = c.v; }); }); });
+    var nC = cats.length || 1;
+    // 제목 · 범례
+    var tt = kid(kid(cs, X.C, "chart"), X.C, "title"), atd = kid(kid(cs, X.C, "chart"), X.C, "autoTitleDeleted"), title = tt && !(atd && atd.getAttribute("val") === "1" && !textOf(tt)) ? textOf(tt) : "";
+    var tsz = tt && all(tt, X.A, "defRPr")[0] && all(tt, X.A, "defRPr")[0].getAttribute("sz") ? +all(tt, X.A, "defRPr")[0].getAttribute("sz") : 1200;
+    var trp = tt && all(tt, X.A, "rPr")[0]; if (trp && trp.getAttribute("sz")) tsz = +trp.getAttribute("sz");
+    var lg = kid(kid(cs, X.C, "chart"), X.C, "legend"), lpos = lg ? (kid(lg, X.C, "legendPos") ? kid(lg, X.C, "legendPos").getAttribute("val") : "r") : "";
+    var lgp = lg && all(lg, X.A, "defRPr")[0], lsz = lgp && lgp.getAttribute("sz") ? +lgp.getAttribute("sz") : baseSz;
+    var all2 = []; groups.forEach(function (g) { g.ser.forEach(function (s) { all2.push({ s: s, t: g.type }); }); });
+    var top = 6, bot = 4, sv = [];
+    if (title) { sv.push('<text x="' + W / 2 + '" y="' + (top + px(tsz)) + '" text-anchor="middle" font-size="' + px(tsz) + '" font-weight="700" fill="#222">' + esc(title) + '</text>'); top += px(tsz) * 1.5; }
+    // 범례 줄 배치 (위 · 아래)
+    var lf = px(lsz), lrows = [], cur = [], cw0 = 0, maxW = W - 20;
+    all2.forEach(function (it) { var w = 26 + it.s.name.length * lf * 0.95 + 14; if (cw0 + w > maxW && cur.length) { lrows.push(cur); cur = []; cw0 = 0; } cur.push({ it: it, w: w }); cw0 += w; });
+    if (cur.length) lrows.push(cur);
+    var drawLegend = function (y0) { lrows.forEach(function (row, ri) { var tw = row.reduce(function (a, b) { return a + b.w; }, 0), x = (W - tw) / 2, y = y0 + ri * lf * 1.6; row.forEach(function (c) { var s = c.it.s; if (c.it.t === "barChart") sv.push('<rect x="' + x + '" y="' + (y - lf * .45) + '" width="20" height="' + (lf * .7) + '" fill="' + s.color + '"/>'); else { sv.push('<line x1="' + x + '" x2="' + (x + 20) + '" y1="' + y + '" y2="' + y + '" stroke="' + s.lcol + '" stroke-width="' + Math.max(1, s.lw) + '"' + (s.dash && s.dash !== "solid" ? ' stroke-dasharray="4 3"' : "") + '/>'); if (s.sym !== "none") sv.push('<circle cx="' + (x + 10) + '" cy="' + y + '" r="' + Math.max(1.5, s.msz * .45 * k * 12700 / 12700 * (BASEW / 960)) + '" fill="' + (s.mcol || s.lcol) + '"/>'); } sv.push('<text x="' + (x + 24) + '" y="' + (y + lf * .35) + '" font-size="' + lf + '" fill="#555">' + esc(s.name) + '</text>'); x += c.w; }); }); };
+    var lh = lrows.length * lf * 1.6;
+    if (lpos === "t") { drawLegend(top + lf * .5); top += lh + 4; } else if (lpos === "b") { bot += lh + 4; }
+    // 축 범위
+    function rng(ax, gs) {
+      var mx = -Infinity, mn = 0; gs.forEach(function (g) { var sum = []; g.ser.forEach(function (s) { s.vals.forEach(function (v, i) { if (v != null) { if (g.stack) { sum[i] = (sum[i] || 0) + v; v = sum[i]; } mx = Math.max(mx, v); mn = Math.min(mn, v); } }); }); });
+      if (!isFinite(mx)) mx = 1;
+      var lo = ax && ax.min != null ? ax.min : mn, hi = ax && ax.max != null ? ax.max : null;
+      if (hi == null) { var span = (mx - lo) || 1, raw = span / 5, p10 = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 2.5, 5, 10].map(function (m) { return m * p10; }).filter(function (s) { return s >= raw; })[0] || p10 * 10; hi = lo + Math.ceil((mx - lo) / st + (mx === Math.ceil(mx / st) * st ? 1 : 0)) * st; if (hi <= lo) hi = lo + st; return { lo: lo, hi: hi, st: st }; }
+      var sp2 = hi - lo, r2 = sp2 / 5, q10 = Math.pow(10, Math.floor(Math.log10(r2))), st2 = [1, 2, 2.5, 5, 10].map(function (m) { return m * q10; }).filter(function (s) { return s >= r2; })[0] || q10 * 10;
+      return { lo: lo, hi: hi, st: st2 };
+    }
+    var prim = groups.filter(function (g) { return !g.ax || g.ax.cross !== "max"; }), secd = groups.filter(function (g) { return g.ax && g.ax.cross === "max"; });
+    var R1 = rng(prim[0] && prim[0].ax, prim.length ? prim : groups), R2 = secd.length ? rng(secd[0].ax, secd) : null;
+    var a1 = prim[0] && prim[0].ax, a2 = secd[0] && secd[0].ax, afs = px(a1 ? a1.sz : baseSz);
+    var lw1 = a1 && a1.del ? 4 : Math.max(String(numFmt(R1.hi, a1 && a1.fmt)).length, 2) * afs * .62 + 8, lw2 = R2 && !(a2 && a2.del) ? Math.max(String(numFmt(R2.hi, a2.fmt)).length, 2) * px(a2.sz) * .62 + 10 : 6;
+    var catAx = all(pa, X.C, "catAx")[0], cdel = catAx && kid(catAx, X.C, "delete") && kid(catAx, X.C, "delete").getAttribute("val") === "1", ctp = catAx && all(catAx, X.A, "defRPr")[0], cfs = px(ctp && ctp.getAttribute("sz") ? +ctp.getAttribute("sz") : baseSz);
+    bot += cdel ? 4 : cfs * 1.8;
+    var L = lw1, Rr = W - lw2, T = top + 6, B = H - bot, cw = (Rr - L) / nC;
+    var y1 = function (v) { return B - (B - T) * (v - R1.lo) / (R1.hi - R1.lo); }, y2 = function (v) { return R2 ? B - (B - T) * (v - R2.lo) / (R2.hi - R2.lo) : y1(v); };
+    for (var v = R1.lo; v <= R1.hi + 1e-9; v += R1.st) { if (a1 && a1.grid) sv.push('<line x1="' + L + '" x2="' + Rr + '" y1="' + y1(v) + '" y2="' + y1(v) + '" stroke="#E5E7EB" stroke-width="' + Math.max(.5, 9525 * k) + '"/>'); if (!(a1 && a1.del)) sv.push('<text x="' + (L - 4) + '" y="' + (y1(v) + afs * .35) + '" font-size="' + afs + '" text-anchor="end" fill="' + (a1 && a1.col || "#595959") + '">' + esc(numFmt(v, a1 && a1.fmt)) + '</text>'); }
+    if (R2 && !(a2 && a2.del)) for (var v2 = R2.lo; v2 <= R2.hi + 1e-9; v2 += R2.st) sv.push('<text x="' + (Rr + 4) + '" y="' + (y2(v2) + px(a2.sz) * .35) + '" font-size="' + px(a2.sz) + '" fill="' + (a2.col || "#595959") + '">' + esc(numFmt(v2, a2.fmt)) + '</text>');
+    sv.push('<line x1="' + L + '" x2="' + Rr + '" y1="' + B + '" y2="' + B + '" stroke="#BFBFBF" stroke-width="' + Math.max(.5, 9525 * k) + '"/>');
+    if (!cdel) cats.forEach(function (c, i) { sv.push('<text x="' + (L + cw * (i + .5)) + '" y="' + (B + cfs * 1.3) + '" font-size="' + cfs + '" text-anchor="middle" fill="' + (ctp && colorOf(kid(ctp, X.A, "solidFill"), th) || "#595959") + '">' + esc(c) + '</text>'); });
+    var labels = [];
+    groups.forEach(function (g) {
+      var yy = g.ax && g.ax.cross === "max" ? y2 : y1;
+      if (g.type === "barChart") {
+        var n = g.ser.length || 1, gw = cw / (1 + g.gap / 100), bw = gw / n;
+        if (g.stack) {   // 원본 PPT가 쌓은 막대면 그대로 쌓아서 그림
+          var base = []; g.ser.forEach(function (s) { s.vals.forEach(function (v, i) { if (v == null) return; var b0 = base[i] || 0, x = L + cw * i + (cw - gw) / 2, ya = yy(b0), yb = yy(b0 + v); sv.push('<rect x="' + x.toFixed(2) + '" y="' + Math.min(ya, yb).toFixed(2) + '" width="' + gw.toFixed(2) + '" height="' + Math.abs(ya - yb).toFixed(2) + '" fill="' + s.color + '"/>'); if (s.show) labels.push([x + gw / 2, (ya + yb) / 2 + px(s.dsz) * .35, numFmt(v, s.fmt), s]); base[i] = b0 + v; }); });
+          return;
+        }
+        g.ser.forEach(function (s, si) { s.vals.forEach(function (v, i) { if (v == null) return; var x = L + cw * i + (cw - gw) / 2 + bw * si, y0 = yy(Math.max(0, R1.lo)), y = yy(v); sv.push('<rect x="' + x.toFixed(2) + '" y="' + Math.min(y, y0).toFixed(2) + '" width="' + bw.toFixed(2) + '" height="' + Math.abs(y0 - y).toFixed(2) + '" fill="' + s.color + '"/>'); if (s.show) labels.push([x + bw / 2, y - px(s.dsz) * .4, numFmt(v, s.fmt), s]); }); });
+      } else {
+        g.ser.forEach(function (s) {
+          var pts = []; s.vals.forEach(function (v, i) { if (v != null) pts.push([L + cw * (i + .5), yy(v), v]); });
+          if (pts.length > 1) sv.push('<polyline points="' + pts.map(function (p) { return p[0].toFixed(2) + "," + p[1].toFixed(2); }).join(" ") + '" fill="none" stroke="' + s.lcol + '" stroke-width="' + Math.max(1, s.lw).toFixed(2) + '"' + (s.dash && s.dash !== "solid" ? ' stroke-dasharray="' + (s.lw * 3) + ' ' + (s.lw * 2) + '"' : "") + '/>');
+          pts.forEach(function (p) { if (s.sym !== "none") sv.push('<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + Math.max(1.5, s.msz * 12700 * k * .5).toFixed(2) + '" fill="' + (s.mcol || s.lcol) + '"/>'); if (s.show) labels.push([p[0], p[1] - px(s.dsz) * .7, numFmt(p[2], s.fmt), s]); });
+        });
+      }
+    });
+    labels.forEach(function (l) { if (l[2] === "") return; sv.push('<text x="' + l[0].toFixed(2) + '" y="' + l[1].toFixed(2) + '" font-size="' + px(l[3].dsz) + '" text-anchor="middle" font-weight="' + (l[3].dbold ? 700 : 400) + '" fill="' + (l[3].dcol || "#222") + '">' + esc(l[2]) + '</text>'); });
+    if (lpos === "b") drawLegend(H - lh + lf * .4);
+    box.innerHTML += '<svg width="' + W + '" height="' + H + '" style="position:absolute;left:0;top:0;font-family:' + esc(ff) + '">' + sv.join("") + "</svg>";
+  }
+  function markEdit(tw, ed, ctx) { tw.setAttribute("contenteditable", "true"); tw.setAttribute("spellcheck", "false"); tw.classList.add("wed"); tw.dataset.ed = JSON.stringify(ed); tw.setAttribute("role", "textbox"); tw.setAttribute("aria-label", ed.j ? "동탄 종합판단 · 개선방향" : "동탄 리스크 " + (ed.r + 1) + "번 " + { g: "구분", a: "대상 장비 / 현황", c: "원인", s: "대책" }[ed.f]); }
+  function drawSlide(pk, p, no, opt) {
+    var doc = docOf(pk, p), rels = relOf(pk, p), lay = null; Object.keys(rels).forEach(function (k) { if (/slideLayout$/.test(rels[k].type)) lay = rels[k].p; });
+    var th = themeOf(pk, lay || ""), k = BASEW / pk.W;
+    var root = E("div", "psl"); root.style.cssText = "position:relative;overflow:hidden;width:" + BASEW + "px;height:" + (pk.H * k).toFixed(2) + "px;background:#fff";
+    var bgOf = function (d) { var bg = d && all(d, X.P, "bg")[0]; if (!bg) return null; var bp = kid(bg, X.P, "bgPr"); if (bp) return colorOf(kid(bp, X.A, "solidFill"), th); var br = kid(bg, X.P, "bgRef"); return br ? colorOf(br, th) : null; };
+    var bgc = bgOf(doc) || bgOf(lay && docOf(pk, lay)) || bgOf(th.master && docOf(pk, th.master)); if (bgc) root.style.background = bgc;
+    var layers = [];
+    if (th.master) layers.push([th.master, "master"]);
+    if (lay) layers.push([lay, "layout"]);
+    layers.push([p, "slide"]);
+    var lDoc = lay && docOf(pk, lay), showM = !(lDoc && lDoc.documentElement.getAttribute("showMasterSp") === "0") && !(doc.documentElement.getAttribute("showMasterSp") === "0");
+    layers.forEach(function (L) {
+      if (L[1] === "master" && !showM) return;
+      var d = docOf(pk, L[0]), tree = d && all(d, X.P, "spTree")[0]; if (!tree) return;
+      var ctx = { pk: pk, k: k, th: th, rels: relOf(pk, L[0]), layer: L[1], no: no, fill: L[1] === "slide" ? opt.fill : null, edit: L[1] === "slide" && opt.editable ? opt.edit : null };
+      kids(tree, X.P, null).forEach(function (c) { try { drawEl(c, ctx, root, null); } catch (e) { console.error(e); } });
+    });
+    return root;
+  }
+
+  /* ───────── 4) 이 PC에 불러온 파일 기억 (IndexedDB) ───────── */
+  function idb() { return new Promise(function (res, rej) { try { var r = indexedDB.open("wrPpt", 1); r.onupgradeneeded = function () { r.result.createObjectStore("f"); }; r.onsuccess = function () { res(r.result); }; r.onerror = function () { rej(r.error); }; } catch (e) { rej(e); } }); }
+  function fileGet() { return idb().then(function (db) { return new Promise(function (res) { var t = db.transaction("f", "readonly").objectStore("f").get("last"); t.onsuccess = function () { res(t.result || null); }; t.onerror = function () { res(null); }; }); }).catch(function () { return null; }); }
+  function filePut(v) { return idb().then(function (db) { return new Promise(function (res) { var t = db.transaction("f", "readwrite"); t.objectStore("f").put(v, "last"); t.oncomplete = function () { res(true); }; t.onerror = function () { res(false); }; }); }).catch(function () { return false; }); }
+  function fileDel() { return idb().then(function (db) { return new Promise(function (res) { var t = db.transaction("f", "readwrite"); t.objectStore("f").delete("last"); t.oncomplete = function () { res(true); }; t.onerror = function () { res(false); }; }); }).catch(function () { return false; }); }
+
+  /* ───────── 5) 화면 ───────── */
+  var S = { d: null, err: "", busy: false, src: null, pk: null, res: null, cur: 0, M: null, mark: true };
+  function open(H) {   // H: pcx.js에서 넘겨주는 것 (rail · pcSync)
+    var old = D.getElementById("pcotm"); if (old) old.parentNode.removeChild(old);
+    var ov = E("div", "wrp wpp"); ov.id = "pcotm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "에이전트 주간 업무 보고"); ov.appendChild(bx);
+    // 위: 제목 · 파일 · 단추 (PowerPoint 리본 느낌)
+    var hd = E("div", "wph"), ht = E("div", "wpt"); ht.appendChild(E("span", "cap", "에이전트 · 주간 업무 보고")); var fnm = E("b", "fn", "제조본부 주간 보고"); ht.appendChild(fnm); var fsub = E("span", "fs", ""); ht.appendChild(fsub); hd.appendChild(ht);
+    var bts = E("div", "wpb");
+    var bL = E("button", "pb", "PPT 불러오기"), bR = E("button", "pb", "새로 받기"), bS = E("button", "pb pr", "내려받기"), bX = E("button", "pb", "닫기");
+    [bL, bR, bS, bX].forEach(function (b) { b.type = "button"; bts.appendChild(b); }); hd.appendChild(bts); bx.appendChild(hd);
+    var fin = E("input"); fin.type = "file"; fin.accept = ".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation"; fin.style.display = "none"; bx.appendChild(fin);
+    // 가운데: 슬라이드 목록 | 슬라이드 | 작성 도우미
+    var main = E("div", "wpm"), thumbs = E("nav", "wth"), stage = E("div", "wst"), side = E("aside", "wsd");
+    thumbs.setAttribute("aria-label", "슬라이드 목록"); main.appendChild(thumbs); main.appendChild(stage); main.appendChild(side); bx.appendChild(main);
+    var foot = E("div", "wpf"), fl = E("span", "l", ""), fr = E("span", "r", ""); foot.appendChild(fl); foot.appendChild(fr); bx.appendChild(foot);
+    D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
+    try { var nv = q('.nv[data-k="wr"]', H.rail); qa(".nv", H.rail).forEach(function (b) { b.classList.toggle("on", b === nv); }); } catch (e) {}
+    function status(t, bad) { fl.textContent = t; fl.className = "l" + (bad ? " bad" : ""); }
+    stage.innerHTML = '<div class="wld"><i></i><span>주간 보고 PPT를 여는 중입니다</span></div>';
+    // 슬라이드 맞춤 크기
+    function fit() { var sl = q(".wsw", stage); if (!sl || !S.pk) return; var r = stage.getBoundingClientRect(), k = Math.min((r.width - 48) / BASEW, (r.height - 40) / (BASEW * S.pk.H / S.pk.W)); sl.style.transform = "scale(" + k + ")"; sl.parentNode.style.width = (BASEW * k) + "px"; sl.parentNode.style.height = (BASEW * S.pk.H / S.pk.W * k) + "px"; }
+    var ro = window.ResizeObserver ? new ResizeObserver(fit) : null; if (ro) ro.observe(stage); else window.addEventListener("resize", fit);
+    function drawAll(keepScroll) {
+      if (!S.pk) return;
+      var pk = S.pk, res = S.res;
+      thumbs.innerHTML = "";
+      pk.slides.forEach(function (p, i) {
+        var b = E("button", "tb" + (i === S.cur ? " on" : "")); b.type = "button"; b.setAttribute("aria-label", (i + 1) + "번 슬라이드");
+        b.appendChild(E("span", "n", String(i + 1)));
+        var fr2 = E("div", "tf"), inner = drawSlide(pk, p, slideNo(p), { fill: null }); inner.style.transform = "scale(" + (170 / BASEW) + ")"; inner.style.transformOrigin = "0 0"; fr2.appendChild(inner); b.appendChild(fr2);
+        if (p === res.s2 || p === res.s3) b.appendChild(E("em", null, "동탄"));
+        b.onclick = function () { S.cur = i; drawAll(); };
+        thumbs.appendChild(b);
+      });
+      var p0 = pk.slides[S.cur] || pk.slides[0];
+      stage.innerHTML = ""; var holder = E("div", "wsh"), wsw = E("div", "wsw" + (S.mark ? " mk" : "")); wsw.style.transformOrigin = "0 0";
+      wsw.appendChild(drawSlide(pk, p0, slideNo(p0), { fill: res.fill, edit: res.edit, editable: true })); holder.appendChild(wsw); stage.appendChild(holder); fit();
+      // 고칠 수 있는 칸: 눌러서 바로 고침 → 다 쓰고 나가면 다시 채움
+      qa(".wed", wsw).forEach(function (el) {
+        el.onfocus = function () { el.classList.add("on"); };
+        el.onkeydown = function (e) { if (e.key === "Escape") { e.stopPropagation(); el.blur(); } };
+        el.onblur = function () {
+          el.classList.remove("on");
+          var ed = JSON.parse(el.dataset.ed), lines = qa(":scope > div", el).map(function (d) { return d.textContent.replace(/​/g, ""); });
+          if (!lines.length) lines = [el.textContent];
+          if (ed.j) { S.M.j = lines[0] || "[종합판단] "; S.M.g = lines.slice(1).join(" ").trim() || "[개선방향] "; }
+          else S.M.r[ed.r][ed.f] = lines.join("\n").replace(/\n+$/, "");
+          dSave(S.d, S.M); refill(true);
+        };
+      });
+      fr.textContent = (S.cur + 1) + " / " + pk.slides.length + " 슬라이드";
+      if (opt2.sel) { var t3 = pk.slides.indexOf(res.s3); }
+    }
+    var opt2 = {};
+    function slideNo(p) { return S.pk.slides.indexOf(p) + (S.src && S.src.tpl ? 2 : 1); }
+    function drawSide() {
+      side.innerHTML = "";
+      var d = S.d, res = S.res;
+      var h = E("h4", null, "동탄 작성 도우미"); side.appendChild(h);
+      if (!d) { side.appendChild(E("p", "sm", S.err || "보고 숫자를 받는 중입니다.")); return; }
+      var c = cardOf(d), t = todayY(), mon = wrMon(t), pl = planOf(d), ov2 = overOf(d);
+      var box1 = E("div", "sb"); box1.appendChild(E("b", null, c.m + "월 " + (d.wk || "") + "주차 · " + (d.wkRange || "")));
+      box1.appendChild(E("p", null, "KPI관리 숫자를 " + (d.at || "") + "에 받았습니다."));
+      if (res) box1.appendChild(E("p", null, S.src && S.src.tpl ? "기본 틀에 동탄 칸 " + res.n + "곳을 채웠습니다. 이번 주 PPT 파일을 불러오면 그 파일에 채웁니다." : "불러온 파일에 동탄 칸 " + res.n + "곳을 채웠습니다. 성남 · 통합 실적은 그대로입니다."));
+      if (res && res.miss.length) box1.appendChild(E("p", "bad", "찾지 못한 칸: " + res.miss.join(", ")));
+      side.appendChild(box1);
+      if (d.base && wrMon(d.base) !== mon) side.appendChild(E("div", "wn", "KPI관리의 보고 기준일이 " + md(d.base) + "(" + dw(d.base) + ")입니다. 이번 주 금요일 " + md(addY(mon, 4)) + "로 바꾸면 주차 숫자가 맞습니다."));
+      if (!window.SR || !SR.idx) side.appendChild(E("div", "wn", "장비 목록을 아직 받지 못해 금주 출하 예정과 Work Day 초과 예상이 비어 있을 수 있습니다."));
+      // 표시 켜기
+      var mk = E("label", "tg"), ck = E("input"); ck.type = "checkbox"; ck.checked = S.mark; ck.onchange = function () { S.mark = ck.checked; var w = q(".wsw", stage); if (w) w.classList.toggle("mk", S.mark); }; mk.appendChild(ck); mk.appendChild(E("span", null, "자동으로 채운 칸 표시")); side.appendChild(mk);
+      side.appendChild(E("p", "sm", "3번 슬라이드의 동탄 리스크 표와 종합판단은 슬라이드에서 바로 눌러 고칩니다. 고친 문안은 이 PC에 이번 주 보고로 기억합니다."));
+      var go3 = E("button", "sbt", "3번 슬라이드 동탄 칸으로"); go3.type = "button"; go3.onclick = function () { var i = S.pk ? S.pk.slides.indexOf(S.res.s3) : -1; if (i >= 0) { S.cur = i; drawAll(); setTimeout(function () { var e = q(".wsw .wed", stage); if (e) e.focus(); }, 60); } }; side.appendChild(go3);
+      var rs = E("button", "sbt", "초안 다시 채우기"); rs.type = "button"; rs.onclick = function () { try { localStorage.removeItem(dKey(S.d)); } catch (e) {} S.M = draftOf(S.d); refill(true); }; side.appendChild(rs);
+      // Work Day 초과 예상 후보
+      var used = S.M ? S.M.r.map(function (x) { return x.a; }).join("\n") : "", cand = ov2.filter(function (x) { return used.indexOf(nm(x.n) + ":") < 0; });
+      if (cand.length) {
+        var cb = E("div", "sc"); cb.appendChild(E("h5", null, "Work Day 초과 예상 " + cand.length + "대 더 있습니다")); cb.appendChild(E("p", "sm", "누르면 3번 줄에 넣습니다."));
+        cand.slice(0, 10).forEach(function (x) { var b = E("button", null, nm(x.n) + " · " + md(x.d) + " · " + x.wd + "/" + x.std + "일"); b.type = "button"; b.onclick = function () { var r3 = S.M.r[2]; if (!r3.g) r3.g = "Work Day 초과 예상"; r3.a = (r3.a ? r3.a + "\n" : "") + nm(x.n) + ": " + md(x.d) + " 출하 예정, Work Day " + x.wd + "일 (기준 " + x.std + "일)"; dSave(S.d, S.M); refill(true); }; cb.appendChild(b); });
+        side.appendChild(cb);
+      }
+      // 이번 달 출하 · 금주 예정 (확인용)
+      var lb = E("div", "sc"); lb.appendChild(E("h5", null, c.m + "월 동탄 출하 " + (d.ship || []).length + "대 · 금주 예정 " + pl.length + "대"));
+      var ul = E("ul", "eq");
+      (d.ship || []).forEach(function (s) { var li = E("li"); li.appendChild(E("b", null, nm(s.n))); li.appendChild(E("span", null, md(s.d) + " " + dw(s.d) + " · " + (s.ok === "준수" ? "준수" : s.ok === "지연" ? "미준수 " + (s.gap || "") : "출하"))); if (s.ok === "지연") li.className = "ng"; ul.appendChild(li); });
+      pl.forEach(function (s) { var li = E("li", "pl"); li.appendChild(E("b", null, nm(s.n))); li.appendChild(E("span", null, md(s.d) + " " + dw(s.d) + " · 예정" + (s.wd != null ? " · Work Day " + s.wd + "/" + s.std + "일" : ""))); ul.appendChild(li); });
+      if (!ul.childNodes.length) ul.appendChild(E("li", "z", "이번 달 동탄 출하 장비가 아직 없습니다."));
+      lb.appendChild(ul); lb.appendChild(E("p", "sm", "확인용 목록이며 PPT에는 들어가지 않습니다.")); side.appendChild(lb);
+      if (S.src && !S.src.tpl) { var bt = E("button", "sbt", "기본 틀로 돌아가기"); bt.type = "button"; bt.onclick = function () { fileDel(); S.src = null; start(); }; side.appendChild(bt); }
+    }
+    function header() {
+      if (!S.src) return;
+      fnm.textContent = S.src.tpl ? "제조본부 주간 보고 · 기본 틀" : S.src.name;
+      fsub.textContent = S.src.tpl ? "PPT 불러오기로 이번 주 파일을 고르면 그 파일에 바로 채웁니다" : "불러온 파일 · " + new Date(S.src.at).toLocaleDateString("ko-KR", { month: "numeric", day: "numeric" }) + " " + new Date(S.src.at).toTimeString().slice(0, 5) + " · 이 PC에만 있습니다";
+    }
+    function refill(keep) {   // 원본에서 다시 열어 채움 (고칠 때마다 · 파일 바꿀 때)
+      if (!S.src || !S.d) { drawSide(); return Promise.resolve(); }
+      var t0 = Date.now(); bS.disabled = true;
+      return openPack(S.src.buf).then(function (pk) {
+        closePack(S.pk); S.pk = pk;
+        if (!S.M) { var dr = dLoad(S.d); S.M = dr && dr.r ? dr : draftOf(S.d); while (S.M.r.length < 3) S.M.r.push({ g: "", a: "", c: "", s: "" }); }
+        S.res = fillPack(pk, S.d, S.M, !!S.src.tpl);
+        if (!keep) { var i2 = pk.slides.indexOf(S.res.s2); S.cur = i2 >= 0 ? i2 : 0; }
+        if (S.cur >= pk.slides.length) S.cur = 0;
+        header(); drawAll(); drawSide();
+        bS.disabled = false;
+        status(S.res.s2 || S.res.s3 ? "동탄 칸 " + S.res.n + "곳을 채웠습니다 · " + (Date.now() - t0) + "ms" : "이 파일에서 동탄 사업부 칸을 찾지 못했습니다. 제조본부 주간 보고 PPT인지 확인합니다.", !(S.res.s2 || S.res.s3));
+      }, function (e) { bS.disabled = false; status((e && e.message) || "PPT를 열지 못했습니다.", true); console.error(e); });
+    }
+    function loadData(force) {
+      S.busy = true; bR.disabled = true; bR.textContent = "받는 중";
+      var idxP = window.SR && SR.idx ? Promise.resolve() : (function () { try { return loadEquipIndex(false); } catch (e) { return Promise.resolve(); } })();
+      return Promise.all([call("getWeeklyReport", [!!force]), idxP]).then(function (r) {
+        S.busy = false; bR.disabled = false; bR.textContent = "새로 받기";
+        var d = r[0]; if (!d || d.error) { S.err = (d && d.error) || "자료를 받지 못했습니다."; status(S.err, true); drawSide(); return; }
+        var wkChanged = !S.d || dKey(S.d) !== dKey(d); S.d = d; S.err = ""; if (wkChanged) S.M = null;
+      }, function (e) { S.busy = false; bR.disabled = false; bR.textContent = "새로 받기"; S.err = (e && e.message) || "서버에 연결할 수 없습니다."; status(S.err, true); drawSide(); });
+    }
+    function srcLoad() {
+      return fileGet().then(function (f) {
+        if (f && f.buf) { S.src = { name: f.name, buf: f.buf, at: f.at, tpl: false }; return; }
+        var v = (window.PCX_V || ""); return fetch("wr_tpl.pptx?v=" + encodeURIComponent(v)).then(function (r) { if (!r.ok) throw new Error("기본 틀을 받지 못했습니다."); return r.arrayBuffer(); }).then(function (b) { S.src = { name: "기본 틀", buf: b, at: Date.now(), tpl: true }; });
+      });
+    }
+    function start() { status("주간 보고 PPT를 여는 중입니다"); return Promise.all([S.src ? null : srcLoad(), S.d ? null : loadData(false), zipLib()]).then(function () { return refill(false); }, function (e) { status((e && e.message) || "열지 못했습니다.", true); }); }
+    bL.onclick = function () { fin.value = ""; fin.click(); };
+    fin.onchange = function () {
+      var f = fin.files && fin.files[0]; if (!f) return;
+      if (!/\.pptx$/i.test(f.name)) { status("pptx 파일만 불러올 수 있습니다.", true); return; }
+      status(f.name + " 파일을 여는 중입니다");
+      f.arrayBuffer().then(function (b) { S.src = { name: f.name, buf: b, at: Date.now(), tpl: false }; filePut({ name: f.name, buf: b, at: S.src.at }); return refill(false); });
+    };
+    bR.onclick = function () { if (S.busy) return; loadData(true).then(function () { return refill(true); }); };
+    bS.onclick = function () {
+      if (!S.pk || !S.res) return; bS.disabled = true; bS.textContent = "만드는 중";
+      // 내려받을 때는 원본에서 새로 열어 채움 (그리기용으로 쓴 문서를 건드리지 않게)
+      openPack(S.src.buf).then(function (pk) { var r = fillPack(pk, S.d, S.M, !!S.src.tpl); return buildFile(pk, r).then(function (blob) { closePack(pk); return blob; }); }).then(function (blob) {
+        var c = cardOf(S.d), name = S.src.tpl ? "제조본부 주간보고_" + c.m + "월" + (S.d.wk || "") + "주차_동탄.pptx" : S.src.name.replace(/\.pptx$/i, "").replace(/_동탄작성$/, "") + "_동탄작성.pptx";
+        var u = URL.createObjectURL(blob), a = D.createElement("a"); a.href = u; a.download = name; D.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
+        status(name + " 파일로 내려받았습니다.");
+      }, function (e) { status((e && e.message) || "파일을 만들지 못했습니다.", true); console.error(e); }).then(function () { bS.disabled = false; bS.textContent = "내려받기"; });
+    };
+    function key(e) {
+      if (e.key === "Escape" && !(D.activeElement && D.activeElement.classList && D.activeElement.classList.contains("wed"))) { e.stopPropagation(); close(); return; }
+      if ((e.key === "ArrowDown" || e.key === "PageDown" || e.key === "ArrowUp" || e.key === "PageUp") && S.pk && !(D.activeElement && D.activeElement.isContentEditable)) { var n = S.cur + (/Down/.test(e.key) ? 1 : -1); if (n >= 0 && n < S.pk.slides.length) { e.preventDefault(); S.cur = n; drawAll(); } }
+    }
+    function close() { D.removeEventListener("keydown", key, true); if (ro) ro.disconnect(); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { H.pcSync(); } catch (e) {} }
+    bX.onclick = close; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
+    drawSide();
+    if (S.d) loadData(false);   // 5분 캐시 · 열 때마다 조용히 확인
+    start();
+  }
+  window.WRP = { open: open, _fill: fillPack, _open: openPack, _build: buildFile, _draw: drawSlide };
+})();
