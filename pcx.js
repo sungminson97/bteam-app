@@ -2211,6 +2211,7 @@
     var uf = E("div", "pseg"); [["", "전체"], ["u", "긴급만"]].forEach(function (y) { var b = E("button", (HM.site || "") === y[0] ? "on" : "", y[1]); b.type = "button"; b.onclick = function () { HM.site = y[0]; HM.last = ""; homeRender(false); }; uf.appendChild(b); }); hr0.appendChild(uf);
     if (!wkm) { var so = E("div", "pseg"); [["ship", "출하 빠른 순"], ["urg", "긴급 먼저"], ["loc", "자리 순"]].forEach(function (y) { var b = E("button", (HM.sort || "ship") === y[0] ? "on" : "", y[1]); b.type = "button"; b.onclick = function () { HM.sort = y[0]; homeRender(false); }; so.appendChild(b); }); hr0.appendChild(so); }
     hd.appendChild(hr0); s0.appendChild(hd);
+    if (!wkm) try { var mst = meStrip(T); if (mst) s0.appendChild(mst); } catch (eMe) { console.error(eMe); }   // 🙋 2026-12-08 내 오늘 · 내 장비 일정 바뀜
     try { var bsm = bSum(T); if (bsm) s0.appendChild(bsm); } catch (eS) { console.error(eS); }
     s0.appendChild(rngBar(T));
     s0.appendChild(E("p", "rgnote", wkm ? "그 주에 공정 날짜(그 공정이 끝나는 날)가 잡힌 장비입니다. 지난 날은 흐리게, 오늘은 진하게 보입니다." : "오늘 진행 중인 공정입니다. 금일 화면과 같은 기준입니다."));
@@ -2880,9 +2881,9 @@
   function srHead() {
     if (SRP.head) return SRP.head;
     var q0 = E("label", "pgq"); q0.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
-    var ip = E("input"); ip.id = "pgq"; ip.type = "search"; ip.placeholder = "장비명 · 담당자 · 업체 · '다음 주 출하'처럼 말로도 찾습니다"; ip.setAttribute("autocomplete", "off"); ip.spellcheck = false;
+    var ip = E("input"); ip.id = "pgq"; ip.type = "search"; ip.placeholder = "장비명 · 담당자 · 업체 · '다음 주 출하'처럼 찾고 '오늘 9시간'처럼 바로 저장합니다"; ip.setAttribute("autocomplete", "off"); ip.spellcheck = false;
     ip.oninput = function () { $("sq").value = ip.value; SR.sel = -1; SR.ven = null; SR.venBack = null; SR.pr = false; SR.prBack = false; renderSearch(); };
-    ip.onkeydown = function (e) { if (e.key === "Escape") { if (ip.value) { ip.value = ""; ip.oninput(); } else closeSearch(); } if (e.key === "Enter") { var fj = q(".srj .sj.f", $("srch")); if (fj && !q("#srch .srt tbody tr")) { e.preventDefault(); fj.click(); } } };   // 🗣 바로 가기만 있으면 Enter = 첫 번째
+    ip.onkeydown = function (e) { if (e.key === "Escape") { if (ip.value) { ip.value = ""; ip.oninput(); } else closeSearch(); } if (e.key === "Enter" && SRP.cmd) { e.preventDefault(); if (SRP.cmd.ok) cmdRun(SRP.cmd); else if (SRP.cmd.go) { closeSearch(); SRP.cmd.go(); } return; } if (e.key === "Enter") { var fj = q(".srj .sj.f", $("srch")); if (fj && !q("#srch .srt tbody tr")) { e.preventDefault(); fj.click(); } } };   // 🗣 바로 가기만 있으면 Enter = 첫 번째
     q0.appendChild(ip); q0.appendChild(E("kbd", null, "Esc"));
     var bk = E("button", "pgbtn", "뒤로"); bk.type = "button"; bk.title = "장비 검색을 열기 전 화면으로 돌아갑니다"; bk.onclick = function () { closeSearch(); };
     SRP.head = pgHead("장비 검색", "Backlog", pgRight(q0, bk)); var u2 = q(".pgup", SRP.head); if (u2) u2.parentNode.removeChild(u2); SRP.ip = ip; return SRP.head;
@@ -2920,6 +2921,9 @@
     var mt = q(".pgm>span:first-child", hd); if (mt) mt.textContent = idx ? "동탄 장비 " + idx.rows.filter(rOk).length + "대에서 찾습니다" + (idx.built ? " · " + idx.built + " 기준" : "") : "";
     box.appendChild(g); if (hadF) { try { SRP.ip.focus(); SRP.ip.setSelectionRange(cp, cp); } catch (e) {} }
     if (!idx) { g.appendChild(E(SR.err ? "div" : "div", SR.err ? "warn" : "pcempty", SR.err || "장비 목록을 불러오는 중입니다 (처음 한 번만)")); srIns(pgPanel("srch")); pgShow(); return; }
+    SRP.cmd = null;   // ⚡ 2026-12-08 '오늘 9시간' · '장비 1차 업로드 완료' → 확인 카드 · Enter로 바로 저장
+    var CM = null; try { CM = cmdEval(cmdParse(qv, todayY()), todayY()); } catch (eCm) { console.error(eCm); }
+    if (CM) { SRP.cmd = CM; g.appendChild(cmdCard(CM)); SRP.q = qq; srIns(pgPanel("srch")); pgShow(); return; }
     var SI = { on: false }; try { if (qq) SI = srIntent(qv, idx, today, rOk); } catch (eSi) { console.error(eSi); }   // 🗣 2026-12-07 말로 찾기
     var LS = SI.on && SI.list ? SI.list : null, onlyJ = SI.on && !LS && !normQ(SI.rest);
     if (SI.on && !LS) qq = normQ(SI.rest);
@@ -2927,6 +2931,7 @@
     var wantI = SR.sel; SR.sel = -1;   // 검색 화면은 목록만 · 장비는 누르면 창으로
     var L = E("div", "pcpane srt");
     if (SI.on && SI.jumps.length) { var jr = srJumpRow(SI.jumps); jr.classList.add("pc"); g.appendChild(jr); }
+    if (!normQ(qv) && canEdit()) g.appendChild(cmdHint());
     var lh = E("div", "pcph"); lh.appendChild(E("h2", null, LS ? LS.title : qq ? "찾은 장비" : onlyJ ? "바로 가기" : "진행 중 장비")); lh.appendChild(E("span", "c", onlyJ ? "Enter를 누르면 첫 번째로 갑니다" : hits.length + "대" + (LS ? " · 날짜 빠른 순" : ""))); lh.appendChild(E("span", "sp"));
     if (!qq && !LS && !onlyJ) { var ps = pgSeg([["all", "전체"], ["u", "긴급"], ["un", "미지정"]], /^(u|un)$/.test(SRP.f) ? SRP.f : "all", function (k) { SRP.f = k; renderSearch(); }); ps.classList.add("sm"); lh.appendChild(ps); }
     L.appendChild(lh);
@@ -4763,6 +4768,348 @@
   setInterval(function () { if (appOn()) pcSync(); }, 5000);
   // 업로드 · 근무시간 등 뒤에서 받은 값이 오면 현황판 아래 칸도 같이 (다시 그릴 때 움직임 없음)
   setInterval(function () { if (!HM.on || !appOn()) return; var sg = [window.U && U.data ? U.data.total : -1, window.H && H.meta ? 1 : 0, window.SR && SR.idx ? 1 : 0, window.store && store.leave ? 1 : 0].join(); if (sg !== HM.sg) { var f = HM.sg != null; HM.sg = sg; if (f) homeRender(false); } }, 1500);
+
+  /* ───────── 2026-12-08 내 오늘 · 내 장비 일정 바뀜 · 찾기 칸에서 바로 처리 · 오늘 내가 한 일 ─────────
+   *  모두 이미 받아 둔 자료(장비 목록 · 업로드 · 근무시간)로 계산 · 화면을 열 때 서버 요청을 더 하지 않음
+   *  일정 바뀜: 이 PC에 하루 한 번 내 장비 공정 날짜를 적어 두고 그 전 날 적어 둔 것과 비교
+   *  오늘 한 일: 이 PC에서 저장한 것(근무시간 · 업로드 완료 · 작업자)을 오늘 하루 적어 두고 되돌리기 */
+  var ME = { chgAll: false, busy: 0 }, LG = { mute: false, open: false, hold: {} };
+  function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function mdw(k) { return md(k) + "(" + WDK[dowOf(k)] + ")"; }
+  function isWorkD(k) { var w = dowOf(k); return w !== 0 && w !== 6 && !(window.KR_HOLI || {})[k]; }
+  function prevWorkD(k) { var x = k; for (var i = 0; i < 10; i++) { x = addY(x, -1); if (isWorkD(x)) return x; } return addY(k, -1); }
+  function dDiff(a, b) { return Math.round((new Date(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - new Date(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 864e5); }
+  function isNumV(v) { return /^\d{1,2}(\.\d+)?$/.test(String(v == null ? "" : v).trim()); }
+  function hBlank(v) { v = String(v == null ? "" : v).trim(); return v === "" || WEEKEND_MARK.test(v); }
+  function hMeta() { return (window.H && H.meta) || cget("hours"); }
+  function hCell(name, k) {   // 받아 둔 근무시간 표에서 그 칸 (모르면 null)
+    try {
+      var M = hMeta(), G = M && M.grid, ty = String((M && M.today) || "").slice(0, 4), ym = k.slice(0, 7);
+      var g = G && G.rows && (G.ym ? G.ym === ym : (+G.m === +k.slice(5, 7) && ty === k.slice(0, 4))) ? G : (hpgAll() || {})[ym];
+      var r = g && g.rows && g.rows[name]; if (!r) return null;
+      var v = (r.v || [])[+k.slice(8, 10) - 1]; return String(v == null ? "" : v).trim();
+    } catch (e) { return null; }
+  }
+  function wkNow(me) {   // 이번 주 순수 근무 (근무시간 화면을 안 열었어도 받아 둔 값으로)
+    try { var M = hMeta(), w = M && M.week; if (!w || w.cur < 0) return null; var r = (w.rows || []).filter(function (x) { return x.n === me; })[0]; return r ? { h: wkPure(r, w.cur), lim: w.limit || 52, w: w } : null; } catch (e) { return null; }
+  }
+  function wkInThis(k) { try { var M = hMeta(), w = M && M.week, c = w && w.weeks && w.weeks[w.cur]; return !!c && k >= c.from && k <= c.to; } catch (e) { return false; } }
+  function hrs(x) { x = Math.round(x * 10) / 10; return String(x); }
+  function mineRows(me) { var I = window.SR && SR.idx; return I && I.rows ? I.rows.filter(function (r) { return rOk(r) && String(r[2] || "").indexOf(me) >= 0; }) : []; }
+  function canEdit() { try { return !(typeof viewOnly === "function" && viewOnly()); } catch (e) { return true; } }
+
+  /* ① 내 오늘 줄 (대시보드 맨 위) */
+  function meStrip(T) {
+    var me = myName(), I = window.SR && SR.idx; if (!me || !I || !I.rows) return null;
+    var S = I.stages || [], mine = mineRows(me);
+    var w = E("div", "mest"); w.setAttribute("data-a", "");
+    var who = E("div", "mwho"); who.appendChild(E("small", null, mdw(T) + " 내 오늘")); who.appendChild(E("b", null, me));
+    who.appendChild(E("span", null, "아침 8:30 알림과 같은 기준입니다")); w.appendChild(who);
+    var cs = E("div", "mcel");
+    function cell(lab, big, unit, sub, cls, fn, tip) {
+      var c = E("button", "mcx" + (cls ? " " + cls : "")); c.type = "button"; c.onclick = fn; if (tip) c.title = tip;
+      c.appendChild(E("small", null, lab)); var b = E("b"); b.appendChild(D.createTextNode(String(big))); if (unit) b.appendChild(E("i", null, unit)); c.appendChild(b);
+      c.appendChild(E("p", null, sub)); cs.appendChild(c);
+    }
+    // 오늘 내 공정 (Backlog 날짜 = 그 공정이 끝나는 날)
+    var tdy = []; mine.forEach(function (r) { (r[5] || []).forEach(function (d, j) { if (d === T && S[j]) tdy.push([r, j]); }); });
+    var nx = null; if (!tdy.length) mine.forEach(function (r) { (r[5] || []).forEach(function (d, j) { if (d > T && S[j] && (!nx || d < nx[2])) nx = [r, j, d]; }); });
+    var tl = function (x) { return x[0][0] + " " + stName(S[x[1]]); };
+    cell("오늘 내 공정", tdy.length, "건", tdy.length ? tdy.slice(0, 2).map(tl).join(" · ") + (tdy.length > 2 ? " 외 " + (tdy.length - 2) + "건" : "") : nx ? "다음: " + md(nx[2]) + " " + tl(nx) : mine.length ? "오늘 끝나는 공정이 없습니다" : "담당 장비가 없습니다",
+      tdy.length ? "on" : "", function () {
+        var seen = {}, L = []; tdy.forEach(function (x) { if (!seen[x[0][0]]) { seen[x[0][0]] = 1; L.push(x[0]); } });
+        listWin("오늘 내 공정", mdw(T) + " · 내가 담당인 장비 중 공정 날짜가 오늘인 장비", L, function (r) { return tdy.filter(function (x) { return x[0] === r; }).map(function (x) { return stName(S[x[1]]); }).join(" · "); });
+      });
+    // 업로드 남음
+    var u = window.U && U.data && !U.data.error && U.data.people ? U.data : null, up = null;
+    if (u) { up = []; u.people.forEach(function (p) { if (p.name === me) (p.items || []).forEach(function (it) { up.push(it); }); }); }
+    cell("업로드 남음", up ? up.length : "-", up ? "대" : "", up ? (up.length ? up.slice(0, 2).map(function (it) { return it.n + " " + (it.sheets || []).map(function (s) { return s.label; }).join("·"); }).join(" · ") + (up.length > 2 ? " 외 " + (up.length - 2) + "대" : "") : "내 업로드는 모두 끝났습니다") : "업로드 자료를 받는 중입니다",
+      up && up.length ? "w" : "", function () { try { pcUpModal(); } catch (e) { pcGo(2); } });
+    // 근무시간: 지난 근무일이 비어 있으면 빨강 · 오늘은 입력 전 / 완료
+    var pw = prevWorkD(T), cP = hCell(me, pw), cT = hCell(me, T);
+    if (cP === "" ) cell("근무시간", md(pw), "미입력", "누르면 " + mdw(pw) + " 칸으로 바로 갑니다", "r", function () { goPrevInput(me, pw); });
+    else if (cT == null) cell("근무시간", "-", "", "근무시간 자료를 받는 중입니다", "", function () { pcGo(3); });
+    else if (hBlank(cT)) cell("근무시간", isWorkD(T) ? "입력 전" : "쉬는 날", "", isWorkD(T) ? "Ctrl K에서 '오늘 9시간'처럼 바로 넣습니다" : "오늘은 근무일이 아닙니다", "", function () { goPrevInput(me, T); });
+    else cell("근무시간", cT, isNumV(cT) ? "시간" : "", "오늘 입력을 마쳤습니다" + (cP && isNumV(cP) ? " · " + md(pw) + " " + cP + "시간" : ""), "ok", function () { goPrevInput(me, T); });
+    // 이번 주 52시간
+    var wk = wkNow(me);
+    if (!wk) cell("이번 주", "-", "", "근무시간 화면을 한 번 열면 보입니다", "", function () { pcGo(3); });
+    else {
+      var lf = wk.lim - wk.h, days = lf > 0 ? wkLeftDays(me) : [], per = days.length ? Math.ceil(lf / days.length * 2) / 2 : 0;
+      cell("이번 주", hrs(wk.h), "/ " + wk.lim + "시간", lf < 0 ? wk.lim + "시간을 " + hrs(-lf) + "시간 넘었습니다" : lf === 0 ? wk.lim + "시간을 채웠습니다" : days.length ? "남은 평일 " + days.length + "일 · 하루 " + hrs(per) + "시간이면 채웁니다" : wk.lim + "시간까지 " + hrs(lf) + "시간 남았습니다",
+        lf < 0 ? "r" : "", function () { pcGo(3); });
+      var g = E("i", "mwk"); var gi = E("em"); gi.style.width = Math.min(100, wk.h / wk.lim * 100).toFixed(1) + "%"; g.appendChild(gi); cs.lastChild.appendChild(g);
+    }
+    w.appendChild(cs);
+    w.appendChild(chgPane(me, mine, T, I));
+    return w;
+  }
+  /* ② 내 장비 일정 바뀜: 하루 한 번 적어 둔 것과 비교 */
+  function chgCalc(me, mine, T, I) {
+    var S = I.stages || [], cur = {};
+    mine.forEach(function (r) { var o = {}; (r[5] || []).forEach(function (d, j) { if (S[j] && d) o[S[j][0]] = d; }); cur[r[0]] = o; });
+    var k = "pcMine_" + me, st = lsGet(k) || {};
+    if (st.day !== T) { if (st.m && st.day < T) st.prev = { day: st.day, m: st.m }; st.day = T; }
+    st.m = cur; lsSet(k, st);
+    var P = st.prev && st.prev.m; if (!P) return null;
+    var out = [];
+    Object.keys(cur).forEach(function (n) {
+      var a = P[n], b = cur[n];
+      if (!a) {   // 새로 맡은 장비 → 다음 공정
+        var nk = null; S.forEach(function (s) { var d = b[s[0]]; if (d && d >= T && (!nk || d < nk[1])) nk = [s, d]; });
+        if (nk) out.push({ n: n, s: stName(nk[0]), a: "", b: nk[1], nw: 1 }); return;
+      }
+      S.forEach(function (s) { var x = a[s[0]] || "", y = b[s[0]] || ""; if (x === y || !y || (y < T && (!x || x < T))) return; out.push({ n: n, s: stName(s), a: x, b: y }); });
+    });
+    out.sort(function (p, q2) { return p.b < q2.b ? -1 : p.b > q2.b ? 1 : 0; });
+    return { L: out, from: st.prev.day };
+  }
+  function chgPane(me, mine, T, I) {
+    var p = E("div", "mchg"), h = E("h4"); h.appendChild(D.createTextNode("내 장비 일정 바뀜")); p.appendChild(h);
+    var c = null; try { c = chgCalc(me, mine, T, I); } catch (e) { console.error(e); }
+    if (!c) { p.appendChild(E("p", "mz", "내일부터 어제와 비교해 바뀐 일정을 보여 드립니다.")); return p; }
+    var lab = c.from === addY(T, -1) ? "어제 대비" : md(c.from) + " 대비";
+    h.appendChild(E("span", null, lab + (c.L.length ? " · " + c.L.length + "건" : "")));
+    if (!c.L.length) { p.appendChild(E("p", "mz", mine.length ? lab + " 바뀐 일정이 없습니다." : "담당 장비가 없습니다.")); return p; }
+    var ls = E("div", "mcl" + (ME.chgAll ? " all" : ""));
+    c.L.forEach(function (x) {
+      var r = E("button", "mcr"); r.type = "button"; r.onclick = function () { try { openEquip(x.n); } catch (e) {} };
+      r.appendChild(E("b", null, x.n));
+      var d = E("span", "d" + (x.a && x.b > x.a ? " l" : x.a && x.b < x.a ? " e" : " n")); if (x.a) d.appendChild(E("s", null, md(x.a))); d.appendChild(D.createTextNode(md(x.b))); r.appendChild(d);
+      var dd = x.a ? dDiff(x.a, x.b) : 0;
+      r.appendChild(E("em", null, x.s + " · " + (x.nw ? "새로 담당" : !x.a ? "새로 잡힘" : dd > 0 ? dd + "일 늦어짐" : -dd + "일 당겨짐")));
+      ls.appendChild(r);
+    });
+    p.appendChild(ls);
+    if (c.L.length > 3) { var mb = E("button", "mcm", ME.chgAll ? "접기" : "외 " + (c.L.length - 3) + "건 더 보기"); mb.type = "button"; mb.onclick = function () { ME.chgAll = !ME.chgAll; ls.classList.toggle("all", ME.chgAll); mb.textContent = ME.chgAll ? "접기" : "외 " + (c.L.length - 3) + "건 더 보기"; }; p.appendChild(mb); }
+    return p;
+  }
+
+  /* ④ 찾기 칸에서 바로 처리: '오늘 9시간' · '어제 8.5시간' · '12/5 10시간' · 'CC04-168 1차 업로드 완료' */
+  function cmdParse(raw, T) {
+    var t = String(raw || "").replace(/\s+/g, " ").trim(); if (!t) return null;
+    var m = t.match(/^(?:(오늘|어제|그제|그저께|내일|모레)|(\d{1,2})\s*(?:\/|\.|월)\s*(\d{1,2})\s*일?)?\s*(?:근무\s*(?:시간\s*)?)?(\d{1,2}(?:[.,]\d+)?)\s*시간(?:\s*(?:저장|입력|넣기))?$/);
+    if (m) {
+      var k = T;
+      if (m[1] === "어제") k = addY(T, -1); else if (m[1] === "내일") k = addY(T, 1); else if (m[1] === "모레") k = addY(T, 2); else if (m[1] === "그제" || m[1] === "그저께") k = addY(T, -2);
+      else if (m[2]) { var y = +T.slice(0, 4), mo = +m[2], dy = +m[3]; if (mo < 1 || mo > 12 || dy < 1 || dy > 31) return null; k = y + "-" + ("0" + mo).slice(-2) + "-" + ("0" + dy).slice(-2); if (k > T) k = (y - 1) + k.slice(4); }
+      return { k: "h", ymd: k, v: String(+m[4].replace(",", ".")) };
+    }
+    var u = t.match(/^(.+?)\s*(1차|2차|issue|이슈)?\s*(?:검수\s*)?(?:자료\s*)?(?:업로드\s*)?완료(?:\s*(?:처리|기록))?$/i);
+    if (u && normQ(u[1]).length >= 3) return { k: "u", term: u[1].trim(), lab: u[2] ? (/이슈|issue/i.test(u[2]) ? "ISSUE" : u[2]) : "" };
+    return null;
+  }
+  function cmdEval(c, T) {
+    if (!c) return null;
+    var me = myName();
+    if (!canEdit()) return { bad: "보기 전용에서는 저장하지 않습니다", t: c.k === "h" ? "근무시간 저장" : "업로드 완료" };
+    if (c.k === "h") {
+      var t0 = "근무시간 저장 · " + (me || "-") + " · " + mdw(c.ymd) + " · " + c.v + "시간", o = { k: "h", me: me, ymd: c.ymd, v: c.v, t: t0 };
+      if (!me) { o.bad = "내 이름을 먼저 정합니다"; return o; }
+      try { if (typeof isChief === "function" && isChief()) { o.bad = "총괄팀장은 근무시간을 보기만 합니다"; return o; } } catch (e) {}
+      if (c.ymd > T) { o.bad = "앞으로의 날짜는 넣지 않습니다"; return o; }
+      if (!(+c.v > 0 && +c.v <= 24)) { o.bad = "0.5 ~ 24시간으로 넣습니다"; return o; }
+      var cur = hCell(me, c.ymd);
+      if (cur != null && !hBlank(cur)) {
+        if (!isNumV(cur)) { o.bad = mdw(c.ymd) + "에 '" + cur + "' 기록이 있어 근무시간 탭에서 고칩니다"; o.go = function () { goPrevInput(me, c.ymd); }; return o; }
+        if (+cur === +c.v) { o.bad = "이미 " + cur + "시간으로 들어 있습니다"; return o; }
+        o.ow = true; o.warn = "지금 " + cur + "시간이 들어 있어 " + c.v + "시간으로 바꿉니다";
+      }
+      if (!isWorkD(c.ymd)) o.warn = (o.warn ? o.warn + " · " : "") + mdw(c.ymd) + "은 쉬는 날입니다 · 맞으면 Enter를 누릅니다";
+      var wk = wkNow(me);
+      if (wk && wkInThis(c.ymd)) {
+        var nv = Math.round((wk.h - (cur && isNumV(cur) ? +cur : 0) + +c.v) * 10) / 10, lf = wk.lim - nv;
+        o.sub = "이번 주 " + hrs(wk.h) + " → " + hrs(nv) + "시간 · " + (lf < 0 ? wk.lim + "시간을 " + hrs(-lf) + "시간 넘습니다" : lf === 0 ? wk.lim + "시간을 채웁니다" : wk.lim + "시간까지 " + hrs(lf) + "시간 남습니다");
+        if (lf < 0) o.over = 1;
+      } else o.sub = mdw(c.ymd) + " 칸에 저장합니다";
+      o.ok = 1; return o;
+    }
+    var u = window.U && U.data && !U.data.error && U.data.people ? U.data : null, o2 = { k: "u", t: "업로드 완료로 기록" };
+    if (!u) { o2.bad = "업로드 자료를 받는 중입니다 · 잠시 뒤 다시 합니다"; return o2; }
+    var q0 = normQ(c.term), hit = [];
+    u.people.forEach(function (p) { (p.items || []).forEach(function (it) { var n = normQ(it.n); if (n === q0 || n.indexOf(q0) >= 0) hit.push({ it: it, who: p.name, ex: n === q0 }); }); });
+    var ex = hit.filter(function (x) { return x.ex; }); if (ex.length) hit = ex;
+    if (!hit.length) { o2.bad = "업로드 남은 목록에서 '" + c.term + "'을 찾지 못했습니다"; return o2; }
+    var names = {}; hit.forEach(function (x) { names[x.it.n] = 1; }); var nn = Object.keys(names);
+    if (nn.length > 1) { o2.bad = nn.length + "대가 맞습니다 · 장비명을 더 씁니다: " + nn.slice(0, 4).join(" · ") + (nn.length > 4 ? " 외" : ""); return o2; }
+    var h = hit[0], it = h.it, sh = it.sheets || [], s = null;
+    if (c.lab) sh.forEach(function (x) { if (!s && normQ(x.label) === normQ(c.lab)) s = x; });
+    else if (sh.length === 1) s = sh[0];
+    o2.t = "업로드 완료로 기록 · " + it.n + (s ? " · " + s.label : "");
+    if (!s) { o2.bad = c.lab ? it.n + "에는 '" + c.lab + "' 업로드가 남아 있지 않습니다 · 남은 것: " + sh.map(function (x) { return x.label; }).join(" · ") : "어느 자료인지 같이 씁니다: " + sh.map(function (x) { return x.label; }).join(" · "); return o2; }
+    o2.it = it; o2.s = s; o2.ok = 1;
+    o2.sub = "작업자 " + (h.who === "(작업자 미입력)" || it.noOp ? "미입력 (내 이름으로 넣습니다)" : h.who) + (s.age != null ? " · 업로드 남은 지 " + s.age + "일" : "");
+    return o2;
+  }
+  function cmdCard(o) {
+    var w = E("div", "pccmd" + (o.ok ? "" : " bad") + (o.over ? " ov" : ""));
+    w.appendChild(E("small", null, o.ok ? "Enter를 누르면 바로 저장합니다" : "이대로는 저장하지 않습니다"));
+    w.appendChild(E("b", null, o.t));
+    if (o.warn) w.appendChild(E("p", "w", o.warn));
+    w.appendChild(E("p", null, o.ok ? o.sub : o.bad));
+    var ks = E("div", "ks");
+    if (o.ok) { var go = E("button", "p", "Enter 저장"); go.type = "button"; go.onclick = function () { cmdRun(o); }; ks.appendChild(go); }
+    else if (o.go) { var g2 = E("button", "p", "근무시간 탭에서 고치기"); g2.type = "button"; g2.onclick = function () { closeSearch(); o.go(); }; ks.appendChild(g2); }
+    var no = E("button", null, "Esc 취소"); no.type = "button"; no.onclick = function () { var ip = D.getElementById("pgq"); if (ip) { ip.value = ""; ip.oninput(); ip.focus(); } }; ks.appendChild(no);
+    w.appendChild(ks); return w;
+  }
+  function cmdHint() {
+    var w = E("div", "pccx"); w.appendChild(E("span", "l", "바로 처리"));
+    ["오늘 9시간", "어제 8.5시간", "장비명 1차 업로드 완료"].forEach(function (x, i) {
+      var b = E("button", null, x); b.type = "button";
+      b.onclick = function () { var ip = D.getElementById("pgq"); if (!ip) return; ip.value = i === 2 ? "" : x; ip.oninput(); ip.focus(); if (i === 2) { ip.placeholder = "예) CC04-168 1차 업로드 완료"; } };
+      w.appendChild(b);
+    });
+    w.appendChild(E("span", "s", "찾기 칸에 이렇게 쓰고 Enter를 누르면 저장합니다"));
+    return w;
+  }
+  function cmdRun(o) {
+    if (!o || !o.ok || ME.busy) return; ME.busy = 1; setTimeout(function () { ME.busy = 0; }, 800);
+    try { closeSearch(); } catch (e) {}
+    if (o.k === "h") { hSave(o.me, o.ymd, o.v, o.ow); return; }
+    if (sget("editPin")) { try { upOpAuto(o.it); } catch (e) {} upDoneFast(o.it, o.s); }
+    else openConfirm(o.it, o.s);
+  }
+  /* 근무시간 한 칸 저장 (찾기 칸 · 되돌리기 같이 씀) — 휴대폰 빠른 입력과 같은 처리 */
+  function hSave(me, ymd, v, ow, mute, done) {
+    var lab = mdw(ymd), clr = v === "__CLEAR__", shown = clr ? "" : v, old = hCell(me, ymd);
+    try { qhLocal(me, ymd, shown); } catch (e) {}
+    if (!clr) try { prevDone(me, ymd); } catch (e) {}
+    meRefresh();
+    toast(lab + (clr ? " 칸을 비우는 중입니다" : " → " + v + "시간 저장 중입니다"));
+    var back = function () { try { qhLocal(me, ymd, old == null ? "" : old); } catch (e) {} H.loaded = false; meRefresh(); if (done) done(false); };
+    var fin = function (cv) { H.loaded = false; meRefresh(); if (done) done(true); toast(lab + (clr ? " 칸을 비웠습니다" : " → " + cv + "시간 저장 완료")); };
+    LG.mute = !!mute;
+    var p; try { p = editQ("saveHours", [me, ymd, v, !!ow, "", "", false], md(ymd) + " " + (clr ? "칸 비우기" : v + "시간")); } finally { LG.mute = false; }
+    p.then(function (r) {
+      if (r && r.queued) { toast("인터넷이 끊겨 " + lab + " 저장을 이 PC에 보관했습니다 · 연결되면 자동으로 저장합니다"); ofqWatch(r.qid, function (ok) { if (ok) { H.loaded = false; if (done) done(true); } else back(); }); return; }
+      if (r.error) { toast(lab + " 저장 실패: " + r.error, true); back(); return; }
+      if (r.needConfirm) { toast(lab + "에 이미 '" + (r.cur === "" ? "(수식)" : r.cur) + "' 값이 있습니다 · 근무시간 탭에서 확인합니다", true); back(); goPrevInput(me, ymd); return; }
+      if (!r.ok) { back(); return; }
+      try {
+        if (r.past && r.cell && r.cell.grid) hpgPut(r.cell.grid);
+        if (!r.past) { qhLocal(me, ymd, r.cur == null ? shown : r.cur); if (H.meta) { if (r.missing) renderMissing(r.missing); if (r.week) { H.meta.week = r.week; renderWeek(r.week); } if (r.top !== undefined) renderTop(r.top); cset("hours", H.meta); } }
+      } catch (eU) {}
+      fin(clr ? "" : r.cur === "" || r.cur == null ? v : r.cur);
+    }).catch(function (e) {
+      if (/timeout/.test((e && e.message) || "")) { toast(lab + " 서버 응답이 늦어 저장 여부를 확인하고 있습니다"); hVerify(me, ymd, shown, function (cv) { qhLocal(me, ymd, cv); fin(cv); }, function () { toast(lab + " 저장되지 않았습니다 · 다시 입력합니다", true); back(); }); return; }
+      toast(lab + " 저장 실패: " + errText(e), true); back();
+    });
+  }
+  function meRefresh() { try { if (HM.on) { HM.last = ""; homeRender(false); } } catch (e) {} }
+
+  /* ⑤ 오늘 내가 한 일 (이 PC에서 저장한 것 · 오늘 하루 · 되돌리기) */
+  function lgKey() { return "pcLog_" + (myName() || ""); }
+  function lgAll() { var o = lsGet(lgKey()); if (!o || o.day !== todayY() || !o.L) o = { day: todayY(), L: [] }; return o; }
+  function lgPut(o) { lsSet(lgKey(), o); lgBadge(); if (LG.open) lgRender(); }
+  function lgAdd(x) { var o = lgAll(); x.id = Date.now().toString(36) + Math.random().toString(36).slice(2, 5); x.at = Date.now(); o.L.unshift(x); o.L = o.L.slice(0, 80); lgPut(o); }
+  function lgSet(pred, f) { var o = lgAll(), ch = false; o.L.forEach(function (x) { if (!x.un && pred(x)) { f(x); ch = true; } }); if (ch) lgPut(o); }
+  ["hLocal", "qhLocal"].forEach(function (fn) {   // 저장 전에 그 칸에 있던 값 (되돌리기용)
+    var f0 = window[fn]; if (typeof f0 !== "function") return;
+    window[fn] = function (name, date) { try { LG.hold[name + "|" + date] = { v: hCell(name, date), t: Date.now() }; } catch (e) {} return f0.apply(this, arguments); };
+  });
+  function upLabel(row, col) { var L = ""; try { (U.data.people || []).forEach(function (p) { (p.items || []).forEach(function (it) { if (it.row === row) (it.sheets || []).forEach(function (s) { if (s.col === col) L = s.label; }); }); }); } catch (e) {} return L; }
+  function lgPre(fn, a) {
+    if (fn === "saveHours") {
+      var name = a[0], date = a[1], v = String(a[2] == null ? "" : a[2]), hk = name + "|" + date, hd = LG.hold[hk], old = hd && Date.now() - hd.t < 20000 ? hd.v : hCell(name, date); delete LG.hold[hk];
+      var clr = v === "__CLEAR__", lv = String(a[5] || ""), x = { k: "h", name: name, ymd: date };
+      x.t = mdw(date) + " " + (clr ? "근무시간 칸 비움" : lv ? lv + " · " + v + "시간" : isNumV(v) ? "근무 " + v + "시간 저장" : v + " 입력");
+      x.s = (name === myName() ? "" : name + " · ") + "근무시간" + (old && !hBlank(old) ? " · 원래 " + old : "");
+      if ((isNumV(v) || clr) && !lv && !a[4] && !a[6] && old != null && (hBlank(old) || isNumV(old))) x.u = { v: hBlank(old) ? "__CLEAR__" : old };
+      else x.fix = 1;
+      return x;
+    }
+    if (fn === "saveHoursRange") return { k: "h", t: "근무시간 기간 입력", s: "근무시간", fix: 1, name: a[0], ymd: a[1] };
+    if (fn === "markUploadDone") {
+      if (a[3] === "undo") return { k: "uu", row: a[0], col: a[1] };
+      var lb = upLabel(a[0], a[1]); return { k: "u", t: a[2] + " " + (lb ? lb + " " : "") + "업로드 완료", s: "업로드", u: { row: a[0], col: a[1], n: a[2], label: lb || "업로드" } };
+    }
+    if (fn === "setOperator") {
+      var op = a[2], pv = a[3] || "", clr2 = op === "__CLEAR__";
+      if (clr2 && !pv) return null;
+      return { k: "o", t: a[1] + " 작업자 " + (clr2 ? "비움" : "→ " + op), s: "업로드 · 작업자" + (pv && !clr2 ? " · 원래 " + pv : ""), u: { args: clr2 ? [a[0], a[1], pv] : pv ? [a[0], a[1], pv, op] : [a[0], a[1], "__CLEAR__", op] } };
+    }
+    return null;
+  }
+  var _ce = window.callEdit;
+  if (typeof _ce === "function") window.callEdit = callEdit = function (fn, args) {
+    var pre = null; try { if (!LG.mute) pre = lgPre(fn, args || []); } catch (e) {}
+    var p = _ce.apply(this, arguments);
+    if (pre) p.then(function (r) {
+      try {
+        if (!r || r.error || r.needConfirm || r.queued) return;
+        if (pre.k === "uu") { lgSet(function (x) { return x.k === "u" && x.u && x.u.row === pre.row && x.u.col === pre.col; }, function (x) { x.un = 1; }); return; }
+        lgAdd(pre);
+      } catch (e) {}
+    }, function () {});
+    return p;
+  };
+  function lgUndo(x, btn) {
+    btn.disabled = true; btn.textContent = "되돌리는 중"; try { stepBtn(btn, "되돌리는"); } catch (e) {}
+    var ok = function () { lgSet(function (y) { return y.id === x.id; }, function (y) { y.un = 1; }); };
+    var bad = function () { btn.disabled = false; btn.classList.remove("sure"); btn.textContent = "되돌리기"; };
+    if (x.k === "h") { hSave(x.name, x.ymd, x.u.v, true, true, function (good) { if (good) ok(); else bad(); }); return; }
+    if (x.k === "u") {
+      LG.mute = true; var p; try { p = callEdit("markUploadDone", [x.u.row, x.u.col, x.u.n, "undo"]); } finally { LG.mute = false; }
+      p.then(function (r) {
+        if (r && r.error) { toast(r.error, true); bad(); return; }
+        ok(); try { U.pend = U.pend.filter(function (e) { return !(e.row === x.u.row && e.col === x.u.col); }); if (U.data && U.data.done) U.data.done = U.data.done.filter(function (y) { return !(y.row === x.u.row && y.col === x.u.col); }); } catch (e) {}
+        toast(x.u.n + " " + x.u.label + " 완료를 되돌렸습니다 · 다시 '업로드 필요'로 보입니다"); loadUpload(); meRefresh();
+      }, function (e) { toast("되돌리기 실패: " + errText(e), true); bad(); });
+      return;
+    }
+    if (x.k === "o") {
+      LG.mute = true; var p2; try { p2 = callEdit("setOperator", x.u.args); } finally { LG.mute = false; }
+      p2.then(function (r) { if (r && r.error) { toast(r.error, true); bad(); return; } ok(); toast("작업자를 되돌렸습니다"); try { U.pend = U.pend.filter(function (e) { return !(e.row === x.u.args[0] && e.op); }); } catch (e) {} loadUpload(); }, function (e) { toast("되돌리기 실패: " + errText(e), true); bad(); });
+    }
+  }
+  function lgBadge() {
+    var b = D.getElementById("pclogb"); if (!b) return; var n = lgAll().L.filter(function (x) { return !x.un; }).length;
+    var em = q("em", b); em.textContent = n ? String(n) : ""; em.style.display = n ? "" : "none";
+  }
+  function lgRender() {
+    var dw = D.getElementById("pclog"); if (!dw) return; var bd = q(".lgb", dw); bd.innerHTML = "";
+    var L = lgAll().L;
+    q(".lgs", dw).textContent = mdw(todayY()) + " · 이 PC에서 저장한 것 " + L.length + "건";
+    if (!L.length) { var z = E("div", "lgz"); z.appendChild(E("b", null, "오늘 이 PC에서 저장한 것이 없습니다")); z.appendChild(E("span", null, "근무시간 · 업로드 완료 · 작업자를 저장하면 여기에 차례로 쌓입니다.")); bd.appendChild(z); return; }
+    L.forEach(function (x, i) {
+      var r = E("div", "lgi" + (x.un ? " un" : "")); r.style.setProperty("--i", Math.min(i, 12));
+      var dt = new Date(x.at); r.appendChild(E("time", null, ("0" + dt.getHours()).slice(-2) + ":" + ("0" + dt.getMinutes()).slice(-2)));
+      var mid = E("div"); mid.appendChild(E("b", null, x.t)); mid.appendChild(E("em", null, x.s)); r.appendChild(mid);
+      if (x.un) r.appendChild(E("span", "x", "되돌렸습니다"));
+      else if (x.u) {
+        var b = E("button", "ub", "되돌리기"); b.type = "button";
+        b.onclick = function () {
+          if (!b.classList.contains("sure")) { b.classList.add("sure"); b.textContent = "한 번 더 누르면 되돌립니다"; setTimeout(function () { if (!b.disabled) { b.classList.remove("sure"); b.textContent = "되돌리기"; } }, 4000); return; }
+          lgUndo(x, b);
+        };
+        r.appendChild(b);
+      } else if (x.fix && x.name) { var g = E("button", "gb", "근무시간에서 고치기"); g.type = "button"; g.onclick = function () { lgClose(); goPrevInput(x.name, x.ymd); }; r.appendChild(g); }
+      bd.appendChild(r);
+    });
+  }
+  function lgKeyH(e) { if (e.key === "Escape") { e.stopPropagation(); lgClose(); } }
+  function lgOpen() {
+    var dw = D.getElementById("pclog");
+    if (!dw) {
+      dw = E("div"); dw.id = "pclog"; var bx = E("aside", "lgx"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "오늘 내가 한 일");
+      var hd = E("div", "lgh"), ht = E("div"); ht.appendChild(E("h3", null, "오늘 내가 한 일")); ht.appendChild(E("p", "lgs")); hd.appendChild(ht);
+      var xb = E("button", "lgc", "닫기"); xb.type = "button"; xb.onclick = lgClose; hd.appendChild(xb); bx.appendChild(hd);
+      bx.appendChild(E("div", "lgb")); dw.appendChild(bx); dw.onmousedown = function (e) { if (e.target === dw) lgClose(); }; D.body.appendChild(dw);
+    }
+    LG.open = true; lgRender(); D.addEventListener("keydown", lgKeyH, true);
+    requestAnimationFrame(function () { dw.classList.add("on"); });
+  }
+  function lgClose() { var dw = D.getElementById("pclog"); LG.open = false; D.removeEventListener("keydown", lgKeyH, true); if (dw) dw.classList.remove("on"); }
+  (function () {
+    var rr = q("#pctop .r"), cu = D.getElementById("pccusb"); if (!rr) return;
+    var b = E("button"); b.id = "pclogb"; b.type = "button"; b.title = "이 PC에서 오늘 저장한 것 · 되돌리기";
+    b.appendChild(E("span", null, "오늘 한 일")); b.appendChild(E("em")); b.onclick = function () { if (LG.open) lgClose(); else lgOpen(); };
+    if (cu) rr.insertBefore(b, cu); else rr.insertBefore(b, rr.firstChild);
+    lgBadge();
+  })();
+  window.pcMeStrip = meStrip;
 })();
 /* 2026-12-02 좁은 PC 창(1180px 이하)에서 목록 · 상세가 위아래로 쌓였을 때: 목록에서 고르면 아래 상세로 부드럽게 내려감 */
 (function () {
