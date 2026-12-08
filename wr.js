@@ -562,7 +562,7 @@
       if (!d) { side.appendChild(E("p", "sm", S.err || "보고 숫자를 받는 중입니다.")); return; }
       var c = cardOf(d), t = todayY(), mon = wrMon(t), pl = planOf(d), ov2 = overOf(d);
       var box1 = E("div", "sb"); box1.appendChild(E("b", null, c.m + "월 " + (d.wk || "") + "주차 · " + (d.wkRange || "")));
-      box1.appendChild(E("p", null, "KPI관리 숫자를 " + (d.at || "") + "에 받았습니다."));
+      box1.appendChild(E("p", null, (d.src === "orig" ? "KPI관리 원본" : "KPI관리 (주보용)") + " 숫자를 " + (d.at || "") + "에 받았습니다." + (d.base ? " 보고 기준일은 " + md(d.base) + "(" + dw(d.base) + ")입니다." : "")));
       if (res) box1.appendChild(E("p", null, S.src && S.src.tpl ? "기본 틀에 동탄 칸 " + res.n + "곳을 채웠습니다. 이번 주 PPT 파일을 불러오면 그 파일에 채웁니다." : "불러온 파일에 동탄 칸 " + res.n + "곳을 채웠습니다. 성남 · 통합 실적은 그대로입니다."));
       if (res && res.miss.length) box1.appendChild(E("p", "bad", "찾지 못한 칸: " + res.miss.join(", ")));
       side.appendChild(box1);
