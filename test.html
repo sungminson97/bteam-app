@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-08-18";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-09-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -2911,11 +2911,15 @@ html.xmas #sched .card.sday .hd .ttl{position:relative}
 .layv button em{font-style:normal;font-weight:800;color:var(--sub)}.layv button.on em.r{color:#ef4444}
 .lays .r b{color:#ef4444}
 .lt.keep{opacity:.32}
-.lt.swr,.lt.solo.swr .lhf.pre{border:1.5px dashed #ef4444;background:color-mix(in srgb,#ef4444 9%,var(--card))}
-.lt.swo,.lt.solo.swo .lhf.pre{border:1.5px dashed #f59e0b;background:color-mix(in srgb,#f59e0b 8%,var(--card))}
+/* 2026-12-09 다음 입고 보기는 점선을 빼고 조용하게: 칸은 실선 · 걸리는 자리만 바깥 테두리 한 겹 (안쪽 반 칸은 그대로) */
+.lwrap.nx .lt,.lwrap.nx .lhf{border-style:solid}
+.lwrap.nx .lt.pre{border-color:var(--line)}
+.lwrap.nx .lt.swr{border:2px solid #ef4444;background:var(--card)}
+.lwrap.nx .lt.swo{border:2px solid #f59e0b;background:var(--card)}
+.lwrap.nx .lt.solo .lhf.pre{border-color:var(--line);background:transparent}
 .lt .ltw{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);z-index:2;white-space:nowrap;max-width:calc(100% - 4px);overflow:hidden;box-sizing:border-box;padding:1px 4px;border-radius:999px;font-size:9px;font-weight:800;line-height:1.5;color:#fff;background:#64748b;pointer-events:none}
 .lwrap.zm .lt .ltw{left:auto;right:8px;top:7px;bottom:auto;transform:none;font-size:10.5px;padding:2px 7px}.lwrap.zm .lt:not(.solo) .ltw{position:static;flex:none;margin:0 0 2px}.lt .ltw.bar{left:3px;right:3px;bottom:2px;transform:none;max-width:none;height:4px;padding:0}.lt.swr .ltw{background:#ef4444}.lt.swo .ltw{background:#d97706}
-.layg .lgw i{width:12px;height:9px;border-radius:3px;border:1.5px dashed #ef4444;background:transparent}.layg .lgw.o i{border-color:#f59e0b}.layg .lgw.k i{border:1.5px solid var(--line);opacity:.4}
+.layg .lgw i{width:12px;height:9px;border-radius:3px;border:2px solid #ef4444;background:transparent}.layg .lgw.o i{border-color:#f59e0b}.layg .lgw.k i{border:1.5px solid var(--line);opacity:.4}
 .layv i{width:7px;height:7px;border-radius:50%}.layv i.s{background:#0ea5e9}.layv i.d{background:#f97316}.layv i.n{background:#ef4444}.layv em{font-style:normal;font-size:11px;opacity:.8}
 .lhf{all:unset;box-sizing:border-box;position:relative;flex:1;width:100%;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:6px 1px 5px;border-radius:7px;border:1.5px dashed var(--line);background:var(--card);overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .lhf.on{border:1.5px solid color-mix(in srgb,var(--c) 70%,transparent);background:color-mix(in srgb,var(--c) 13%,var(--card))}
@@ -10743,26 +10747,26 @@ function renderLay() {
   var SM0 = SM, NL0 = layNext(SM0, T), hot = NL0.filter(function (x) { return x.A.length && x.sw.lv === "r"; }).length;
   if (LAYNX) SM = layNextSM(SM0, T);
   var sm = el("div", "lays");
-  (LAYNX ? [["다음 입고", NL0.length + " 자리", "a"], ["PACKING 날(또는 전) 입고", hot, "r"], ["다음 날 입고", NL0.filter(function (x) { return x.sw.lv === "o"; }).length, "b"]]
+  (LAYNX ? [["다음 입고", NL0.length + "자리", "a"], ["PACKING 당일 · 전", hot, "r"], ["다음 날", NL0.filter(function (x) { return x.sw.lv === "o"; }).length, "b"]]
     : [["장비", eqN + "대", "a"], ["사용 자리", used + " / " + LAYP.length, ""], ["빈 자리", LAYP.length - used, ""], ["입고 예정", pre, "b"]]).forEach(function (k) { var c = el("span", k[2]); c.appendChild(document.createTextNode(k[0] + " ")); c.appendChild(el("b", null, String(k[1]))); sm.appendChild(c); });
   // 가로 도면: 위 = B줄 (왼쪽 B9 → 오른쪽 B1) · 아래 = A줄 (A9 → A1, 한 칸 오른쪽으로 · B1 = A2 줄 맞춤) · 맨 오른쪽 = 출하장
-  var wrap = el("div", "lwrap" + (LAYZ ? " zm" : "")), fl = el("div", "lfl"), vc = { "시노드": 0, "동오정밀": 0, "미지정": 0 };
+  var wrap = el("div", "lwrap" + (LAYZ ? " zm" : "") + (LAYNX ? " nx" : "")), fl = el("div", "lfl"), vc = { "시노드": 0, "동오정밀": 0, "미지정": 0 };
   var tile = function (id, col, row) {
     var si = SM[id] || {}, e = si.cur, nx = si.next, Tz = LAYNX && !si._keep ? "0" : T, solo = laySolo(si, Tz);   // 다음 입고 보기: 다음 장비는 모두 '입고 예정'으로
-    var nxc = !LAYNX ? "" : si._keep ? " keep" : si._sw && si._sw.lv ? " sw" + si._sw.lv : "", swt = LAYNX && !si._keep ? laySwT(si._sw) : "", swe = function () { var z = el("span", "ltw" + (LAYZ ? "" : " bar"), LAYZ ? swt : null); z.title = swt; return z; };   // 한눈에 = 칸이 좁아 아래 색 막대만 · 확대 = 글자
+    var nxc = !LAYNX ? "" : si._keep ? " keep" : si._sw && si._sw.lv ? " sw" + si._sw.lv : "", swt = LAYNX && !si._keep ? laySwT(si._sw) : "", swe = function () { var z = el("span", "ltw", swt); z.title = swt; return z; };   // 한눈에 = 칸이 좁아 아래 색 막대만 · 확대 = 글자
     if (solo) {   /* 단독 EFEM · PROCESS: 칸을 위아래로 나눔 · EFEM은 늘 같은 쪽 */
       var sd = el("div", "lt solo" + nxc); sd.style.gridColumn = String(col); sd.style.gridRow = String(row);
       var isB = id.charAt(0) === "B", oT = isB ? solo.E : solo.P, oB = isB ? solo.P : solo.E, vT = layVd2(oT), vB = layVd2(oB);
       var la = layLab(id, vT); sd.appendChild(la);
       var hT = layHalf(isB ? "E" : "P", oT, true, Tz), hB = layHalf(isB ? "P" : "E", oB, false, Tz); sd.appendChild(hT); sd.appendChild(hB);
-      if (swt) sd.appendChild(swe());
+      if (swt && LAYZ) sd.appendChild(swe());   // 한눈에 보기는 칸이 좁아 테두리 색만 (글자는 확대에서)
       var lb = vB && vB !== vT ? layLab(id, vB, true) : null; if (lb) sd.appendChild(lb);
       if (LAYV !== "all") { var mT = vT === LAYV, mB = vB === LAYV; hT.classList.toggle("vdim", !mT); hB.classList.toggle("vdim", !mB); if (!mT && !mB) la.classList.add("vdim"); else if (lb) (mT ? lb : la).classList.add("vdim"); }
       if (vT) vc[vT]++; if (vB) vc[vB]++;
       return sd;
     }
     var t = el("button", "lt" + (e ? " on" : nx ? " pre" : " off") + nxc); t.type = "button";
-    if (swt) t.appendChild(swe());
+    if (swt && LAYZ) t.appendChild(swe());
     t.style.gridColumn = String(col); t.style.gridRow = String(row);
     var stI = e ? Math.max(0, e.st) : 0; if (e) t.style.setProperty("--c", LAYC[stI]);
     var vl = [], vo = e ? [e].concat(si.others || []) : nx ? [nx] : []; vo.forEach(function (o) { var v = layVd(o); if (v && vl.indexOf(v) < 0) vl.push(v); }); if (!vl.length && vo.length) vl.push("미지정");
@@ -10823,8 +10827,8 @@ function renderLay() {
   cd.appendChild(vf); cd.appendChild(sm);   // 업체 · 보기 줄 → 숫자 줄 → 도면
   cd.appendChild(wrap);
   if (LAYZ) cd.appendChild(el("div", "hint", "옆으로 밀어서 볼 수 있습니다 · 칸을 누르면 장비 일정이 보입니다"));
-  var lg = el("div", "layg"); LAYS.forEach(function (s, i2) { var sp = el("span"); var ii = el("i"); ii.style.background = LAYC[i2]; sp.appendChild(ii); sp.appendChild(document.createTextNode(s)); lg.appendChild(sp); });
-  var lx = el("span", "lgx"); lx.appendChild(el("i")); lx.appendChild(document.createTextNode("같은 자리 연달아 입고 (같은 날 · 다음 날)")); lg.appendChild(lx);
+  var lg = el("div", "layg"); if (!LAYNX) LAYS.forEach(function (s, i2) { var sp = el("span"); var ii = el("i"); ii.style.background = LAYC[i2]; sp.appendChild(ii); sp.appendChild(document.createTextNode(s)); lg.appendChild(sp); });
+  if (!LAYNX) { var lx = el("span", "lgx"); lx.appendChild(el("i")); lx.appendChild(document.createTextNode("같은 자리 연달아 입고 (같은 날 · 다음 날)")); lg.appendChild(lx); }
   var lf = el("span", "lgf"); lf.appendChild(el("i")); lf.appendChild(document.createTextNode("단독 EFEM 고정 자리 (B줄 위 · A줄 아래)")); lg.appendChild(lf);
   if (LAYNX) { [["r", "PACKING 날(또는 전)에 입고"], ["o", "PACKING 다음 날 입고"], ["k", "다음 입고가 없는 자리 (지금 장비)"]].forEach(function (z) { var s2 = el("span", "lgw " + z[0]); s2.appendChild(el("i")); s2.appendChild(document.createTextNode(z[1])); lg.appendChild(s2); }); }
   cd.appendChild(lg);
@@ -13002,10 +13006,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-08-18";
+var APP_VER = "2026-12-09-1";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-09-1", ["배치도 다음 입고 보기를 눈에 잘 들어오게 정리했습니다 · 점선을 없애고 PACKING 당일 · 전에 들어오는 자리만 빨강, 다음 날은 주황 테두리로 표시합니다"]],
   ["2026-12-08-18", ["PC 찾기(Ctrl K)와 장비 검색에서 성남 장비까지 모두 찾을 수 있습니다", "동탄이 아닌 장비는 이름 옆에 사업장을 함께 표시하고, 같은 검색 결과에서는 동탄 장비를 먼저 보여 드립니다"]],
   ["2026-12-08-17", ["PC 버전을 열 때 근무시간 · 업로드를 기다리느라 74%에서 오래 멈추던 것을 고쳤습니다", "금일 · 명일과 장비 일정을 최신으로 받으면 바로 열리고, 근무시간 · 업로드는 열린 뒤 이어서 받아 화면에 채웁니다"]],
   ["2026-12-08-16", ["배치도에 보기(지금 배치 · 다음 입고)를 넣어 자리마다 다음에 들어올 장비를 도면에서 바로 볼 수 있습니다", "다음 입고 보기에서 PACKING 날(또는 그 전)에 들어오는 자리는 빨강, 다음 날 들어오는 자리는 주황으로 표시합니다", "업체 · 보기는 도면 위 왼쪽, 자리 수는 오른쪽에 가지런히 놓았습니다"]],

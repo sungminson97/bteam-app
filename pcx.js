@@ -4480,7 +4480,7 @@
     if (NXM) SM = layNextSM(SM0, T);
     LS.sum = [["장비", eqN, "대"], ["사용 자리", used + " / " + LAYP.length, ""], ["빈 자리", LAYP.length - used, ""], ["입고 예정", pre, "대"]];
     var vd = function (o) { return o ? layVd(o) || "미지정" : ""; }, vcls = function (v) { return v === "시노드" ? "s" : v === "동오정밀" ? "d" : "n"; };
-    var pane0 = E("div", "pcpane lyp"), plan = E("div", "lyf"), fl = E("div", "lyg");
+    var pane0 = E("div", "pcpane lyp"), plan = E("div", "lyf" + (LAYNX ? " nx" : "")), fl = E("div", "lyg");
     function lab(id, v, bottom) { var l = E("div", "lyl" + (bottom ? " bt" : "")); l.appendChild(E("b", null, id)); if (v) l.appendChild(E("span", "v " + vcls(v), v)); return l; }
     function card(o, kind, si, id) {   // 칸 하나 = 장비 하나 · 글자는 가로로만 (이름 · 공정 · 출하 D-day · 공정 진행 칸)
       var inn = o && o.inD && o.inD <= TT, stI = inn ? Math.max(0, o.st) : 0, c = E("button", "lyc" + (inn ? " on" : " pre") + (kind ? " half" : " full") + (o.u ? " u" : "")); c.type = "button";
@@ -4546,7 +4546,7 @@
     else { st("CR4 ", used, " / " + LAYP.length + " 자리 사용"); st("빈 자리 ", LAYP.length - used); st("입고 예정 ", pre); }
     tb.appendChild(tl); tb.appendChild(tr0); pane0.appendChild(tb);
     plan.appendChild(fl); pane0.appendChild(plan);
-    var lg = E("div", "lylg"); LAYS.forEach(function (s, k) { var sp = E("span"); var ii = E("i"); ii.style.background = LAYC[k]; sp.appendChild(ii); sp.appendChild(D.createTextNode(LSN(k))); lg.appendChild(sp); }); var lp = E("span", "q"); lp.appendChild(E("i")); lp.appendChild(D.createTextNode("점선 = 입고 예정")); lg.appendChild(lp); var lp2 = E("span", "q2"); lp2.appendChild(E("i")); lp2.appendChild(D.createTextNode("아래 칸 = 공정 진행")); lg.appendChild(lp2);
+    var lg = E("div", "lylg"); if (!NXM) LAYS.forEach(function (s, k) { var sp = E("span"); var ii = E("i"); ii.style.background = LAYC[k]; sp.appendChild(ii); sp.appendChild(D.createTextNode(LSN(k))); lg.appendChild(sp); }); if (!NXM) { var lp = E("span", "q"); lp.appendChild(E("i")); lp.appendChild(D.createTextNode("점선 = 입고 예정")); lg.appendChild(lp); var lp2 = E("span", "q2"); lp2.appendChild(E("i")); lp2.appendChild(D.createTextNode("아래 칸 = 공정 진행")); lg.appendChild(lp2); }
     if (NXM) [["r", "PACKING 날(또는 전)에 입고"], ["o", "PACKING 다음 날 입고"], ["k", "다음 입고가 없는 자리 (지금 장비)"]].forEach(function (z) { var s2 = E("span", "w " + z[0]); s2.appendChild(E("i")); s2.appendChild(D.createTextNode(z[1])); lg.appendChild(s2); });
     pane0.appendChild(lg);
     requestAnimationFrame(function () { qa("#lay .lyc .n, #lay .lyc .ml2 b").forEach(function (b) { var f = parseFloat(getComputedStyle(b).fontSize), n = 0; while (b.scrollWidth > b.clientWidth + 1 && f > 10 && n++ < 8) { f -= 1; b.style.fontSize = f + "px"; } }); });   // 긴 이름은 칸에 맞게 글자만 줄임
