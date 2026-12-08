@@ -2881,9 +2881,9 @@
   function srHead() {
     if (SRP.head) return SRP.head;
     var q0 = E("label", "pgq"); q0.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
-    var ip = E("input"); ip.id = "pgq"; ip.type = "search"; ip.placeholder = "장비명 · 담당자 · 업체 · '다음 주 출하'처럼 찾고 '오늘 9시간'처럼 바로 저장합니다"; ip.setAttribute("autocomplete", "off"); ip.spellcheck = false;
+    var ip = E("input"); ip.id = "pgq"; ip.type = "search"; ip.placeholder = "장비명 · 담당자 · 업체 · '다음 주 출하'처럼 말로도 찾습니다"; ip.setAttribute("autocomplete", "off"); ip.spellcheck = false;
     ip.oninput = function () { $("sq").value = ip.value; SR.sel = -1; SR.ven = null; SR.venBack = null; SR.pr = false; SR.prBack = false; renderSearch(); };
-    ip.onkeydown = function (e) { if (e.key === "Escape") { if (ip.value) { ip.value = ""; ip.oninput(); } else closeSearch(); } if (e.key === "Enter" && SRP.cmd) { e.preventDefault(); if (SRP.cmd.ok) cmdRun(SRP.cmd); else if (SRP.cmd.go) { closeSearch(); SRP.cmd.go(); } return; } if (e.key === "Enter") { var fj = q(".srj .sj.f", $("srch")); if (fj && !q("#srch .srt tbody tr")) { e.preventDefault(); fj.click(); } } };   // 🗣 바로 가기만 있으면 Enter = 첫 번째
+    ip.onkeydown = function (e) { if (e.key === "Escape") { if (ip.value) { ip.value = ""; ip.oninput(); } else closeSearch(); } if (e.key === "Enter") { var fj = q(".srj .sj.f", $("srch")); if (fj && !q("#srch .srt tbody tr")) { e.preventDefault(); fj.click(); } } };   // 🗣 바로 가기만 있으면 Enter = 첫 번째
     q0.appendChild(ip); q0.appendChild(E("kbd", null, "Esc"));
     var bk = E("button", "pgbtn", "뒤로"); bk.type = "button"; bk.title = "장비 검색을 열기 전 화면으로 돌아갑니다"; bk.onclick = function () { closeSearch(); };
     SRP.head = pgHead("장비 검색", "Backlog", pgRight(q0, bk)); var u2 = q(".pgup", SRP.head); if (u2) u2.parentNode.removeChild(u2); SRP.ip = ip; return SRP.head;
@@ -2915,15 +2915,15 @@
   }
   function srPc() {
     if (SR.want && SR.idx && SR.idx.rows) { var wq = normQ(SR.want), wi = -1; SR.idx.rows.forEach(function (r, k) { if (wi < 0 && normQ(r[0]) === wq) wi = k; }); if (wi >= 0) SR.sel = wi; SR.want = ""; }
-    var box = $("srch"), hadF = SRP.ip && D.activeElement === SRP.ip, cp = hadF ? SRP.ip.selectionStart : 0; box.innerHTML = ""; var idx = SR.idx, today = ymdLocal(), qv = $("sq").value, qq = normQ(qv);
+    var box = $("srch"), hadF = SRP.ip && D.activeElement === SRP.ip, cp = hadF ? SRP.ip.selectionStart : 0; var idx = SR.idx, today = ymdLocal(), qv = $("sq").value, qq = normQ(qv);
     var hd = srHead(); if (SRP.ip.value !== qv && D.activeElement !== SRP.ip) SRP.ip.value = qv;
-    var g = E("div", "pgw"); g.appendChild(hd);
+    // ⌨ 2026-12-08 입력 칸이 든 머리는 떼지 않고 아래만 다시 그림 (떼었다 붙이면 한글 조합이 끊겨 'ㄷㅏㅇㅡㅁ'처럼 풀렸음)
+    var g = SRP.g || (SRP.g = E("div", "pgw"));
+    if (g.parentNode !== box) { box.innerHTML = ""; box.appendChild(g); } else [].slice.call(box.childNodes).forEach(function (n) { if (n !== g) box.removeChild(n); });
+    [].slice.call(g.childNodes).forEach(function (n) { if (n !== hd) g.removeChild(n); }); if (hd.parentNode !== g) g.insertBefore(hd, g.firstChild);
     var mt = q(".pgm>span:first-child", hd); if (mt) mt.textContent = idx ? "동탄 장비 " + idx.rows.filter(rOk).length + "대에서 찾습니다" + (idx.built ? " · " + idx.built + " 기준" : "") : "";
-    box.appendChild(g); if (hadF) { try { SRP.ip.focus(); SRP.ip.setSelectionRange(cp, cp); } catch (e) {} }
+    if (hadF && D.activeElement !== SRP.ip) { try { SRP.ip.focus(); SRP.ip.setSelectionRange(cp, cp); } catch (e) {} }
     if (!idx) { g.appendChild(E(SR.err ? "div" : "div", SR.err ? "warn" : "pcempty", SR.err || "장비 목록을 불러오는 중입니다 (처음 한 번만)")); srIns(pgPanel("srch")); pgShow(); return; }
-    SRP.cmd = null;   // ⚡ 2026-12-08 '오늘 9시간' · '장비 1차 업로드 완료' → 확인 카드 · Enter로 바로 저장
-    var CM = null; try { CM = cmdEval(cmdParse(qv, todayY()), todayY()); } catch (eCm) { console.error(eCm); }
-    if (CM) { SRP.cmd = CM; g.appendChild(cmdCard(CM)); SRP.q = qq; srIns(pgPanel("srch")); pgShow(); return; }
     var SI = { on: false }; try { if (qq) SI = srIntent(qv, idx, today, rOk); } catch (eSi) { console.error(eSi); }   // 🗣 2026-12-07 말로 찾기
     var LS = SI.on && SI.list ? SI.list : null, onlyJ = SI.on && !LS && !normQ(SI.rest);
     if (SI.on && !LS) qq = normQ(SI.rest);
@@ -2931,7 +2931,6 @@
     var wantI = SR.sel; SR.sel = -1;   // 검색 화면은 목록만 · 장비는 누르면 창으로
     var L = E("div", "pcpane srt");
     if (SI.on && SI.jumps.length) { var jr = srJumpRow(SI.jumps); jr.classList.add("pc"); g.appendChild(jr); }
-    if (!normQ(qv) && canEdit()) g.appendChild(cmdHint());
     var lh = E("div", "pcph"); lh.appendChild(E("h2", null, LS ? LS.title : qq ? "찾은 장비" : onlyJ ? "바로 가기" : "진행 중 장비")); lh.appendChild(E("span", "c", onlyJ ? "Enter를 누르면 첫 번째로 갑니다" : hits.length + "대" + (LS ? " · 날짜 빠른 순" : ""))); lh.appendChild(E("span", "sp"));
     if (!qq && !LS && !onlyJ) { var ps = pgSeg([["all", "전체"], ["u", "긴급"], ["un", "미지정"]], /^(u|un)$/.test(SRP.f) ? SRP.f : "all", function (k) { SRP.f = k; renderSearch(); }); ps.classList.add("sm"); lh.appendChild(ps); }
     L.appendChild(lh);
@@ -4951,22 +4950,12 @@
     var ks = E("div", "ks");
     if (o.ok) { var go = E("button", "p", "Enter 저장"); go.type = "button"; go.onclick = function () { cmdRun(o); }; ks.appendChild(go); }
     else if (o.go) { var g2 = E("button", "p", "근무시간 탭에서 고치기"); g2.type = "button"; g2.onclick = function () { closeSearch(); o.go(); }; ks.appendChild(g2); }
-    var no = E("button", null, "Esc 취소"); no.type = "button"; no.onclick = function () { var ip = D.getElementById("pgq"); if (ip) { ip.value = ""; ip.oninput(); ip.focus(); } }; ks.appendChild(no);
+    var no = E("button", null, "Esc 지우기"); no.type = "button"; no.onclick = function () { if (cpOn()) { cpFill(""); return; } var ip = D.getElementById("pgq"); if (ip) { ip.value = ""; ip.oninput(); ip.focus(); } }; ks.appendChild(no);
     w.appendChild(ks); return w;
-  }
-  function cmdHint() {
-    var w = E("div", "pccx"); w.appendChild(E("span", "l", "바로 처리"));
-    ["오늘 9시간", "어제 8.5시간", "장비명 1차 업로드 완료"].forEach(function (x, i) {
-      var b = E("button", null, x); b.type = "button";
-      b.onclick = function () { var ip = D.getElementById("pgq"); if (!ip) return; ip.value = i === 2 ? "" : x; ip.oninput(); ip.focus(); if (i === 2) { ip.placeholder = "예) CC04-168 1차 업로드 완료"; } };
-      w.appendChild(b);
-    });
-    w.appendChild(E("span", "s", "찾기 칸에 이렇게 쓰고 Enter를 누르면 저장합니다"));
-    return w;
   }
   function cmdRun(o) {
     if (!o || !o.ok || ME.busy) return; ME.busy = 1; setTimeout(function () { ME.busy = 0; }, 800);
-    try { closeSearch(); } catch (e) {}
+    try { cpClose(); if (window.SR && SR.open) closeSearch(); } catch (e) {}
     if (o.k === "h") { hSave(o.me, o.ymd, o.v, o.ow); return; }
     if (sget("editPin")) { try { upOpAuto(o.it); } catch (e) {} upDoneFast(o.it, o.s); }
     else openConfirm(o.it, o.s);
@@ -5110,6 +5099,142 @@
     lgBadge();
   })();
   window.pcMeStrip = meStrip;
+
+  /* ───────── 2026-12-08 찾기 창 (Ctrl K · 찾기 버튼): 장비 검색 / 명령어 ─────────
+   *  장비 검색: 치는 동안 이 창에 후보 · Enter = 장비 검색 화면으로 넘어가 전체 결과 · 줄을 누르면 장비 창
+   *  명령어: 화면을 옮기지 않고 이 자리에서 ('오늘 9시간' 저장 · '장비 1차 업로드 완료' · '다음 주 출하' 목록 · '이름 연차' 바로 가기)
+   *  · 입력 칸은 그대로 두고 아래만 다시 그림 (한글 조합이 끊겨 'ㄷㅏㅇ'처럼 풀리던 문제 없음) · 받아 둔 장비 목록으로만 · 서버 요청 없음 */
+  var CP = { mode: "eq", el: null, ip: null, bd: null, sel: -1, rows: [], enter: null };
+  try { CP.mode = localStorage.getItem("pcCpMode") === "cmd" ? "cmd" : "eq"; } catch (e) {}
+  function cpOn() { return !!(CP.el && CP.el.classList.contains("on")); }
+  function cpBuild() {
+    if (CP.el) return;
+    var ov = E("div"); ov.id = "pccp"; var bx = E("div", "cpx"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "찾기"); ov.appendChild(bx);
+    var top = E("div", "cpt"), sg = E("div", "cps");
+    [["eq", "장비 검색"], ["cmd", "명령어"]].forEach(function (m) { var b = E("button", null, m[1]); b.type = "button"; b.dataset.m = m[0]; b.onmousedown = function (e) { e.preventDefault(); cpMode(m[0]); }; sg.appendChild(b); });
+    top.appendChild(sg); top.appendChild(E("span", "cph", "Tab으로 바꿉니다")); bx.appendChild(top);
+    var lb = E("label", "cpi"); lb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
+    var ip = E("input"); ip.type = "text"; ip.setAttribute("autocomplete", "off"); ip.spellcheck = false; lb.appendChild(ip); lb.appendChild(E("kbd", null, "Esc")); bx.appendChild(lb);
+    var bd = E("div", "cpb"); bx.appendChild(bd);
+    var ft = E("div", "cpf"); bx.appendChild(ft);
+    ip.oninput = function () { CP.sel = -1; cpRender(); };
+    ip.onkeydown = cpKey;
+    ov.onmousedown = function (e) { if (e.target === ov) cpClose(); };
+    D.body.appendChild(ov); CP.el = ov; CP.ip = ip; CP.bd = bd; CP.ft = ft;
+  }
+  function cpOpen(mode, val) {
+    cpBuild(); if (mode) CP.mode = mode;
+    CP.ip.value = val || ""; CP.sel = -1; cpMode(CP.mode, true);
+    CP.el.classList.add("on"); setTimeout(function () { try { CP.ip.focus(); } catch (e) {} }, 20);
+    try { loadEquipIndex(false); } catch (e) {}
+  }
+  function cpClose() { if (CP.el) CP.el.classList.remove("on"); try { CP.ip.blur(); } catch (e) {} }
+  function cpMode(m, keep) {
+    CP.mode = m; try { localStorage.setItem("pcCpMode", m); } catch (e) {}
+    qa(".cps button", CP.el).forEach(function (b) { b.classList.toggle("on", b.dataset.m === m); });
+    CP.ip.placeholder = m === "eq" ? "장비명 · 대체 프로젝트 · 담당자 · 업체 (예: 159, HJ92)" : "오늘 9시간 · 장비명 1차 업로드 완료 · 다음 주 출하";
+    CP.ft.innerHTML = "";
+    (m === "eq" ? [["Enter", "장비 검색 화면에서 모두 보기"], ["↑↓", "장비 고르기"], ["Tab", "명령어로"]] : [["Enter", "실행"], ["↑↓", "고르기"], ["Tab", "장비 검색으로"]]).concat([["Esc", "닫기"]]).forEach(function (k) { var s = E("span"); s.appendChild(E("kbd", null, k[0])); s.appendChild(D.createTextNode(k[1])); CP.ft.appendChild(s); });
+    CP.sel = -1; cpRender(); if (!keep) try { CP.ip.focus(); } catch (e) {}
+  }
+  function cpFill(v) { CP.ip.value = v; CP.sel = -1; cpRender(); try { CP.ip.focus(); CP.ip.setSelectionRange(v.length, v.length); } catch (e) {} }
+  function cpKey(e) {
+    if (e.isComposing || e.keyCode === 229) { if (e.key !== "Tab") return; }
+    if (e.key === "Tab") { e.preventDefault(); cpMode(CP.mode === "eq" ? "cmd" : "eq"); return; }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (CP.ip.value) cpFill(""); else cpClose(); return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!CP.rows.length) return; e.preventDefault();
+      CP.sel = e.key === "ArrowDown" ? Math.min(CP.rows.length - 1, CP.sel + 1) : Math.max(-1, CP.sel - 1);
+      CP.rows.forEach(function (r, i) { r.classList.toggle("on", i === CP.sel); }); if (CP.sel >= 0) try { CP.rows[CP.sel].scrollIntoView({ block: "nearest" }); } catch (e2) {}
+      return;
+    }
+    if (e.key === "Enter") { e.preventDefault(); if (CP.sel >= 0 && CP.rows[CP.sel]) CP.rows[CP.sel].click(); else if (CP.enter) CP.enter(); }
+  }
+  function cpEq(r) { cpClose(); setTimeout(function () { try { eqModal(r); } catch (e) { openEquip(r[0]); } }, 30); }
+  function cpToSearch(v) {
+    cpClose();
+    try { openSearch(); $("sq").value = v; var p = D.getElementById("pgq"); if (p) p.value = v; SR.sel = -1; renderSearch(); setTimeout(function () { var p2 = D.getElementById("pgq"); if (p2) { p2.focus(); p2.setSelectionRange(v.length, v.length); } }, 60); } catch (e) { console.error(e); }
+  }
+  function cpRow(r, today, sub, lk) {   // 장비 한 줄
+    var idx = SR.idx, nn = eqNowNext(r, idx.stages, today), si = lk != null ? lk : shipI(), sd = r[5] && r[5][si], dd = sd ? dday(sd) : null;
+    var b = E("button", "cpr" + (r[7] ? " u" : "")); b.type = "button";
+    var a = E("span", "n"); a.appendChild(E("b", null, r[0])); if (r[7]) a.appendChild(E("em", "pu", "긴급")); a.appendChild(E("i", null, r[1] || "")); b.appendChild(a);
+    b.appendChild(E("span", "s", sub != null ? sub : nn.nowI >= 0 ? stName(idx.stages[nn.nowI]) : "시작 전"));
+    var w = E("span", "w"); w.appendChild(D.createTextNode(sd ? (lk != null ? stName(idx.stages[lk]) + " " : "출하 ") + md(sd) : "출하 미정"));
+    if (dd != null) w.appendChild(E("em", "pcdd " + (dd < 0 ? "m" : dd <= 1 ? "r" : dd <= 3 ? "o" : "b"), dd === 0 ? "D-DAY" : dd < 0 ? (lk != null ? "지남" : "출하됨") : "D-" + dd)); b.appendChild(w);
+    b.onmouseenter = function () { CP.sel = CP.rows.indexOf(b); CP.rows.forEach(function (x) { x.classList.toggle("on", x === b); }); };
+    b.onclick = function () { cpEq(r); };
+    CP.rows.push(b); return b;
+  }
+  function cpRender() {
+    var bd = CP.bd; if (!bd) return; bd.innerHTML = ""; CP.rows = []; CP.enter = null;
+    var v = CP.ip.value, qq = normQ(v), idx = window.SR && SR.idx, today = ymdLocal(), T = todayY();
+    if (CP.mode === "eq") {
+      if (!idx) { bd.appendChild(E("div", "cpz", SR && SR.err ? SR.err : "장비 목록을 불러오는 중입니다 (처음 한 번만)")); return; }
+      if (!qq) {
+        var me = myName(), mine = me ? mineRows(me).filter(function (r) { var sd = r[5] && r[5][shipI()]; return !sd || sd >= T; }) : [];
+        mine.sort(function (a, b) { var x = (a[5] && a[5][shipI()]) || "9999", y = (b[5] && b[5][shipI()]) || "9999"; return x < y ? -1 : x > y ? 1 : 0; });
+        if (mine.length) { var h0 = E("div", "cpg"); h0.appendChild(E("b", null, "내 담당 장비")); h0.appendChild(E("span", null, mine.length + "대 · 출하 빠른 순")); bd.appendChild(h0); mine.slice(0, 6).forEach(function (r) { bd.appendChild(cpRow(r, today)); }); }
+        bd.appendChild(E("div", "cpz", "동탄 장비 " + idx.rows.filter(rOk).length + "대에서 찾습니다 · 몇 글자만 쳐도 됩니다"));
+        return;
+      }
+      var hits = srRows(idx, qq, today);
+      var looks = null; try { var cm = cmdParse(v, T); if (cm) looks = 1; else { var si0 = srIntent(v, idx, today, rOk); if (si0.on && (si0.list || si0.jumps.length) && !normQ(si0.rest)) looks = 1; } } catch (e) {}
+      if (looks) { var lk = E("button", "cpnote"); lk.type = "button"; lk.appendChild(E("b", null, "명령어로 보입니다")); lk.appendChild(E("span", null, "Tab을 누르면 명령어로 바로 실행합니다")); lk.onclick = function () { cpMode("cmd"); }; bd.appendChild(lk); }
+      if (!hits.length) { if (!looks) bd.appendChild(E("div", "cpz", "'" + v.trim() + "' 장비를 찾지 못했습니다")); }
+      else {
+        var h = E("div", "cpg"); h.appendChild(E("b", null, "찾은 장비")); h.appendChild(E("span", null, hits.length + "대" + (hits.length > 8 ? " · 위 8대" : ""))); bd.appendChild(h);
+        hits.slice(0, 8).forEach(function (x) { bd.appendChild(cpRow(idx.rows[x.i], today)); });
+        var all = E("button", "cpall"); all.type = "button"; all.textContent = "장비 검색 화면에서 " + hits.length + "대 모두 보기"; all.onclick = function () { cpToSearch(v); }; bd.appendChild(all);
+      }
+      CP.enter = function () { cpToSearch(v); };
+      return;
+    }
+    // 명령어
+    if (!qq) {
+      var G = [["근무시간 저장", ["오늘 9시간", "어제 8.5시간", md(prevWorkD(T)) + " 9시간"]], ["업로드 완료", ["장비명 1차 업로드 완료", "장비명 2차 완료"]], ["일정 보기", ["다음 주 출하", "이번 주 QC", "내일 FRAME 입고"]], ["사람 · 화면", [(myName() || "이름") + " 연차", "업체 현황", "긴급"]]];
+      G.forEach(function (g) {
+        var w = E("div", "cpex"); w.appendChild(E("b", null, g[0])); var cs = E("div");
+        g[1].forEach(function (x) { var b = E("button", null, x); b.type = "button"; b.onmousedown = function (e) { e.preventDefault(); if (/^장비명/.test(x)) { CP.ip.placeholder = "예) CC04-168 " + x.replace(/^장비명\s*/, ""); cpFill(""); } else cpFill(x); }; cs.appendChild(b); });
+        w.appendChild(cs); bd.appendChild(w);
+      });
+      return;
+    }
+    var CM = null; try { CM = cmdEval(cmdParse(v, T), T); } catch (e) { console.error(e); }
+    if (CM) { bd.appendChild(cmdCard(CM)); CP.enter = function () { if (CM.ok) cmdRun(CM); else if (CM.go) { cpClose(); CM.go(); } }; return; }
+    if (!idx) { bd.appendChild(E("div", "cpz", "장비 목록을 불러오는 중입니다 (처음 한 번만)")); return; }
+    var SI = { on: false }; try { SI = srIntent(v, idx, today, rOk); } catch (e) { console.error(e); }
+    if (SI.on && SI.list) {
+      var LS = SI.list, rows = LS.hits.map(function (h2) { return idx.rows[h2.i]; });
+      var hg = E("div", "cpg"); hg.appendChild(E("b", null, LS.title)); hg.appendChild(E("span", null, rows.length + "대 · " + md(LS.range.a) + " ~ " + md(LS.range.b) + " · 날짜 빠른 순")); bd.appendChild(hg);
+      if (!rows.length) bd.appendChild(E("div", "cpz", "이 기간에 " + LS.label + " 일정이 잡힌 장비가 없습니다"));
+      rows.slice(0, 10).forEach(function (r) { bd.appendChild(cpRow(r, today, null, LS.k)); });
+      if (rows.length) {
+        var openL = function () { cpClose(); listWin(LS.title, md(LS.range.a) + " ~ " + md(LS.range.b) + " · 날짜 빠른 순", rows, function (r) { var d = r[5] && r[5][LS.k]; return stName(idx.stages[LS.k]) + (d ? " " + md(d) : ""); }); };
+        var al = E("button", "cpall"); al.type = "button"; al.textContent = rows.length > 10 ? "창에서 " + rows.length + "대 모두 보기" : "창에서 크게 보기"; al.onclick = openL; bd.appendChild(al);
+        CP.enter = openL;
+      }
+      return;
+    }
+    if (SI.on && SI.jumps.length) {
+      var hj = E("div", "cpg"); hj.appendChild(E("b", null, "바로 가기")); hj.appendChild(E("span", null, "Enter = 첫 번째")); bd.appendChild(hj);
+      SI.jumps.slice(0, 4).forEach(function (j) {
+        var b = E("button", "cpr j"); b.type = "button"; var a = E("span", "n"); a.appendChild(E("b", null, j.t)); b.appendChild(a); b.appendChild(E("span", "s", j.s || ""));
+        b.onmouseenter = function () { CP.sel = CP.rows.indexOf(b); CP.rows.forEach(function (x) { x.classList.toggle("on", x === b); }); };
+        b.onclick = function () { cpClose(); try { if (window.SR && SR.open) closeSearch(true); } catch (e) {} j.go(); }; CP.rows.push(b); bd.appendChild(b);
+      });
+      CP.enter = function () { CP.rows[0].click(); };
+      return;
+    }
+    var z = E("div", "cpz"); z.appendChild(D.createTextNode("알아듣지 못한 명령어입니다. 장비명이면 Tab을 눌러 장비 검색으로 찾습니다.")); bd.appendChild(z);
+    CP.enter = function () { cpMode("eq"); };
+  }
+  window.pcCpOpen = cpOpen;
+  /* 찾기 버튼 · Ctrl K → 이 창 (장비 검색 화면은 Enter로) */
+  (function () {
+    var sb0 = D.getElementById("pcsrch"); if (sb0) sb0.onclick = function () { if (cpOn()) cpClose(); else cpOpen(); };
+    var fb = D.getElementById("pcfind"); if (fb) fb.onclick = function () { if (cpOn()) cpClose(); else cpOpen(); };
+  })();
 })();
 /* 2026-12-02 좁은 PC 창(1180px 이하)에서 목록 · 상세가 위아래로 쌓였을 때: 목록에서 고르면 아래 상세로 부드럽게 내려감 */
 (function () {

@@ -3352,12 +3352,6 @@ html.pcx #srch .srjn{font-size:12.5px;color:var(--pcsub);margin:2px 2px 0}
 .pccmd .ks button.p{background:var(--pcacc);border-color:var(--pcacc);color:#fff}
 .pccmd .ks button:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
 @keyframes pccIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.pccx{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:12px 0 0;font-size:12px;color:var(--pcmute)}
-.pccx .l{font-weight:800;color:var(--pcsub);margin-right:2px}
-.pccx button{all:unset;cursor:pointer;padding:4px 9px;border-radius:7px;border:1px solid var(--pcline);background:var(--pcpane);color:var(--pcink);font-size:12px;font-weight:600}
-.pccx button:hover{border-color:var(--pcacc)}
-.pccx button:focus-visible{outline:2px solid var(--pcacc)}
-.pccx .s{margin-left:4px}
 
 /* 오늘 내가 한 일 */
 #pclogb{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 12px;margin-right:-4px;border-radius:8px;border:1px solid var(--pcline);font-size:12px;font-weight:700;color:var(--pcink);background:var(--pcpane);white-space:nowrap}
@@ -3391,3 +3385,53 @@ html.pcx #srch .srjn{font-size:12.5px;color:var(--pcsub);margin:2px 2px 0}
 #pclog .lgz b{font-size:14px}
 #pclog .lgz span{font-size:12.5px;line-height:1.55;color:var(--pcmute)}
 @keyframes lgIn{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+
+/* 근무시간 화면이 찾기 화면 뒤에 같이 보이던 것 (display:grid!important가 숨김을 이김) */
+html.pcx #hours.pcw[style*="none"],html.pcx.pcpg #hours.pcw[style*="none"]{display:none!important}
+
+/* 2026-12-08 찾기 창 (Ctrl K): 장비 검색 / 명령어 */
+#pccp{position:fixed;inset:0;z-index:88;display:flex;justify-content:center;align-items:flex-start;padding-top:11vh;background:rgba(0,0,0,0);pointer-events:none;transition:background .18s}
+#pccp.on{background:rgba(0,0,0,.42);pointer-events:auto}
+#pccp .cpx{width:min(720px,calc(100vw - 48px));max-height:76vh;display:flex;flex-direction:column;background:var(--pcpane);border:1px solid var(--pcline);border-radius:16px;box-shadow:0 30px 90px rgba(0,0,0,.45);color:var(--pcink);overflow:hidden;opacity:0;transform:translateY(-8px) scale(.985);transition:opacity .16s,transform .2s cubic-bezier(.2,.8,.2,1)}
+#pccp.on .cpx{opacity:1;transform:none}
+#pccp:not(.on) .cpx{visibility:hidden;transition:opacity .16s,transform .2s,visibility 0s .2s}
+#pccp .cpt{display:flex;align-items:center;gap:10px;padding:12px 14px 0}
+#pccp .cps{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--pcsoft);border:1px solid var(--pcline2)}
+#pccp .cps button{all:unset;cursor:pointer;height:28px;padding:0 14px;border-radius:7px;font-size:13px;font-weight:700;color:var(--pcsub);transition:background .15s,color .15s}
+#pccp .cps button.on{background:var(--pcpane);color:var(--pcink);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+#pccp .cps button:focus-visible{outline:2px solid var(--pcacc)}
+#pccp .cph{font-size:11.5px;color:var(--pcmute)}
+#pccp .cpi{display:flex;align-items:center;gap:10px;margin:10px 14px 0;padding:0 12px;height:48px;border:1px solid var(--pcline);border-radius:11px;background:var(--pcsoft);color:var(--pcmute)}
+#pccp .cpi:focus-within{border-color:var(--pcacc)}
+#pccp .cpi svg{width:17px;height:17px;flex:none}
+#pccp .cpi input{all:unset;flex:1;min-width:0;font-size:16px;font-weight:600;color:var(--pcink)}
+#pccp .cpi input::placeholder{color:var(--pcmute);font-weight:500}
+#pccp .cpi kbd{font:inherit;font-size:11px;font-weight:600;border:1px solid var(--pcline);border-radius:5px;padding:2px 5px;color:var(--pcsub)}
+#pccp .cpb{flex:1;overflow:auto;padding:8px 8px 10px;min-height:120px}
+#pccp .cpg{display:flex;align-items:baseline;gap:8px;padding:10px 10px 6px;font-size:12px;color:var(--pcsub)}
+#pccp .cpg b{font-size:12.5px;font-weight:800;color:var(--pcink)}
+#pccp .cpz{padding:22px 12px;font-size:13px;line-height:1.55;color:var(--pcmute);text-align:center}
+#pccp .cpr{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px) 150px;align-items:center;gap:12px;width:100%;padding:9px 10px;border-radius:9px;cursor:pointer;font-size:13px}
+#pccp .cpr.j{grid-template-columns:minmax(0,1fr) auto}
+#pccp .cpr.on,#pccp .cpr:focus-visible{background:var(--pcaccS);outline:0}
+#pccp .cpr .n{display:flex;align-items:baseline;gap:7px;min-width:0}
+#pccp .cpr .n b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pccp .cpr .n i{font-style:normal;font-size:12px;color:var(--pcmute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pccp .cpr .n em.pu{font-style:normal;font-size:11px;font-weight:800;color:var(--pcbad)}
+#pccp .cpr .s{font-size:12px;color:var(--pcsub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pccp .cpr .w{display:flex;justify-content:flex-end;align-items:center;gap:7px;font-size:12px;color:var(--pcsub);font-variant-numeric:tabular-nums;white-space:nowrap}
+#pccp .cpall{all:unset;box-sizing:border-box;display:block;width:100%;margin-top:4px;padding:10px;border-radius:9px;font-size:12.5px;font-weight:700;color:var(--pcacc);cursor:pointer;text-align:center;border-top:1px solid var(--pcline2)}
+#pccp .cpall:hover{background:var(--pcsoft)}
+#pccp .cpnote{all:unset;box-sizing:border-box;display:flex;align-items:baseline;gap:10px;width:100%;margin:2px 0 4px;padding:10px 12px;border-radius:9px;background:var(--pcaccS);cursor:pointer;font-size:12.5px}
+#pccp .cpnote b{color:var(--pcacc);font-weight:800}
+#pccp .cpnote span{color:var(--pcsub)}
+#pccp .cpex{display:grid;grid-template-columns:110px minmax(0,1fr);align-items:baseline;gap:10px;padding:10px 10px;border-bottom:1px solid var(--pcline2)}
+#pccp .cpex:last-child{border-bottom:0}
+#pccp .cpex b{font-size:12.5px;font-weight:800;color:var(--pcsub)}
+#pccp .cpex div{display:flex;flex-wrap:wrap;gap:6px}
+#pccp .cpex button{all:unset;cursor:pointer;padding:5px 10px;border-radius:7px;border:1px solid var(--pcline);font-size:12.5px;font-weight:600;color:var(--pcink)}
+#pccp .cpex button:hover{border-color:var(--pcacc);color:var(--pcacc)}
+#pccp .pccmd{margin:6px 4px 4px}
+#pccp .cpf{display:flex;gap:16px;padding:10px 16px;border-top:1px solid var(--pcline2);font-size:11.5px;color:var(--pcmute)}
+#pccp .cpf span{display:inline-flex;align-items:center;gap:6px}
+#pccp .cpf kbd{font:inherit;font-size:10.5px;font-weight:700;border:1px solid var(--pcline);border-radius:5px;padding:1px 5px;color:var(--pcsub)}
