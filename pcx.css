@@ -3531,3 +3531,4 @@ html.pcx[data-pct="light"] #pcotm .wst{background:#E6E8EC}
 #pcotm .wbn.wr{background:var(--pcwarnS);color:var(--pcwarn)}
 #pcotm .wst.ld::after{content:"KPI관리 (주보용)에서 새로 받는 중입니다";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--pcbg) 78%,transparent);color:var(--pcink);font-size:15px;font-weight:800;z-index:3}
 #pcotm .wsw .wchg{outline:2.5px solid #F59E0B;outline-offset:1px;box-shadow:0 0 0 6px rgba(245,158,11,.18)}
+#pcotm .wld em{font-style:normal;font-size:12px;color:var(--pcmute);font-variant-numeric:tabular-nums}

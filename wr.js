@@ -156,7 +156,7 @@
   }
   // 사업부 카드 · 주차 표 문구 (성남 · 동탄 같은 모양)
   function siteTxt(d, key) {
-    var cv = (d.cards && d.cards[key] && d.cards[key].val) || (key === "dt" && d.card && d.card.val) || [], ty = (d.type && d.type[key]) || [], m = d.month ? +d.month.slice(5, 7) : +todayY().slice(5, 7);
+    var cv = key === "sn" ? ["", 0, 0, 0, 0, 0, null, 0, 0, 0] : (d.cards && d.cards[key] && d.cards[key].val) || (d.card && d.card.val) || [], ty = (d.type && d.type[key]) || [], m = d.month ? +d.month.slice(5, 7) : +todayY().slice(5, 7);
     var c = { goal: cv[1], cum: cv[2], rate: cv[3], ok: cv[4], ng: cv[5], pr: cv[6], wk: cv[7], robot: cv[8], conv: cv[9] }, n = (+c.ok || 0) + (+c.ng || 0);
     return { lab0: m + "월 누적 출하", v0: wrN(c.cum || 0) + "대", s0: "목표 " + wrN(c.goal) + "대 · 달성 " + wrP(c.rate), v1: wrN(c.ok || 0) + "대", s1: "미준수 " + wrN(c.ng || 0) + "대", v2: n ? wrP(c.pr) : "-", red2: n > 0 && +c.pr < .98,
       v3: (c.conv == null || c.conv === "" ? "-" : (+c.conv).toFixed(1)) + "대", s3: "FULL " + wrN(ty[1] || 0) + "·EFEM " + wrN(ty[2] || 0) + "·PROC " + wrN(ty[3] || 0) + (+ty[4] ? "·로봇 " + wrN(ty[4]) : ""), robot: wrN(c.robot || 0) };
@@ -207,7 +207,7 @@
     if (res.s2) {
       var doc = docOf(pk, res.s2), pl = planOf(d);
       one(doc, "Text 0", "제조본부 | " + c.m + "월 장비 출하 실적 현황 (성남·동탄)"); one(doc, "Text 1", wkTxt);
-      var Ts = site(doc, "sn", "성남", weeksRows(d.weeksSn));
+      var Ts = site(doc, "sn", "성남", weeksRows(d.weeks).map(function (w) { return { w: w.w, goal: 0, act: 0, ok: 0, ng: 0, pr: "-", sum: w.sum, emp: false }; }));   // 2026-12-08 성남은 숫자를 받지 않고 모두 0
       one(doc, "성남 비고", "※ 준수·준수율 ACM장비 기준 (단품로봇 " + Ts.robot + "대) · 환산: FULL 1, EFEM·PROC 0.5");
       var Td = site(doc, "dt", "동탄", weeksRows(d.weeks));
       one(doc, "동탄 비고", "※ 준수·준수율은 ACM장비 기준 (단품로봇 출하 " + Td.robot + "대) · 프레임 선입고 장비는 실제 투입일 기준" + (pl.length ? " · 금주 출하 예정 " + pl.length + "대 별도" : ""));
@@ -224,7 +224,7 @@
       // TYPE별 출하표
       var tyGf = shapeBy(doc, "TYPE별 출하표"), ty = d.type || {};
       if (!tyGf) res.miss.push("TYPE별 출하표"); else {
-        var trs2 = rowsOf(tyGf).slice(1), rowsD = [[c.m + "월", ty.sn, "성남 "], [c.m + "월", ty.dt, "동탄 "], [c.m + "월 합계", ty.sum, ""], [yr + " 누적", ty.cum, ""]];
+        var trs2 = rowsOf(tyGf).slice(1), rowsD = [[c.m + "월", ["", 0, 0, 0, 0, 0, 0], "성남 "], [c.m + "월", ty.dt, "동탄 "], [c.m + "월 합계", ty.sum, ""], [yr + " 누적", ty.cum, ""]];
         rowsD.forEach(function (rd, i) { var tr = trs2[i]; if (!tr) return; var tcs = kids(tr, X.A, "tc"), v = rd[1] || []; cellSet(tcs[0], rd[2] + rd[0], 1, "222222"); for (var k = 1; k <= 6 && k < tcs.length; k++) cellSet(tcs[k], v[k] == null ? "" : k === 6 ? (+v[k]).toFixed(1) : wrN(v[k]), i >= 2 ? 1 : 0, k === 6 ? "1F4E79" : "222222"); });
         res.fill.add(tyGf); res.n++;
       }
@@ -567,7 +567,8 @@
     D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
     try { var nv = q('.nv[data-k="wr"]', H.rail); qa(".nv", H.rail).forEach(function (b) { b.classList.toggle("on", b === nv); }); } catch (e) {}
     function status(t, bad) { fl.textContent = t; fl.className = "l" + (bad ? " bad" : ""); }
-    stage.innerHTML = '<div class="wld"><i></i><span>주간 보고 PPT를 여는 중입니다</span></div>';
+    var wT = null;
+    function waitOn() { var t0 = Date.now(); stage.innerHTML = '<div class="wld"><i></i><span>KPI관리 (주보용)에서 최신 숫자를 받는 중입니다</span><em>0초</em></div>'; clearInterval(wT); wT = setInterval(function () { var e = q(".wld em", stage); if (!e) { clearInterval(wT); return; } e.textContent = Math.floor((Date.now() - t0) / 1000) + "초"; }, 500); }
     // 슬라이드 맞춤 크기
     function fit() { var sl = q(".wsw", stage); if (!sl || !S.pk) return; var r = stage.getBoundingClientRect(), k = Math.min((r.width - 48) / BASEW, (r.height - 40) / (BASEW * S.pk.H / S.pk.W)); sl.style.transform = "scale(" + k + ")"; sl.parentNode.style.width = (BASEW * k) + "px"; sl.parentNode.style.height = (BASEW * S.pk.H / S.pk.W * k) + "px"; }
     var ro = window.ResizeObserver ? new ResizeObserver(fit) : null; if (ro) ro.observe(stage); else window.addEventListener("resize", fit);
@@ -630,9 +631,10 @@
         side.appendChild(cb);
       }
       // 이번 달 출하 · 금주 예정 (확인용)
-      var lb = E("div", "sc"); lb.appendChild(E("h5", null, c.m + "월 동탄 출하 " + (d.ship || []).length + "대 · 금주 예정 " + pl.length + "대"));
+      var shipDt = (d.ship || []).filter(function (x) { return siteOf(x.n) === "동탄"; });
+      var lb = E("div", "sc"); lb.appendChild(E("h5", null, c.m + "월 동탄 출하 " + shipDt.length + "대 · 금주 예정 " + pl.length + "대"));
       var ul = E("ul", "eq");
-      (d.ship || []).forEach(function (s) { var li = E("li"); li.appendChild(E("b", null, nm(s.n))); li.appendChild(E("span", null, md(s.d) + " " + dw(s.d) + " · " + (s.ok === "준수" ? "준수" : s.ok === "지연" ? "미준수 " + (s.gap || "") : "출하"))); if (s.ok === "지연") li.className = "ng"; ul.appendChild(li); });
+      shipDt.forEach(function (s) { var li = E("li"); li.appendChild(E("b", null, nm(s.n))); li.appendChild(E("span", null, md(s.d) + " " + dw(s.d) + " · " + (s.ok === "준수" ? "준수" : s.ok === "지연" ? "미준수 " + (s.gap || "") : "출하"))); if (s.ok === "지연") li.className = "ng"; ul.appendChild(li); });
       pl.forEach(function (s) { var li = E("li", "pl"); li.appendChild(E("b", null, nm(s.n))); li.appendChild(E("span", null, md(s.d) + " " + dw(s.d) + " · 예정" + (s.wd != null ? " · Work Day " + s.wd + "/" + s.std + "일" : ""))); ul.appendChild(li); });
       if (!ul.childNodes.length) ul.appendChild(E("li", "z", "이번 달 동탄 출하 장비가 아직 없습니다."));
       lb.appendChild(ul); lb.appendChild(E("p", "sm", "확인용 목록이며 PPT에는 들어가지 않습니다.")); side.appendChild(lb);
@@ -642,7 +644,7 @@
       var c0 = S.d ? cardOf(S.d) : null;
       fnm.textContent = "제조본부 주간 보고" + (c0 ? " · " + c0.m + "월 " + (S.d.wk || "") + "주차" : "");
       bD.textContent = S.d && S.d.base ? "보고 기준일 " + md(S.d.base) + "(" + dw(S.d.base) + ")" : "보고 기준일";
-      fsub.textContent = S.d ? "제조1팀 KPI관리 (주보용) 숫자로 자동으로 채웠습니다 · " + (S.d.at || "") + " 기준" : "";
+      fsub.textContent = S.d ? "제조1팀 KPI관리 (주보용)에서 " + (S.d.at || "") + "에 받은 최신 숫자로 채웠습니다" : "";
     }
     // 채운 칸의 지금 글자 · 차트 숫자 (새로 받기 · 기준일 바꾼 뒤 무엇이 바뀌었는지 비교)
     function snapOf(res) { var o = {}; if (!res) return o; res.fill.forEach(function (el) { var nmE = all(el, X.P, "cNvPr")[0], key = (nmE ? nmE.getAttribute("name") : "") + "|" + yOf(el); o[key] = res.ctext.get(el) || textOf(el); }); return o; }
@@ -661,8 +663,9 @@
         }
         if (!keep) { var i2 = pk.slides.indexOf(S.res.s2); S.cur = i2 >= 0 ? i2 : 0; }
         if (S.cur >= pk.slides.length) S.cur = 0;
-        header(); drawAll(); drawSide();
+        clearInterval(wT); header(); drawAll(); drawSide();
         bS.disabled = false;
+        if (S.d && S.d.loading) notice("KPI관리 (주보용)가 생산관리 자료를 아직 불러오는 중이라 숫자가 0으로 보일 수 있습니다. 잠시 뒤 새로 받기를 누릅니다.", true);
         status(S.res.s2 || S.res.s3 ? "KPI관리 (주보용) 숫자로 " + S.res.n + "곳을 채웠습니다 · " + (Date.now() - t0) + "ms" : "틀에서 채울 칸을 찾지 못했습니다.", !(S.res.s2 || S.res.s3));
         return nChg;
       }, function (e) { bS.disabled = false; status((e && e.message) || "PPT를 열지 못했습니다.", true); console.error(e); });
@@ -685,7 +688,7 @@
         var v = (window.PCX_V || ""); return fetch("wr_tpl.pptx?v=" + encodeURIComponent(v)).then(function (r) { if (!r.ok) throw new Error("기본 틀을 받지 못했습니다."); return r.arrayBuffer(); }).then(function (b) { S.src = { name: "기본 틀", buf: b, at: Date.now(), tpl: true }; });
       });
     }
-    function start() { status("주간 보고 PPT를 여는 중입니다"); return Promise.all([S.src ? null : srcLoad(), S.d ? null : loadData(false), zipLib()]).then(function () { return refill(false); }, function (e) { status((e && e.message) || "열지 못했습니다.", true); }); }
+    function start() { status("KPI관리 (주보용)에서 최신 숫자를 받는 중입니다"); waitOn(); return Promise.all([S.src ? null : srcLoad(), loadData(true), zipLib()]).then(function () { if (!S.d) { clearInterval(wT); stage.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "최신 숫자를 받지 못했습니다. " + (S.err || ""))); var bb = E("button", "pb", "다시 받기"); bb.type = "button"; bb.onclick = function () { start(); }; eb.appendChild(bb); stage.appendChild(eb); return; } return refill(false); }, function (e) { status((e && e.message) || "열지 못했습니다.", true); }); }
     // 📅 보고 기준일 바꾸기 → KPI관리 (주보용) 보고 기준일 칸에 바로 씀 → 주차 · 금주 기간 · 숫자가 그 날짜로 다시 계산됨
     function basePop() {
       var old = q(".wdp", hd); if (old) { old.parentNode.removeChild(old); return; }
@@ -744,7 +747,7 @@
     function close() { D.removeEventListener("keydown", key, true); if (ro) ro.disconnect(); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { H.pcSync(); } catch (e) {} }
     bX.onclick = close; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
     drawSide();
-    if (S.d) loadData(false);   // 5분 캐시 · 열 때마다 조용히 확인
+    S.d = null; S.res = null; S.chg = null;   // 열 때마다 최신 숫자를 받은 뒤에만 보여 줌 (예전 숫자를 먼저 보여 주지 않음)
     start();
   }
   window.WRP = { open: open, _fill: fillPack, _open: openPack, _build: buildFile, _draw: drawSlide };
