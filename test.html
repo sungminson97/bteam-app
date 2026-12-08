@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-08-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-08-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -10571,6 +10571,22 @@ function layDup(C, live, T) {
   });
   return hit.sort(function (a, b) { return a.inD < b.inD ? -1 : a.inD > b.inD ? 1 : 0; });
 }
+/* 🔜 2026-12-08 다음 입고 · 자리 바뀜: 자리마다 다음 장비 (FRAME 입고가 아직 안 된 장비 중 입고일이 가장 빠른 것)
+ *  지금 장비의 PACKING 날과 비교 → 같은 날이거나 그 전이면 빨강 · 다음 날이면 주황 (동탄 대시보드와 같은 기준) · 받아 둔 장비 목록으로만 */
+function layPackOf(o) { try { var SK = (SR.idx.stages || []).map(function (s) { return s[0]; }), k = SK.indexOf("pack"); return k >= 0 && o.r && o.r[5] ? o.r[5][k] || "" : ""; } catch (e) { return ""; } }
+function layNext(SM, T) {
+  var out = [], byIn = function (a, b) { var x = a.inD || "9999", y = b.inD || "9999"; return x < y ? -1 : x > y ? 1 : 0; };
+  LAYP.forEach(function (pp) {
+    var si = SM[pp.id] || {}, fu = (si.live || []).filter(function (e) { return !(e.inD && e.inD <= T); }).sort(byIn); if (!fu.length) return;
+    var A = si.cur ? [si.cur].concat(si.others || []) : [], pk = "", oD = "", nx = fu[0], sw;
+    A.forEach(function (o) { var d = layPackOf(o); if (d > pk) pk = d; if (o.out > oD) oD = o.out; });
+    if (!A.length) sw = { lv: "", t: "빈 자리에 입고", g: null };
+    else if (!pk || !nx.inD) sw = { lv: "", t: pk ? "입고일 미정" : "PACKING 날짜 없음", g: null };
+    else { var g = Math.round(layDay(nx.inD) - layDay(pk)); sw = { lv: g <= 0 ? "r" : g === 1 ? "o" : "", g: g, t: g < 0 ? "PACKING보다 " + (-g) + "일 먼저 입고" : g === 0 ? "PACKING 당일 입고" : g === 1 ? "PACKING 다음 날 입고" : "PACKING " + g + "일 뒤 입고" }; }
+    out.push({ id: pp.id, si: si, A: A, pk: pk, out: oD, nx: nx, w: fu.length, sw: sw });
+  });
+  return out.sort(function (a, b) { return byIn(a.nx, b.nx) || (a.id < b.id ? -1 : 1); });
+}
 // 칸을 눌렀을 때: 장비가 2대 이상이면 고르는 창
 function layPick(id, list) {
   if (list.length < 2) { if (list[0]) openEquip(list[0].n); return; }
@@ -10760,6 +10776,25 @@ function renderLay() {
   cd.appendChild(lg);
   box.appendChild(cd);
   if (sx) wrap.scrollLeft = sx;
+  // 🔜 다음 입고 · 자리 바뀜 (FRAME 입고 빠른 순)
+  var NL = layNext(SM, T);
+  if (NL.length) {
+    var nc = el("div", "card layl"), nR = NL.filter(function (x) { return x.sw.lv === "r"; }).length;
+    nc.appendChild(el("b", "layt", "다음 입고 · 자리 바뀜"));
+    nc.appendChild(el("div", "hint", "자리마다 다음에 들어올 장비입니다 · FRAME 입고 빠른 순" + (nR ? " · PACKING 날 입고 " + nR + "자리" : "")));
+    NL.forEach(function (x) {
+      var row = el("button", "layr"); row.type = "button"; row.appendChild(el("span", "lid", x.id));
+      var m = el("span", "lm"), b = el("b"); urgName(b, x.nx.n, x.nx.u); m.appendChild(b);
+      m.appendChild(el("small", null, [x.nx.inD ? "FRAME 입고 " + layMd(x.nx.inD) : "입고일 미정", x.w > 1 ? "외 " + (x.w - 1) + "대 대기" : ""].filter(Boolean).join(" · ")));
+      m.appendChild(el("small", null, x.A.length ? "지금 " + x.A.map(function (o) { return o.n; }).join(" · ") + (x.pk ? " · PACKING " + layMd(x.pk) : "") + (x.out ? " · 출하 " + layMd(x.out) : "") : "지금 빈 자리"));
+      row.appendChild(m);
+      var tg = el("span", "lst", x.sw.lv === "r" ? (x.sw.g < 0 ? "PACKING 전" : "PACKING 당일") : x.sw.lv === "o" ? "다음 날" : x.A.length ? (x.sw.g != null ? x.sw.g + "일 뒤" : "-") : "빈 자리");
+      tg.style.setProperty("--c", x.sw.lv === "r" ? "#ef4444" : x.sw.lv === "o" ? "#f59e0b" : x.A.length ? "#94a3b8" : "#3b82f6"); tg.title = x.sw.t; row.appendChild(tg);
+      row.onclick = function () { layPick(x.id, [x.nx].concat(x.A)); };
+      nc.appendChild(row);
+    });
+    box.appendChild(nc);
+  }
   // 자리별 장비 (목록)
   var ls = el("div", "card layl");
   ls.appendChild(el("b", "layt", "자리별 장비"));
@@ -12913,10 +12948,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-08-3";
+var APP_VER = "2026-12-08-4";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-08-4", ["배치도에 '다음 입고 · 자리 바뀜'을 더했습니다 · 자리마다 다음에 들어올 장비와 FRAME 입고일을 보고, PACKING 날 바로 들어오면 빨강(다음 날은 주황)으로 알려 드립니다"]],
   ["2026-12-08-3", ["PC 찾기(Ctrl K)를 장비 검색 · 명령어 두 가지로 나눴습니다 (Tab으로 바꿉니다)", "명령어에서는 화면을 옮기지 않고 그 자리에서 '오늘 9시간' 저장 · 업로드 완료 · '다음 주 출하' 목록을 봅니다", "장비 검색 칸에 한글을 칠 때 글자가 'ㄷㅏㅇ'처럼 풀리던 문제를 고쳤습니다", "찾기 화면 아래에 근무시간 표가 같이 보이던 문제를 고쳤습니다"]],
   ["2026-12-08-2", ["입고 불출에서 장비를 고르면 뒤에서 미리 받던 자료보다 먼저 받아 기다리는 시간이 줄었습니다 (처음 열 때 장비 목록도 더 빨리 뜹니다)"]],
   ["2026-12-08-1", ["PC 대시보드 맨 위에 내 오늘(오늘 내 공정 · 업로드 남음 · 근무시간 · 이번 주 52시간)을 한 줄로 보여 드립니다", "내가 담당인 장비의 공정 날짜가 어제와 달라지면 늦어짐 · 당겨짐으로 알려 드립니다", "PC 찾기 칸(Ctrl K)에 '오늘 9시간' · '장비명 1차 업로드 완료'처럼 쓰고 Enter를 누르면 바로 저장합니다", "PC 위쪽 '오늘 한 일'에서 오늘 저장한 근무시간 · 업로드 완료 · 작업자를 보고 잘못 누른 것은 바로 되돌립니다"]],

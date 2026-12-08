@@ -4512,6 +4512,26 @@
     var lg = E("div", "lylg"); LAYS.forEach(function (s, k) { var sp = E("span"); var ii = E("i"); ii.style.background = LAYC[k]; sp.appendChild(ii); sp.appendChild(D.createTextNode(LSN(k))); lg.appendChild(sp); }); var lp = E("span", "q"); lp.appendChild(E("i")); lp.appendChild(D.createTextNode("점선 = 입고 예정")); lg.appendChild(lp); var lp2 = E("span", "q2"); lp2.appendChild(E("i")); lp2.appendChild(D.createTextNode("아래 칸 = 공정 진행")); lg.appendChild(lp2); pane0.appendChild(lg);
     requestAnimationFrame(function () { qa("#lay .lyc .n, #lay .lyc .ml2 b").forEach(function (b) { var f = parseFloat(getComputedStyle(b).fontSize), n = 0; while (b.scrollWidth > b.clientWidth + 1 && f > 10 && n++ < 8) { f -= 1; b.style.fontSize = f + "px"; } }); });   // 긴 이름은 칸에 맞게 글자만 줄임
     g.appendChild(pane0);
+    try {   // 🔜 2026-12-08 다음 입고 · 자리 바뀜 (FRAME 입고 빠른 순 · PACKING 날 입고는 빨강)
+      var NL = layNext(SM, T);
+      if (NL.length) {
+        var nR = NL.filter(function (x) { return x.sw.lv === "r"; }).length, nO = NL.filter(function (x) { return x.sw.lv === "o"; }).length;
+        var pn = E("div", "pcpane lynx"), ph = E("div", "pcph"); ph.appendChild(E("h2", null, "다음 입고 · 자리 바뀜")); ph.appendChild(E("span", "c", "자리마다 다음에 들어올 장비 · FRAME 입고 빠른 순 · " + NL.length + "자리" + (nR ? " · PACKING 날(또는 전)에 입고 " + nR + "자리" : "") + (nO ? " · 다음 날 입고 " + nO + "자리" : ""))); pn.appendChild(ph);
+        var tt = tb0([["자리", "", "64px"], ["지금 장비", ""], ["PACKING", "nm", "92px"], ["출하", "nm", "92px"], ["다음 장비", ""], ["FRAME 입고", "nm", "96px"], ["확인", "", "140px"]]);
+        NL.forEach(function (x, k) {
+          var tr = E("tr", "r" + (x.sw.lv === "r" ? " u" : "")); tr.style.setProperty("--ri", Math.min(k, 30));
+          var c0 = td(tr, "", "pn"); c0.textContent = x.id;
+          var c1 = td(tr, ""); c1.textContent = ""; if (x.A.length) x.A.forEach(function (o, j) { if (j) c1.appendChild(E("br")); c1.appendChild(E("b", null, o.n)); }); else c1.appendChild(E("span", "mut", "빈 자리"));
+          td(tr, x.pk ? md(x.pk) : "-", "nm"); td(tr, x.out ? md(x.out) : "-", "nm");
+          var c4 = td(tr, ""); c4.textContent = ""; c4.appendChild(E("b", null, x.nx.n)); if (x.w > 1) { c4.appendChild(D.createTextNode(" ")); c4.appendChild(pill("외 " + (x.w - 1) + "대", "")); }
+          var c5 = td(tr, "", "nm"); c5.textContent = ""; c5.appendChild(E("b", null, x.nx.inD ? md(x.nx.inD) : "미정"));
+          var tg = x.sw.lv ? pill(x.sw.g < 0 ? "PACKING 전 입고" : x.sw.g === 0 ? "PACKING 당일" : "PACKING 다음 날", x.sw.lv === "r" ? "r" : "w") : x.A.length ? E("span", "mut", x.sw.g != null ? "PACKING " + x.sw.g + "일 뒤" : x.sw.t) : pill("빈 자리에 입고", "b"); tg.title = x.sw.t; td(tr, tg);
+          tr.onclick = function () { layPick(x.id, [x.nx].concat(x.A)); };
+          tt[1].appendChild(tr);
+        });
+        var tw = E("div", "srw"); tw.appendChild(tt[0]); pn.appendChild(tw); g.appendChild(pn);
+      }
+    } catch (eNl) { console.error(eNl); }
     qa("button", seg).forEach(function (b, k) { var key = ["all", "시노드", "동오정밀", "미지정"][k]; if (key !== "all") { b.appendChild(E("small", null, String(vc[key]))); if (!vc[key] && key === "미지정") b.style.display = "none"; } });
     LS.list = null; layIns2(pgPanel(11)); pgShow();
   };
