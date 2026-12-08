@@ -3532,3 +3532,17 @@ html.pcx[data-pct="light"] #pcotm .wst{background:#E6E8EC}
 #pcotm .wst.ld::after{content:"KPI관리 (주보용)에서 새로 받는 중입니다";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--pcbg) 78%,transparent);color:var(--pcink);font-size:15px;font-weight:800;z-index:3}
 #pcotm .wsw .wchg{outline:2.5px solid #F59E0B;outline-offset:1px;box-shadow:0 0 0 6px rgba(245,158,11,.18)}
 #pcotm .wld em{font-style:normal;font-size:12px;color:var(--pcmute);font-variant-numeric:tabular-nums}
+
+/* 2026-12-08 배치도 위 줄 (업체 · 보기 왼쪽 · 자리 수 오른쪽) · 다음 입고 보기 */
+#lay .lytb{display:flex;align-items:center;justify-content:space-between;gap:10px 20px;flex-wrap:wrap;margin:0 0 14px}
+#lay .lytb .tbl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#lay .lytb .tbl>b{font-size:12.5px;font-weight:700;color:var(--pcsub)}
+#lay .lytb .tbl>b+.pseg{margin-right:10px}
+#lay .lytb .pseg small.r{color:#ef4444;font-weight:800}
+#lay .lytb .tbr{display:flex;align-items:center;gap:18px;font-size:12.5px;font-weight:600;color:var(--pcsub);font-variant-numeric:tabular-nums;white-space:nowrap}
+#lay .lytb .tbr b{margin:0 3px;font-size:14px;font-weight:800;color:var(--pcink)}
+#lay .lytb .tbr span.r b{color:#ef4444}#lay .lytb .tbr span.o b{color:#d97706}
+#lay .lys.keep{opacity:.3}
+#lay .lys.swr .lyc.pre{border:1.5px dashed #ef4444;background:rgba(239,68,68,.08);opacity:1}
+#lay .lys.swo .lyc.pre{border:1.5px dashed #f59e0b;background:rgba(245,158,11,.08);opacity:1}
+#lay .lylg .w i{width:13px;height:9px;border-radius:3px;border:1.5px dashed #ef4444;background:transparent}#lay .lylg .w.o i{border-color:#f59e0b}#lay .lylg .w.k i{border:1.5px solid var(--pcline2);opacity:.45}
