@@ -4035,9 +4035,9 @@
     mtPre();
   };
   function mtPre(nMax) {   // 오늘 · 내일 일정 장비 3대를 뒤에서 미리 받아 둠 → 누르면 바로
-    if (MP.pfing || !MT.list) return; var c = mtSug().slice(0, nMax || 16).map(function (x) { return x[0]; }).filter(function (p) { var d = MT.data[p], c0 = d && d.t > 1 ? d.t : ((cget("mt_" + p) || {}).t || 0); return !(d && d.ld) && Date.now() - c0 > MT_FRESH; });
+    if (MP.pfing || !MT.list) return; var c = mtSug().slice(0, nMax || 6).map(function (x) { return x[0]; }).filter(function (p) { var d = MT.data[p], c0 = d && d.t > 1 ? d.t : ((cget("mt_" + p) || {}).t || 0); return !(d && d.ld) && Date.now() - c0 > MT_FRESH; });
     if (!c.length) return; MP.pfing = true;
-    var run = 0, nx = function () { var p = c.shift(); if (!p) { if (--run <= 0) MP.pfing = false; return; } loadMatTab(p, false).then(function () { setTimeout(nx, 150); }, function () { setTimeout(nx, 150); }); };
+    var run = 0, nx = function () { var p = c.shift(); if (!p) { if (--run <= 0) MP.pfing = false; return; } bgRun(function () { return loadMatTab(p, false); }).then(function () { setTimeout(nx, 150); }, function () { setTimeout(nx, 150); }); };   // ⚡ 2026-12-08 미리 받기는 뒤로 (장비를 누르면 그 요청이 먼저)
     setTimeout(function () { run = Math.min(3, c.length); for (var k = 0; k < run; k++) nx(); }, 300);   // 오늘 · 내일 일정 장비를 3개씩 나란히 미리 받음
   }
   setTimeout(function () {   // 앱을 켜고 15초 뒤(화면이 다 뜬 뒤) 오늘 · 내일 일정 장비 6대 품목을 미리 받아 둠 → 입고 불출을 열면 바로
@@ -4063,7 +4063,7 @@
       if (!k && rows.length) dd.appendChild(E("div", "xph", "오늘 · 내일 일정 · 최근 본 장비"));
       rows.forEach(function (x, j) {
         var b = E("button", "xpo" + (j === 0 && k ? " hi" : "")); b.type = "button"; b.appendChild(E("b", null, x[0])); b.appendChild(E("span", null, [x[2], x[3], mtSum(x[1])].filter(Boolean).join(" · ")));
-        b.onmouseenter = function () { clearTimeout(MP.hov); MP.hov = setTimeout(function () { var d = MT.data[x[1]]; if (!(d && (d.ld || (d.t && Date.now() - d.t < MT_FRESH)))) loadMatTab(x[1], false); }, 220); };   // 마우스를 올리면 미리 받음
+        b.onmouseenter = function () { clearTimeout(MP.hov); MP.hov = setTimeout(function () { var d = MT.data[x[1]]; if (!(d && (d.ld || (d.t && Date.now() - d.t < MT_FRESH)))) bgRun(function () { return loadMatTab(x[1], false); }); }, 220); };   // 마우스를 올리면 미리 받음
         b.onmousedown = function (e) { e.preventDefault(); MT.pq = ""; MP.picked = Date.now(); open(false); try { i.blur(); } catch (eB) {} openMat(x[1], x[2]); };
         dd.appendChild(b);
       });
@@ -4075,7 +4075,7 @@
     i.oninput = function () { MT.pq = i.value; fill(); open(true);
       clearTimeout(MP.nar); MP.nar = setTimeout(function () {   // 몇 글자 쳐서 후보가 3대 이하로 좁혀지면 누르기 전에 미리 받음 (누르면 바로 뜸)
         var k = nfPrjKey(i.value); if (!k || !MT.list) return; var L = MT.list.filter(function (p) { return nfPrjKey(p).indexOf(k) >= 0 || k.indexOf(nfPrjKey(p)) === 0; });
-        if (L.length && L.length <= 3) L.forEach(function (p) { var d = MT.data[p]; if (!(d && (d.ld || (d.t && Date.now() - d.t < MT_FRESH)))) loadMatTab(p, false); });
+        if (L.length && L.length <= 3) L.forEach(function (p) { var d = MT.data[p]; if (!(d && (d.ld || (d.t && Date.now() - d.t < MT_FRESH)))) bgRun(function () { return loadMatTab(p, false); }); });
       }, 350); };
     i.onkeydown = function (e) { if (e.key === "Enter") { var b = q(".xpo", dd); if (b) b.onmousedown(e); } if (e.key === "Escape") { i.blur(); } };
     return w;

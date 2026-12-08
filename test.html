@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-08-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-08-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4999,8 +4999,8 @@ var VOCH = { t: 0 };
  *  근무시간 저장 · 조회가 뒤에 밀려 30초 넘게 '응답 없음'이 났음
  *  → 저장은 바로 보내고, 조회는 동시에 3개까지(무거운 조회는 2개) · 저장하는 동안에는 무거운 조회를 잠깐 멈춤 · 가벼운 확인(PIN · 근무시간 칸 · 변경 확인)은 줄 맨 앞 */
 var NETQ = { n: 0, hv: 0, w: 0, q: [] };
-var NET_HEAVY = { getMatTab: 1, getMatList: 1, getInspData: 1, getInspRows: 1, getNcData: 1, getNcRows: 1, getPjData: 1, getPjLog: 1, getFtData: 1, getStatsData: 1, getLeaveData: 1 };
-var NET_FRONT = { ping: 1, upLogin: 1, upNames: 1, upState: 1, upCreate: 1, checkEdit: 1, checkAdmin: 1, checkChief: 1, getHoursCell: 1, getHoursMeta: 1 };
+var NET_HEAVY = { getMatTab: 1, getInspData: 1, getInspRows: 1, getNcData: 1, getNcRows: 1, getPjData: 1, getPjLog: 1, getFtData: 1, getStatsData: 1, getLeaveData: 1 };
+var NET_FRONT = { getMatList: 1, ping: 1, upLogin: 1, upNames: 1, upState: 1, upCreate: 1, checkEdit: 1, checkAdmin: 1, checkChief: 1, getHoursCell: 1, getHoursMeta: 1 };
 function rawCall(pin, fn, args, editPin) {
   if (!READ_FNS[fn] && !SLOW_READ[fn]) {   // 저장 · 기록: 줄 서지 않고 바로
     if (!NETQ.w) NETQ.wAt = Date.now(); NETQ.w++;
@@ -5009,18 +5009,40 @@ function rawCall(pin, fn, args, editPin) {
   }
   var cheap = fn === "getEquipIndex" && args && args[0] === "sig";
   return new Promise(function (res, rej) {
-    var job = { fn: fn, heavy: !!NET_HEAVY[fn], go: function () { return rawCall0(pin, fn, args, editPin).then(res, rej); } };
-    if (NET_FRONT[fn] || cheap) NETQ.q.unshift(job); else NETQ.q.push(job);
+    var job = { fn: fn, a0: args && args.length ? String(args[0]) : "", bg: NETBG > 0, heavy: !!NET_HEAVY[fn], go: function () { return rawCall0(pin, fn, args, editPin).then(res, rej); } };
+    if (NET_FRONT[fn] || cheap) NETQ.q.unshift(job); else if (job.bg) NETQ.q.push(job); else netFg(job);
     netPump();
   });
 }
+/* ⚡ 2026-12-08 지금 보는 화면 요청이 먼저: 뒤에서 미리 받기(bg)가 줄을 다 차지해 장비를 눌러도 그 뒤에서 기다리던 문제
+ *  → 화면 요청은 미리 받기보다 앞에 서고 자리도 따로 씀 · 화면 요청이 기다리는 동안 미리 받기는 새로 안 나감 · 미리 받던 장비를 누르면 그 요청을 앞으로 당김 */
+var NETBG = 0;
+function bgRun(f) { NETBG++; try { return f(); } finally { NETBG--; } }
+function netFg(job) { var i = 0; while (i < NETQ.q.length && !NETQ.q[i].bg) i++; NETQ.q.splice(i, 0, job); }
+function netPromote(fn, a0) {
+  var hit = null; NETQ.q.forEach(function (j) { if (!hit && j.bg && j.fn === fn && j.a0 === String(a0)) hit = j; });
+  if (hit) { NETQ.q.splice(NETQ.q.indexOf(hit), 1); hit.bg = false; netFg(hit); netPump(); }
+}
 function netPump() {
   var cap = NETQ.w ? 2 : 3, hcap = NETQ.w ? (Date.now() - NETQ.wAt > 8000 ? 1 : 0) : 2;   // 저장이 8초 넘게 걸리면 무거운 조회 하나는 보냄
-  for (var i = 0; i < NETQ.q.length && NETQ.n < cap; ) {
+  var start = function (i) {
+    var j = NETQ.q.splice(i, 1)[0], fg = !j.bg; NETQ.n++; if (j.heavy) NETQ.hv++; if (fg) { NETQ.fn = (NETQ.fn || 0) + 1; if (j.heavy) NETQ.fh = (NETQ.fh || 0) + 1; }
+    var done = function () { NETQ.n = Math.max(0, NETQ.n - 1); if (j.heavy) NETQ.hv = Math.max(0, NETQ.hv - 1); if (fg) { NETQ.fn = Math.max(0, NETQ.fn - 1); if (j.heavy) NETQ.fh = Math.max(0, NETQ.fh - 1); } netPump(); };
+    j.go().then(done, done);
+  };
+  // ① 화면 요청: 미리 받기가 차지한 자리와 상관없이 자기 자리(동시 3개 · 무거운 것 2개)
+  for (var i = 0; i < NETQ.q.length && (NETQ.fn || 0) < cap; ) {
     var j = NETQ.q[i];
-    if (j.heavy && NETQ.hv >= hcap) { i++; continue; }   // 무거운 조회가 꽉 찼으면 다음 가벼운 것부터
-    NETQ.q.splice(i, 1); NETQ.n++; if (j.heavy) NETQ.hv++;
-    (function (jj) { var done = function () { NETQ.n = Math.max(0, NETQ.n - 1); if (jj.heavy) NETQ.hv = Math.max(0, NETQ.hv - 1); netPump(); }; jj.go().then(done, done); })(j);
+    if (j.bg || (j.heavy && (NETQ.fh || 0) >= hcap)) { i++; continue; }
+    start(i);
+  }
+  // ② 미리 받기: 화면 요청이 기다리지 않을 때만 · 전체 3개 · 무거운 것 2개
+  if (!NETQ.q.some(function (x) { return !x.bg; })) {
+    for (var k = 0; k < NETQ.q.length && NETQ.n < cap; ) {
+      var b = NETQ.q[k];
+      if (b.heavy && NETQ.hv >= hcap) { k++; continue; }   // 무거운 조회가 꽉 찼으면 다음 가벼운 것부터
+      start(k);
+    }
   }
   if (NETQ.w && NETQ.q.some(function (x) { return x.heavy; })) { clearTimeout(NETQ.wt); NETQ.wt = setTimeout(netPump, 1500); }   // 저장이 오래 걸리면 1.5초마다 다시 봄
 }
@@ -5095,7 +5117,7 @@ function bgPump() {
     if (ACT > 0 && BGQ.wait < 25000) { BGQ.wait += 400; bgPump(); return; }
     BGQ.wait = 0;
     var x = BGQ.list.shift();
-    try { x.f(); } catch (e) {}
+    try { bgRun(x.f); } catch (e) {}
     bgPump();
   }, BGQ.wait ? 400 : 300);
 }
@@ -5157,7 +5179,7 @@ function aiSpdRec(fn, ms) {
 }
 // 앱 켜고 첫 화면이 뜬 뒤: 학습된 화면을 뒤에서 미리 불러 둠 (그 화면을 열면 기다리지 않음)
 function aiPrefetch() {
-  try { pjPrefetch(); } catch (ePf) {}
+  try { bgRun(pjPrefetch); } catch (ePf) {}
   if (viewOnly()) return;
   // ⚡ 2026-12-01 연차 현황: 받아 둔 지 10분이 넘었으면 첫 화면 뒤에 미리 받아 둠 (연차 현황을 눌렀을 때 바로 뜨게)
   try { if (!LV.loaded && !R.leave && Date.now() - (+sget("lvAt") || 0) > 600000) idle(function () { return LV.loaded ? null : loadLeave(); }, "lv_bg"); } catch (eLv) {}
@@ -5172,12 +5194,12 @@ function aiPrefetch() {
     if (k === "getMatTab") jobs.push(function () {
       var MC = {}, rc = []; try { MC = JSON.parse(sget("matCnt") || "{}"); rc = JSON.parse(sget("matRecent") || "[]"); } catch (e) {}
       var top = Object.keys(MC).sort(function (a, b) { return MC[b] - MC[a]; }).slice(0, 2).concat(rc.slice(0, 2)).filter(function (p, i, a) { return a.indexOf(p) === i; }).slice(0, 3);
-      return (MT.lt ? Promise.resolve() : loadMatList(false)).then(function () { return top.reduce(function (pr, p) { return pr.then(function () { return loadMatTab(p, false); }); }, Promise.resolve()); });
+      return (MT.lt ? Promise.resolve() : loadMatList(false)).then(function () { return top.reduce(function (pr, p) { return pr.then(function () { return bgRun(function () { return loadMatTab(p, false); }); }); }, Promise.resolve()); });
     });
   });
   if (!jobs.length) return;
   AISPD.pf++;
-  jobs.reduce(function (pr, j) { return pr.then(function () { try { return j(); } catch (e) {} }).catch(function () {}); }, Promise.resolve()).then(function () { AISPD.pf--; }, function () { AISPD.pf--; });
+  jobs.reduce(function (pr, j) { return pr.then(function () { try { return bgRun(j); } catch (e) {} }).catch(function () {}); }, Promise.resolve()).then(function () { AISPD.pf--; }, function () { AISPD.pf--; });
 }
 // 🤖 시작 화면이 닫힌 뒤: 새로 학습한 게 있으면 리포트 한 번 (확인 → 메인)
 function aiReport() {
@@ -8009,6 +8031,7 @@ function openMat(prj, ty) {
   MT.prj = prj; MT.f = "all"; MT.oz = ""; MT.s = ""; MT.tab = ""; MT.tabT = ty || ""; try { MT.o = sget("matSort") || "due"; } catch (e) {}
   try { var rc = JSON.parse(sget("matRecent") || "[]").filter(function (x) { return x !== prj; }); rc.unshift(prj); sset("matRecent", JSON.stringify(rc.slice(0, 6))); } catch (e) {}
   try { var mc = JSON.parse(sget("matCnt") || "{}"); mc[prj] = (mc[prj] || 0) + 1; sset("matCnt", JSON.stringify(mc)); } catch (e) {}   // 🧠 자주 여는 장비
+  try { netPromote("getMatTab", prj); } catch (eP) {}   // ⚡ 미리 받으려고 줄 서 있던 장비면 맨 앞으로
   loadMatTab(prj, false); renderMat(); window.scrollTo(0, 0);
 }
 // ⚡ 불러오는 동안: 장비 이름 + 단계별로 바뀌는 멘트 (화면이 바뀌면 저절로 멈춤)
@@ -8090,7 +8113,7 @@ function renderMat() {
         var cand = sch.concat(rl, fq).map(function (x) { return x[0]; }).filter(function (p) { var dd = MT.data[p]; if (dd && dd.ld) return false; var tt = dd && dd.t > 1 ? dd.t : ((cget("mt_" + p) || {}).t || 0); return Date.now() - tt > 15 * 60000; }).slice(0, 3);
         if (cand.length) {
           MT.pfing = true;
-          var nx = function () { var p = cand.shift(); if (!p) { MT.pfing = false; return; } loadMatTab(p, false).then(function () { if (cur === 9 && !MT.prj && !nfPrjKey(MT.q) && document.activeElement !== inp) drawHome(); setTimeout(nx, 300); }, function () { setTimeout(nx, 300); }); };
+          var nx = function () { var p = cand.shift(); if (!p) { MT.pfing = false; return; } bgRun(function () { return loadMatTab(p, false); }).then(function () { if (cur === 9 && !MT.prj && !nfPrjKey(MT.q) && document.activeElement !== inp) drawHome(); setTimeout(nx, 300); }, function () { setTimeout(nx, 300); }); };
           setTimeout(nx, 700);
         }
       }
@@ -12890,10 +12913,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-08-1";
+var APP_VER = "2026-12-08-2";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-08-2", ["입고 불출에서 장비를 고르면 뒤에서 미리 받던 자료보다 먼저 받아 기다리는 시간이 줄었습니다 (처음 열 때 장비 목록도 더 빨리 뜹니다)"]],
   ["2026-12-08-1", ["PC 대시보드 맨 위에 내 오늘(오늘 내 공정 · 업로드 남음 · 근무시간 · 이번 주 52시간)을 한 줄로 보여 드립니다", "내가 담당인 장비의 공정 날짜가 어제와 달라지면 늦어짐 · 당겨짐으로 알려 드립니다", "PC 찾기 칸(Ctrl K)에 '오늘 9시간' · '장비명 1차 업로드 완료'처럼 쓰고 Enter를 누르면 바로 저장합니다", "PC 위쪽 '오늘 한 일'에서 오늘 저장한 근무시간 · 업로드 완료 · 작업자를 보고 잘못 누른 것은 바로 되돌립니다"]],
   ["2026-12-07-11", ["화면 안내 문구를 모두 '~습니다'로 맞춰 더 읽기 쉽게 다듬었습니다"]],
   ["2026-12-07-10", ["근무시간 · 업로드 완료를 저장할 때 인터넷이 끊겨 있으면 폰에 보관했다가 연결되면 자동으로 저장합니다"]],
