@@ -4829,7 +4829,7 @@
     var pw = prevWorkD(T), cP = hCell(me, pw), cT = hCell(me, T);
     if (cP === "" ) cell("근무시간", md(pw), "미입력", "누르면 " + mdw(pw) + " 칸으로 바로 갑니다", "r", function () { goPrevInput(me, pw); });
     else if (cT == null) cell("근무시간", "-", "", "근무시간 자료를 받는 중입니다", "", function () { pcGo(3); });
-    else if (hBlank(cT)) cell("근무시간", isWorkD(T) ? "입력 전" : "쉬는 날", "", isWorkD(T) ? "Ctrl K에서 '오늘 9시간'처럼 바로 넣습니다" : "오늘은 근무일이 아닙니다", "", function () { goPrevInput(me, T); });
+    else if (hBlank(cT)) cell("근무시간", isWorkD(T) ? "입력 전" : "쉬는 날", "", isWorkD(T) ? "Ctrl K 명령어에서 '오늘 9시간'처럼 바로 넣습니다" : "오늘은 근무일이 아닙니다", "", function () { goPrevInput(me, T); });
     else cell("근무시간", cT, isNumV(cT) ? "시간" : "", "오늘 입력을 마쳤습니다" + (cP && isNumV(cP) ? " · " + md(pw) + " " + cP + "시간" : ""), "ok", function () { goPrevInput(me, T); });
     // 이번 주 52시간
     var wk = wkNow(me);
