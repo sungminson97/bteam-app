@@ -126,8 +126,9 @@
   var BSTEP = ["서버 연결", "금일 · 명일", "장비 일정", "근무시간 · 업로드", "화면 준비"];
   function bootShow() {
     if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0, 0]; BT.w0 = Date.now();
-    try { if (!(window.U && U.data) && !viewOnly() && typeof loadUpload === "function") loadUpload(false); } catch (eU) {}   // 업로드 현황도 처음부터 같이 (나란히 받음)
-    BT.hDone = 0; try { if (hoursLock()) BT.hDone = 1; else { var hp = loadHoursMeta(true); Promise.resolve(hp).then(function () { BT.hDone = 1; }, function () { BT.hDone = 1; }); } } catch (eH) { BT.hDone = 1; }   // 근무시간(미입력 · 휴가)도 로딩 안에서 최신으로 BT.pct = 0; BT.fresh = false; BT.dashAt = 0; BT.net = 0;
+    var late = function () { try { if (!BT.on && HM.on) homeRender(false); } catch (eL) {} };   // ⚡ 2026-12-08 로딩이 먼저 끝났으면 받은 뒤 대시보드만 조용히 다시 그림
+    try { if (!(window.U && U.data) && !viewOnly() && typeof loadUpload === "function") Promise.resolve(loadUpload(false)).then(late, function () {}); } catch (eU) {}   // 업로드 현황도 처음부터 같이 (나란히 받음)
+    BT.hDone = 0; BT.core = 0; try { if (hoursLock()) BT.hDone = 1; else { var hp = loadHoursMeta(true); Promise.resolve(hp).then(function () { BT.hDone = 1; late(); }, function () { BT.hDone = 1; }); } } catch (eH) { BT.hDone = 1; }   // 근무시간(미입력 · 휴가)도 로딩 안에서 최신으로 BT.pct = 0; BT.fresh = false; BT.dashAt = 0; BT.net = 0;
     try { var cd = cget("dash"), tdy = (new Date().getMonth() + 1) + "/" + new Date().getDate(); BT.cache = !!(cd && cd.d0 && String(cd.d0.label || "").indexOf(tdy + "(") === 0); } catch (e) { BT.cache = false; }
     if (S.mode !== "ld") sMode("ld");
     var nm = myName(), upd0 = ""; try { upd0 = sessionStorage.getItem("pcUpd") || ""; } catch (eU) {}
@@ -159,7 +160,9 @@
     if (hOk && uOk) BT.st[3] = 1;
     var done = BT.st.reduce(function (a, b) { return a + b; }, 0);
     var target = Math.min(96, done / 5 * 100 + Math.min(14, t / 300));
-    if (BT.st[1] && BT.st[2] && BT.st[3]) { BT.st[4] = 1; target = 100; }   // 최신을 다 받아야 메인으로 (받아 둔 옛 화면으로 먼저 넘어가지 않음)
+    /* ⚡ 2026-12-08 금일 · 명일과 장비 일정을 최신으로 받으면 메인으로 (받아 둔 옛 화면으로 먼저 넘어가지 않음)
+     *  근무시간 · 업로드는 1.5초만 더 기다리고 늦으면 뒤에서 이어 받음 (근무시간 서버가 가끔 30초 넘게 걸려 74%에서 멈춰 보였음) */
+    if (BT.st[1] && BT.st[2]) { if (!BT.core) BT.core = t; if (BT.st[3] || t - BT.core > 1500) { BT.st[4] = 1; target = 100; } }
     if (t > 25000) target = 100;   // 서버가 아예 답을 안 줄 때만
     BT.pct += (target - BT.pct) * (target === 100 ? 0.3 : 0.12); if (target === 100 && BT.pct > 98.5) BT.pct = 100;
     var p = Math.round(BT.pct), seq = true, ci = 4;
