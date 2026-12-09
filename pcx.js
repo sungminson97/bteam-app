@@ -4083,7 +4083,7 @@
     var fill = function () {
       dd.innerHTML = ""; var k = nfPrjKey(i.value), rows = [];
       if (!MT.list) { dd.appendChild(E("div", "xpe", MT.err || "장비 목록을 받는 중입니다")); return; }
-      if (!k) { mtSug().slice(0, 14).forEach(function (x) { rows.push([x[0], x[0], "", x[1]]); }); if (!rows.length) dd.appendChild(E("div", "xpe", "장비명을 몇 글자만 칩니다 · 전체 " + MT.list.length + "대")); }
+      if (!k) { mtSug().slice(0, 14).forEach(function (x) { rows.push([mtDisp(x[0]), x[0], "", x[1]]); }); if (!rows.length) dd.appendChild(E("div", "xpe", "장비명을 몇 글자만 칩니다 · 전체 " + MT.list.length + "대")); }
       else { MT.list.filter(function (p) { return nfPrjKey(p).indexOf(k) >= 0 || k.indexOf(nfPrjKey(p)) === 0; }).slice(0, 40).forEach(function (p) { mtEntries(p).forEach(function (x) { rows.push([x[0], x[1], x[2], ""]); }); }); if (!rows.length) dd.appendChild(E("div", "xpe", "'" + i.value + "' 장비가 없습니다")); }
       if (!k && rows.length) dd.appendChild(E("div", "xph", "오늘 · 내일 일정 · 최근 본 장비"));
       rows.forEach(function (x, j) {
@@ -4124,7 +4124,7 @@
     if (MT.tab !== "" && (!hasIx || !TB[+MT.tab])) MT.tab = "";
     var SC = { all: R.length, wait: 0, part: 0, done: 0, rel: 0, over: 0, cw: 0, nc: 0 };
     R.forEach(function (r) { var st = mtStat(r); if (st === "wait" || st === "part") SC.wait++; if (st === "part") SC.part++; if (st === "cw") SC.cw++; else if (st !== "wait" && st !== "part") SC.done++; if (st === "o1" || st === "o3") SC.rel++; if (st === "over") SC.over++; if (r[17]) SC.nc++; });
-    var top = E("div", "xmth"), tt = E("div", "xmtt"); tt.appendChild(E("h3", null, TB.length === 1 ? mtName(MT.prj, TB[0].t) : MT.prj)); tt.appendChild(E("span", null, TB.length ? TB.map(function (x) { return x.t || x.n; }).join(" · ") : "")); top.appendChild(tt);
+    var top = E("div", "xmth"), tt = E("div", "xmtt"); tt.appendChild(E("h3", null, TB.length === 1 ? mtName(mtDisp(MT.prj), TB[0].t) : mtDisp(MT.prj))); tt.appendChild(E("span", null, TB.length ? TB.map(function (x) { return x.t || x.n; }).join(" · ") : "")); top.appendChild(tt);
     top.appendChild(fchips([["all", "전체", SC.all], ["wait", "미입고", SC.wait, true, SC.wait ? "r" : ""], ["part", "부분입고", SC.part], ["done", "입고완료", SC.done], ["rel", "불출완료", SC.rel], ["over", "초과입고", SC.over, !!SC.over], ["cw", "공용자재", SC.cw, !!SC.cw], ["nc", "부적합 진행", SC.nc, !!SC.nc, "r"]], MT.f, function (k) { MT.f = k; renderMat(); }));
     p.appendChild(top);
     var bar = E("div", "xmtb");

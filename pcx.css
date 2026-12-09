@@ -3551,3 +3551,6 @@ html.pcx[data-pct="light"] #pcotm .wst{background:#E6E8EC}
 /* 2026-12-08 찾기: 동탄이 아닌 장비는 이름 옆에 사업장 */
 .pcsn{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:5px;font-size:11px;font-weight:700;line-height:1.5;vertical-align:1px;color:var(--pcsub);background:var(--k2);border:1px solid var(--pcline2)}
 #pccp .cpr .n .pcsn{margin-left:2px}
+/* 2026-12-09 입고 · 불출 장비 찾기: 장비 이름은 한 줄 그대로, 옆 설명이 길면 설명만 줄임 */
+.xpo b{flex:none;white-space:nowrap}
+.xpo span{flex:1 1 auto;min-width:0;text-align:right}

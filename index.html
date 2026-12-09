@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-09-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-09-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -7988,7 +7988,16 @@ function mtTypeOf(p) {
 // 🏷 2026-11-10: Backlog처럼 장비명 뒤에 EFEM · PROCESS ("CJ07-132" + "12CH-S-L3 EFEM" → "CJ07-132 EFEM")
 function mtName(p, t) { var m = String(t || "").match(/\b(EFEM|PROCESS)\s*$/i); return m && !new RegExp("\\b" + m[1] + "\\b", "i").test(p) ? p + " " + m[1].toUpperCase() : p; }
 // 🏷 검색 목록 칸: TYPE 하나당 한 칸 [이름, 장비, TYPE]
-function mtEntries(p) { var ty = mtTypeOf(p), a = ty ? ty.split(" / ") : [""]; return a.map(function (t) { return [a.length > 1 || t ? mtName(p, t) : p, p, t]; }); }
+/* 📝 2026-12-09 자재팀 목록 이름은 띄어쓰기가 빠져 있음 (MISC-12CHHIZ#7) → 화면에는 Backlog 장비명 띄어쓰기대로 (MISC-12CH HIZ #7) · 못 찾으면 규칙으로 띄움 */
+var MTD = { k: null, m: {} };
+function mtDisp(p) {
+  p = String(p || ""); var I = window.SR && SR.idx, rows = (I && I.rows) || [];
+  if (MTD.k !== I) { MTD.k = I; MTD.m = {}; MTD.b = {}; rows.forEach(function (r) { var n = String(r[0] || "").replace(/\s+/g, " ").trim(), k = nfPrjKey(n); if (!k) return; MTD.m[k] = MTD.m[k] || n; var bm = n.match(/^(.*?)\s+(EFEM|PROCESS)$/i); if (bm) { var bk = nfPrjKey(bm[1]); MTD.b[bk] = MTD.b[bk] || bm[1]; } }); }
+  var k = nfPrjKey(p); if (MTD.m[k]) return MTD.m[k]; if (MTD.b[k]) return MTD.b[k];
+  if (/\s/.test(p)) return p;   // 이미 띄어 있으면 그대로
+  return p.replace(/^(MISC-\d+CH)(?=[A-Z])/i, "$1 ").replace(/([A-Z0-9])(EFEM|PROCESS)(?=#|$|\s)/gi, "$1 $2").replace(/([^\s])#/g, "$1 #").replace(/(#\d+)(EFEM|PROCESS)$/i, "$1 $2").replace(/\s+/g, " ").trim();
+}
+function mtEntries(p) { var ty = mtTypeOf(p), a = ty ? ty.split(" / ") : [""], dn = mtDisp(p); return a.map(function (t) { return [a.length > 1 || t ? mtName(dn, t) : dn, p, t]; }); }
 function mtFac(r, k) { var p = r[19] || ""; return p ? p === k : String(r[6] || "").indexOf(k) >= 0; }   // 🏭 2026-11-19 자재팀 현황판 줄마다 공장 값 · 없으면 규격명 (3공장) · (1공장)
 function mtWait(r) { var s = mtStat(r); return s === "wait" || s === "part"; }   // 미입고 (공용자재 뺌)
 function mtBadges(r) { return [r[15] === "종결" ? ["erp", "ERP 종결"] : null, r[20] ? ["sup", "사급"] : null, r[17] ? ["nc", "부적합"] : null, r[16] ? ["sn", "성남 입고"] : null].filter(Boolean); }
@@ -8092,7 +8101,7 @@ function renderMat() {
     };
     var card = function (p, tag, sub) {
       var b = el("button", "mtc"); b.type = "button";
-      var t = el("div", "mtct"), en = mtEntries(p); t.appendChild(el("b", null, en.length === 1 ? en[0][0] : p)); if (tag) t.appendChild(el("i", null, tag));
+      var t = el("div", "mtct"), en = mtEntries(p); t.appendChild(el("b", null, en.length === 1 ? en[0][0] : mtDisp(p))); if (tag) t.appendChild(el("i", null, tag));
       var dd = MT.data[p]; if (dd && dd.rows && dd.t && Date.now() - dd.t < 15 * 60000) t.appendChild(el("i", "fast", "바로"));   // 🧠 미리 받아 둠
       b.appendChild(t);
       var s = sum(p);
@@ -8177,8 +8186,8 @@ function renderMat() {
   var R = d.rows, nOut = R.filter(mtOut).length, nWait = R.filter(mtWait).length, nCw = R.filter(function (r) { return mtStat(r) === "cw"; }).length;
   var TB = (d.tabs || []).map(function (t) { return mtTabInfo(t, MT.prj); }), hasIx = R.some(function (r) { return r[11] !== "" && r[11] != null; });
   if (MT.tabT) { if (TB.length > 1 && hasIx) for (var ti = 0; ti < TB.length; ti++) if (TB[ti].t === MT.tabT) { MT.tab = String(ti); break; } MT.tabT = ""; }   // 🏷 검색에서 고른 TYPE으로 바로
-  var eqNm = function () { return TB.length === 1 ? mtName(MT.prj, TB[0].t) : MT.tab !== "" && TB[+MT.tab] ? mtName(MT.prj, TB[+MT.tab].t) : MT.prj; };   // 고른 TYPE(EFEM · PROCESS)이 있으면 그 장비
-  var mhx = heroX(TB.length === 1 ? mtName(MT.prj, TB[0].t) : MT.prj, R.length, "품목", [["입고 완료", R.length - nWait - nCw, "건"], ["미입고", nWait, "건", nWait > 0], nCw ? ["공용자재", nCw, "건"] : ["외주조립", nOut, "건"]]);
+  var eqNm = function () { var dn = mtDisp(MT.prj); return TB.length === 1 ? mtName(dn, TB[0].t) : MT.tab !== "" && TB[+MT.tab] ? mtName(dn, TB[+MT.tab].t) : dn; };   // 고른 TYPE(EFEM · PROCESS)이 있으면 그 장비
+  var mhx = heroX(TB.length === 1 ? mtName(mtDisp(MT.prj), TB[0].t) : mtDisp(MT.prj), R.length, "품목", [["입고 완료", R.length - nWait - nCw, "건"], ["미입고", nWait, "건", nWait > 0], nCw ? ["공용자재", nCw, "건"] : ["외주조립", nOut, "건"]]);
   var goEq = function () { try { $("sq").blur(); } catch (e) {} openEquip(eqNm()); };
   eqBtn.onclick = goEq;
   var mpl = mhx.querySelector(".pl"); if (mpl) { mpl.classList.add("tapeq"); mpl.onclick = goEq; }   // 장비명을 눌러도 공정
@@ -13006,10 +13015,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-09-2";
+var APP_VER = "2026-12-09-3";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-09-3", ["입고 · 불출 장비 이름을 Backlog 장비명처럼 띄어 써서 보여 드립니다 (예: MISC-12CHHIZ#7 → MISC-12CH HIZ #7)"]],
   ["2026-12-09-2", ["PC 메뉴의 NIA(니아)를 누르면, 이 PC에 니아 앱이 설치돼 있을 때 앱으로 바로 열립니다 (설치하지 않았으면 새 탭으로 열립니다)"]],
   ["2026-12-09-1", ["배치도 다음 입고 보기를 눈에 잘 들어오게 정리했습니다 · 점선을 없애고 PACKING 당일 · 전에 들어오는 자리만 빨강, 다음 날은 주황 테두리로 표시합니다"]],
   ["2026-12-08-18", ["PC 찾기(Ctrl K)와 장비 검색에서 성남 장비까지 모두 찾을 수 있습니다", "동탄이 아닌 장비는 이름 옆에 사업장을 함께 표시하고, 같은 검색 결과에서는 동탄 장비를 먼저 보여 드립니다"]],
