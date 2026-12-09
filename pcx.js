@@ -412,7 +412,12 @@
   window.pcGo = function (k) {
     if (k === "ven") { VN.anim = true; try { openVendor(""); } catch (e) {} pcSync(); return; }
     if (k === "ot") k = "home";
-    if (k === "nia") { try { var wn = window.open("https://ninebell-vendor.pages.dev/Ai_Sheet.html", "ninebell_nia"); if (wn) { try { wn.opener = null; } catch (eO) {} wn.focus(); } else toast("새 창이 막혀 있습니다 · 브라우저 주소창 오른쪽에서 팝업을 허용하면 NIA(니아)가 열립니다", true); } catch (eN) {} return; }   // 니아(AI 시트 작성)는 새 창 · 지금 화면은 그대로
+    if (k === "nia") {   // 니아(AI 시트 작성) · 지금 화면은 그대로
+      /* 2026-12-09 니아 앱이 이 PC에 설치돼 있으면 앱으로 열림 (크롬 · 엣지 139+ : 앱 범위 주소를 새 창 링크로 열면 설치 앱이 받음)
+       *  → 예전 주소(넘겨주는 페이지)나 이름 붙인 창(window.open 이름)은 앱이 못 받아서 새 주소를 일반 링크(_blank · noopener)로 엶 · 설치 안 했으면 새 탭 */
+      try { var na = D.createElement("a"); na.href = "https://nia.ninebell-vendor.pages.dev/Ai_Sheet"; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (eR) {} }, 0); } catch (eN) { toast("NIA(니아)를 열지 못했습니다 · 다시 누르면 열립니다", true); }
+      return;
+    }
     if (k === "wr") { try { wrOpen(); } catch (eW) { console.error(eW); } return; }   // 2026-12-08 주간 업무 보고 (창)
     if (k === "agl") { try { agOpen(); } catch (eA) { console.error(eA); } return; }   // 에이전트는 창으로 열고 마지막 화면은 그대로 둠   // 2026-12-02 연장근로 신청서 메뉴를 뺌 (예전에 즐겨찾기에 넣어 둔 경우 현황판으로)
     try { sessionStorage.setItem(LASTK, String(k)); } catch (e) {}
