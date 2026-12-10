@@ -644,7 +644,7 @@
       var c0 = S.d ? cardOf(S.d) : null;
       fnm.textContent = "제조본부 주간 보고" + (c0 ? " · " + c0.m + "월 " + (S.d.wk || "") + "주차" : "");
       bD.textContent = S.d && S.d.base ? "보고 기준일 " + md(S.d.base) + "(" + dw(S.d.base) + ")" : "보고 기준일";
-      fsub.textContent = S.d ? "제조1팀 KPI관리 (주보용)에서 " + (S.d.at || "") + "에 받은 최신 숫자로 채웠습니다" : "";
+      fsub.textContent = !S.d ? "" : S.chk ? "KPI관리 (주보용) " + (S.d.at || "") + " 기준 숫자입니다 · 최신 숫자를 확인하고 있습니다" : "제조1팀 KPI관리 (주보용)에서 " + (S.d.at || "") + "에 받은 최신 숫자로 채웠습니다";
     }
     // 채운 칸의 지금 글자 · 차트 숫자 (새로 받기 · 기준일 바꾼 뒤 무엇이 바뀌었는지 비교)
     function snapOf(res) { var o = {}; if (!res) return o; res.fill.forEach(function (el) { var nmE = all(el, X.P, "cNvPr")[0], key = (nmE ? nmE.getAttribute("name") : "") + "|" + yOf(el); o[key] = res.ctext.get(el) || textOf(el); }); return o; }
@@ -664,7 +664,7 @@
         if (!keep) { var i2 = pk.slides.indexOf(S.res.s2); S.cur = i2 >= 0 ? i2 : 0; }
         if (S.cur >= pk.slides.length) S.cur = 0;
         clearInterval(wT); header(); drawAll(); drawSide();
-        bS.disabled = false;
+        bS.disabled = !!S.chk; bS.textContent = S.chk ? "최신 확인 중" : "PPT 내려받기";
         if (S.d && S.d.loading) notice("KPI관리 (주보용)가 생산관리 자료를 아직 불러오는 중이라 숫자가 0으로 보일 수 있습니다. 잠시 뒤 새로 받기를 누릅니다.", true);
         status(S.res.s2 || S.res.s3 ? "KPI관리 (주보용) 숫자로 " + S.res.n + "곳을 채웠습니다 · " + (Date.now() - t0) + "ms" : "틀에서 채울 칸을 찾지 못했습니다.", !(S.res.s2 || S.res.s3));
         return nChg;
@@ -688,7 +688,19 @@
         var v = (window.PCX_V || ""); return fetch("wr_tpl.pptx?v=" + encodeURIComponent(v)).then(function (r) { if (!r.ok) throw new Error("기본 틀을 받지 못했습니다."); return r.arrayBuffer(); }).then(function (b) { S.src = { name: "기본 틀", buf: b, at: Date.now(), tpl: true }; });
       });
     }
-    function start() { status("KPI관리 (주보용)에서 최신 숫자를 받는 중입니다"); waitOn(); return Promise.all([S.src ? null : srcLoad(), loadData(true), zipLib()]).then(function () { if (!S.d) { clearInterval(wT); stage.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "최신 숫자를 받지 못했습니다. " + (S.err || ""))); var bb = E("button", "pb", "다시 받기"); bb.type = "button"; bb.onclick = function () { start(); }; eb.appendChild(bb); stage.appendChild(eb); return; } return refill(false); }, function (e) { status((e && e.message) || "열지 못했습니다.", true); }); }
+    /* ⚡ 2026-12-10 여는 속도: 서버가 10분마다 미리 받아 둔 숫자로 바로 그리고(1~2초), 뒤에서 최신을 받아 바뀐 칸만 노란 테두리로 바꿈
+     *  최신 확인이 끝나기 전에는 'PPT 내려받기'를 막아 둠 (예전 숫자로 내려받지 않게) */
+    function fresh() {
+      S.chk = true; header(); bS.disabled = true; bS.textContent = "최신 확인 중"; var t0 = Date.now();
+      return loadData(true).then(function () {
+        if (S.err) { S.chk = false; header(); bS.disabled = false; bS.textContent = "PPT 내려받기"; notice("최신 숫자를 받지 못했습니다 · 지금 보이는 숫자는 " + (S.d && S.d.at || "") + " 기준입니다 · 새로 받기를 누르면 다시 받습니다", true); return null; }
+        S.chk = false; return refill(true, true);
+      }).then(function (n) {
+        if (n == null) return; bS.textContent = "PPT 내려받기";
+        notice((n ? "최신 숫자로 바꿨습니다 · 바뀐 칸 " + n + "곳을 노란 테두리로 표시했습니다" : "최신 숫자와 같습니다") + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
+      });
+    }
+    function start() { status("KPI관리 (주보용) 숫자를 받는 중입니다"); waitOn(); return Promise.all([S.src ? null : srcLoad(), loadData(false), zipLib()]).then(function () { if (!S.d) { clearInterval(wT); stage.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "최신 숫자를 받지 못했습니다. " + (S.err || ""))); var bb = E("button", "pb", "다시 받기"); bb.type = "button"; bb.onclick = function () { start(); }; eb.appendChild(bb); stage.appendChild(eb); return; } var cached = !!S.d.cached; S.chk = cached; return refill(false).then(function () { if (cached) return fresh(); }); }, function (e) { status((e && e.message) || "열지 못했습니다.", true); }); }
     // 📅 보고 기준일 바꾸기 → KPI관리 (주보용) 보고 기준일 칸에 바로 씀 → 주차 · 금주 기간 · 숫자가 그 날짜로 다시 계산됨
     function basePop() {
       var old = q(".wdp", hd); if (old) { old.parentNode.removeChild(old); return; }
@@ -723,7 +735,7 @@
     }
     bD.onclick = basePop;
     bR.onclick = function () {
-      if (S.busy) return; stage.classList.add("ld");
+      if (S.busy || S.chk) return; stage.classList.add("ld");
       var t0 = Date.now();
       loadData(true).then(function () { if (S.err) return null; return refill(true, true); }).then(function (n) {
         stage.classList.remove("ld"); if (n == null) return;
@@ -738,7 +750,7 @@
         var c = cardOf(S.d), name = "주간업무보고_" + c.m + "월" + (S.d.wk || "") + "주차_기구.pptx";
         var u = URL.createObjectURL(blob), a = D.createElement("a"); a.href = u; a.download = name; D.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
         status(name + " 파일로 내려받았습니다.");
-      }, function (e) { status((e && e.message) || "파일을 만들지 못했습니다.", true); console.error(e); }).then(function () { bS.disabled = false; bS.textContent = "내려받기"; });
+      }, function (e) { status((e && e.message) || "파일을 만들지 못했습니다.", true); console.error(e); }).then(function () { bS.disabled = false; bS.textContent = "PPT 내려받기"; });
     };
     function key(e) {
       if (e.key === "Escape" && !(D.activeElement && D.activeElement.classList && D.activeElement.classList.contains("wed"))) { e.stopPropagation(); close(); return; }
@@ -747,7 +759,7 @@
     function close() { D.removeEventListener("keydown", key, true); if (ro) ro.disconnect(); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { H.pcSync(); } catch (e) {} }
     bX.onclick = close; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
     drawSide();
-    S.d = null; S.res = null; S.chg = null;   // 열 때마다 최신 숫자를 받은 뒤에만 보여 줌 (예전 숫자를 먼저 보여 주지 않음)
+    S.d = null; S.res = null; S.chg = null; S.chk = false;   // 열 때: 미리 받아 둔 숫자로 바로 그리고 최신은 뒤에서 확인 (확인 전에는 내려받기 막음)
     start();
   }
   window.WRP = { open: open, _fill: fillPack, _open: openPack, _build: buildFile, _draw: drawSlide };
