@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-10-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-10-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -13565,10 +13565,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-10-4";
+var APP_VER = "2026-12-10-5";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-10-5", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
   ["2026-12-10-4", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
   ["2026-12-10-3", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
   ["2026-12-10-2", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
@@ -14786,16 +14787,31 @@ function rsMsg(t) { $("rsmsg").textContent = t || ""; }
 // 🔒 2026-11-16 관리자 모드는 새 팀원 추가만 (본인 수정 · 24시간 안 지우기도 막음 · 장난 방지) → 고치기 · 지우기는 개발자 모드만
 function rsDev() { try { return DV.pin && DV.until > Date.now() ? DV.pin : ""; } catch (e) { return ""; } }
 function rsDevBad(r) { if (r && r.devBad) { try { DV.pin = ""; DV.until = 0; } catch (e) {} } if (r && r.admBad) adminOff(); }
+// ⚡ 2026-12-10 팀원 관리 빠르게: 폰에 받아 둔 명단을 바로 보여 주고 뒤에서 최신 확인 · 개발자 메뉴를 열 때 미리 받아 둠
+function rsFetch() {
+  if (RS.pre && Date.now() - RS.preAt < 20000) return RS.pre;
+  RS.preAt = Date.now();
+  RS.pre = call("getRoster", [{ dev: rsDev() }]).then(function (r) {
+    if (r && !r.error) { try { cset("roster" + (r.dev ? "D" : ""), { rows: r.rows || [], today: r.today || "", dev: r.dev ? 1 : 0 }); } catch (eC) {} }
+    return r;
+  });
+  RS.pre.catch(function () { RS.pre = null; });
+  return RS.pre;
+}
 function openRoster() {
   RS.edit = null; rsMsg("");
+  if (!RS.rows) { var cr = cget("roster" + (rsDev() ? "D" : "")); if (cr && cr.rows) { RS.rows = cr.rows; RS.today = cr.today || ""; RS.dev = !!cr.dev; } }
   rsView();
   $("rsov").className = "ov on";
   if (!RS.rows) { $("rslist").innerHTML = ""; $("rslist").appendChild(el("span", "hint", "불러오는 중…")); }
-  call("getRoster", [{ dev: rsDev() }]).then(function (r) {
+  else rsMsg("최신 명단을 확인하고 있습니다");
+  rsFetch().then(function (r) {
+    RS.pre = null;
     if (r && r.error) { rsDevBad(r); rsMsg(r.error); return; }
     RS.rows = r.rows || []; RS.today = r.today || ""; RS.dev = !!r.dev;
+    if ($("rsmsg").textContent === "최신 명단을 확인하고 있습니다") rsMsg("");
     if (!RS.edit) rsView();
-  }).catch(function (e) { rsMsg("불러오기 실패: " + errText(e)); });
+  }).catch(function (e) { RS.pre = null; rsMsg("불러오기 실패: " + errText(e)); });
 }
 function rsClose() { $("rsov").className = "ov"; RS.edit = null; }
 function rsView() {
@@ -16444,6 +16460,7 @@ var DV = { reset: false, pin: "", until: 0 };
 function openDevPanel() {
   DV.reset = false;
   try { if (!DLC.pre || Date.now() - DLC.preAt > 15000) devListPrefetch(); } catch (eP) {}   // ⚡ 기기 목록 미리 받기
+  try { if (rsDev()) setTimeout(function () { try { rsFetch(); } catch (eR) {} }, 300); } catch (eR2) {}   // ⚡ 팀원 관리 명단도 미리
   var I = $("dvinfo"); I.innerHTML = "";
   var perm = "-";
   try { perm = window.Notification ? ({ granted: "허용", denied: "거절", "default": "안 정함" })[Notification.permission] || Notification.permission : "지원 안 함"; } catch (e) {}
