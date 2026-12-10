@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-10-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-11-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -6586,7 +6586,8 @@ function revDayTop(d) {
   if (!eqIdx() && !RND.ix) { RND.ix = 1; setTimeout(function () { try { idle(function () { return loadEquipIndex("net"); }, "rvix"); } catch (e) {} }, 1500); }   // 출하 D-day용 장비 목록 (폰에 없을 때만 · 서버가 미리 만들어 둔 것)
   var list = eqsList(d, cur), me = myName(), n = 0, mine = [];
   d.stages.forEach(function (s) { s.items.forEach(function (it) { n++; if (me && ownIs(it.owner, me)) mine.push(it.n + " " + s.label); }); });
-  var urg = list.filter(function (e) { return e.u; }).length, up = U.data && !U.data.error ? U.data.total || 0 : null;
+  var urg = list.filter(function (e) { return e.u; }).length, up = null;
+  if (U.data && !U.data.error) { up = 0; (U.data.people || []).forEach(function (p) { up += (p.items || []).length; }); }   // 업로드할 장비 대수 (서류 건수 아님)
   var tiles = [[cur === 0 ? "끝나는 공정" : "내일 끝나는 공정", n, "건"], ["긴급", urg, "대", urg > 0]];
   if (cur === 0) tiles.push(["업로드", up == null ? "-" : up, up == null ? "" : "대", false, null, function (e) { e.stopPropagation(); setTab(2); }]);
   else tiles.push(["진행 장비", list.length, "대"]);
@@ -7366,7 +7367,7 @@ function renderUploadRev(d, box) {
   else {
     var f = U.rvF || "all";
     var tap = function (k) { return function () { U.rvF = U.rvF === k ? "all" : k; renderUpload(U.data); }; };
-    box.appendChild(heroX("업로드", null, null, [["업로드 필요", d.total, "대", false, null, tap("all"), f === "all"], ["내 담당", mineN, "대", false, null, tap("me"), f === "me"], ["작업자 미입력", noOp, "대", noOp > 0, null, tap("op"), f === "op"]]));
+    box.appendChild(heroX("업로드", null, null, [["업로드 필요", all.length, "대", false, null, tap("all"), f === "all"], ["내 담당", mineN, "대", false, null, tap("me"), f === "me"], ["작업자 미입력", noOp, "대", noOp > 0, null, tap("op"), f === "op"]]));
     var shown = all.filter(function (x) { return f === "me" ? me && x.p.name === me : f === "op" ? x.nop : true; });
     box.appendChild(el("div", "rvhint", (f === "me" ? "내 담당 " : f === "op" ? "작업자 미입력 " : "전체 ") + shown.length + "대 · 출하 빠른 순입니다. 서류를 누르면 완료 처리 확인창이 열립니다."));
     var ul = el("div", "rvup");
@@ -13565,10 +13566,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-10-5";
+var APP_VER = "2026-12-11-1";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-11-1", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
   ["2026-12-10-5", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
   ["2026-12-10-4", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
   ["2026-12-10-3", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
