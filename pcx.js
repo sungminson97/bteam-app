@@ -1651,15 +1651,18 @@
     HG.msg = "저장하는 중입니다"; HG.sig = ""; hrsDraw();
     setTimeout(function () {
       try { doSave(v); } catch (e) { HG.msg = "저장하지 못했습니다"; }
+      // ⏱ 2026-12-11 서버 답이 올 때까지 기다림 (예전엔 15초가 지나면 화면에 먼저 넣어 둔 값만 보고 '저장했습니다'라고 띄웠는데, 오른쪽은 계속 '저장 중'이라 서로 달랐음)
       var t0 = Date.now(), iv = setInterval(function () {
-        if (H.busy && Date.now() - t0 < 15000) return; clearInterval(iv);
         var rs = $("hres"), tx = rs ? rs.textContent.replace(/\s+/g, " ").trim() : "";
+        var wait = /^저장 중|확인하고 있습니다/.test(tx) || H.busy;
+        if (wait && Date.now() - t0 < 120000) { var sec = Math.round((Date.now() - t0) / 1000); if (sec >= 3) { var m2 = "저장하는 중입니다 · " + sec + "초" + (sec >= 12 ? " · 서버 응답을 기다리고 있습니다" : ""); if (HG.msg !== m2) { HG.msg = m2; HG.sig = ""; hrsDraw(); } } return; }
+        clearInterval(iv);
         if (/덮어쓰려면|한 번 더/.test(tx)) {
           HG.msg = "이미 " + (cellNow(n, k) ? cellNow(n, k) + " " : "") + "값이 들어 있습니다. Enter를 한 번 더 누르면 덮어씁니다"; HG.sig = ""; hrsDraw();
           var c = null; qa("#pchg td.sel").forEach(function (x) { c = x; }); if (c) edit(c, n, k, cellNow(n, k), v);
           return; }
         if (hgMis() && k.slice(0, 7) === hgCurYm()) { var oc = HGP[hgCurYm()]; if (oc) oc.at = 0; hgPast(hgCurYm()); }   // 이번 달 표를 따로 받는 중이면 저장 뒤 바로 다시 받음
-        var ok = cellNow(n, k) === v || /저장|완료|입력했습니다/.test(tx);
+        var ok = /저장 완료|저장했습니다|입력했습니다|폰에 보관/.test(tx) && !/실패|않았습니다|못했습니다/.test(tx);
         HG.msg = ok ? md(k) + " " + pnm(n) + " " + v + (/^\d/.test(v) ? "시간" : "") + " 저장했습니다" : (tx ? tx.slice(0, 70) : "저장하지 못했습니다. 오른쪽 입력 칸을 확인합니다");
         HG.sig = ""; hrsDraw(); if (ok && after) after();
       }, 120);
