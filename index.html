@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-11-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-11-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -7128,7 +7128,7 @@ function upApply(d, e) {
       if (e.col) x.sheets = (x.sheets || []).filter(function (y) { return y.col !== e.col; });
       if (e.op) x.noOp = false;
       var keep = (x.sheets && x.sheets.length) || x.noOp;   // 남은 시트도 없고 작업자도 있으면 목록에서 빠짐
-      if (keep && e.op && e.opN && p.name !== e.opN && p.name === "(작업자 미입력)") { mv.push(x); return false; }
+      if (keep && e.op && e.opN && p.name !== e.opN && (p.name === "(작업자 미입력)" || e.mv)) { mv.push(x); return false; }   // e.mv = 작업자 바꾸기 (2026-12-11) → 원래 사람 줄에서 새 사람 줄로 바로
       return keep;
     });
   });
@@ -7139,12 +7139,12 @@ function upApply(d, e) {
 function upPendApply(d) {
   var now = Date.now();
   /* 작업자 입력은 서버 목록이 따라올 때까지(최대 10분) 기억 · 그 전엔 1분 */
-  var opOk = function (e) { var still = false; (d.people || []).forEach(function (p) { if (p.name === "(작업자 미입력)") p.items.forEach(function (x) { if (x.row === e.row && x.n === e.n) still = true; }); }); return !still; };
+  var opOk = function (e) { var still = false; (d.people || []).forEach(function (p) { if (e.mv ? p.name !== e.opN : p.name === "(작업자 미입력)") p.items.forEach(function (x) { if (x.row === e.row && x.n === e.n) still = true; }); }); return !still; };
   U.pend = U.pend.filter(function (e) { return e.op && e.opN ? now - e.t < 600000 && !opOk(e) : now - e.t < 60000; });
   U.pend.forEach(function (e) { upApply(d, e); });
 }
-function upLocal(it, sheet, opDone, opName) {
-  var e = { row: it.row, n: it.n, col: sheet ? sheet.col : 0, op: !!opDone, opN: opName || "", t: Date.now() };
+function upLocal(it, sheet, opDone, opName, isMv) {
+  var e = { row: it.row, n: it.n, col: sheet ? sheet.col : 0, op: !!opDone, opN: opName || "", mv: !!isMv, t: Date.now() };
   U.pend.push(e);
   if (!U.data || !U.data.people) return;
   upApply(U.data, e);
@@ -9845,7 +9845,7 @@ $("opgo").onclick = function () {
   // ⚡ 2026-11-14: 편집 PIN이 이미 있으면 기다리지 않음 → 바로 닫고 목록에서 빼고, 서버 저장은 뒤에서 (실패하면 되돌리고 알림)
   if (sget("editPin")) {
     var prv = OP.prev;
-    if (!prv) upLocal(it, null, true, op);
+    upLocal(it, null, true, op, !!prv);   // 2026-12-11 바꾸기도 그 화면에서 바로 새 이름으로 (예전: 처음 입력만 바로 · 바꾸기는 서버 목록이 올 때까지 옛 이름)
     closeOp();
     toast(it.n + " 작업자 → " + op + " 저장 중");
     callEdit("setOperator", prv ? [it.row, it.n, op, prv] : [it.row, it.n, op])
@@ -9868,7 +9868,7 @@ $("opgo").onclick = function () {
     .then(function (r) {
       var m = (r && r.error) ? { err: true, t: r.error } : { err: false, t: it.n + " 작업자 → " + op + (OP.prev ? " (수정)" : "") + " ✔" };
       U.msg = m;
-      if (!m.err && !OP.prev) upLocal(it, null, true, op);   // ⚡ 처음 입력 성공 → 바로 반영
+      if (!m.err) upLocal(it, null, true, op, !!OP.prev);   // ⚡ 처음 입력 · 바꾸기 성공 → 바로 반영
       toast((m.err ? "⚠️ " : "✔ ") + m.t, m.err);
       closeOp();
       loadUpload();   // 뒤에서 최신으로 다시 확인
@@ -13566,10 +13566,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-11-1";
+var APP_VER = "2026-12-11-2";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-11-2", ["업로드에서 작업자 이름을 바꾸면 그 화면에서 바로 새 이름으로 보입니다"]],
   ["2026-12-11-1", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
   ["2026-12-10-5", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
   ["2026-12-10-4", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
