@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-11-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-12-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -13566,10 +13566,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-11-3";
+var APP_VER = "2026-12-12-1";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-12-1", ["앱을 여는 동안 시작 화면이 위아래로 움직이지 않게 고정했습니다"]],
   ["2026-12-11-3", ["PC 근무시간 표에서 저장할 때 서버에 실제로 저장된 뒤에 저장 완료로 표시합니다 · 기다리는 동안 걸린 시간을 함께 보여 드립니다"]],
   ["2026-12-11-2", ["업로드에서 작업자 이름을 바꾸면 그 화면에서 바로 새 이름으로 보입니다"]],
   ["2026-12-11-1", ["앱 내부를 정리했습니다 · 쓰시는 화면과 기능은 그대로입니다"]],
@@ -18307,5 +18308,17 @@ function pjEqChips(cps, name) {
 })();
 </script>
 <script>if (window.PCX) document.write('<script src="pcx.js?v=' + PCX_V + '"><\/script>');</script>
+<style>html.splock,html.splock body{overflow:hidden!important;overscroll-behavior:none!important;touch-action:none}html.splock #splash{touch-action:none;overscroll-behavior:none}</style>
+<script>/* 🔒 2026-12-12 시작 화면이 떠 있는 동안 스크롤 막기 (아이폰에서 뒤 화면이 같이 움직이던 것) · 시작 화면이 닫히면 바로 풀림 */
+(function () { try {
+  var de = document.documentElement, s = document.getElementById("splash"); if (!s) return;
+  var on = function () { var n = document.getElementById("splash"); if (!n || n.style.display === "none" || /(^|\s)out(\s|$)/.test(n.className)) return false; try { return getComputedStyle(n).display !== "none"; } catch (e) { return true; } };
+  if (!on()) return;
+  de.classList.add("splock");
+  var stop = function (e) { if (de.classList.contains("splock") && e.cancelable) e.preventDefault(); };
+  document.addEventListener("touchmove", stop, { passive: false });
+  document.addEventListener("wheel", stop, { passive: false });
+  (function chk() { if (!on()) { de.classList.remove("splock"); document.removeEventListener("touchmove", stop); document.removeEventListener("wheel", stop); return; } setTimeout(chk, 150); })();
+} catch (e) {} })();</script>
 </body>
 </html>
