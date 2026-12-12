@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-12-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-12-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -5411,7 +5411,7 @@ function netPromote(fn, a0) {
   if (hit) { NETQ.q.splice(NETQ.q.indexOf(hit), 1); hit.bg = false; netFg(hit); netPump(); }
 }
 function netPump() {
-  var cap = NETQ.w ? 2 : 3, hcap = NETQ.w ? (Date.now() - NETQ.wAt > 8000 ? 1 : 0) : 2;   // 저장이 8초 넘게 걸리면 무거운 조회 하나는 보냄
+  var cap = NETQ.w ? 2 : (window.NET_BOOT ? 4 : 3), hcap = NETQ.w ? (Date.now() - NETQ.wAt > 8000 ? 1 : 0) : 2;   // 저장이 8초 넘게 걸리면 무거운 조회 하나는 보냄
   var start = function (i) {
     var j = NETQ.q.splice(i, 1)[0], fg = !j.bg; NETQ.n++; if (j.heavy) NETQ.hv++; if (fg) { NETQ.fn = (NETQ.fn || 0) + 1; if (j.heavy) NETQ.fh = (NETQ.fh || 0) + 1; }
     var done = function () { NETQ.n = Math.max(0, NETQ.n - 1); if (j.heavy) NETQ.hv = Math.max(0, NETQ.hv - 1); if (fg) { NETQ.fn = Math.max(0, NETQ.fn - 1); if (j.heavy) NETQ.fh = Math.max(0, NETQ.fh - 1); } netPump(); };
@@ -13567,10 +13567,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-12-2";
+var APP_VER = "2026-12-12-3";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-12-3", ["PC에서 개인 PIN을 넣은 뒤 첫 화면이 더 빨리 뜹니다 · 로딩 숫자가 거꾸로 내려가지 않습니다"]],
   ["2026-12-12-2", ["입고 화면에서 장비 목록이 비어 검색되지 않던 문제를 고쳤습니다 · 목록을 잠시 받지 못해도 마지막 장비 목록으로 검색할 수 있습니다"]],
   ["2026-12-12-1", ["앱을 여는 동안 시작 화면이 위아래로 움직이지 않게 고정했습니다"]],
   ["2026-12-11-3", ["PC 근무시간 표에서 저장할 때 서버에 실제로 저장된 뒤에 저장 완료로 표시합니다 · 기다리는 동안 걸린 시간을 함께 보여 드립니다"]],

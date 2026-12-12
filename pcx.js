@@ -125,7 +125,8 @@
   var BT = { on: false, t0: 0, st: [0, 0, 0, 0], pct: 0, fresh: false, cache: false, dashAt: 0, net: 0 };
   var BSTEP = ["서버 연결", "금일 · 명일", "장비 일정", "근무시간 · 업로드", "화면 준비"];
   function bootShow() {
-    if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0, 0]; BT.w0 = Date.now();
+    if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0, 0]; BT.w0 = Date.now(); BT.pct = 0;   // 2026-12-12 지난번 로딩 숫자가 남아 86% → 45%로 거꾸로 내려가던 것
+    window.NET_BOOT = 1;   // ⚡ 2026-12-12 로딩 동안은 조회를 동시에 4개 (대시보드 · 업로드 · 근무시간이 3자리를 다 써서 장비 목록이 3초 뒤에 따로 나가던 것)
     var late = function () { try { if (!BT.on && HM.on) homeRender(false); } catch (eL) {} };   // ⚡ 2026-12-08 로딩이 먼저 끝났으면 받은 뒤 대시보드만 조용히 다시 그림
     try { if (!(window.U && U.data) && !viewOnly() && typeof loadUpload === "function") Promise.resolve(loadUpload(false)).then(late, function () {}); } catch (eU) {}   // 업로드 현황도 처음부터 같이 (나란히 받음)
     BT.hDone = 0; BT.core = 0; try { if (hoursLock()) BT.hDone = 1; else { var hp = loadHoursMeta(true); Promise.resolve(hp).then(function () { BT.hDone = 1; late(); }, function () { BT.hDone = 1; }); } } catch (eH) { BT.hDone = 1; }   // 근무시간(미입력 · 휴가)도 로딩 안에서 최신으로 BT.pct = 0; BT.fresh = false; BT.dashAt = 0; BT.net = 0;
@@ -164,7 +165,7 @@
      *  근무시간 · 업로드는 1.5초만 더 기다리고 늦으면 뒤에서 이어 받음 (근무시간 서버가 가끔 30초 넘게 걸려 74%에서 멈춰 보였음) */
     if (BT.st[1] && BT.st[2]) { if (!BT.core) BT.core = t; if (BT.st[3] || t - BT.core > 1500) { BT.st[4] = 1; target = 100; } }
     if (t > 25000) target = 100;   // 서버가 아예 답을 안 줄 때만
-    BT.pct += (target - BT.pct) * (target === 100 ? 0.3 : 0.12); if (target === 100 && BT.pct > 98.5) BT.pct = 100;
+    BT.pct = Math.max(BT.pct, BT.pct + (target - BT.pct) * (target === 100 ? 0.3 : 0.12)); if (target === 100 && BT.pct > 98.5) BT.pct = 100;   // 숫자는 줄어들지 않게
     var p = Math.round(BT.pct), seq = true, ci = 4;
     if (BT.hold) { if (p >= 100) { BT.ready = true; BT.on = false; return; } requestAnimationFrame(bootTick); return; }   // 바뀐 점 화면을 보는 동안은 뒤에서만 받음
     qa(".pcs-steps span", sc()).forEach(function (x, i) { var on = seq && !!BT.st[i]; x.className = on ? "son" : seq ? "scur" : ""; if (!on && seq) ci = i; if (!on) seq = false; });
@@ -174,6 +175,7 @@
     requestAnimationFrame(bootTick);
   }
   function bootHide(now0) {
+    window.NET_BOOT = 0;
     if (!BT.on && !now0) return; BT.on = false;
     if (now0) return;
     var e = sc(); if (!e) return;
@@ -336,6 +338,7 @@
   }
   function enterApp(tok) {
     bootShow(); BT.net = 1;
+    try { if (typeof loadEquipIndex === "function") loadEquipIndex(false); } catch (eEq) {}   // ⚡ 2026-12-12 장비 목록도 대시보드와 같이 바로 (예전엔 대시보드 다음에 나가서 3초 늦음)
     var pre = rawCall(tok, "getDashboardAll", [false]).then(function (j) {
       if (j && !j.ok && j.code === "PIN" && getPin() === tok) lockApp("로그인 시간이 지났습니다. 개인 PIN을 다시 넣습니다.");
       return j;
