@@ -1735,7 +1735,7 @@ body.kb #tabbar{transform:translateY(110%)}
 /* 📱 아래 탭: 떠 있는 둥근 바 (금일 · 명일 · 업로드 · 근무시간 · 더보기) */
 #tabbar.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,1fr);gap:4px;padding:7px;border:0;border-radius:30px;background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 70%,transparent),0 16px 36px -12px rgba(16,32,64,.32);-webkit-backdrop-filter:saturate(1.8) blur(22px);backdrop-filter:saturate(1.8) blur(22px)}
 @media (prefers-color-scheme:dark){#tabbar.tabs{box-shadow:0 0 0 1px rgba(255,255,255,.07),0 16px 36px -12px rgba(0,0,0,.9)}}
-#tabbar #t6,#tabbar #t5,#tabbar #t4,#tabbar #t7,#tabbar #t8,#tabbar #t9,#tabbar #t10,#tabbar #t11,#tabbar #t12,#tabbar #t13{display:none}
+#tabbar #t6,#tabbar #t5,#tabbar #t4,#tabbar #t7,#tabbar #t8,#tabbar #t9,#tabbar #t10,#tabbar #t11,#tabbar #t12,#tabbar #t13,#tabbar #t14{display:none}
 /* 📊 대시보드 (폰 2칸 · PC 3칸) */
 #dash{display:none;gap:12px;padding:12px 16px calc(120px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
 #dash .dg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -13936,10 +13936,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-17";
+var APP_VER = "2026-12-14-18";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-18", ["나인벨 지원이 아래 탭 줄에 따로 나오던 것을 고쳤습니다 · 더보기 안에서 엽니다"]],
   ["2026-12-14-17", ["업데이트 뒤 바뀐 점이 길면 화면을 내려 확인을 누릅니다 · 확인 버튼은 항상 아래에 보입니다", "휴대폰에서는 PC 전용 바뀐 점을 빼고 보여 줍니다"]],
   ["2026-12-14-16", ["알림은 켜 두고 끌 수 없습니다 · 꺼져 있으면 설정에서 바로 켭니다", "PC 일부 화면의 표가 안 나오던 문제를 고쳤습니다"]],
   ["2026-12-14-14", ["나인벨 지원: 해가 바뀌어도 지난해 기록과 통계를 봅니다 · 기록이 있는 해가 둘 이상이면 통계표 위에서 연도를 고릅니다"]],
