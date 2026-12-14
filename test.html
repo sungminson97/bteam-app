@@ -4168,8 +4168,9 @@ html.rev #splash .spgauge.ok .l{color:#EEF2F8}
 html.rev #splash .spgauge.ok .gt b{color:#34C38F}
 /* ---------- 업데이트 화면 (REV) ---------- */
 #upov .upk,#upov .upstp{display:none}
-html.rev #upov{align-items:stretch;justify-content:stretch;padding:0;background:#0D1524}
-html.rev #upov::before{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(90% 40% at 50% 0%,#1C2E52 0%,rgba(13,21,36,0) 70%),linear-gradient(rgba(120,160,255,.045) 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,rgba(120,160,255,.045) 1px,transparent 1px) 0 0/32px 100%}
+html.rev #upov{align-items:stretch;justify-content:stretch;padding:0;background:#0D1524;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}   /* 📱 2026-12-14 바뀐 점이 길면 확인 버튼이 화면 밖으로 밀려 못 누르던 것: 창 안에서 스크롤 + 버튼은 아래에 붙임 */
+html.rev #upov.ok #upok{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom));z-index:2;box-shadow:0 -14px 28px 6px #0D1524}
+html.rev #upov::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(90% 40% at 50% 0%,#1C2E52 0%,rgba(13,21,36,0) 70%),linear-gradient(rgba(120,160,255,.045) 1px,transparent 1px) 0 0/100% 32px,linear-gradient(90deg,rgba(120,160,255,.045) 1px,transparent 1px) 0 0/32px 100%}
 html.rev #upov .upin{position:relative;width:100%;max-width:520px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:calc(env(safe-area-inset-top) + 15vh) 28px calc(28px + env(safe-area-inset-bottom));gap:0;background:none;border:0;box-shadow:none}
 html.rev #upov .uplogo,html.rev #upov .upring{display:none}
 html.rev #upov .upk{display:block;font-size:12.5px;font-weight:700;color:#9AA6BA;letter-spacing:.04em}
@@ -13935,10 +13936,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-16";
+var APP_VER = "2026-12-14-17";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-17", ["업데이트 뒤 바뀐 점이 길면 화면을 내려 확인을 누릅니다 · 확인 버튼은 항상 아래에 보입니다", "휴대폰에서는 PC 전용 바뀐 점을 빼고 보여 줍니다"]],
   ["2026-12-14-16", ["알림은 켜 두고 끌 수 없습니다 · 꺼져 있으면 설정에서 바로 켭니다", "PC 일부 화면의 표가 안 나오던 문제를 고쳤습니다"]],
   ["2026-12-14-14", ["나인벨 지원: 해가 바뀌어도 지난해 기록과 통계를 봅니다 · 기록이 있는 해가 둘 이상이면 통계표 위에서 연도를 고릅니다"]],
   ["2026-12-14-13", ["PC 설정 창을 새로 만들었습니다 · 왼쪽에서 내 정보 · 알림 · 관리 · 앱 정보 · 개발자를 고르고, 오른쪽에서 항목마다 설명과 버튼을 봅니다", "PC 설정에서 지금 잠그기 · 로그아웃 · 알림 허용 상태 · 최근 바뀐 점을 바로 봅니다"]],
@@ -14406,6 +14408,7 @@ function notesSince(hist, from) {
 }
 function fillNotes(list) {
   var ul = $("upnotes"); ul.innerHTML = "";
+  if (!window.PCX) list = (list || []).filter(function (n) { return !/^PC\s/.test(String(n)); });   // 📱 2026-12-14 폰에서는 PC 전용 바뀐 점을 빼고 보여 줌
   var show = list.length > UPD_MAX ? list.slice(0, UPD_MAX - 1) : list;
   show.forEach(function (n) { ul.appendChild(el("li", null, String(n))); });
   if (list.length > show.length) ul.appendChild(el("li", "more", "그 밖에 " + (list.length - show.length) + "가지 개선"));
