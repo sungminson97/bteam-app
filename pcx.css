@@ -3574,18 +3574,19 @@ html.pcx #helpt .hpqd{height:40px;font-size:13px;border-radius:9px;padding:0 12p
 html.pcx #helpt .hpbar button{height:40px;border-radius:9px;font-size:14px}
 html.pcx #helpt .hpo{border-radius:9px;padding:9px 11px}
 html.pcx #helpt .hpsel{border-radius:10px}
-html.pcx #helpt .hpsw{margin:0;padding:0}
-html.pcx #helpt .hptb{width:auto;min-width:100%}
+html.pcx #helpt .hpsw{margin:0;padding:0;overflow-y:hidden}
+html.pcx #helpt .hptb{width:100%;margin:0}
 html.pcx #helpt .hptb td{min-width:38px}
 html.pcx #helpt .hpseg button{height:30px}
-html.pcx #helpt .hpltw{overflow-x:auto;margin:0 -18px;padding:0 18px}
+html.pcx #helpt .hpltw{overflow-x:auto;overflow-y:hidden}
 html.pcx #helpt .hplt{width:100%;border-collapse:collapse;font-size:13px}
 html.pcx #helpt .hplt th{text-align:left;font-size:12px;font-weight:700;color:var(--pcsub);padding:8px 10px;border-bottom:1px solid var(--pcline);white-space:nowrap}
-html.pcx #helpt .hplt td{padding:10px;border-bottom:1px solid var(--pcline2);vertical-align:baseline}
+html.pcx #helpt .hplt td{padding:10px 8px;border-bottom:1px solid var(--pcline2);vertical-align:baseline;white-space:nowrap}
+html.pcx #helpt .hplt th{padding:8px}
 html.pcx #helpt .hplt tr.gm td{padding:14px 10px 6px;font-size:12px;font-weight:800;color:var(--pcsub);border-bottom:0}
 html.pcx #helpt .hplt td.d{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 html.pcx #helpt .hplt td.mu{color:var(--pcsub);white-space:nowrap}
-html.pcx #helpt .hplt td.memo{min-width:220px;line-height:1.5;word-break:keep-all}
+html.pcx #helpt .hplt td.memo{white-space:normal;min-width:160px;width:100%;line-height:1.5;word-break:keep-all}
 html.pcx #helpt .hplt td.x{text-align:right;white-space:nowrap}
 html.pcx #helpt .hplt .hpn{font-size:13.5px;white-space:nowrap}
 html.pcx #helpt .hplt tbody tr:not(.gm):hover td{background:var(--pchl)}
