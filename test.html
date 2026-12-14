@@ -8473,6 +8473,7 @@ function zhit(Q, t) { if (!Q.length) return true; t = String(t || "").toUpperCas
 function mtTabInfo(tab, prj) {
   var s = String(tab || "").replace(/[☆★]/g, "").trim(), i = s.indexOf(","), n = i >= 0 ? s.slice(0, i).trim() : s, t = i >= 0 ? s.slice(i + 1).trim() : "";
   if (!t) { try { var k = nfPrjKey(n), rr = (SR.idx && SR.idx.rows) || []; for (var j = 0; j < rr.length; j++) if (nfPrjKey(rr[j][0]) === k && rr[j][1]) { t = String(rr[j][1]); break; } } catch (e) {} }
+  if (!t) { try { var tc = mtTypeOf(prj || n).split(" / ").filter(Boolean); if (tc.length === 1) t = tc[0]; } catch (e2) {} }   // 🏷 2026-12-14 이름이 'CK71-163'처럼 EFEM 없이 오면 검색 목록과 같은 TYPE으로
   return { n: n, t: t };
 }
 // 🏷 검색 목록용 TYPE: 서버 목록(탭 이름) → 없으면 장비 검색 목록(Backlog)에서 이름이 같은 장비들의 TYPE
@@ -13567,10 +13568,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-12-3";
+var APP_VER = "2026-12-14-1";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-1", ["입고 화면에서 장비를 열었을 때 TYPE이 '-'로 보이던 문제를 고쳤습니다"]],
   ["2026-12-12-3", ["PC에서 개인 PIN을 넣은 뒤 첫 화면이 더 빨리 뜹니다 · 로딩 숫자가 거꾸로 내려가지 않습니다"]],
   ["2026-12-12-2", ["입고 화면에서 장비 목록이 비어 검색되지 않던 문제를 고쳤습니다 · 목록을 잠시 받지 못해도 마지막 장비 목록으로 검색할 수 있습니다"]],
   ["2026-12-12-1", ["앱을 여는 동안 시작 화면이 위아래로 움직이지 않게 고정했습니다"]],
