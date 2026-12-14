@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-14-7";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-14-9";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4417,6 +4417,7 @@ html.rev #main .r2 .own small.ovn{margin:0}html.rev #main .r2 .own small.ovn::be
 #helpt .hpx{border:0;background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;padding:6px 2px;cursor:pointer;min-height:32px;line-height:1.25}
 #helpt .hpl .hpx{position:absolute;right:0;top:8px;max-width:80px;text-align:right}
 #helpt .hpx.on{color:var(--hpbad)}
+#helpt .hpx.pend{display:inline-block;color:var(--hpacc);cursor:default}
 #helpt .hpx:hover{color:var(--hpbad)}
 /* 기록 추가 */
 #helpt .hpf{gap:8px}
@@ -12100,6 +12101,7 @@ function helpOk() { return !isVip() && !voRaw() && !!myName() && HP.on; }
 function helpSet(h) {
   if (!h || !h.rows) return;
   var gone = HP.gone || {}, rows = h.rows.filter(function (x) { return !gone[x.id]; });   // 지우는 중인 기록은 서버 답이 늦게 와도 다시 안 보임
+  var pend = HP.pend || {}; HP.rows.forEach(function (x) { if (pend[x.id] && !rows.some(function (z) { return normQ(z.prj) === normQ(x.prj) && z.d === x.d; })) rows.push(x); });   // 저장 중인 기록은 그대로
   var same = JSON.stringify(rows) === JSON.stringify(HP.rows) && HP.on;
   HP.rows = rows; HP.on = true; if (h.v) HP.v = h.v; HP.at = Date.now();
   try { cset("help", { rows: HP.rows, v: HP.v || "" }); } catch (e) {}
@@ -12193,6 +12195,7 @@ function renderHelp() {
   ls.appendChild(lh);
   if (!L.length) ls.appendChild(el("p", "hpe", PC ? "왼쪽 기록 추가에서 장비명을 찾아 작업일을 고르면 여기에 쌓입니다." : "기록 추가를 눌러 장비명을 찾아 작업일을 고르면 여기에 쌓입니다."));
   var delBtn = function (x) {
+    if (HP.pend && HP.pend[x.id]) { var pb = el("span", "hpx pend", "저장 중"); return pb; }
     var xb = el("button", "hpx" + (HP.del === x.id ? " on" : ""), HP.del === x.id ? "한 번 더 누르면 지웁니다" : "지우기"); xb.type = "button";
     xb.onclick = function (e) {
       e.stopPropagation();
@@ -12211,18 +12214,18 @@ function renderHelp() {
   var eqBtn = function (x) { var b = el("button", "hpn", x.prj); b.type = "button"; b.title = "장비 일정 보기"; b.onclick = function () { try { openEquip(x.prj); } catch (e) {} }; return b; };
   if (LV.length && PC) {   // PC: 표
     var t2 = el("table", "hplt"), h2 = el("thead"), hr = el("tr");
-    ["작업일", "PROJECT NO.", "TYPE", "원래 업체", "지금 공정 · 출하", "작업 내용", "기록", ""].forEach(function (h) { hr.appendChild(el("th", null, h)); }); h2.appendChild(hr); t2.appendChild(h2);
+    [["작업일", "c"], ["PROJECT NO.", "c"], ["TYPE", "c"], ["원래 업체", "c"], ["지금 공정 · 출하", "c"], ["작업 내용", ""], ["기록", "c"], ["", ""]].forEach(function (h) { hr.appendChild(el("th", h[1] || null, h[0])); }); h2.appendChild(hr); t2.appendChild(h2);
     var b2 = el("tbody"), lastM = "";
     LV.forEach(function (x) {
       var mk = x.d.slice(0, 7); if (mk !== lastM) { lastM = mk; var gr = el("tr", "gm"), gt = el("td", null, (+mk.slice(5)) + "월 · " + LV.filter(function (z) { return z.d.slice(0, 7) === mk; }).length + "건"); gt.colSpan = 8; gr.appendChild(gt); b2.appendChild(gr); }
       var eq = helpEq(x.prj), c = eq ? helpCtx(eq) : null, row = el("tr");
-      row.appendChild(el("td", "d", mdw(x.d)));
-      var tn = el("td"); tn.appendChild(eqBtn(x)); row.appendChild(tn);
-      row.appendChild(el("td", "mu", (eq && eq[1]) || "-"));
-      row.appendChild(el("td", null, x.ven || "-"));
-      row.appendChild(el("td", "mu", c ? (c.now ? c.now + " · " : "") + helpShipTxt(c) : "Backlog에 없음"));
+      row.appendChild(el("td", "d c", mdw(x.d)));
+      var tn = el("td", "c"); tn.appendChild(eqBtn(x)); row.appendChild(tn);
+      row.appendChild(el("td", "mu c", (eq && eq[1]) || "-"));
+      row.appendChild(el("td", "c", x.ven || "-"));
+      row.appendChild(el("td", "mu c", c ? (c.now ? c.now + " · " : "") + helpShipTxt(c) : "Backlog에 없음"));
       row.appendChild(el("td", "memo", x.memo || "-"));
-      row.appendChild(el("td", "mu", x.by || "-"));
+      row.appendChild(el("td", "mu c", x.by || "-"));
       var tx = el("td", "x"); tx.appendChild(delBtn(x)); row.appendChild(tx);
       b2.appendChild(row);
     });
@@ -12315,14 +12318,24 @@ function helpForm(T, PC) {
     if (di.value > T) { msg.textContent = "오늘 이후 날짜는 기록하지 않습니다."; return; }
     var r = HP.pick, rec = { prj: r[0], ven: r[8] || "", d: di.value, memo: mi.value.trim() };
     if (HP.rows.some(function (x) { return normQ(x.prj) === normQ(rec.prj) && x.d === rec.d; })) { msg.textContent = r[0] + " " + mdw(rec.d) + " 기록이 이미 있습니다."; return; }
-    HP.busy = true; msg.textContent = ""; sb.disabled = true; sb.textContent = "저장하는 중입니다";
+    // ⚡ 2026-12-14 누르면 목록에 바로 넣고(저장 중 표시) 서버는 뒤에서 저장 · 실패하면 목록에서 빼고 입력한 값을 그대로 되돌려 다시 누르게 함 (예전: 서버 답까지 4~5초 '저장하는 중')
+    var tmp = "tmp" + Date.now(), me = myName(), back = { pick: HP.pick, q: HP.q, d: HP.d, memo: HP.memo };
+    var now = new Date(), at = ymdLocal() + " " + ("0" + now.getHours()).slice(-2) + ":" + ("0" + now.getMinutes()).slice(-2);
+    HP.pend = HP.pend || {}; HP.pend[tmp] = 1;
+    HP.rows = HP.rows.concat([{ id: tmp, at: at, prj: rec.prj, ven: rec.ven, st: "", d: rec.d, ppl: ["나인벨"], h: null, memo: rec.memo, by: me }]);
+    HP.form = false; HP.pick = null; HP.q = ""; HP.msg = ""; HP.memo = ""; HP.d = T;
+    renderHelp();
+    toast(rec.prj + " " + mdw(rec.d) + " 나인벨 지원을 기록했습니다");
+    var undo = function (t) {
+      delete HP.pend[tmp]; HP.rows = HP.rows.filter(function (z) { return z.id !== tmp; });
+      HP.form = true; HP.pick = back.pick; HP.q = back.q; HP.d = back.d; HP.memo = back.memo; HP.msg = t; renderHelp();
+      toast(t, true);
+    };
     callEdit("saveHelp", [rec]).then(function (res) {
-      HP.busy = false;
-      if (res && res.error) { HP.msg = res.error; if (res.help) helpSet(res.help); else renderHelp(); return; }
-      HP.form = false; HP.pick = null; HP.q = ""; HP.msg = ""; HP.memo = ""; HP.d = T;
+      if (res && res.error) { undo(res.error); return; }
+      delete HP.pend[tmp]; HP.rows = HP.rows.filter(function (z) { return z.id !== tmp; });
       if (res && res.help) helpSet(res.help); else renderHelp();
-      toast(rec.prj + " " + mdw(rec.d) + " 나인벨 지원을 기록했습니다");
-    }).catch(function (e2) { HP.busy = false; HP.msg = "저장하지 못했습니다: " + errText(e2); renderHelp(); });
+    }).catch(function (e2) { undo("저장하지 못했습니다: " + errText(e2) + " · 다시 누릅니다"); });
   };
   drawSel(); drawSug();
   return f;
@@ -13916,10 +13929,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-8";
+var APP_VER = "2026-12-14-9";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-9", ["나인벨 지원 기록 저장을 누르면 기다리지 않고 목록에 바로 들어갑니다 · 서버 저장이 끝날 때까지 줄 끝에 저장 중이 보입니다", "PC 기록 표의 머리글과 칸을 가운데로 맞췄습니다 (작업 내용은 왼쪽)"]],
   ["2026-12-14-8", ["나인벨 지원 기록을 지우면 기다리지 않고 바로 사라집니다", "다른 폰이나 PC에서 넣거나 지운 기록이 나인벨 지원 화면에 30초 안에 같이 반영됩니다"]],
   ["2026-12-14-7", ["나인벨 지원 화면을 새로 다듬었습니다 · PC는 왼쪽에 기록 추가가 늘 열려 있고 오른쪽에 통계와 기록 표가 있습니다", "장비를 고르면 TYPE · 원래 업체 · 지금 공정 · 출하일과 이 장비 지원 횟수가 같이 보입니다", "작업일은 오늘 · 어제를 한 번에 고르고, 작업 내용을 적는 칸을 넣었습니다 (선택)", "위 숫자에 지난달 비교 · EFEM / PROCESS 대수 · 가장 많은 업체를 넣었고, 업체별 · 월별 표는 건수가 많을수록 진하게 보입니다", "기록은 업체별로 걸러 봅니다"]],
   ["2026-12-14-4", ["나인벨 지원 탭을 새로 만들었습니다 (PC는 왼쪽 메뉴 장비 묶음 · 폰은 더보기) · 장비명과 작업일만 넣으면 업체 대신 나인벨이 작업한 기록이 남습니다", "이번 달 · 올해 건수와 업체별 · 월별 통계표를 봅니다", "장비 일정 창과 업체 현황에 넣었던 지원 기록 칸은 이 탭으로 옮겼습니다"]],

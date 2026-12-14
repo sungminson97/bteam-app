@@ -3590,4 +3590,5 @@ html.pcx #helpt .hplt td.memo{white-space:normal;min-width:160px;width:100%;line
 html.pcx #helpt .hplt td.x{text-align:right;white-space:nowrap}
 html.pcx #helpt .hplt .hpn{font-size:13.5px;white-space:nowrap}
 html.pcx #helpt .hplt tbody tr:not(.gm):hover td{background:var(--pchl)}
+html.pcx #helpt .hplt th.c,html.pcx #helpt .hplt td.c{text-align:center}
 @media (max-width:1180px){html.pcx #helpt .hpbody{grid-template-columns:minmax(0,1fr)}html.pcx #helpt .hpleft{position:static}html.pcx #helpt .hpf{max-width:560px}}
