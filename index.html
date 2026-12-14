@@ -12140,7 +12140,7 @@ function renderHelp() {
   var L = HP.rows.slice().sort(helpSort), LY = L.filter(function (x) { return x.d.slice(0, 4) === Y; });
   var nM = L.filter(function (x) { return x.d.slice(0, 7) === M; }).length, nP = L.filter(function (x) { return x.d.slice(0, 7) === pm; }).length;
   var eqs = {}, vc = {}; LY.forEach(function (x) { eqs[normQ(x.prj)] = x.prj; var v = x.ven || "업체 미확인"; vc[v] = (vc[v] || 0) + 1; });
-  var ef = 0, pr = 0; Object.keys(eqs).forEach(function (k) { if (/EFEM/i.test(eqs[k])) ef++; else if (/PROCESS/i.test(eqs[k])) pr++; });
+  var ef = 0, pr = 0; Object.keys(eqs).forEach(function (k) { var e0 = helpEq(eqs[k]), ty = String((e0 && e0[1]) || "") + " " + eqs[k]; if (/EFEM/i.test(ty)) ef++; else if (/PROCESS/i.test(ty)) pr++; });   // 종류는 TYPE 기준 · EFEM · PROCESS가 없으면 SET (배치도와 같음)
   var topV = Object.keys(vc).sort(function (a, b) { return vc[b] - vc[a] || (a < b ? -1 : 1); })[0];
   var w = el("div", "hpt2" + (PC ? " pc" : ""));
   // 머리
@@ -12155,7 +12155,7 @@ function renderHelp() {
   var kc = function (lab, val, unit, sub, cls) { var c = el("div", cls || ""); c.appendChild(el("span", null, lab)); var b = el("b", null, String(val)); if (unit) b.appendChild(el("small", null, unit)); c.appendChild(b); if (sub) c.appendChild(el("em", null, sub)); kp.appendChild(c); };
   kc(mm + "월 지원", nM, "건", "지난달 " + nP + "건" + (nM > nP ? " · " + (nM - nP) + "건 많음" : nM < nP ? " · " + (nP - nM) + "건 적음" : ""));
   kc(Y + "년 지원", LY.length, "건", LY.length ? "최근 " + mdw(LY[0].d) : "아직 기록 없음");
-  kc("지원한 장비", Object.keys(eqs).length, "대", Object.keys(eqs).length ? "EFEM " + ef + " · PROCESS " + pr + (Object.keys(eqs).length - ef - pr ? " · 기타 " + (Object.keys(eqs).length - ef - pr) : "") : "올해 기준");
+  kc("지원한 장비", Object.keys(eqs).length, "대", Object.keys(eqs).length ? "EFEM " + ef + " · PROCESS " + pr + (Object.keys(eqs).length - ef - pr ? " · SET " + (Object.keys(eqs).length - ef - pr) : "") : "올해 기준");
   kc("가장 많은 업체", topV || "-", "", topV ? "올해 " + vc[topV] + "건 · 전체의 " + Math.round(vc[topV] / LY.length * 100) + "%" : "올해 기준", "tv");
   w.appendChild(kp);
   // 본문: PC = 왼쪽 기록 추가(늘 열림) + 오른쪽 통계 · 목록 / 폰 = 위아래
@@ -13929,10 +13929,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-9";
+var APP_VER = "2026-12-14-10";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-10", ["나인벨 지원의 지원한 장비 대수를 TYPE 기준으로 EFEM · PROCESS · SET으로 나눠 셉니다"]],
   ["2026-12-14-9", ["나인벨 지원 기록 저장을 누르면 기다리지 않고 목록에 바로 들어갑니다 · 서버 저장이 끝날 때까지 줄 끝에 저장 중이 보입니다", "PC 기록 표의 머리글과 칸을 가운데로 맞췄습니다 (작업 내용은 왼쪽)"]],
   ["2026-12-14-8", ["나인벨 지원 기록을 지우면 기다리지 않고 바로 사라집니다", "다른 폰이나 PC에서 넣거나 지운 기록이 나인벨 지원 화면에 30초 안에 같이 반영됩니다"]],
   ["2026-12-14-7", ["나인벨 지원 화면을 새로 다듬었습니다 · PC는 왼쪽에 기록 추가가 늘 열려 있고 오른쪽에 통계와 기록 표가 있습니다", "장비를 고르면 TYPE · 원래 업체 · 지금 공정 · 출하일과 이 장비 지원 횟수가 같이 보입니다", "작업일은 오늘 · 어제를 한 번에 고르고, 작업 내용을 적는 칸을 넣었습니다 (선택)", "위 숫자에 지난달 비교 · EFEM / PROCESS 대수 · 가장 많은 업체를 넣었고, 업체별 · 월별 표는 건수가 많을수록 진하게 보입니다", "기록은 업체별로 걸러 봅니다"]],
