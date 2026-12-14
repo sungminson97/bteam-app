@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-14-14";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-14-15";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -13935,10 +13935,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-14";
+var APP_VER = "2026-12-14-15";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-15", ["알림은 켜 두고 끌 수 없습니다 · 꺼져 있으면 설정에서 바로 켭니다"]],
   ["2026-12-14-14", ["나인벨 지원: 해가 바뀌어도 지난해 기록과 통계를 봅니다 · 기록이 있는 해가 둘 이상이면 통계표 위에서 연도를 고릅니다"]],
   ["2026-12-14-13", ["PC 설정 창을 새로 만들었습니다 · 왼쪽에서 내 정보 · 알림 · 관리 · 앱 정보 · 개발자를 고르고, 오른쪽에서 항목마다 설명과 버튼을 봅니다", "PC 설정에서 지금 잠그기 · 로그아웃 · 알림 허용 상태 · 최근 바뀐 점을 바로 봅니다"]],
   ["2026-12-14-11", ["새 버전이 나오면 30초 안에 자동으로 바뀝니다 · 글을 적는 중이면 다 적은 뒤에 바뀝니다", "PC 바탕의 점무늬를 없애 화면을 깔끔하게 했습니다"]],
@@ -16185,7 +16186,7 @@ function openMenu() {
   }
   if (viewOnly()) item("편집 PIN으로 바꾸기", "B팀원 전용", voToEdit);   // 👀 2026-11-19
   if (myName()) item("👤 내 이름", myName() + " (고정)", function () { toast("이름이 틀렸으면 " + DEV_NAME + "에게 말합니다"); });
-  if (ONESIGNAL_APP_ID) item("🔔 알림 설정", pushOn() ? "켜짐" : "꺼짐", openPush, "pushov");
+  if (ONESIGNAL_APP_ID) { if (pushOn()) item("🔔 알림", "켜짐 · 끌 수 없습니다", function () { toast("알림은 끌 수 없습니다"); }); else item("🔔 알림 켜기", "꺼짐 · 꼭 켭니다", openPush, "pushov"); }   // 🔒 2026-12-14 알림은 끄는 길 없음
   if (noticeIsAdmin()) item("🔑 관리자 모드", adminOn() ? "켜짐 · 누르면 끄기" : "꺼짐", function () {
     if (adminOn()) { adminOff(); toast("🔑 관리자 모드 꺼짐"); } else openAdminGate("mode");
   }, adminOn() ? null : "apov");

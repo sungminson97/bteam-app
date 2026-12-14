@@ -3024,7 +3024,8 @@
       } else if (k === "noti") {
         var on = false; try { on = pushOn(); } catch (e) {}
         var perm = "지원 안 함"; try { perm = !window.Notification ? "지원 안 함" : Notification.permission === "granted" ? "허용됨" : Notification.permission === "denied" ? "차단됨" : "아직 안 물어봄"; } catch (e) {}
-        pane.appendChild(row("앱 알림", on ? "공지 · 일정 변경 · 업로드 알림을 이 PC로 받습니다." : "켜면 공지 · 일정 변경 · 업로드 알림을 이 PC로 받습니다.", [tag(on ? "켜짐" : "꺼짐", on ? "ok" : ""), typeof ONESIGNAL_APP_ID !== "undefined" && ONESIGNAL_APP_ID ? btn(on ? "알림 설정" : "알림 켜기", function () { go(openPush, "pushov"); }, !on) : null]));
+        // 🔒 2026-12-14 알림은 끌 수 없음: 켜져 있으면 상태만 · 꺼져 있으면 켜기 버튼만
+        pane.appendChild(row("앱 알림", on ? "공지 · 일정 변경 · 업로드 알림을 이 PC로 받습니다. 알림은 끌 수 없습니다." : "B팀 알림은 꼭 켜 둡니다. 켜면 공지 · 일정 변경 · 업로드 알림을 이 PC로 받습니다.", [tag(on ? "켜짐" : "꺼짐", on ? "ok" : "bad"), !on && typeof ONESIGNAL_APP_ID !== "undefined" && ONESIGNAL_APP_ID ? btn("알림 켜기", function () { go(openPush, "pushov"); }, true) : null]));
         pane.appendChild(row("브라우저 권한", perm === "차단됨" ? "브라우저 주소창 왼쪽 자물쇠 표시에서 알림을 허용으로 바꿉니다." : "브라우저가 이 사이트의 알림을 허용했는지입니다.", tag(perm, perm === "허용됨" ? "ok" : perm === "차단됨" ? "bad" : "")));
       } else if (k === "adm") {
         var ao = false; try { ao = adminOn(); } catch (e) {}
