@@ -5337,7 +5337,7 @@ var ACT = 0;
 // 📶 조회 요청은 연결이 끊기면 1번 자동 재시도 (저장 요청은 중복 저장 막으려고 재시도 안 함)
 var READ_FNS = { ping: 1, getDashboardAll: 1, getDashboardData: 1, getUploadStatus: 1, getHoursMeta: 1, getHoursCell: 1, getLeaveData: 1, getStatsData: 1, getEquipIndex: 1, getPjData: 1, getPjLog: 1, getFtData: 1,
   getNcData: 1, getNcRows: 1, getInspData: 1, getInspRows: 1, getMatList: 1, getMatTab: 1 };   // 2026-11-16 부적합 · 수입검사 · 입고불출 추가 (AI 속도 분석)
-var SLOW_READ = { getNcData: 1, getNcRows: 1, getInspData: 1, getInspRows: 1, getMatList: 1, getMatTab: 1 };   // 서버 계산이 긴 조회 → 30초 대신 60초까지 기다림
+var SLOW_READ = { getNcData: 1, getNcRows: 1, getInspData: 1, getInspRows: 1, getMatList: 1, getMatTab: 1, getHoursMeta: 1, getHoursCell: 1 };   // 서버 계산이 긴 조회 → 30초 대신 60초까지 기다림
 var CALL_TIMEOUT = 30000;   // 30초 넘게 응답 없으면 끊고 (조회면) 다시 시도
 
 // 📱 앱을 내렸다가 다시 열 때: 내려가 있는 동안 폰(특히 아이폰)이 연결을 끊어 버려서
@@ -13568,10 +13568,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-1";
+var APP_VER = "2026-12-14-2";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-2", ["근무시간을 불러오는 데 30초가 넘게 걸려도 중간에 끊지 않고 끝까지 받습니다", "여러 명이 동시에 근무시간 · 금일/명일 · 장비 검색을 열 때 덜 기다립니다"]],
   ["2026-12-14-1", ["입고 화면에서 장비를 열었을 때 TYPE이 '-'로 보이던 문제를 고쳤습니다"]],
   ["2026-12-12-3", ["PC에서 개인 PIN을 넣은 뒤 첫 화면이 더 빨리 뜹니다 · 로딩 숫자가 거꾸로 내려가지 않습니다"]],
   ["2026-12-12-2", ["입고 화면에서 장비 목록이 비어 검색되지 않던 문제를 고쳤습니다 · 목록을 잠시 받지 못해도 마지막 장비 목록으로 검색할 수 있습니다"]],
