@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-12-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-14-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4357,6 +4357,50 @@ html.rev #main .r2{gap:2px 8px}
 html.rev #main .r2 .own small.ovn{margin:0}html.rev #main .r2 .own small.ovn::before{content:" · ";opacity:.7}
 
 /* REV_END */
+
+/* 🤝 2026-12-14 나인벨 지원 기록 (장비 상세 · 업체 현황) — PC는 pcx.css에서 색만 바꿈 */
+.hpw{--hpbg:var(--card);--hpink:var(--text);--hpsub:var(--sub);--hpline:var(--line);--hpacc:var(--accent);--hpbad:var(--warn);--hpsoft:color-mix(in srgb,var(--line) 45%,transparent);background:var(--hpbg);color:var(--hpink);border-radius:22px;padding:18px 18px 8px;box-shadow:var(--csh);display:grid;gap:12px}
+.hpw .hph{display:flex;align-items:flex-start;gap:12px}
+.hpw .hpt{flex:1;min-width:0;display:grid;gap:3px}
+.hpw h4{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.01em}
+.hpw .hps{font-size:12.5px;color:var(--hpsub);line-height:1.45;font-variant-numeric:tabular-nums}
+.hpw .hpadd{flex:none;border:1px solid var(--hpline);background:transparent;color:var(--hpacc);font:inherit;font-size:13px;font-weight:750;padding:8px 13px;border-radius:999px;cursor:pointer;min-height:36px}
+.hpw .hpadd:active{transform:scale(.97)}
+.hpw .hpe{margin:0 0 10px;font-size:13px;color:var(--hpsub)}
+.hpw .hpl{list-style:none;margin:0;padding:0}
+.hpw .hpl li{position:relative;display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--hpsoft)}
+.hpw .hpl li:first-child{border-top:0}
+.hpw .hpl li.go{cursor:pointer}
+.hpw .hpa{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding-right:96px;font-size:14px}
+.hpw.hpv .hpa{padding-right:0}
+.hpw .hpa b{font-weight:800;font-variant-numeric:tabular-nums}
+.hpw .hpa .hpn{font-weight:750}
+.hpw .hpa .hpst{font-size:12px;font-weight:700;color:var(--hpacc);background:color-mix(in srgb,var(--hpacc) 12%,transparent);padding:2px 8px;border-radius:999px}
+.hpw .hpb{display:flex;gap:10px;flex-wrap:wrap;font-size:13.5px}
+.hpw .hpb .hph2{color:var(--hpsub);font-variant-numeric:tabular-nums}
+.hpw .hpm{margin:0;font-size:13px;color:var(--hpsub);line-height:1.5;word-break:keep-all}
+.hpw .hpby{font-size:11.5px;color:var(--hpsub);opacity:.8}
+.hpw .hpx{position:absolute;right:0;top:10px;border:0;background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;padding:6px 4px;cursor:pointer;min-height:32px}
+.hpw .hpx.on{color:var(--hpbad)}
+.hpw .hpmh{font-size:12.5px;font-weight:800;color:var(--hpsub);padding-top:6px;font-variant-numeric:tabular-nums}
+.hpw .hpf{display:grid;gap:12px;padding:14px;border-radius:16px;background:var(--hpsoft)}
+.hpw .hpr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hpw .hpfl{display:grid;gap:6px;min-width:0}
+.hpw .hpfl>span{font-size:12px;font-weight:750;color:var(--hpsub)}
+.hpw .hpf input,.hpw .hpf select{width:100%;box-sizing:border-box;min-width:0;height:44px;border:1px solid var(--hpline);border-radius:12px;background:var(--hpbg);color:var(--hpink);font:inherit;font-size:16px;padding:0 12px;-webkit-appearance:none;appearance:none}
+.hpw .hpf select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 17px) 19px,calc(100% - 12px) 19px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
+.hpw .hpf input:focus,.hpw .hpf select:focus{outline:2px solid color-mix(in srgb,var(--hpacc) 55%,transparent);outline-offset:1px}
+.hpw .hpc{display:flex;flex-wrap:wrap;gap:6px}
+.hpw .hpch{border:1px solid var(--hpline);background:var(--hpbg);color:var(--hpink);font:inherit;font-size:13.5px;font-weight:650;padding:0 12px;height:36px;border-radius:999px;cursor:pointer}
+.hpw .hpch.on{background:var(--hpacc);border-color:var(--hpacc);color:var(--hpbg)}
+.hpw .hpmsg{margin:0;font-size:12.5px;font-weight:700;color:var(--hpbad);min-height:0}
+.hpw .hpmsg:empty{display:none}
+.hpw .hpbar{display:flex;justify-content:flex-end;gap:8px}
+.hpw .hpbar button{font:inherit;font-size:14px;font-weight:750;height:42px;padding:0 18px;border-radius:12px;cursor:pointer}
+.hpw .hpcn{border:1px solid var(--hpline);background:transparent;color:var(--hpink)}
+.hpw .hpsv{border:0;background:var(--hpacc);color:var(--hpbg);min-width:96px}
+.hpw button:disabled{opacity:.55;cursor:default}
+@media (max-width:420px){.hpw .hpr{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -6698,6 +6742,7 @@ function applyDash(r) {
   if (r.leave) store.leave = lvDedupe(r.leave);
   store.notice = r.notice || null;
   store.prevMiss = r.prevMiss || null;   // ⏰ 지난 근무일 근무시간 미입력
+  if (r.help) helpSet(r.help);   // 🤝 나인벨 지원 기록 (B팀만 옴)
   $("d0").textContent = r.d0.label || "";
   $("d1").textContent = r.d1.label || "";
   schedBadge();
@@ -11721,7 +11766,8 @@ function renderVendor(box, idx, today) {
       var it = el("div", "it vit");
       it.appendChild(el("span", "nm", g.v));
       it.appendChild(el("span", "nx", "진행 " + g.ing.length + "대"));
-      it.appendChild(el("span", "ty", (g.pre.length ? "시작 전 " + g.pre.length + "대 · " : "") + m + "월 출하 " + g.om + "대 · 올해 출하 " + g.out.length + "대"));
+      var hpN = helpOk() ? helpVen(g.v).length : 0;   // 🤝 나인벨 지원 기록 건수
+      it.appendChild(el("span", "ty", (g.pre.length ? "시작 전 " + g.pre.length + "대 · " : "") + m + "월 출하 " + g.om + "대 · 올해 출하 " + g.out.length + "대" + (hpN ? " · 나인벨 지원 " + hpN + "건" : "")));
       it.onclick = function () { SR.ven = g.v; renderSearch(); window.scrollTo(0, 0); };
       list.appendChild(it);
     });
@@ -11759,6 +11805,7 @@ function renderVendor(box, idx, today) {
   g.out.sort(function (a, b) { return -byD(a, b, "sd"); });
   sec("진행 중", g.ing, function (k) { return "지금 " + eqNowLabel(k, st) + (k.sd ? " · 출하 " + mdw(k.sd) : ""); });
   sec("시작 전", g.pre, function (k, r) { return k.nxI >= 0 ? st[k.nxI][1] + " " + mdw(r[5][k.nxI]) : "일정 없음"; });
+  if (helpOk()) { try { var hvb = helpVenBlock(g.v, { open: function (n) { SR.venBack = SR.ven; SR.ven = null; SR.want = n; $("sq").value = n; renderSearch(); window.scrollTo(0, 0); } }); if (hvb) box.appendChild(hvb); } catch (eHv) {} }   // 🤝 나인벨 지원 기록
   sec("출하 완료 (올해)", g.out, function (k) { return "출하 " + mdw(k.sd); });
   if (!g.ing.length && !g.pre.length && !g.out.length) box.appendChild(el("div", "msg", "이 업체 장비가 없습니다."));
   box.appendChild(venStamp(idx));   // 기준 시각은 맨 아래
@@ -11977,8 +12024,139 @@ function renderEquipDetail(box, r, stages, today, canBack) {
     tl.appendChild(row);
   });
   box.appendChild(tl);
+  if (helpOk()) { try { box.appendChild(helpBlock(r, stages, today)); } catch (eHp) {} }   // 🤝 나인벨 지원 기록
   if (SR.lastDet !== r[0]) { SR.lastDet = r[0]; box.classList.remove("ani"); void box.offsetWidth; box.classList.add("ani"); }   // 다른 장비를 열 때만 움직임
   box.appendChild(el("div", "hint", "Backlog 날짜 기준입니다. 지난 날짜는 '완료'로 표시됩니다."));
+}
+
+/* ---------- 🤝 2026-12-14 나인벨 지원 기록 ----------
+ *  업체가 맡은 장비를 일정 때문에 나인벨 직원이 대신 작업했을 때 기록 (기록용 · B팀 누구나 넣고 지움 · B팀만 봄)
+ *  데이터는 대시보드 요청에 같이 옴 (추가 요청 없음) · 저장 · 지우기만 요청 1번 · 이력 관리대장이 아니라 따로 만든 파일에 저장
+ *  폰: 장비 상세 아래 · 업체 현황 / PC: 장비 일정 창 · 업체 현황 (pcx.js에서 같은 함수를 씀)
+ */
+var HP = { rows: [], names: [], on: false };
+try { var hp0 = cget("help"); if (hp0 && hp0.rows) { HP.rows = hp0.rows; HP.names = hp0.names || []; HP.on = true; } } catch (eHp0) {}
+function helpOk() { return !isVip() && !voRaw() && !!myName() && HP.on; }
+function helpSet(h) { if (!h || !h.rows) return; HP.rows = h.rows; HP.names = h.names || HP.names || []; HP.on = true; try { cset("help", { rows: HP.rows, names: HP.names }); } catch (e) {} }
+function helpKey(n) { return String(n || "").replace(/\s+/g, "").toUpperCase(); }
+function helpSort(a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : (a.at < b.at ? 1 : -1); }
+function helpOf(prj) { var k = helpKey(prj); return HP.rows.filter(function (x) { return helpKey(x.prj) === k; }).sort(helpSort); }
+function helpVen(v) { return HP.rows.filter(function (x) { return x.ven === v; }).sort(helpSort); }
+function helpSum(L) {
+  var ppl = {}, h = 0, hn = 0; L.forEach(function (x) { (x.ppl || []).forEach(function (p) { ppl[p] = 1; }); if (x.h != null) { h += x.h * Math.max(1, (x.ppl || []).length); hn++; } });
+  var n = Object.keys(ppl).length;
+  return { n: L.length, p: n, h: Math.round(h * 10) / 10, hn: hn, txt: L.length ? L.length + "건 · " + n + "명" + (hn ? " · " + (Math.round(h * 10) / 10) + "시간" : "") : "" };
+}
+function helpH(x) { return x.h == null ? "" : (x.ppl.length > 1 ? x.h + "시간씩" : x.h + "시간"); }
+/* 장비 하나의 지원 기록 블록 (r = 장비 줄 · stages = 공정 목록) */
+function helpBlock(r, stages, today, opt) {
+  opt = opt || {};
+  var w = el("section", "hpw" + (opt.pc ? " pc" : "")), S = { form: false, del: "" };
+  var nn = eqNowNext(r, stages, today);
+  var stNames = stages.map(function (s) { return s[1]; });
+  function draw() {
+    w.innerHTML = "";
+    var L = helpOf(r[0]), sm = helpSum(L);
+    var hd = el("div", "hph"), ht = el("div", "hpt");
+    ht.appendChild(el("h4", null, "나인벨 지원 기록"));
+    ht.appendChild(el("span", "hps", L.length ? sm.txt : (r[8] ? r[8] + " 장비를 나인벨 직원이 대신 작업한 날을 남깁니다" : "업체 대신 나인벨 직원이 작업한 날을 남깁니다")));
+    hd.appendChild(ht);
+    if (!S.form) { var ab = el("button", "hpadd", "기록 추가"); ab.type = "button"; ab.onclick = function () { S.form = true; draw(); }; hd.appendChild(ab); }
+    w.appendChild(hd);
+    if (S.form) w.appendChild(form());
+    if (L.length) {
+      var ul = el("ul", "hpl");
+      L.forEach(function (x) {
+        var li = el("li");
+        var a = el("div", "hpa"); a.appendChild(el("b", null, mdw(x.d))); a.appendChild(el("span", "hpst", x.st)); li.appendChild(a);
+        var b = el("div", "hpb"); b.appendChild(el("span", "hpp", x.ppl.join(" · "))); var hh = helpH(x); if (hh) b.appendChild(el("span", "hph2", hh)); li.appendChild(b);
+        if (x.memo) li.appendChild(el("p", "hpm", x.memo));
+        li.appendChild(el("small", "hpby", (x.by ? x.by + " 기록" : "") + (x.at ? " · " + x.at.slice(5).replace("-", "/") : "")));
+        var xb = el("button", "hpx" + (S.del === x.id ? " on" : ""), S.del === x.id ? "한 번 더 누르면 지웁니다" : "지우기"); xb.type = "button";
+        xb.onclick = function () {
+          if (S.del !== x.id) { S.del = x.id; draw(); setTimeout(function () { if (S.del === x.id) { S.del = ""; draw(); } }, 4000); return; }
+          S.del = ""; xb.disabled = true; xb.textContent = "지우는 중입니다";
+          callEdit("delHelp", [x.id]).then(function (res) {
+            if (res && res.help) helpSet(res.help);
+            if (res && res.error) toast(res.error, true); else toast(mdw(x.d) + " 지원 기록을 지웠습니다");
+            draw(); if (opt.onChange) opt.onChange();
+          }).catch(function (e) { toast("지우지 못했습니다: " + errText(e), true); draw(); });
+        };
+        li.appendChild(xb);
+        ul.appendChild(li);
+      });
+      w.appendChild(ul);
+    } else if (!S.form) w.appendChild(el("p", "hpe", "아직 기록이 없습니다."));
+  }
+  function form() {
+    var f = el("form", "hpf"); f.noValidate = true;
+    var row1 = el("div", "hpr");
+    var l1 = el("label", "hpfl"); l1.appendChild(el("span", null, "작업일")); var di = el("input"); di.type = "date"; di.value = today; di.max = today; l1.appendChild(di); row1.appendChild(l1);
+    var l2 = el("label", "hpfl"); l2.appendChild(el("span", null, "공정")); var se = el("select");
+    stNames.forEach(function (n, i) { var o = el("option", null, n); o.value = n; if (i === (nn.nowI >= 0 ? nn.nowI : 0)) o.selected = true; se.appendChild(o); });
+    l2.appendChild(se); row1.appendChild(l2); f.appendChild(row1);
+    var l3 = el("div", "hpfl"); l3.appendChild(el("span", null, "지원한 사람"));
+    var cw = el("div", "hpc"), pick = {}; var me = myName(); if (me && HP.names.indexOf(me) >= 0) pick[me] = 1;
+    HP.names.forEach(function (n) {
+      var c = el("button", "hpch" + (pick[n] ? " on" : ""), n); c.type = "button"; c.setAttribute("aria-pressed", pick[n] ? "true" : "false");
+      c.onclick = function () { if (pick[n]) delete pick[n]; else pick[n] = 1; c.classList.toggle("on", !!pick[n]); c.setAttribute("aria-pressed", pick[n] ? "true" : "false"); };
+      cw.appendChild(c);
+    });
+    l3.appendChild(cw); f.appendChild(l3);
+    var row2 = el("div", "hpr");
+    var l4 = el("label", "hpfl sm"); l4.appendChild(el("span", null, "시간 (한 사람 기준 · 선택)")); var hi = el("input"); hi.type = "text"; hi.inputMode = "decimal"; hi.placeholder = "예: 8"; hi.maxLength = 4; l4.appendChild(hi); row2.appendChild(l4);
+    var l5 = el("label", "hpfl"); l5.appendChild(el("span", null, "메모 (선택)")); var mi = el("input"); mi.type = "text"; mi.maxLength = 100; mi.placeholder = "예: 업체 일정 지연으로 대신 진행"; l5.appendChild(mi); row2.appendChild(l5);
+    f.appendChild(row2);
+    var msg = el("p", "hpmsg"); f.appendChild(msg);
+    var bar = el("div", "hpbar"), cb = el("button", "hpcn", "취소"), sb = el("button", "hpsv", "저장"); cb.type = "button"; sb.type = "submit";
+    cb.onclick = function () { S.form = false; draw(); };
+    bar.appendChild(cb); bar.appendChild(sb); f.appendChild(bar);
+    f.onsubmit = function (e) {
+      e.preventDefault();
+      var ppl = HP.names.filter(function (n) { return pick[n]; }), hv = hi.value.trim().replace(",", ".");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(di.value)) { msg.textContent = "작업일을 고릅니다."; return; }
+      if (di.value > today) { msg.textContent = "오늘 이후 날짜는 넣을 수 없습니다."; return; }
+      if (!ppl.length) { msg.textContent = "지원한 사람을 한 명 이상 고릅니다."; return; }
+      if (hv && !(/^\d+(\.5|\.0)?$/.test(hv) && +hv > 0 && +hv <= 24)) { msg.textContent = "시간은 0.5 단위로 24시간까지 넣습니다."; hi.focus(); return; }
+      msg.textContent = ""; sb.disabled = true; cb.disabled = true; sb.textContent = "저장하는 중입니다";
+      var rec = { prj: r[0], ven: r[8] || "", st: se.value, d: di.value, ppl: ppl, h: hv ? +hv : null, memo: mi.value.trim() };
+      callEdit("saveHelp", [rec]).then(function (res) {
+        if (res && res.error) { msg.textContent = res.error; sb.disabled = false; cb.disabled = false; sb.textContent = "저장"; return; }
+        if (res && res.help) helpSet(res.help);
+        toast(mdw(rec.d) + " " + rec.st + " 지원 기록을 저장했습니다");
+        S.form = false; draw(); if (opt.onChange) opt.onChange();
+      }).catch(function (e2) { msg.textContent = "저장하지 못했습니다: " + errText(e2); sb.disabled = false; cb.disabled = false; sb.textContent = "저장"; });
+    };
+    setTimeout(function () { try { se.focus({ preventScroll: true }); } catch (e) {} }, 30);
+    return f;
+  }
+  draw();
+  return w;
+}
+/* 업체 하나의 지원 기록 요약 (업체 현황) · 장비를 누르면 그 장비 상세 */
+function helpVenBlock(v, opt) {
+  opt = opt || {};
+  var L = helpVen(v); if (!L.length) return null;
+  var sm = helpSum(L), w = el("section", "hpw hpv" + (opt.pc ? " pc" : ""));
+  var hd = el("div", "hph"), ht = el("div", "hpt"); ht.appendChild(el("h4", null, "나인벨 지원 기록")); ht.appendChild(el("span", "hps", sm.txt)); hd.appendChild(ht); w.appendChild(hd);
+  var byM = {}; L.forEach(function (x) { var m = x.d.slice(0, 7); (byM[m] = byM[m] || []).push(x); });
+  Object.keys(byM).sort().reverse().forEach(function (m) {
+    var A = byM[m], s2 = helpSum(A);
+    w.appendChild(el("div", "hpmh", (+m.slice(5)) + "월 · " + s2.txt));
+    var ul = el("ul", "hpl");
+    A.forEach(function (x) {
+      var li = el("li", "go");
+      var a = el("div", "hpa"); a.appendChild(el("b", null, mdw(x.d))); a.appendChild(el("span", "hpn", x.prj)); a.appendChild(el("span", "hpst", x.st)); li.appendChild(a);
+      var b = el("div", "hpb"); b.appendChild(el("span", "hpp", x.ppl.join(" · "))); var hh = helpH(x); if (hh) b.appendChild(el("span", "hph2", hh)); li.appendChild(b);
+      if (x.memo) li.appendChild(el("p", "hpm", x.memo));
+      li.tabIndex = 0; li.setAttribute("role", "button");
+      li.onclick = function () { if (opt.open) opt.open(x.prj); };
+      li.onkeydown = function (e) { if (e.key === "Enter") li.onclick(); };
+      ul.appendChild(li);
+    });
+    w.appendChild(ul);
+  });
+  return w;
 }
 
 // 새로고침: 버튼이 "갱신 중…"으로 바뀌고, 끝나면 위에 완료/실패 알림
@@ -13568,10 +13746,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-2";
+var APP_VER = "2026-12-14-3";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-3", ["장비 상세(PC는 장비 일정 창)에서 업체 대신 나인벨 직원이 작업한 날을 기록합니다 · 작업일 · 공정 · 지원한 사람 · 시간 · 메모를 남깁니다", "업체 현황에서 업체별 나인벨 지원 건수와 기록을 봅니다"]],
   ["2026-12-14-2", ["근무시간을 불러오는 데 30초가 넘게 걸려도 중간에 끊지 않고 끝까지 받습니다", "여러 명이 동시에 근무시간 · 금일/명일 · 장비 검색을 열 때 덜 기다립니다"]],
   ["2026-12-14-1", ["입고 화면에서 장비를 열었을 때 TYPE이 '-'로 보이던 문제를 고쳤습니다"]],
   ["2026-12-12-3", ["PC에서 개인 PIN을 넣은 뒤 첫 화면이 더 빨리 뜹니다 · 로딩 숫자가 거꾸로 내려가지 않습니다"]],

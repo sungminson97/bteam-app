@@ -3569,6 +3569,7 @@
     try { eqUploads(r[0]).forEach(function (lb) { nt.appendChild(E("span", "w", lb + " 업로드 필요")); }); } catch (e) {}
     try { pjEqPills(nt, r[0], function (m) { pjEqView(bx, m, r[0], function () { close(true); }); }); } catch (e) {}   // 🔁 2026-12-04: 누르면 이 창 안에서 PJ 전환 내용 (뒤로 · 화면 이동 없음)
     var bot = E("div", "eqb"); if (dl.children.length) bot.appendChild(dl); if (nt.children.length) bot.appendChild(nt); if (bot.children.length) body.appendChild(bot);
+    try { if (helpOk()) body.appendChild(helpBlock(r, st, T, { pc: 1 })); } catch (eHp) {}   // 🤝 2026-12-14 나인벨 지원 기록
     var ft = E("div", "fmf"), b1 = E("button", "pcbtn pri", "입고 불출 보기"); b1.type = "button"; b1.onclick = function () { eqMatView(bx, r, nn, function () { close(true); }); }; ft.appendChild(b1);   // 🔁 2026-12-04: 화면을 넘기지 않고 이 창 안에서 (예전: 장비명을 잘못 넘겨 빈 화면)
     if (r[8]) { var b2 = E("button", "pcbtn", r[8] + " 현황"); b2.type = "button"; b2.onclick = function () { eqVenView(bx, r, function () { close(true); }); }; ft.appendChild(b2); }
     ft.appendChild(E("span", "sp")); ft.appendChild(E("small", null, "Backlog " + (idx.built ? idx.built + " " : "") + "기준 · 막대는 앞 공정이 끝난 다음 날부터 그 공정이 끝나는 날까지입니다"));
@@ -4406,7 +4407,8 @@
     gs.forEach(function (g, gi) {
       var nx = g.ing.concat(g.pre).map(function (x) { return [shp(x.r), x.r[0]]; }).filter(function (x) { return x[0] && x[0] >= today; }).sort()[0];
       var vc = E("div", "vv"); vc.style.setProperty("--i", gi); vc.appendChild(E("b", null, g.v));
-      [["진행 중", g.ing.length], ["시작 전", g.pre.length], [m + "월 출하", g.om], ["올해 출하", g.out.length]].forEach(function (x) { var r = E("span"); r.appendChild(D.createTextNode(x[0])); r.appendChild(E("em", null, x[1] + "대")); vc.appendChild(r); });
+      var hpL = helpOk() ? helpVen(g.v) : [];   // 🤝 나인벨 지원 기록 건수
+      [["진행 중", g.ing.length], ["시작 전", g.pre.length], [m + "월 출하", g.om], ["올해 출하", g.out.length]].concat(hpL.length ? [["나인벨 지원", hpL.length, "건"]] : []).forEach(function (x) { var r = E("span"); r.appendChild(D.createTextNode(x[0])); r.appendChild(E("em", null, x[1] + (x[2] || "대"))); vc.appendChild(r); });
       if (nx) vc.appendChild(E("small", null, "다음 출하 " + md(nx[0]) + " · " + nx[1]));
       grid.appendChild(vc);
       cols.forEach(function (c) {
@@ -4465,13 +4467,18 @@
   function venIns2(p) {
     p.innerHTML = ""; var gs = VN.gs || []; if (!gs.length) { p.appendChild(E("div", "inote ipad", "업체 정보를 받는 중입니다")); return; }
     var s0 = iSec("보는 법", ""); s0.appendChild(E("div", "inote", "가로 한 줄이 업체 하나입니다. 칸은 지금 공정이고, 카드는 그 공정에 있는 장비입니다. 카드를 누르면 장비 공정 일정이 열립니다.")); p.appendChild(s0);
-    gs.forEach(function (g) { var s = iSec(g.v, ""); s.appendChild(iRow("진행 중", g.ing.length, "", "대")); s.appendChild(iRow("시작 전", g.pre.length, "d", "대")); s.appendChild(iRow(VN.m + "월 출하", g.om, g.om ? "g" : "d", "대")); s.appendChild(iRow("올해 출하", g.out.length, "d", "대")); p.appendChild(s); });
+    gs.forEach(function (g) { var s = iSec(g.v, ""); s.appendChild(iRow("진행 중", g.ing.length, "", "대")); s.appendChild(iRow("시작 전", g.pre.length, "d", "대")); s.appendChild(iRow(VN.m + "월 출하", g.om, g.om ? "g" : "d", "대")); s.appendChild(iRow("올해 출하", g.out.length, "d", "대")); var hn = helpOk() ? helpVen(g.v).length : 0; if (hn) s.appendChild(iRow("나인벨 지원", hn, "", "건")); p.appendChild(s); });
     var T = VN.today, sh = [], st = VN.st, si = -1; st.forEach(function (s, j) { if (s[0] === "ship") si = j; });
     gs.forEach(function (g) { g.ing.concat(g.pre).forEach(function (x) { var d = si >= 0 ? x.r[5][si] : ""; if (d && d >= T && d <= addY(T, 14)) sh.push([d, x.r, g.v]); }); });
     sh.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
     var s2 = iSec("앞으로 2주 출하", sh.length + "대"); if (!sh.length) s2.appendChild(E("div", "inote", "2주 안에 출하할 장비가 없습니다"));
     sh.forEach(function (x) { var dd = dday(x[0]); s2.appendChild(iItem(x[1][0], x[2] + " · 출하 " + md(x[0]), dd === 0 ? "D-DAY" : "D-" + dd, x[1][7] ? "u" : dd <= 3 ? "w" : "", function () { try { openEquip(x[1][0]); } catch (e) {} })); });
     p.appendChild(s2);
+    if (helpOk() && HP.rows.length) {   // 🤝 2026-12-14 나인벨 지원 기록 (최근 순 20건 · 누르면 그 장비 일정)
+      var hl = HP.rows.slice().sort(helpSort), s3 = iSec("나인벨 지원 기록", helpSum(hl).txt);
+      hl.slice(0, 20).forEach(function (x) { s3.appendChild(iItem(x.prj, (x.ven ? x.ven + " · " : "") + x.st + " · " + x.ppl.join(" · ") + (helpH(x) ? " · " + helpH(x) : ""), md(x.d), "", function () { try { openEquip(x.prj); } catch (e) {} })); });
+      p.appendChild(s3);
+    }
   }
 
   function layKind(o) { var t = String((o && o.t) || "").toUpperCase(); return /EFEM/.test(t) ? "EFEM" : /PROCESS/.test(t) ? "PROCESS" : "SET"; }   // 종류는 TYPE 기준 · EFEM · PROCESS가 없으면 SET

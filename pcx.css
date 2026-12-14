@@ -3554,3 +3554,11 @@ html.pcx[data-pct="light"] #pcotm .wst{background:#E6E8EC}
 /* 2026-12-09 입고 · 불출 장비 찾기: 장비 이름은 한 줄 그대로, 옆 설명이 길면 설명만 줄임 */
 .xpo b{flex:none;white-space:nowrap}
 .xpo span{flex:1 1 auto;min-width:0;text-align:right}
+/* 🤝 2026-12-14 나인벨 지원 기록 (장비 일정 창) — 모양은 index.html .hpw · 색만 PC 테마 */
+html.pcx .hpw{--hpbg:var(--pcpane);--hpink:var(--pcink);--hpsub:var(--pcsub);--hpline:var(--pcline);--hpacc:var(--pcacc);--hpbad:var(--pcbad);--hpsoft:var(--pcsoft);box-shadow:none;border:1px solid var(--pcline);border-radius:14px;padding:16px 18px 6px}
+html.pcx .hpw h4{font-size:14px}
+html.pcx .hpw .hpf input,html.pcx .hpw .hpf select{height:38px;font-size:14px;border-radius:9px}
+html.pcx .hpw .hpch{height:32px;font-size:13px}
+html.pcx .hpw .hpbar button{height:36px;border-radius:9px;font-size:13px}
+html.pcx .hpw .hpadd{min-height:32px;padding:6px 12px}
+html.pcx .hpw .hpl li{padding:10px 0}
