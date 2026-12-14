@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-14-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-14-6";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4358,69 +4358,106 @@ html.rev #main .r2 .own small.ovn{margin:0}html.rev #main .r2 .own small.ovn::be
 
 /* REV_END */
 
-/* 🤝 2026-12-14 나인벨 지원 탭 — PC는 pcx.css에서 색만 바꿈 */
-#helpt{--hpbg:var(--card);--hpink:var(--text);--hpsub:var(--sub);--hpline:var(--line);--hpacc:var(--accent);--hpbad:var(--warn);--hpsoft:color-mix(in srgb,var(--line) 45%,transparent);--hpsh:var(--csh,0 1px 2px rgba(16,32,64,.04),0 12px 28px -22px rgba(16,32,64,.38));color:var(--hpink)}
-#helpt{display:none;grid-template-columns:minmax(0,1fr);padding:12px 16px calc(120px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;align-content:start}
+/* 🤝 2026-12-14 나인벨 지원 탭 — 폰 기준 · PC는 pcx.css에서 넓은 화면 배치 + 색 */
+#helpt{display:none;grid-template-columns:minmax(0,1fr);padding:12px 16px calc(120px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;align-content:start;--hpbg:var(--card);--hpink:var(--text);--hpsub:var(--sub);--hpline:var(--line);--hpacc:var(--accent);--hpbad:var(--warn);--hpsoft:color-mix(in srgb,var(--line) 55%,transparent);--hpsh:var(--csh,0 1px 2px rgba(16,32,64,.04),0 12px 28px -22px rgba(16,32,64,.38));--hpr:20px;color:var(--hpink)}
 #helpt .hpt2{display:grid;gap:14px;min-width:0}
-#helpt .hptop{display:flex;align-items:flex-end;gap:12px;padding:4px 2px 0}
+#helpt .hptop{display:flex;align-items:flex-end;gap:12px;padding:6px 2px 2px}
 #helpt .hptop>div{flex:1;min-width:0}
-#helpt h2{margin:0;font-size:22px;font-weight:850;letter-spacing:-.02em}
-#helpt .hptop p{margin:4px 0 0;font-size:13px;color:var(--hpsub);line-height:1.5;word-break:keep-all}
-#helpt .hpadd{flex:none;border:0;background:var(--hpacc);color:var(--hpbg);font:inherit;font-size:14px;font-weight:800;height:42px;padding:0 16px;border-radius:12px;cursor:pointer}
-#helpt .hpadd:active{transform:scale(.97)}
-#helpt .hpk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-#helpt .hpk>div{background:var(--hpbg);border-radius:16px;padding:12px 12px 10px;box-shadow:var(--hpsh);display:grid;gap:4px;min-width:0}
+#helpt h2{margin:0;font-size:24px;font-weight:850;letter-spacing:-.025em}
+#helpt .hptop p{margin:6px 0 0;font-size:13px;color:var(--hpsub);line-height:1.55;word-break:keep-all;max-width:46em}
+#helpt .hpadd{flex:none;border:0;background:var(--hpacc);color:var(--hpbg);font:inherit;font-size:14px;font-weight:800;height:44px;padding:0 18px;border-radius:14px;cursor:pointer}
+#helpt .hpadd:active,#helpt .hpsv:active{transform:scale(.97)}
+#helpt .hpk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#helpt .hpk>div{background:var(--hpbg);border-radius:18px;padding:14px 14px 12px;box-shadow:var(--hpsh);display:grid;align-content:start;gap:3px;min-width:0}
 #helpt .hpk span{font-size:12px;font-weight:700;color:var(--hpsub)}
-#helpt .hpk b{font-size:24px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
-#helpt .hpk small{font-size:12px;font-weight:700;color:var(--hpsub);margin-left:2px}
-#helpt .hps2,#helpt .hpf{background:var(--hpbg);border-radius:20px;padding:16px;box-shadow:var(--hpsh);display:grid;gap:10px;min-width:0}
-#helpt h3{margin:0;font-size:15px;font-weight:800}
+#helpt .hpk b{font-size:28px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#helpt .hpk .tv b{font-size:21px;line-height:1.5}
+#helpt .hpk small{font-size:13px;font-weight:700;color:var(--hpsub);margin-left:3px;letter-spacing:0}
+#helpt .hpk em{font-style:normal;font-size:12px;color:var(--hpsub);font-variant-numeric:tabular-nums;line-height:1.45;word-break:keep-all}
+#helpt .hpbody{display:grid;gap:14px;min-width:0}
+#helpt .hpleft,#helpt .hpright{display:grid;gap:14px;align-content:start;min-width:0}
+#helpt .hps2,#helpt .hpf{background:var(--hpbg);border-radius:var(--hpr);padding:16px;box-shadow:var(--hpsh);display:grid;gap:10px;min-width:0}
+#helpt .hpsh{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
+#helpt .hpsh>span{font-size:12px;color:var(--hpsub)}
+#helpt h3{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.01em;margin-right:auto}
+#helpt .hpe{margin:0;font-size:13px;color:var(--hpsub);line-height:1.55;word-break:keep-all}
+/* 업체 × 월 */
 #helpt .hpsw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px}
-#helpt .hptb{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
-#helpt .hptb th,#helpt .hptb td{padding:9px 8px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--hpsoft)}
-#helpt .hptb thead th{font-size:12px;font-weight:750;color:var(--hpsub)}
-#helpt .hptb th.v{text-align:left;font-weight:750;position:sticky;left:0;background:var(--hpbg);padding-left:0;min-width:84px}
-#helpt .hptb thead th.v{color:var(--hpsub)}
-#helpt .hptb td.z{color:var(--hpsub);opacity:.55}
-#helpt .hptb .now{background:color-mix(in srgb,var(--hpacc) 10%,transparent);color:var(--hpacc);font-weight:800}
-#helpt .hptb td.now.z{color:var(--hpsub)}
+#helpt .hptb{border-collapse:separate;border-spacing:3px;width:100%;font-size:13px;font-variant-numeric:tabular-nums;margin:-3px}
+#helpt .hptb th,#helpt .hptb td{padding:8px 6px;text-align:center;white-space:nowrap;border-radius:8px}
+#helpt .hptb thead th{font-size:12px;font-weight:750;color:var(--hpsub);padding-bottom:4px}
+#helpt .hptb thead th.now{color:var(--hpacc);font-weight:850}
+#helpt .hptb th.v{text-align:left;position:sticky;left:0;background:var(--hpbg);padding-left:0;min-width:88px;z-index:1}
+#helpt .hptb tbody th.v{font-weight:750}
+#helpt .hpvb{all:unset;cursor:pointer;font-weight:750;border-bottom:1px solid transparent}
+#helpt .hpvb.on{color:var(--hpacc);border-bottom-color:currentColor}
+#helpt .hpvb:focus-visible{outline:2px solid var(--hpacc);outline-offset:2px}
+#helpt .hptb td.z{color:var(--hpsub);opacity:.45}
+#helpt .hptb td.h{background:color-mix(in srgb,var(--hpacc) var(--a,20%),transparent);font-weight:800}
+#helpt .hptb tbody tr:not(.tot) td.now:not(.h){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hpacc) 30%,transparent)}
 #helpt .hptb .hs{font-weight:850}
-#helpt .hptb tr.tot th,#helpt .hptb tr.tot td{border-bottom:0;border-top:1px solid var(--hpline);font-weight:850}
-#helpt .hpe{margin:0;font-size:13px;color:var(--hpsub);line-height:1.5}
-#helpt .hpmh{font-size:12.5px;font-weight:800;color:var(--hpsub);padding-top:6px}
+#helpt .hptb tr.tot th,#helpt .hptb tr.tot td{font-weight:850;box-shadow:inset 0 1px 0 var(--hpline);border-radius:0}
+/* 거르기 */
+#helpt .hpseg{display:flex;flex-wrap:wrap;gap:6px}
+#helpt .hpseg button{border:1px solid var(--hpline);background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;height:32px;padding:0 12px;border-radius:999px;cursor:pointer;font-variant-numeric:tabular-nums}
+#helpt .hpseg button.on{background:var(--hpink);border-color:var(--hpink);color:var(--hpbg)}
+/* 폰 목록 */
+#helpt .hpmh{font-size:12.5px;font-weight:800;color:var(--hpsub);padding-top:8px}
 #helpt .hpl{list-style:none;margin:0;padding:0}
-#helpt .hpl li{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 12px;padding:11px 96px 11px 0;border-top:1px solid var(--hpsoft)}
+#helpt .hpl li{position:relative;display:grid;grid-template-columns:62px minmax(0,1fr);align-items:baseline;gap:3px 10px;padding:12px 84px 12px 0;border-top:1px solid var(--hpsoft)}
 #helpt .hpl li:first-child{border-top:0}
-#helpt .hpdt{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;grid-row:span 3;min-width:62px}
+#helpt .hpdt{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;grid-row:span 4}
 #helpt .hpn{all:unset;cursor:pointer;font-size:15px;font-weight:800;color:var(--hpink);word-break:break-all}
+#helpt .hpn:hover{color:var(--hpacc)}
 #helpt .hpn:focus-visible{outline:2px solid var(--hpacc);outline-offset:2px;border-radius:4px}
+#helpt .hpsub,#helpt .hpby,#helpt .hpmemo{grid-column:2}
 #helpt .hpsub{font-size:12.5px;color:var(--hpsub)}
-#helpt .hpby{font-size:11.5px;color:var(--hpsub);opacity:.8}
-#helpt .hpx{position:absolute;right:0;top:8px;border:0;background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;padding:6px 2px;cursor:pointer;min-height:32px;max-width:92px;text-align:right;line-height:1.25}
+#helpt .hpmemo{margin:3px 0 1px;font-size:13.5px;line-height:1.5;word-break:keep-all}
+#helpt .hpby{font-size:11.5px;color:var(--hpsub)}
+#helpt .hpx{border:0;background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;padding:6px 2px;cursor:pointer;min-height:32px;line-height:1.25}
+#helpt .hpl .hpx{position:absolute;right:0;top:8px;max-width:80px;text-align:right}
 #helpt .hpx.on{color:var(--hpbad)}
-#helpt .hpfl{display:grid;gap:6px;min-width:0}
-#helpt .hpfl>span{font-size:12px;font-weight:750;color:var(--hpsub)}
-#helpt .hpf input{width:100%;box-sizing:border-box;min-width:0;height:46px;border:1px solid var(--hpline);border-radius:12px;background:var(--hpbg);color:var(--hpink);font:inherit;font-size:16px;padding:0 12px;-webkit-appearance:none;appearance:none}
-#helpt .hpf input:focus{outline:2px solid color-mix(in srgb,var(--hpacc) 55%,transparent);outline-offset:1px}
+#helpt .hpx:hover{color:var(--hpbad)}
+/* 기록 추가 */
+#helpt .hpf{gap:8px}
+#helpt .hpfh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+#helpt .hpfh span{font-size:12px;font-weight:700;color:var(--hpsub)}
+#helpt .hpfl{display:flex;align-items:baseline;gap:6px;margin-top:6px}
+#helpt .hpfl>span{font-size:12.5px;font-weight:750;color:var(--hpsub)}
+#helpt .hpfl>i{font-style:normal;font-size:11.5px;color:var(--hpsub);opacity:.75}
+#helpt .hpf input,#helpt .hpf textarea{width:100%;box-sizing:border-box;min-width:0;border:1px solid var(--hpline);border-radius:12px;background:var(--hpbg);color:var(--hpink);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+#helpt .hpf input{height:46px;padding:0 12px}
+#helpt .hpf textarea{padding:11px 12px;line-height:1.5;resize:vertical;min-height:70px}
+#helpt .hpf input:focus,#helpt .hpf textarea:focus{outline:2px solid color-mix(in srgb,var(--hpacc) 55%,transparent);outline-offset:1px;border-color:transparent}
 #helpt .hpsug{display:grid;gap:4px}
 #helpt .hpsug:empty{display:none}
-#helpt .hpo{display:grid;gap:2px;text-align:left;border:1px solid var(--hpsoft);background:transparent;color:var(--hpink);font:inherit;padding:10px 12px;border-radius:12px;cursor:pointer}
+#helpt .hpo{display:grid;gap:2px;text-align:left;border:0;background:var(--hpsoft);color:var(--hpink);font:inherit;padding:10px 12px;border-radius:12px;cursor:pointer}
 #helpt .hpo b{font-size:14.5px;font-weight:800}
 #helpt .hpo span{font-size:12.5px;color:var(--hpsub)}
-#helpt .hpo:active{background:var(--hpsoft)}
-#helpt .hpsel{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--hpacc) 10%,transparent)}
+#helpt .hpo:hover,#helpt .hpo:focus-visible{outline:2px solid color-mix(in srgb,var(--hpacc) 45%,transparent)}
+#helpt .hpsel{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--hpacc) 9%,transparent)}
 #helpt .hpsel:empty{display:none}
-#helpt .hpsel b{font-size:14.5px;font-weight:800}
-#helpt .hpsel span{font-size:12.5px;color:var(--hpsub)}
-#helpt .hpnote{margin:0;font-size:12.5px;color:var(--hpsub)}
+#helpt .hpsel .t{display:flex;align-items:baseline;gap:8px}
+#helpt .hpsel .t b{font-size:16px;font-weight:850;margin-right:auto;color:var(--hpink)}
+#helpt .hpclr{border:0;background:transparent;color:var(--hpacc);font:inherit;font-size:12.5px;font-weight:750;cursor:pointer;padding:4px 0}
+#helpt .hpsel dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:0}
+#helpt .hpsel dl>div{min-width:0}
+#helpt .hpsel dt{font-size:11.5px;color:var(--hpsub);font-weight:700}
+#helpt .hpsel dd{margin:1px 0 0;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#helpt .hpprev{margin:0;font-size:12px;color:var(--hpsub)}
+#helpt .hpdr{display:flex;gap:6px;align-items:center}
+#helpt .hpqd{flex:none;height:46px;padding:0 14px;border:1px solid var(--hpline);border-radius:12px;background:transparent;color:var(--hpink);font:inherit;font-size:14px;font-weight:750;cursor:pointer}
+#helpt .hpqd.on{background:var(--hpink);border-color:var(--hpink);color:var(--hpbg)}
+#helpt .hpdr input{flex:1}
+#helpt .hpcnt{justify-self:end;font-size:11px;color:var(--hpsub);font-variant-numeric:tabular-nums;margin-top:-2px}
 #helpt .hpmsg{margin:0;font-size:12.5px;font-weight:700;color:var(--hpbad)}
 #helpt .hpmsg:empty{display:none}
-#helpt .hpbar{display:flex;justify-content:flex-end;gap:8px}
-#helpt .hpbar button{font:inherit;font-size:14px;font-weight:750;height:42px;padding:0 18px;border-radius:12px;cursor:pointer}
+#helpt .hpbar{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+#helpt .hpbar button{font:inherit;font-size:14.5px;font-weight:800;height:46px;padding:0 18px;border-radius:12px;cursor:pointer}
 #helpt .hpcn{border:1px solid var(--hpline);background:transparent;color:var(--hpink)}
-#helpt .hpsv{border:0;background:var(--hpacc);color:var(--hpbg);min-width:96px}
+#helpt .hpsv{border:0;background:var(--hpacc);color:var(--hpbg);flex:1}
 #helpt button:disabled{opacity:.55;cursor:default}
-@media (max-width:420px){#helpt .hpk{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:360px){#helpt .hpk b{font-size:24px}#helpt .hpqd{padding:0 10px}}
 </style>
 </head>
 <body>
@@ -10886,7 +10923,7 @@ function setTab(n) {
   else if (n === 9) { $("upd").textContent = ""; renderMat(); }
   else if (n === 10) { renderDash(); dashLoad(false); }
   else if (n === 12) { try { sset("pjUsed", "1"); } catch (eU) {} renderPj(); if (!PJ.ld && (!PJ.data || +(sget("pjAt") || 0) < Date.now() - 5 * 60000)) loadPj(false); }   // 받아 둔 걸 바로 보여 주고 · 5분 지났으면 뒤에서 새로 받음
-  else if (n === 14) { renderHelp(); loadEquipIndex(false).then(function () { if (cur === 14 && !SR.open && HP.form) renderHelp(); }); }   // 🤝 나인벨 지원 (기록은 대시보드 요청에 같이 옴 · 장비 목록은 받아 둔 것)
+  else if (n === 14) { renderHelp(); loadEquipIndex(false).then(function () { if (cur === 14 && !SR.open) renderHelp(); }); }   // 🤝 나인벨 지원 (기록은 대시보드 요청에 같이 옴 · 장비 목록은 받아 둔 것)
   else if (n === 13) { renderFt(); if (!FT.ld && (!FT.data || Date.now() - FT.at > 5000)) loadFt(false); }   // 🧪 FT: 받아 둔 기록을 바로 보여 주고 대시보드 서버에서 바로 새로 받음 (0.1초 안)
   else if (n === 11) { LAYNX = false; renderLay(); loadEquipIndex(false).then(function () { if (cur === 11 && !SR.open) renderLay(); }); }
   else if (n === 6) renderSched();
@@ -12057,97 +12094,167 @@ function renderEquipDetail(box, r, stages, today, canBack) {
  *  데이터는 대시보드 요청에 같이 옴 (탭을 열 때 추가 요청 없음) · 저장 · 지우기만 요청 1번 · 이력 관리대장이 아니라 따로 만든 파일에 저장
  *  PC도 같은 화면 (pcx.js 메뉴 '장비' 묶음)
  */
-var HP = { rows: [], on: false, form: false, del: "", q: "", pick: null, d: "", busy: false, msg: "" };
+var HP = { rows: [], on: false, form: false, del: "", q: "", pick: null, d: "", busy: false, msg: "", memo: "", ven: "" };
 try { var hp0 = cget("help"); if (hp0 && hp0.rows) { HP.rows = hp0.rows; HP.on = true; } } catch (eHp0) {}
 function helpOk() { return !isVip() && !voRaw() && !!myName() && HP.on; }
-function helpSet(h) { if (!h || !h.rows) return; HP.rows = h.rows; HP.on = true; try { cset("help", { rows: HP.rows }); } catch (e) {} if (cur === 14 && !SR.open) renderHelp(); }
+function helpSet(h) { if (!h || !h.rows) return; var same = JSON.stringify(h.rows) === JSON.stringify(HP.rows) && HP.on; HP.rows = h.rows; HP.on = true; try { cset("help", { rows: HP.rows }); } catch (e) {} if (cur === 14 && !SR.open && !same) renderHelp(); }
 function helpSort(a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : (a.at < b.at ? 1 : -1); }
 function helpEq(n) { var k = normQ(n), rows = (SR.idx && SR.idx.rows) || []; for (var i = 0; i < rows.length; i++) if (normQ(rows[i][0]) === k) return rows[i]; return null; }
 function helpReload() { return call("getHelpLog", []).then(function (h) { helpSet(h); }); }
+function helpIsPc() { return document.documentElement.classList.contains("pcx"); }
+function helpCtx(r) {   // 장비 지금 공정 · 출하 (Backlog) → 기록할 때 · 목록에서 맥락
+  var o = { now: "", ship: "", dd: null };
+  try {
+    var st = (SR.idx && SR.idx.stages) || [], T = ymdLocal(), nn = eqNowNext(r, st, T);
+    if (nn.nowI >= 0) o.now = eqNowLabel(nn, st); else if (nn.nxI >= 0) o.now = "시작 전";
+    st.forEach(function (s, i) { if (s[0] === "ship" && r[5] && r[5][i]) o.ship = r[5][i]; });
+    if (o.ship) o.dd = ymdDiff(T, o.ship);
+  } catch (e) {}
+  return o;
+}
+function helpShipTxt(c) { return !c.ship ? "출하일 없음" : c.dd < 0 ? "출하 " + mdw(c.ship) + " · 출하됨" : "출하 " + mdw(c.ship) + " · " + (c.dd === 0 ? "D-DAY" : "D-" + c.dd); }
 function renderHelp() {
   var box = $("helpt"); if (!box) return;
-  var y = window.pageYOffset || 0; box.innerHTML = "";
+  var y = window.pageYOffset || 0, ae = document.activeElement, keepId = ae && ae.id && box.contains(ae) ? ae.id : "";
+  box.innerHTML = "";
   if (!helpOk()) { box.appendChild(el("div", "msg", HP.on ? "B팀만 보는 화면입니다." : "기록을 받는 중입니다.")); return; }
-  var T = ymdLocal(), Y = T.slice(0, 4), M = T.slice(0, 7), mm = +T.slice(5, 7);
+  var PC = helpIsPc(), T = ymdLocal(), Y = T.slice(0, 4), M = T.slice(0, 7), mm = +T.slice(5, 7);
+  var pm = mm === 1 ? (+Y - 1) + "-12" : Y + "-" + ("0" + (mm - 1)).slice(-2);
   var L = HP.rows.slice().sort(helpSort), LY = L.filter(function (x) { return x.d.slice(0, 4) === Y; });
-  var eqs = {}, vens = {}; LY.forEach(function (x) { eqs[normQ(x.prj)] = 1; if (x.ven) vens[x.ven] = 1; });
-  var w = el("div", "hpt2");
+  var nM = L.filter(function (x) { return x.d.slice(0, 7) === M; }).length, nP = L.filter(function (x) { return x.d.slice(0, 7) === pm; }).length;
+  var eqs = {}, vc = {}; LY.forEach(function (x) { eqs[normQ(x.prj)] = x.prj; var v = x.ven || "업체 미확인"; vc[v] = (vc[v] || 0) + 1; });
+  var ef = 0, pr = 0; Object.keys(eqs).forEach(function (k) { if (/EFEM/i.test(eqs[k])) ef++; else if (/PROCESS/i.test(eqs[k])) pr++; });
+  var topV = Object.keys(vc).sort(function (a, b) { return vc[b] - vc[a] || (a < b ? -1 : 1); })[0];
+  var w = el("div", "hpt2" + (PC ? " pc" : ""));
   // 머리
   var hd = el("div", "hptop"), ht = el("div");
   ht.appendChild(el("h2", null, "나인벨 지원"));
-  ht.appendChild(el("p", null, "업체가 맡은 장비를 일정 때문에 나인벨이 맡아 작업한 기록입니다."));
+  ht.appendChild(el("p", null, "업체가 맡은 장비를 일정 때문에 나인벨이 대신 작업한 날을 남깁니다. 작업자는 나인벨로 기록됩니다."));
   hd.appendChild(ht);
-  if (!HP.form) { var ab = el("button", "hpadd", "기록 추가"); ab.type = "button"; ab.onclick = function () { HP.form = true; HP.q = ""; HP.pick = null; HP.d = T; HP.msg = ""; renderHelp(); setTimeout(function () { var i = $("hpq"); if (i) i.focus(); }, 30); }; hd.appendChild(ab); }
+  if (!PC && !HP.form) { var ab = el("button", "hpadd", "기록 추가"); ab.type = "button"; ab.onclick = function () { helpOpen(T); }; hd.appendChild(ab); }
   w.appendChild(hd);
-  // 숫자
+  // 숫자 4개 (비교값 · 내역 같이)
   var kp = el("div", "hpk");
-  [[mm + "월", L.filter(function (x) { return x.d.slice(0, 7) === M; }).length, "건"], [Y + "년", LY.length, "건"], ["장비", Object.keys(eqs).length, "대"], ["업체", Object.keys(vens).length, "곳"]].forEach(function (k) {
-    var c = el("div"); c.appendChild(el("span", null, k[0])); var b = el("b", null, String(k[1])); b.appendChild(el("small", null, k[2])); c.appendChild(b); kp.appendChild(c);
-  });
+  var kc = function (lab, val, unit, sub, cls) { var c = el("div", cls || ""); c.appendChild(el("span", null, lab)); var b = el("b", null, String(val)); if (unit) b.appendChild(el("small", null, unit)); c.appendChild(b); if (sub) c.appendChild(el("em", null, sub)); kp.appendChild(c); };
+  kc(mm + "월 지원", nM, "건", "지난달 " + nP + "건" + (nM > nP ? " · " + (nM - nP) + "건 많음" : nM < nP ? " · " + (nP - nM) + "건 적음" : ""));
+  kc(Y + "년 지원", LY.length, "건", LY.length ? "최근 " + mdw(LY[0].d) : "아직 기록 없음");
+  kc("지원한 장비", Object.keys(eqs).length, "대", Object.keys(eqs).length ? "EFEM " + ef + " · PROCESS " + pr + (Object.keys(eqs).length - ef - pr ? " · 기타 " + (Object.keys(eqs).length - ef - pr) : "") : "올해 기준");
+  kc("가장 많은 업체", topV || "-", "", topV ? "올해 " + vc[topV] + "건 · 전체의 " + Math.round(vc[topV] / LY.length * 100) + "%" : "올해 기준", "tv");
   w.appendChild(kp);
-  if (HP.form) w.appendChild(helpForm(T));
-  // 통계표: 업체 × 월 (올해)
-  if (LY.length) {
-    var sec = el("section", "hps2"); sec.appendChild(el("h3", null, Y + "년 업체별 · 월별"));
-    var by = {}; LY.forEach(function (x) { var v = x.ven || "업체 미확인"; (by[v] = by[v] || {})[+x.d.slice(5, 7)] = ((by[v] || {})[+x.d.slice(5, 7)] || 0) + 1; });
-    var vs = Object.keys(by).sort(function (a, b) { var sa = 0, sb = 0; for (var i = 1; i <= 12; i++) { sa += by[a][i] || 0; sb += by[b][i] || 0; } return sb - sa || (a < b ? -1 : 1); });
-    var m0 = mm; LY.forEach(function (x) { m0 = Math.min(m0, +x.d.slice(5, 7)); }); m0 = Math.min(m0, Math.max(1, mm - 2));   // 기록이 있는 첫 달부터 (최소 3개월)
+  // 본문: PC = 왼쪽 기록 추가(늘 열림) + 오른쪽 통계 · 목록 / 폰 = 위아래
+  var body = el("div", "hpbody"), left = el("div", "hpleft"), right = el("div", "hpright");
+  if (PC || HP.form) left.appendChild(helpForm(T, PC));
+  // 업체별 · 월별 (단색 진하기)
+  var sec = el("section", "hps2");
+  var sh = el("div", "hpsh"); sh.appendChild(el("h3", null, Y + "년 업체별 · 월별")); sh.appendChild(el("span", null, "칸 색이 진할수록 건수가 많습니다 (표 전체 기준)")); sec.appendChild(sh);
+  if (!LY.length) sec.appendChild(el("p", "hpe", "올해 기록이 생기면 업체마다 몇 번 지원했는지 월별로 보입니다."));
+  else {
+    var by = {}; LY.forEach(function (x) { var v = x.ven || "업체 미확인", m = +x.d.slice(5, 7); by[v] = by[v] || {}; by[v][m] = (by[v][m] || 0) + 1; });
+    var vs = Object.keys(by).sort(function (a, b) { return vc[b] - vc[a] || (a < b ? -1 : 1); });
+    var m0 = mm; LY.forEach(function (x) { m0 = Math.min(m0, +x.d.slice(5, 7)); }); m0 = PC ? 1 : Math.min(m0, Math.max(1, mm - 2));
+    var mx = 1; vs.forEach(function (v) { Object.keys(by[v]).forEach(function (k) { mx = Math.max(mx, by[v][k]); }); });
     var sw = el("div", "hpsw"), tb = el("table", "hptb"), th = el("thead"), tr = el("tr");
     tr.appendChild(el("th", "v", "업체")); for (var m = m0; m <= mm; m++) tr.appendChild(el("th", m === mm ? "now" : "", m + "월")); tr.appendChild(el("th", "hs", "합계")); th.appendChild(tr); tb.appendChild(th);
     var tbd = el("tbody"), col = {};
     vs.forEach(function (v) {
-      var r = el("tr"), s = 0; r.appendChild(el("th", "v", v));
-      for (var m2 = m0; m2 <= mm; m2++) { var n = by[v][m2] || 0; s += n; col[m2] = (col[m2] || 0) + n; r.appendChild(el("td", (m2 === mm ? "now" : "") + (n ? "" : " z"), n ? String(n) : "-")); }
+      var r = el("tr"), s = 0, vb = el("th", "v"); var vbtn = el("button", "hpvb" + (HP.ven === v ? " on" : ""), v); vbtn.type = "button"; vbtn.title = v + " 기록만 보기"; vbtn.onclick = function () { HP.ven = HP.ven === v ? "" : v; renderHelp(); }; vb.appendChild(vbtn); r.appendChild(vb);
+      for (var m2 = m0; m2 <= mm; m2++) { var n = by[v][m2] || 0; s += n; col[m2] = (col[m2] || 0) + n; var td = el("td", (m2 === mm ? "now" : "") + (n ? " h" : " z"), n ? String(n) : "-"); if (n) td.style.setProperty("--a", Math.round(10 + n / mx * 38) + "%"); r.appendChild(td); }
       r.appendChild(el("td", "hs", String(s))); tbd.appendChild(r);
     });
-    if (vs.length > 1) { var tf = el("tr", "tot"); tf.appendChild(el("th", "v", "합계")); var ts = 0; for (var m3 = m0; m3 <= mm; m3++) { ts += col[m3] || 0; tf.appendChild(el("td", (m3 === mm ? "now" : "") + (col[m3] ? "" : " z"), col[m3] ? String(col[m3]) : "-")); } tf.appendChild(el("td", "hs", String(ts))); tbd.appendChild(tf); }
-    tb.appendChild(tbd); sw.appendChild(tb); sec.appendChild(sw); w.appendChild(sec);
+    var tf = el("tr", "tot"); tf.appendChild(el("th", "v", "합계")); var ts = 0; for (var m3 = m0; m3 <= mm; m3++) { ts += col[m3] || 0; tf.appendChild(el("td", (m3 === mm ? "now" : "") + (col[m3] ? "" : " z"), col[m3] ? String(col[m3]) : "-")); } tf.appendChild(el("td", "hs", String(ts))); tbd.appendChild(tf);
+    tb.appendChild(tbd); sw.appendChild(tb); sec.appendChild(sw);
   }
-  // 기록 목록 (월별)
-  var ls = el("section", "hps2");
-  ls.appendChild(el("h3", null, "기록 " + L.length + "건"));
-  if (!L.length) ls.appendChild(el("p", "hpe", "아직 기록이 없습니다. 기록 추가를 눌러 나인벨이 맡아 작업한 장비를 남깁니다."));
-  var byM = {}; L.forEach(function (x) { (byM[x.d.slice(0, 7)] = byM[x.d.slice(0, 7)] || []).push(x); });
-  Object.keys(byM).sort().reverse().forEach(function (k) {
-    ls.appendChild(el("div", "hpmh", k.slice(0, 4) + "년 " + (+k.slice(5)) + "월 · " + byM[k].length + "건"));
-    var ul = el("ul", "hpl");
-    byM[k].forEach(function (x) {
-      var li = el("li"), eq = helpEq(x.prj);
-      li.appendChild(el("b", "hpdt", mdw(x.d)));
-      var nm = el("button", "hpn", x.prj); nm.type = "button"; nm.title = "장비 일정 보기"; nm.onclick = function () { try { openEquip(x.prj); } catch (e) {} }; li.appendChild(nm);
-      li.appendChild(el("span", "hpsub", [eq && eq[1], x.ven ? x.ven + " 장비" : ""].filter(Boolean).join(" · ") || "Backlog에 없는 장비"));
-      li.appendChild(el("small", "hpby", "나인벨 작업" + (x.by ? " · " + x.by + " 기록" : "")));
-      var xb = el("button", "hpx" + (HP.del === x.id ? " on" : ""), HP.del === x.id ? "한 번 더 누르면 지웁니다" : "지우기"); xb.type = "button";
-      xb.onclick = function () {
-        if (HP.del !== x.id) { HP.del = x.id; renderHelp(); setTimeout(function () { if (HP.del === x.id) { HP.del = ""; renderHelp(); } }, 4000); return; }
-        HP.del = ""; xb.disabled = true; xb.textContent = "지우는 중입니다";
-        callEdit("delHelp", [x.id]).then(function (res) {
-          if (res && res.help) helpSet(res.help);
-          if (res && res.error) toast(res.error, true); else toast(x.prj + " " + mdw(x.d) + " 기록을 지웠습니다");
-          renderHelp();
-        }).catch(function (e) { toast("지우지 못했습니다: " + errText(e), true); renderHelp(); });
-      };
-      li.appendChild(xb);
-      ul.appendChild(li);
+  right.appendChild(sec);
+  // 기록 목록 (업체로 거르기)
+  var ls = el("section", "hps2"), LV = HP.ven ? L.filter(function (x) { return (x.ven || "업체 미확인") === HP.ven; }) : L;
+  var lh = el("div", "hpsh"); lh.appendChild(el("h3", null, "기록 " + LV.length + "건" + (HP.ven ? " · " + HP.ven : "")));
+  if (L.length) {
+    var seg = el("div", "hpseg"), vAll = {}; L.forEach(function (x) { var v = x.ven || "업체 미확인"; vAll[v] = (vAll[v] || 0) + 1; });
+    [["", "전체", L.length]].concat(Object.keys(vAll).sort(function (a, b) { return vAll[b] - vAll[a]; }).map(function (v) { return [v, v, vAll[v]]; })).forEach(function (o) {
+      var b = el("button", HP.ven === o[0] ? "on" : "", o[1] + " " + o[2]); b.type = "button"; b.setAttribute("aria-pressed", HP.ven === o[0] ? "true" : "false"); b.onclick = function () { HP.ven = o[0]; renderHelp(); }; seg.appendChild(b);
     });
-    ls.appendChild(ul);
-  });
-  w.appendChild(ls);
+    lh.appendChild(seg);
+  }
+  ls.appendChild(lh);
+  if (!L.length) ls.appendChild(el("p", "hpe", PC ? "왼쪽 기록 추가에서 장비명을 찾아 작업일을 고르면 여기에 쌓입니다." : "기록 추가를 눌러 장비명을 찾아 작업일을 고르면 여기에 쌓입니다."));
+  var delBtn = function (x) {
+    var xb = el("button", "hpx" + (HP.del === x.id ? " on" : ""), HP.del === x.id ? "한 번 더 누르면 지웁니다" : "지우기"); xb.type = "button";
+    xb.onclick = function (e) {
+      e.stopPropagation();
+      if (HP.del !== x.id) { HP.del = x.id; renderHelp(); setTimeout(function () { if (HP.del === x.id) { HP.del = ""; renderHelp(); } }, 4000); return; }
+      HP.del = ""; xb.disabled = true; xb.textContent = "지우는 중입니다";
+      callEdit("delHelp", [x.id]).then(function (res) {
+        if (res && res.help) helpSet(res.help);
+        if (res && res.error) toast(res.error, true); else toast(x.prj + " " + mdw(x.d) + " 기록을 지웠습니다");
+        renderHelp();
+      }).catch(function (e2) { toast("지우지 못했습니다: " + errText(e2), true); renderHelp(); });
+    };
+    return xb;
+  };
+  var eqBtn = function (x) { var b = el("button", "hpn", x.prj); b.type = "button"; b.title = "장비 일정 보기"; b.onclick = function () { try { openEquip(x.prj); } catch (e) {} }; return b; };
+  if (LV.length && PC) {   // PC: 표
+    var t2 = el("table", "hplt"), h2 = el("thead"), hr = el("tr");
+    ["작업일", "PROJECT NO.", "TYPE", "원래 업체", "지금 공정 · 출하", "작업 내용", "기록", ""].forEach(function (h) { hr.appendChild(el("th", null, h)); }); h2.appendChild(hr); t2.appendChild(h2);
+    var b2 = el("tbody"), lastM = "";
+    LV.forEach(function (x) {
+      var mk = x.d.slice(0, 7); if (mk !== lastM) { lastM = mk; var gr = el("tr", "gm"), gt = el("td", null, (+mk.slice(5)) + "월 · " + LV.filter(function (z) { return z.d.slice(0, 7) === mk; }).length + "건"); gt.colSpan = 8; gr.appendChild(gt); b2.appendChild(gr); }
+      var eq = helpEq(x.prj), c = eq ? helpCtx(eq) : null, row = el("tr");
+      row.appendChild(el("td", "d", mdw(x.d)));
+      var tn = el("td"); tn.appendChild(eqBtn(x)); row.appendChild(tn);
+      row.appendChild(el("td", "mu", (eq && eq[1]) || "-"));
+      row.appendChild(el("td", null, x.ven || "-"));
+      row.appendChild(el("td", "mu", c ? (c.now ? c.now + " · " : "") + helpShipTxt(c) : "Backlog에 없음"));
+      row.appendChild(el("td", "memo", x.memo || "-"));
+      row.appendChild(el("td", "mu", x.by || "-"));
+      var tx = el("td", "x"); tx.appendChild(delBtn(x)); row.appendChild(tx);
+      b2.appendChild(row);
+    });
+    t2.appendChild(b2); var tw = el("div", "hpltw"); tw.appendChild(t2); ls.appendChild(tw);
+  } else if (LV.length) {   // 폰: 월별 카드 줄
+    var byM = {}; LV.forEach(function (x) { (byM[x.d.slice(0, 7)] = byM[x.d.slice(0, 7)] || []).push(x); });
+    Object.keys(byM).sort().reverse().forEach(function (k) {
+      ls.appendChild(el("div", "hpmh", (k.slice(0, 4) !== Y ? k.slice(0, 4) + "년 " : "") + (+k.slice(5)) + "월 · " + byM[k].length + "건"));
+      var ul = el("ul", "hpl");
+      byM[k].forEach(function (x) {
+        var li = el("li"), eq = helpEq(x.prj), c = eq ? helpCtx(eq) : null;
+        li.appendChild(el("b", "hpdt", mdw(x.d)));
+        li.appendChild(eqBtn(x));
+        li.appendChild(el("span", "hpsub", [eq && eq[1], x.ven].filter(Boolean).join(" · ") || "Backlog에 없는 장비"));
+        if (x.memo) li.appendChild(el("p", "hpmemo", x.memo));
+        li.appendChild(el("small", "hpby", (c ? (c.now ? c.now + " · " : "") + helpShipTxt(c) + " · " : "") + (x.by ? x.by + " 기록" : "")));
+        li.appendChild(delBtn(x));
+        ul.appendChild(li);
+      });
+      ls.appendChild(ul);
+    });
+  }
+  right.appendChild(ls);
+  if (left.children.length) body.appendChild(left);
+  body.appendChild(right); w.appendChild(body);
   box.appendChild(w);
   if (y) window.scrollTo(0, y);
+  if (keepId) { var k2 = document.getElementById(keepId); if (k2) try { k2.focus({ preventScroll: true }); } catch (e) {} }
 }
-function helpForm(T) {
+function helpOpen(T) { HP.form = true; HP.q = ""; HP.pick = null; HP.d = T; HP.msg = ""; HP.memo = ""; renderHelp(); setTimeout(function () { var i = $("hpq"); if (i) i.focus(); }, 30); }
+function helpForm(T, PC) {
   var f = el("form", "hpf"); f.noValidate = true;
-  f.appendChild(el("h3", null, "기록 추가"));
-  var l1 = el("label", "hpfl"); l1.appendChild(el("span", null, "장비명"));
-  var qi = el("input"); qi.id = "hpq"; qi.type = "search"; qi.autocomplete = "off"; qi.autocapitalize = "characters"; qi.placeholder = "장비명 몇 글자 (예: 163, HJ92)"; qi.value = HP.pick ? HP.pick[0] : HP.q;
-  l1.appendChild(qi); f.appendChild(l1);
-  var sug = el("div", "hpsug"); f.appendChild(sug);
+  var fh = el("div", "hpfh"); fh.appendChild(el("h3", null, "기록 추가")); fh.appendChild(el("span", null, "작업자 · 나인벨")); f.appendChild(fh);
+  if (!HP.d) HP.d = T;
+  // 1) 장비
+  var l1 = el("label", "hpfl"); l1.appendChild(el("span", null, "장비명")); l1.htmlFor = "hpq";
+  var qi = el("input"); qi.id = "hpq"; qi.type = "search"; qi.autocomplete = "off"; qi.autocapitalize = "characters"; qi.enterKeyHint = "search"; qi.placeholder = "장비명 몇 글자 (예: 163, HJ92)"; qi.value = HP.pick ? HP.pick[0] : (HP.q || "");
+  f.appendChild(l1); f.appendChild(qi);
+  var sug = el("div", "hpsug"); sug.setAttribute("role", "listbox"); f.appendChild(sug);
   var sel = el("div", "hpsel"); f.appendChild(sel);
   function drawSel() {
-    sel.innerHTML = "";
-    if (!HP.pick) return;
-    var r = HP.pick; sel.appendChild(el("b", null, r[0])); sel.appendChild(el("span", null, [r[1], r[8] ? r[8] + " 장비" : "업체 미확인"].filter(Boolean).join(" · ")));
+    sel.innerHTML = ""; if (!HP.pick) return;
+    var r = HP.pick, c = helpCtx(r), top = el("div", "t");
+    top.appendChild(el("b", null, r[0])); var cl = el("button", "hpclr", "다시 찾기"); cl.type = "button"; cl.onclick = function () { HP.pick = null; HP.q = ""; qi.value = ""; drawSel(); drawSug(); qi.focus(); }; top.appendChild(cl); sel.appendChild(top);
+    var dl = el("dl");
+    [["TYPE", r[1] || "-"], ["원래 업체", r[8] || "업체 미확인"], ["지금 공정", c.now || "-"], ["출하", c.ship ? mdw(c.ship) + (c.dd >= 0 ? " · " + (c.dd === 0 ? "D-DAY" : "D-" + c.dd) : " · 출하됨") : "-"]].forEach(function (p) { var d0 = el("div"); d0.appendChild(el("dt", null, p[0])); d0.appendChild(el("dd", null, p[1])); dl.appendChild(d0); });
+    sel.appendChild(dl);
+    var same = HP.rows.filter(function (x) { return normQ(x.prj) === normQ(r[0]); }).sort(helpSort);
+    if (same.length) sel.appendChild(el("p", "hpprev", "이 장비 지원 기록 " + same.length + "건 · 최근 " + mdw(same[0].d)));
   }
   function drawSug() {
     sug.innerHTML = ""; var q = normQ(qi.value); if (!q || (HP.pick && normQ(HP.pick[0]) === q)) return;
@@ -12155,35 +12262,49 @@ function helpForm(T) {
     if (!rows.length) { sug.appendChild(el("p", "hpe", "장비 목록을 받는 중입니다.")); return; }
     var hit = []; rows.forEach(function (r) { var n = normQ(r[0]), sc = n === q ? 0 : n.indexOf(q) === 0 ? 1 : n.indexOf(q) >= 0 ? 2 : r[12] && normQ(r[12]).indexOf(q) >= 0 ? 3 : -1; if (sc >= 0) hit.push([sc, r]); });
     hit.sort(function (a, b) { return a[0] - b[0] || (a[1][0] < b[1][0] ? -1 : 1); });
-    if (!hit.length) { sug.appendChild(el("p", "hpe", "Backlog 장비 목록에 없습니다. 장비명을 다시 확인합니다.")); return; }
-    hit.slice(0, 8).forEach(function (h) {
-      var r = h[1], b = el("button", "hpo"); b.type = "button";
-      b.appendChild(el("b", null, r[0])); b.appendChild(el("span", null, [r[1], r[8] ? r[8] : "업체 미확인"].filter(Boolean).join(" · ")));
-      b.onclick = function () { HP.pick = r; HP.q = r[0]; qi.value = r[0]; HP.msg = ""; drawSug(); drawSel(); msg.textContent = ""; try { di.focus(); } catch (e) {} };
+    if (!hit.length) { sug.appendChild(el("p", "hpe", "'" + qi.value.trim() + "' 장비가 Backlog 목록에 없습니다.")); return; }
+    hit.slice(0, 6).forEach(function (h) {
+      var r = h[1], c = helpCtx(r), b = el("button", "hpo"); b.type = "button"; b.setAttribute("role", "option");
+      b.appendChild(el("b", null, r[0])); b.appendChild(el("span", null, [r[1], r[8] || "업체 미확인", c.now].filter(Boolean).join(" · ")));
+      b.onclick = function () { HP.pick = r; HP.q = r[0]; qi.value = r[0]; msg.textContent = ""; drawSug(); drawSel(); try { mi.focus(); } catch (e) {} };
       sug.appendChild(b);
     });
   }
   qi.oninput = function () { HP.q = qi.value; if (HP.pick && normQ(HP.pick[0]) !== normQ(qi.value)) { HP.pick = null; drawSel(); } drawSug(); };
-  var l2 = el("label", "hpfl"); l2.appendChild(el("span", null, "작업일")); var di = el("input"); di.type = "date"; di.value = HP.d || T; di.onchange = function () { HP.d = di.value; }; l2.appendChild(di); f.appendChild(l2);
-  f.appendChild(el("p", "hpnote", "작업자는 나인벨로 저장합니다."));
+  qi.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); var fb = sug.querySelector(".hpo"); if (fb) fb.click(); } };
+  // 2) 작업일 (오늘 · 어제 · 날짜)
+  var l2 = el("div", "hpfl"); l2.appendChild(el("span", null, "작업일")); f.appendChild(l2);
+  var dr = el("div", "hpdr"), yd = (function () { var d = new Date(+T.slice(0, 4), +T.slice(5, 7) - 1, +T.slice(8, 10) - 1); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); })();
+  var di = el("input"); di.type = "date"; di.value = HP.d; di.setAttribute("aria-label", "작업일");
+  var qd = function (lab, v) { var b = el("button", "hpqd" + (HP.d === v ? " on" : ""), lab); b.type = "button"; b.onclick = function () { HP.d = v; di.value = v; [].forEach.call(dr.querySelectorAll(".hpqd"), function (x) { x.classList.remove("on"); }); b.classList.add("on"); }; return b; };
+  dr.appendChild(qd("오늘", T)); dr.appendChild(qd("어제", yd)); dr.appendChild(di);
+  di.onchange = function () { HP.d = di.value; [].forEach.call(dr.querySelectorAll(".hpqd"), function (x) { x.classList.toggle("on", (x.textContent === "오늘" && di.value === T) || (x.textContent === "어제" && di.value === yd)); }); };
+  f.appendChild(dr);
+  // 3) 작업 내용
+  var l3 = el("label", "hpfl"); l3.htmlFor = "hpmi"; l3.appendChild(el("span", null, "작업 내용")); l3.appendChild(el("i", null, "선택")); f.appendChild(l3);
+  var mi = el("textarea"); mi.id = "hpmi"; mi.rows = 2; mi.maxLength = 100; mi.placeholder = "예: 업체 일정 지연으로 FRAME 배선 대신 진행"; mi.value = HP.memo || "";
+  var cnt = el("small", "hpcnt", (mi.value.length) + " / 100");
+  mi.oninput = function () { HP.memo = mi.value; cnt.textContent = mi.value.length + " / 100"; };
+  f.appendChild(mi); f.appendChild(cnt);
   var msg = el("p", "hpmsg", HP.msg || ""); f.appendChild(msg);
-  var bar = el("div", "hpbar"), cb = el("button", "hpcn", "취소"), sb = el("button", "hpsv", "저장"); cb.type = "button"; sb.type = "submit";
-  cb.onclick = function () { HP.form = false; HP.pick = null; HP.q = ""; HP.msg = ""; renderHelp(); };
-  bar.appendChild(cb); bar.appendChild(sb); f.appendChild(bar);
+  var bar = el("div", "hpbar"), sb = el("button", "hpsv", "기록 저장"); sb.type = "submit";
+  if (!PC) { var cb = el("button", "hpcn", "취소"); cb.type = "button"; cb.onclick = function () { HP.form = false; HP.pick = null; HP.q = ""; HP.msg = ""; HP.memo = ""; renderHelp(); }; bar.appendChild(cb); }
+  bar.appendChild(sb); f.appendChild(bar);
   f.onsubmit = function (e) {
     e.preventDefault(); if (HP.busy) return;
     if (!HP.pick) { var ex = helpEq(qi.value); if (ex) HP.pick = ex; }
-    if (!HP.pick) { msg.textContent = "아래 목록에서 장비를 고릅니다."; qi.focus(); return; }
+    if (!HP.pick) { msg.textContent = "장비명을 치고 목록에서 장비를 고릅니다."; qi.focus(); return; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(di.value)) { msg.textContent = "작업일을 고릅니다."; return; }
-    var r = HP.pick, rec = { prj: r[0], ven: r[8] || "", d: di.value };
+    if (di.value > T) { msg.textContent = "오늘 이후 날짜는 기록하지 않습니다."; return; }
+    var r = HP.pick, rec = { prj: r[0], ven: r[8] || "", d: di.value, memo: mi.value.trim() };
     if (HP.rows.some(function (x) { return normQ(x.prj) === normQ(rec.prj) && x.d === rec.d; })) { msg.textContent = r[0] + " " + mdw(rec.d) + " 기록이 이미 있습니다."; return; }
-    HP.busy = true; msg.textContent = ""; sb.disabled = true; cb.disabled = true; sb.textContent = "저장하는 중입니다";
+    HP.busy = true; msg.textContent = ""; sb.disabled = true; sb.textContent = "저장하는 중입니다";
     callEdit("saveHelp", [rec]).then(function (res) {
       HP.busy = false;
       if (res && res.error) { HP.msg = res.error; if (res.help) helpSet(res.help); else renderHelp(); return; }
-      HP.form = false; HP.pick = null; HP.q = ""; HP.msg = "";
+      HP.form = false; HP.pick = null; HP.q = ""; HP.msg = ""; HP.memo = ""; HP.d = T;
       if (res && res.help) helpSet(res.help); else renderHelp();
-      toast(rec.prj + " " + mdw(rec.d) + " 나인벨 지원 기록을 저장했습니다");
+      toast(rec.prj + " " + mdw(rec.d) + " 나인벨 지원을 기록했습니다");
     }).catch(function (e2) { HP.busy = false; HP.msg = "저장하지 못했습니다: " + errText(e2); renderHelp(); });
   };
   drawSel(); drawSug();
@@ -13778,10 +13899,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-4";
+var APP_VER = "2026-12-14-6";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-6", ["나인벨 지원 화면을 새로 다듬었습니다 · PC는 왼쪽에 기록 추가가 늘 열려 있고 오른쪽에 통계와 기록 표가 있습니다", "장비를 고르면 TYPE · 원래 업체 · 지금 공정 · 출하일과 이 장비 지원 횟수가 같이 보입니다", "작업일은 오늘 · 어제를 한 번에 고르고, 작업 내용을 적는 칸을 넣었습니다 (선택)", "위 숫자에 지난달 비교 · EFEM / PROCESS 대수 · 가장 많은 업체를 넣었고, 업체별 · 월별 표는 건수가 많을수록 진하게 보입니다", "기록은 업체별로 걸러 봅니다"]],
   ["2026-12-14-4", ["나인벨 지원 탭을 새로 만들었습니다 (PC는 왼쪽 메뉴 장비 묶음 · 폰은 더보기) · 장비명과 작업일만 넣으면 업체 대신 나인벨이 작업한 기록이 남습니다", "이번 달 · 올해 건수와 업체별 · 월별 통계표를 봅니다", "장비 일정 창과 업체 현황에 넣었던 지원 기록 칸은 이 탭으로 옮겼습니다"]],
   ["2026-12-14-3", ["장비 상세(PC는 장비 일정 창)에서 업체 대신 나인벨 직원이 작업한 날을 기록합니다 · 작업일 · 공정 · 지원한 사람 · 시간 · 메모를 남깁니다", "업체 현황에서 업체별 나인벨 지원 건수와 기록을 봅니다"]],
   ["2026-12-14-2", ["근무시간을 불러오는 데 30초가 넘게 걸려도 중간에 끊지 않고 끝까지 받습니다", "여러 명이 동시에 근무시간 · 금일/명일 · 장비 검색을 열 때 덜 기다립니다"]],

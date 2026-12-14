@@ -3554,12 +3554,39 @@ html.pcx[data-pct="light"] #pcotm .wst{background:#E6E8EC}
 /* 2026-12-09 입고 · 불출 장비 찾기: 장비 이름은 한 줄 그대로, 옆 설명이 길면 설명만 줄임 */
 .xpo b{flex:none;white-space:nowrap}
 .xpo span{flex:1 1 auto;min-width:0;text-align:right}
-/* 🤝 2026-12-14 나인벨 지원 탭 — 모양은 index.html #helpt · 색만 PC 테마 */
-html.pcx #helpt{--hpbg:var(--pcpane);--hpink:var(--pcink);--hpsub:var(--pcsub);--hpline:var(--pcline);--hpacc:var(--pcacc);--hpbad:var(--pcbad);--hpsoft:var(--pcline2);--hpsh:none;max-width:1180px}
-html.pcx #helpt .hpk>div,html.pcx #helpt .hps2,html.pcx #helpt .hpf{border:1px solid var(--pcline);border-radius:14px}
-html.pcx #helpt .hpk b{font-size:28px}
-html.pcx #helpt .hpf{max-width:560px}
-html.pcx #helpt .hpf input{height:40px;font-size:14px;border-radius:9px}
-html.pcx #helpt .hpadd,html.pcx #helpt .hpbar button{height:38px;border-radius:9px;font-size:13.5px}
-html.pcx #helpt{max-width:none!important;margin:0;padding:22px 26px 110px!important;align-content:start}
+/* 🤝 2026-12-14 나인벨 지원 탭 (PC) — 왼쪽 기록 추가(늘 열림) · 오른쪽 업체×월 · 기록 표 */
+html.pcx #helpt{--hpbg:var(--pcpane);--hpink:var(--pcink);--hpsub:var(--pcsub);--hpline:var(--pcline);--hpacc:var(--pcacc);--hpbad:var(--pcbad);--hpsoft:var(--pcsoft);--hpsh:none;--hpr:14px;max-width:none!important;margin:0;padding:22px 26px 110px!important;align-content:start}
 html.pcx.pchm #helpt{display:none!important}
+html.pcx #helpt .hpt2{gap:16px;max-width:1480px}
+html.pcx #helpt .hptop{padding:0}
+html.pcx #helpt h2{font-size:22px}
+html.pcx #helpt .hpk{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+html.pcx #helpt .hpk>div,html.pcx #helpt .hps2,html.pcx #helpt .hpf{border:1px solid var(--pcline);box-shadow:none}
+html.pcx #helpt .hpk>div{border-radius:14px;padding:14px 16px 13px}
+html.pcx #helpt .hpk b{font-size:30px}
+html.pcx #helpt .hpk .tv b{font-size:22px;line-height:1.55}
+html.pcx #helpt .hpbody{grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+html.pcx #helpt .hpleft{position:sticky;top:76px}
+html.pcx #helpt .hps2,html.pcx #helpt .hpf{padding:16px 18px}
+html.pcx #helpt .hpf input{height:40px;font-size:14px;border-radius:9px}
+html.pcx #helpt .hpf textarea{font-size:14px;border-radius:9px}
+html.pcx #helpt .hpqd{height:40px;font-size:13px;border-radius:9px;padding:0 12px}
+html.pcx #helpt .hpbar button{height:40px;border-radius:9px;font-size:14px}
+html.pcx #helpt .hpo{border-radius:9px;padding:9px 11px}
+html.pcx #helpt .hpsel{border-radius:10px}
+html.pcx #helpt .hpsw{margin:0;padding:0}
+html.pcx #helpt .hptb{width:auto;min-width:100%}
+html.pcx #helpt .hptb td{min-width:38px}
+html.pcx #helpt .hpseg button{height:30px}
+html.pcx #helpt .hpltw{overflow-x:auto;margin:0 -18px;padding:0 18px}
+html.pcx #helpt .hplt{width:100%;border-collapse:collapse;font-size:13px}
+html.pcx #helpt .hplt th{text-align:left;font-size:12px;font-weight:700;color:var(--pcsub);padding:8px 10px;border-bottom:1px solid var(--pcline);white-space:nowrap}
+html.pcx #helpt .hplt td{padding:10px;border-bottom:1px solid var(--pcline2);vertical-align:baseline}
+html.pcx #helpt .hplt tr.gm td{padding:14px 10px 6px;font-size:12px;font-weight:800;color:var(--pcsub);border-bottom:0}
+html.pcx #helpt .hplt td.d{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+html.pcx #helpt .hplt td.mu{color:var(--pcsub);white-space:nowrap}
+html.pcx #helpt .hplt td.memo{min-width:220px;line-height:1.5;word-break:keep-all}
+html.pcx #helpt .hplt td.x{text-align:right;white-space:nowrap}
+html.pcx #helpt .hplt .hpn{font-size:13.5px;white-space:nowrap}
+html.pcx #helpt .hplt tbody tr:not(.gm):hover td{background:var(--pchl)}
+@media (max-width:1180px){html.pcx #helpt .hpbody{grid-template-columns:minmax(0,1fr)}html.pcx #helpt .hpleft{position:static}html.pcx #helpt .hpf{max-width:560px}}
