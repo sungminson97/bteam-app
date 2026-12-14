@@ -10923,7 +10923,7 @@ function setTab(n) {
   else if (n === 9) { $("upd").textContent = ""; renderMat(); }
   else if (n === 10) { renderDash(); dashLoad(false); }
   else if (n === 12) { try { sset("pjUsed", "1"); } catch (eU) {} renderPj(); if (!PJ.ld && (!PJ.data || +(sget("pjAt") || 0) < Date.now() - 5 * 60000)) loadPj(false); }   // 받아 둔 걸 바로 보여 주고 · 5분 지났으면 뒤에서 새로 받음
-  else if (n === 14) { renderHelp(); loadEquipIndex(false).then(function () { if (cur === 14 && !SR.open) renderHelp(); }); }   // 🤝 나인벨 지원 (기록은 대시보드 요청에 같이 옴 · 장비 목록은 받아 둔 것)
+  else if (n === 14) { renderHelp(); helpPull(); loadEquipIndex(false).then(function () { if (cur === 14 && !SR.open) renderHelp(); }); }   // 🤝 나인벨 지원 (기록은 대시보드 요청에 같이 옴 · 장비 목록은 받아 둔 것)
   else if (n === 13) { renderFt(); if (!FT.ld && (!FT.data || Date.now() - FT.at > 5000)) loadFt(false); }   // 🧪 FT: 받아 둔 기록을 바로 보여 주고 대시보드 서버에서 바로 새로 받음 (0.1초 안)
   else if (n === 11) { LAYNX = false; renderLay(); loadEquipIndex(false).then(function () { if (cur === 11 && !SR.open) renderLay(); }); }
   else if (n === 6) renderSched();
@@ -12095,12 +12095,27 @@ function renderEquipDetail(box, r, stages, today, canBack) {
  *  PC도 같은 화면 (pcx.js 메뉴 '장비' 묶음)
  */
 var HP = { rows: [], on: false, form: false, del: "", q: "", pick: null, d: "", busy: false, msg: "", memo: "", ven: "" };
-try { var hp0 = cget("help"); if (hp0 && hp0.rows) { HP.rows = hp0.rows; HP.on = true; } } catch (eHp0) {}
+try { var hp0 = cget("help"); if (hp0 && hp0.rows) { HP.rows = hp0.rows; HP.v = hp0.v || ""; HP.on = true; } } catch (eHp0) {}
 function helpOk() { return !isVip() && !voRaw() && !!myName() && HP.on; }
-function helpSet(h) { if (!h || !h.rows) return; var same = JSON.stringify(h.rows) === JSON.stringify(HP.rows) && HP.on; HP.rows = h.rows; HP.on = true; try { cset("help", { rows: HP.rows }); } catch (e) {} if (cur === 14 && !SR.open && !same) renderHelp(); }
+function helpSet(h) {
+  if (!h || !h.rows) return;
+  var gone = HP.gone || {}, rows = h.rows.filter(function (x) { return !gone[x.id]; });   // 지우는 중인 기록은 서버 답이 늦게 와도 다시 안 보임
+  var same = JSON.stringify(rows) === JSON.stringify(HP.rows) && HP.on;
+  HP.rows = rows; HP.on = true; if (h.v) HP.v = h.v; HP.at = Date.now();
+  try { cset("help", { rows: HP.rows, v: HP.v || "" }); } catch (e) {}
+  if (cur === 14 && !SR.open && !same) renderHelp();
+}
+/* ⚡ 2026-12-14 다른 폰 · PC에서 넣거나 지운 기록도 바로: 탭을 열 때 + 탭을 보고 있는 동안 30초마다 '판(v)'만 확인 (같으면 기록은 안 받음 · 작은 요청 1개) */
+function helpPull() {
+  if (HP.pulling || !helpOk()) return Promise.resolve();
+  HP.pulling = true;
+  return call("getHelpLog", [HP.v || ""]).then(function (h) { HP.pulling = false; if (h && h.same) { HP.at = Date.now(); return; } helpSet(h); }, function () { HP.pulling = false; });
+}
+setInterval(function () { try { if (cur === 14 && !SR.open && !document.hidden && !HP.busy && Date.now() - (HP.at || 0) > 29000) helpPull(); } catch (e) {} }, 5000);
+document.addEventListener("visibilitychange", function () { try { if (!document.hidden && cur === 14 && !SR.open) helpPull(); } catch (e) {} });
 function helpSort(a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : (a.at < b.at ? 1 : -1); }
 function helpEq(n) { var k = normQ(n), rows = (SR.idx && SR.idx.rows) || []; for (var i = 0; i < rows.length; i++) if (normQ(rows[i][0]) === k) return rows[i]; return null; }
-function helpReload() { return call("getHelpLog", []).then(function (h) { helpSet(h); }); }
+function helpReload() { return call("getHelpLog", []).then(function (h) { helpSet(h); }); }   // 새로고침 버튼: 판 확인 없이 전부
 function helpIsPc() { return document.documentElement.classList.contains("pcx"); }
 function helpCtx(r) {   // 장비 지금 공정 · 출하 (Backlog) → 기록할 때 · 목록에서 맥락
   var o = { now: "", ship: "", dd: null };
@@ -12182,12 +12197,14 @@ function renderHelp() {
     xb.onclick = function (e) {
       e.stopPropagation();
       if (HP.del !== x.id) { HP.del = x.id; renderHelp(); setTimeout(function () { if (HP.del === x.id) { HP.del = ""; renderHelp(); } }, 4000); return; }
-      HP.del = ""; xb.disabled = true; xb.textContent = "지우는 중입니다";
+      // ⚡ 2026-12-14 누르면 화면에서 바로 빼고 서버는 뒤에서 지움 (예전: 서버 답까지 5~8초 기다림) · 실패하면 다시 넣음
+      HP.del = ""; HP.gone = HP.gone || {}; HP.gone[x.id] = 1;
+      var keep = HP.rows.slice(); HP.rows = HP.rows.filter(function (z) { return z.id !== x.id; }); renderHelp();
+      toast(x.prj + " " + mdw(x.d) + " 기록을 지웠습니다");
       callEdit("delHelp", [x.id]).then(function (res) {
-        if (res && res.help) helpSet(res.help);
-        if (res && res.error) toast(res.error, true); else toast(x.prj + " " + mdw(x.d) + " 기록을 지웠습니다");
-        renderHelp();
-      }).catch(function (e2) { toast("지우지 못했습니다: " + errText(e2), true); renderHelp(); });
+        if (res && res.error) { delete HP.gone[x.id]; HP.rows = keep; renderHelp(); toast("지우지 못했습니다: " + res.error, true); return; }
+        delete HP.gone[x.id]; if (res && res.help) helpSet(res.help);
+      }).catch(function (e2) { delete HP.gone[x.id]; HP.rows = keep; renderHelp(); toast("지우지 못했습니다: " + errText(e2) + " · 기록을 되살렸습니다", true); });
     };
     return xb;
   };
@@ -13899,10 +13916,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-7";
+var APP_VER = "2026-12-14-8";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-8", ["나인벨 지원 기록을 지우면 기다리지 않고 바로 사라집니다", "다른 폰이나 PC에서 넣거나 지운 기록이 나인벨 지원 화면에 30초 안에 같이 반영됩니다"]],
   ["2026-12-14-7", ["나인벨 지원 화면을 새로 다듬었습니다 · PC는 왼쪽에 기록 추가가 늘 열려 있고 오른쪽에 통계와 기록 표가 있습니다", "장비를 고르면 TYPE · 원래 업체 · 지금 공정 · 출하일과 이 장비 지원 횟수가 같이 보입니다", "작업일은 오늘 · 어제를 한 번에 고르고, 작업 내용을 적는 칸을 넣었습니다 (선택)", "위 숫자에 지난달 비교 · EFEM / PROCESS 대수 · 가장 많은 업체를 넣었고, 업체별 · 월별 표는 건수가 많을수록 진하게 보입니다", "기록은 업체별로 걸러 봅니다"]],
   ["2026-12-14-4", ["나인벨 지원 탭을 새로 만들었습니다 (PC는 왼쪽 메뉴 장비 묶음 · 폰은 더보기) · 장비명과 작업일만 넣으면 업체 대신 나인벨이 작업한 기록이 남습니다", "이번 달 · 올해 건수와 업체별 · 월별 통계표를 봅니다", "장비 일정 창과 업체 현황에 넣었던 지원 기록 칸은 이 탭으로 옮겼습니다"]],
   ["2026-12-14-3", ["장비 상세(PC는 장비 일정 창)에서 업체 대신 나인벨 직원이 작업한 날을 기록합니다 · 작업일 · 공정 · 지원한 사람 · 시간 · 메모를 남깁니다", "업체 현황에서 업체별 나인벨 지원 건수와 기록을 봅니다"]],
