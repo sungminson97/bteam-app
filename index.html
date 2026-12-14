@@ -8753,7 +8753,9 @@ function loadMatTab(prj, force, hard) {
       try { var keep = JSON.parse(sget("matRecent") || "[]"); for (var i = localStorage.length - 1; i >= 0; i--) { var k = localStorage.key(i); if (k && k.indexOf("c_mt_") === 0 && keep.indexOf(k.slice(5)) < 0) localStorage.removeItem(k); } } catch (e) {}
     } else if (d && d.rows) { d.ld = false; d.t = Date.now(); }
     else MT.data[prj] = { err: (r && r.error) || "불러오기 실패", t: Date.now() };
-    if (cur === 9 && MT.prj === prj) { if (same) $("upd").textContent = r.at ? r.at + " 기준" : ""; else mtSoft(); }   // 2026-11-13: 같은 내용이면 다시 안 그림 (화면 깜빡임 · 키보드 닫힘 방지)
+    if (cur === 9 && MT.prj === prj) { if (same) $("upd").textContent = r.at ? r.at + " 기준" : ""; else mtSoft(); }
+    // ⚡ 2026-12-15 서버가 받아 둔 자재를 먼저 보냈으면(stale) 화면은 그대로 두고 뒤에서 최신으로 한 번 더 (자재팀 현황판을 기다리지 않고 바로 보임)
+    if (r && r.stale && !hard && MT.data[prj] && !MT.data[prj].ld) { if (cur === 9 && MT.prj === prj) $("upd").textContent = (r.at ? r.at + " 기준 · " : "") + "새로 확인 중…"; setTimeout(function () { bgRun(function () { return loadMatTab(prj, true, true); }); }, 300); }   // 2026-11-13: 같은 내용이면 다시 안 그림 (화면 깜빡임 · 키보드 닫힘 방지)
   }).catch(function (e) { if (d && d.rows) { d.ld = false; d.t = Date.now(); } else MT.data[prj] = { err: errText(e) }; if (cur === 9 && MT.prj === prj) mtSoft(); return errText(e); });
 }
 // 2026-11-13: 새 데이터가 와도 찾기 칸에 입력 중이면 기다렸다가(입력 끝나면) 다시 그림 · 보던 위치 그대로
@@ -14061,10 +14063,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-15-2";
+var APP_VER = "2026-12-15-3";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-15-3", ["입고 불출: 장비를 열면 받아 둔 자재 목록을 바로 보여 주고, 최신 내용은 뒤에서 받아 바꿉니다"]],
   ["2026-12-15-2", ["나인벨 지원: 휴대폰 기록 목록을 날짜 · 지우기가 위 줄에, 장비명과 작업 내용이 폭 전체로 보이게 바꿨습니다"]],
   ["2026-12-15-1", ["금일 · 명일 위쪽 '내 오늘' 줄 이름을 '내 담당'으로 바꿨습니다"]],
   ["2026-12-14-24", ["입고 불출 카드에서 장비명이 잘리지 않고 다 보입니다", "입출하 일정 목록에서 장비명 · 자리 미배정 같은 글자가 중간에 끊기지 않습니다", "새로고침이 실패해도 버튼이 불러오는 중에 멈추지 않습니다"]],
