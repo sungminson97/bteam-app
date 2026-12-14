@@ -1740,7 +1740,7 @@
   /* ───────── 11) 새 버전: PC는 오른쪽 아래 안내 + [지금 업데이트] · 누를 때까지 기다림 ─────────
    *  켜 둔 PC도 알 수 있게 2분마다 주소의 '바뀐 표시'(ETag · 몇십 바이트)만 확인 → 바뀌었으면 그때만 새 버전 번호를 읽음 */
   var UP5 = { nv: "", t0: 0, el: null, tm: 0, tag: "" };
-  var UP_AUTO = 60000;   // 새 버전 안내가 뜨고 자동으로 넘어가기까지
+  var UP_AUTO = 15000;   // 새 버전 안내가 뜨고 자동으로 넘어가기까지 (2026-12-14: 새 버전이 30초 안에 적용되게 · 확인 8초 + 15초 + 흩기 0~7초)
   /* [지금 업데이트] · 5분 뒤: 웨이퍼 장면이 다시 덮이며 '새 버전 받기 → 화면 파일 받기 → 다시 열기'를 보여 주고 다시 엶
    *  새 버전 파일을 미리 받아 두므로 다시 열 때 바로 뜸 · 로그인은 그대로 (같은 창) */
   function upGo() {
@@ -1808,7 +1808,7 @@
     ft.appendChild(tx); ft.appendChild(b); c.appendChild(ft);
     D.body.appendChild(c); UP5.el = c;
     // ⏱ 2026-12-04: 1분 뒤 자동 업데이트 (새 버전 확인 15초 + 1분 → 5분 안) · 입력 · 저장 · 창이 열려 있으면 끝날 때까지 기다림 (적던 내용 안 날아가게)
-    UP5.jit = Math.floor(Math.random() * 180000);   // ⚡ 2026-12-07 속도 분석: 배포하면 켜 있는 PC가 같은 순간에 다시 열려 서버가 막혔음 → PC마다 0~3분 흩어서
+    UP5.jit = Math.floor(Math.random() * 7000);   // 2026-12-14: 30초 안 적용 · PC마다 0~7초만 흩음   // ⚡ 2026-12-07 속도 분석: 배포하면 켜 있는 PC가 같은 순간에 다시 열려 서버가 막혔음 → PC마다 0~3분 흩어서
     UP5.end = now() + UP_AUTO + UP5.jit; UP5.t0 = now();
     var tk = function () {
       if (UP5.going) return;
@@ -1843,7 +1843,7 @@
       }).catch(function () {});
     } catch (e) {}
   }
-  setTimeout(upPeek, 2500); setInterval(upPeek, 15000);   // 새 버전 확인: 15초마다 (주소 머리만 확인 · 아주 가벼움)
+  setTimeout(upPeek, 2500); setInterval(upPeek, 8000);   // 2026-12-14: 8초마다 (주소 머리만)   // 새 버전 확인: 15초마다 (주소 머리만 확인 · 아주 가벼움)
   D.addEventListener("visibilitychange", function () { if (!D.hidden) setTimeout(upPeek, 800); });
 
   /* 장면 지킴이: CSS를 못 받았거나(예전 파일이 섞임) 로딩이 12초 넘게 멈추면 장면을 걷어 앱을 바로 씀 (스크롤 막힘 방지) */
