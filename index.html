@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-14-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-14-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4358,49 +4358,69 @@ html.rev #main .r2 .own small.ovn{margin:0}html.rev #main .r2 .own small.ovn::be
 
 /* REV_END */
 
-/* 🤝 2026-12-14 나인벨 지원 기록 (장비 상세 · 업체 현황) — PC는 pcx.css에서 색만 바꿈 */
-.hpw{--hpbg:var(--card);--hpink:var(--text);--hpsub:var(--sub);--hpline:var(--line);--hpacc:var(--accent);--hpbad:var(--warn);--hpsoft:color-mix(in srgb,var(--line) 45%,transparent);background:var(--hpbg);color:var(--hpink);border-radius:22px;padding:18px 18px 8px;box-shadow:var(--csh);display:grid;gap:12px}
-.hpw .hph{display:flex;align-items:flex-start;gap:12px}
-.hpw .hpt{flex:1;min-width:0;display:grid;gap:3px}
-.hpw h4{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.01em}
-.hpw .hps{font-size:12.5px;color:var(--hpsub);line-height:1.45;font-variant-numeric:tabular-nums}
-.hpw .hpadd{flex:none;border:1px solid var(--hpline);background:transparent;color:var(--hpacc);font:inherit;font-size:13px;font-weight:750;padding:8px 13px;border-radius:999px;cursor:pointer;min-height:36px}
-.hpw .hpadd:active{transform:scale(.97)}
-.hpw .hpe{margin:0 0 10px;font-size:13px;color:var(--hpsub)}
-.hpw .hpl{list-style:none;margin:0;padding:0}
-.hpw .hpl li{position:relative;display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--hpsoft)}
-.hpw .hpl li:first-child{border-top:0}
-.hpw .hpl li.go{cursor:pointer}
-.hpw .hpa{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;padding-right:96px;font-size:14px}
-.hpw.hpv .hpa{padding-right:0}
-.hpw .hpa b{font-weight:800;font-variant-numeric:tabular-nums}
-.hpw .hpa .hpn{font-weight:750}
-.hpw .hpa .hpst{font-size:12px;font-weight:700;color:var(--hpacc);background:color-mix(in srgb,var(--hpacc) 12%,transparent);padding:2px 8px;border-radius:999px}
-.hpw .hpb{display:flex;gap:10px;flex-wrap:wrap;font-size:13.5px}
-.hpw .hpb .hph2{color:var(--hpsub);font-variant-numeric:tabular-nums}
-.hpw .hpm{margin:0;font-size:13px;color:var(--hpsub);line-height:1.5;word-break:keep-all}
-.hpw .hpby{font-size:11.5px;color:var(--hpsub);opacity:.8}
-.hpw .hpx{position:absolute;right:0;top:10px;border:0;background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;padding:6px 4px;cursor:pointer;min-height:32px}
-.hpw .hpx.on{color:var(--hpbad)}
-.hpw .hpmh{font-size:12.5px;font-weight:800;color:var(--hpsub);padding-top:6px;font-variant-numeric:tabular-nums}
-.hpw .hpf{display:grid;gap:12px;padding:14px;border-radius:16px;background:var(--hpsoft)}
-.hpw .hpr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.hpw .hpfl{display:grid;gap:6px;min-width:0}
-.hpw .hpfl>span{font-size:12px;font-weight:750;color:var(--hpsub)}
-.hpw .hpf input,.hpw .hpf select{width:100%;box-sizing:border-box;min-width:0;height:44px;border:1px solid var(--hpline);border-radius:12px;background:var(--hpbg);color:var(--hpink);font:inherit;font-size:16px;padding:0 12px;-webkit-appearance:none;appearance:none}
-.hpw .hpf select{background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 17px) 19px,calc(100% - 12px) 19px;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
-.hpw .hpf input:focus,.hpw .hpf select:focus{outline:2px solid color-mix(in srgb,var(--hpacc) 55%,transparent);outline-offset:1px}
-.hpw .hpc{display:flex;flex-wrap:wrap;gap:6px}
-.hpw .hpch{border:1px solid var(--hpline);background:var(--hpbg);color:var(--hpink);font:inherit;font-size:13.5px;font-weight:650;padding:0 12px;height:36px;border-radius:999px;cursor:pointer}
-.hpw .hpch.on{background:var(--hpacc);border-color:var(--hpacc);color:var(--hpbg)}
-.hpw .hpmsg{margin:0;font-size:12.5px;font-weight:700;color:var(--hpbad);min-height:0}
-.hpw .hpmsg:empty{display:none}
-.hpw .hpbar{display:flex;justify-content:flex-end;gap:8px}
-.hpw .hpbar button{font:inherit;font-size:14px;font-weight:750;height:42px;padding:0 18px;border-radius:12px;cursor:pointer}
-.hpw .hpcn{border:1px solid var(--hpline);background:transparent;color:var(--hpink)}
-.hpw .hpsv{border:0;background:var(--hpacc);color:var(--hpbg);min-width:96px}
-.hpw button:disabled{opacity:.55;cursor:default}
-@media (max-width:420px){.hpw .hpr{grid-template-columns:1fr}}
+/* 🤝 2026-12-14 나인벨 지원 탭 — PC는 pcx.css에서 색만 바꿈 */
+#helpt{--hpbg:var(--card);--hpink:var(--text);--hpsub:var(--sub);--hpline:var(--line);--hpacc:var(--accent);--hpbad:var(--warn);--hpsoft:color-mix(in srgb,var(--line) 45%,transparent);--hpsh:var(--csh,0 1px 2px rgba(16,32,64,.04),0 12px 28px -22px rgba(16,32,64,.38));color:var(--hpink)}
+#helpt{display:none;grid-template-columns:minmax(0,1fr);padding:12px 16px calc(120px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;align-content:start}
+#helpt .hpt2{display:grid;gap:14px;min-width:0}
+#helpt .hptop{display:flex;align-items:flex-end;gap:12px;padding:4px 2px 0}
+#helpt .hptop>div{flex:1;min-width:0}
+#helpt h2{margin:0;font-size:22px;font-weight:850;letter-spacing:-.02em}
+#helpt .hptop p{margin:4px 0 0;font-size:13px;color:var(--hpsub);line-height:1.5;word-break:keep-all}
+#helpt .hpadd{flex:none;border:0;background:var(--hpacc);color:var(--hpbg);font:inherit;font-size:14px;font-weight:800;height:42px;padding:0 16px;border-radius:12px;cursor:pointer}
+#helpt .hpadd:active{transform:scale(.97)}
+#helpt .hpk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#helpt .hpk>div{background:var(--hpbg);border-radius:16px;padding:12px 12px 10px;box-shadow:var(--hpsh);display:grid;gap:4px;min-width:0}
+#helpt .hpk span{font-size:12px;font-weight:700;color:var(--hpsub)}
+#helpt .hpk b{font-size:24px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1}
+#helpt .hpk small{font-size:12px;font-weight:700;color:var(--hpsub);margin-left:2px}
+#helpt .hps2,#helpt .hpf{background:var(--hpbg);border-radius:20px;padding:16px;box-shadow:var(--hpsh);display:grid;gap:10px;min-width:0}
+#helpt h3{margin:0;font-size:15px;font-weight:800}
+#helpt .hpsw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px}
+#helpt .hptb{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+#helpt .hptb th,#helpt .hptb td{padding:9px 8px;text-align:center;white-space:nowrap;border-bottom:1px solid var(--hpsoft)}
+#helpt .hptb thead th{font-size:12px;font-weight:750;color:var(--hpsub)}
+#helpt .hptb th.v{text-align:left;font-weight:750;position:sticky;left:0;background:var(--hpbg);padding-left:0;min-width:84px}
+#helpt .hptb thead th.v{color:var(--hpsub)}
+#helpt .hptb td.z{color:var(--hpsub);opacity:.55}
+#helpt .hptb .now{background:color-mix(in srgb,var(--hpacc) 10%,transparent);color:var(--hpacc);font-weight:800}
+#helpt .hptb td.now.z{color:var(--hpsub)}
+#helpt .hptb .hs{font-weight:850}
+#helpt .hptb tr.tot th,#helpt .hptb tr.tot td{border-bottom:0;border-top:1px solid var(--hpline);font-weight:850}
+#helpt .hpe{margin:0;font-size:13px;color:var(--hpsub);line-height:1.5}
+#helpt .hpmh{font-size:12.5px;font-weight:800;color:var(--hpsub);padding-top:6px}
+#helpt .hpl{list-style:none;margin:0;padding:0}
+#helpt .hpl li{position:relative;display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:2px 12px;padding:11px 96px 11px 0;border-top:1px solid var(--hpsoft)}
+#helpt .hpl li:first-child{border-top:0}
+#helpt .hpdt{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;grid-row:span 3;min-width:62px}
+#helpt .hpn{all:unset;cursor:pointer;font-size:15px;font-weight:800;color:var(--hpink);word-break:break-all}
+#helpt .hpn:focus-visible{outline:2px solid var(--hpacc);outline-offset:2px;border-radius:4px}
+#helpt .hpsub{font-size:12.5px;color:var(--hpsub)}
+#helpt .hpby{font-size:11.5px;color:var(--hpsub);opacity:.8}
+#helpt .hpx{position:absolute;right:0;top:8px;border:0;background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;padding:6px 2px;cursor:pointer;min-height:32px;max-width:92px;text-align:right;line-height:1.25}
+#helpt .hpx.on{color:var(--hpbad)}
+#helpt .hpfl{display:grid;gap:6px;min-width:0}
+#helpt .hpfl>span{font-size:12px;font-weight:750;color:var(--hpsub)}
+#helpt .hpf input{width:100%;box-sizing:border-box;min-width:0;height:46px;border:1px solid var(--hpline);border-radius:12px;background:var(--hpbg);color:var(--hpink);font:inherit;font-size:16px;padding:0 12px;-webkit-appearance:none;appearance:none}
+#helpt .hpf input:focus{outline:2px solid color-mix(in srgb,var(--hpacc) 55%,transparent);outline-offset:1px}
+#helpt .hpsug{display:grid;gap:4px}
+#helpt .hpsug:empty{display:none}
+#helpt .hpo{display:grid;gap:2px;text-align:left;border:1px solid var(--hpsoft);background:transparent;color:var(--hpink);font:inherit;padding:10px 12px;border-radius:12px;cursor:pointer}
+#helpt .hpo b{font-size:14.5px;font-weight:800}
+#helpt .hpo span{font-size:12.5px;color:var(--hpsub)}
+#helpt .hpo:active{background:var(--hpsoft)}
+#helpt .hpsel{display:grid;gap:2px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--hpacc) 10%,transparent)}
+#helpt .hpsel:empty{display:none}
+#helpt .hpsel b{font-size:14.5px;font-weight:800}
+#helpt .hpsel span{font-size:12.5px;color:var(--hpsub)}
+#helpt .hpnote{margin:0;font-size:12.5px;color:var(--hpsub)}
+#helpt .hpmsg{margin:0;font-size:12.5px;font-weight:700;color:var(--hpbad)}
+#helpt .hpmsg:empty{display:none}
+#helpt .hpbar{display:flex;justify-content:flex-end;gap:8px}
+#helpt .hpbar button{font:inherit;font-size:14px;font-weight:750;height:42px;padding:0 18px;border-radius:12px;cursor:pointer}
+#helpt .hpcn{border:1px solid var(--hpline);background:transparent;color:var(--hpink)}
+#helpt .hpsv{border:0;background:var(--hpacc);color:var(--hpbg);min-width:96px}
+#helpt button:disabled{opacity:.55;cursor:default}
+@media (max-width:420px){#helpt .hpk{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -4962,6 +4982,7 @@ if (!window.REV_ON) SPX.start();
   <div class="tab" id="t11"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 8v4M12 8v4M16 8v4M10 15v2M14 15v2"/></svg><em>배치도</em><span></span></div>
   <div class="tab" id="t12"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11"/><path d="M12 4l3 3-3 3"/><path d="M20 17H9"/><path d="M12 14l-3 3 3 3"/><circle cx="19" cy="7" r="1.6"/><circle cx="5" cy="17" r="1.6"/></svg><em>PJ 전환</em><span></span></div>
   <div class="tab" id="t13"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></svg><em>FT</em><span></span></div>
+  <div class="tab" id="t14"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><em>나인벨 지원</em><span></span></div>
 </nav>
 <main id="main"><div class="msg">불러오는 중…</div></main>
 
@@ -5045,6 +5066,7 @@ if (!window.REV_ON) SPX.start();
 <section id="lay"></section>
 <section id="pj"></section>
 <section id="ft"></section>
+<section id="helpt"></section>
 
 <!-- 업로드 완료 확인창 -->
 <div class="ov" id="cfov">
@@ -10843,7 +10865,7 @@ function setTab(n) {
   if (SR.open) closeSearch(true);
   if (n !== 12 && typeof PJ === "object" && PJ) PJ.back = null;   // PJ 탭을 떠나면 '장비로 돌아가기'는 지움
   cur = n;
-  for (var i = 0; i < 14; i++) $("t" + i).className = "tab" + (n === i ? " on" : "");
+  for (var i = 0; i < 15; i++) $("t" + i).className = "tab" + (n === i ? " on" : "");
   $("main").style.display = n < 2 ? "grid" : "none";
   $("upload").style.display = n === 2 ? "grid" : "none";
   $("hours").style.display = n === 3 ? "grid" : "none";
@@ -10857,12 +10879,14 @@ function setTab(n) {
   $("lay").style.display = n === 11 ? "grid" : "none";
   $("pj").style.display = n === 12 ? "grid" : "none";
   $("ft").style.display = n === 13 ? "grid" : "none";
+  $("helpt").style.display = n === 14 ? "grid" : "none";
   if (n < 2) render();
   else if (n === 7) { renderInsp(); if (!IN.loaded) loadInsp(false); }
   else if (n === 8) { renderNc(); if (!NC.loaded) loadNc(false); }
   else if (n === 9) { $("upd").textContent = ""; renderMat(); }
   else if (n === 10) { renderDash(); dashLoad(false); }
   else if (n === 12) { try { sset("pjUsed", "1"); } catch (eU) {} renderPj(); if (!PJ.ld && (!PJ.data || +(sget("pjAt") || 0) < Date.now() - 5 * 60000)) loadPj(false); }   // 받아 둔 걸 바로 보여 주고 · 5분 지났으면 뒤에서 새로 받음
+  else if (n === 14) { renderHelp(); loadEquipIndex(false).then(function () { if (cur === 14 && !SR.open && HP.form) renderHelp(); }); }   // 🤝 나인벨 지원 (기록은 대시보드 요청에 같이 옴 · 장비 목록은 받아 둔 것)
   else if (n === 13) { renderFt(); if (!FT.ld && (!FT.data || Date.now() - FT.at > 5000)) loadFt(false); }   // 🧪 FT: 받아 둔 기록을 바로 보여 주고 대시보드 서버에서 바로 새로 받음 (0.1초 안)
   else if (n === 11) { LAYNX = false; renderLay(); loadEquipIndex(false).then(function () { if (cur === 11 && !SR.open) renderLay(); }); }
   else if (n === 6) renderSched();
@@ -10874,10 +10898,10 @@ function setTab(n) {
   demoBar();
 }
 // ⋯ 더보기: 입출하 일정 · 장비통계 · 연차 현황 (지금 보고 있으면 더보기 버튼이 그 이름으로 바뀜)
-var MORE = [[10, "대시보드"], [5, "장비통계"], [11, "배치도"], [12, "PJ 전환"], [6, "입출하 일정"], [7, "수입검사"], [9, "입고 불출"], [8, "부적합"], [13, "FT (Final Test)"], ["ven", "업체 현황"], [4, "연차 현황"]];
+var MORE = [[10, "대시보드"], [5, "장비통계"], [11, "배치도"], [12, "PJ 전환"], [6, "입출하 일정"], [7, "수입검사"], [9, "입고 불출"], [8, "부적합"], [13, "FT (Final Test)"], ["ven", "업체 현황"], [14, "나인벨 지원"], [4, "연차 현황"]];
 // 더보기 묶음 (순서는 그대로) · 색 = 묶음 · 아래 작은 글 = 무엇을 보는 화면인지
-var MORE_G = [["현황 · 공정", "a", [10, 5, 11, 12]], ["일정 · 자재 · 품질", "c", [6, 7, 9, 8]], ["장비 · 팀", "d", [13, "ven", 4]]];
-var MORE_SUB = { 10: "생산 · 품질 · 팀 요약", 5: "월별 입고 · 출하", 11: "동탄 자리 현황", 12: "PJ 변경 기록", 6: "달력으로 보기", 7: "검사 대기 · 결과", 9: "자재 불출 현황", 8: "부적합 기록", 13: "Final Test 기록", ven: "업체별 진행 대수", 4: "남은 연차 · 일정" };
+var MORE_G = [["현황 · 공정", "a", [10, 5, 11, 12]], ["일정 · 자재 · 품질", "c", [6, 7, 9, 8]], ["장비 · 팀", "d", [13, "ven", 14, 4]]];
+var MORE_SUB = { 14: "업체 대신 작업한 장비", 10: "생산 · 품질 · 팀 요약", 5: "월별 입고 · 출하", 11: "동탄 자리 현황", 12: "PJ 변경 기록", 6: "달력으로 보기", 7: "검사 대기 · 결과", 9: "자재 불출 현황", 8: "부적합 기록", 13: "Final Test 기록", ven: "업체별 진행 대수", 4: "남은 연차 · 일정" };
 function moreSync() {
   var b = $("tmore"); if (!b) return;
   var vn = SR && SR.open && SR.ven != null;
@@ -10937,6 +10961,7 @@ function openMore() {
     sec.appendChild(el("div", "mgt", gr[0]));
     var grid = el("div", "mgg");
     gr[2].forEach(function (k) {
+      if (k === 14 && !helpOk()) return;   // 🤝 나인벨 지원: B팀만
       var on = k === "ven" ? vn : (!SR.open && cur === k);
       var bt = el("button", on ? "on" : ""); bt.type = "button";
       var ic = el("i");
@@ -11007,7 +11032,7 @@ if (window.visualViewport) window.visualViewport.addEventListener("resize", func
  * → 글자를 칠 때마다 폰 안에서 바로 찾음 (서버 요청 없음, 평소 화면 속도 영향 없음)
  */
 var SR = { open: false, idx: null, loading: false, at: 0, sel: -1, err: "", ven: null, venBack: null };   // ven: 🏭 업체 현황 ("" = 업체 목록)
-var SECTIONS = ["main", "upload", "hours", "leave", "stats", "sched", "insp", "nc", "mat", "dash", "lay", "pj", "ft"];
+var SECTIONS = ["main", "upload", "hours", "leave", "stats", "sched", "insp", "nc", "mat", "dash", "lay", "pj", "ft", "helpt"];
 
 /* ⏳ 2026-12-07 오래 걸리는 저장 · 처리 단계 표시 (버튼 안)
  *  1.5초까지는 그대로 → "저장 중 · N초" → 5초부터 "서버 응답 기다리는 중 · N초" → 12초부터 "조금 더 걸립니다 · N초"
@@ -11766,8 +11791,7 @@ function renderVendor(box, idx, today) {
       var it = el("div", "it vit");
       it.appendChild(el("span", "nm", g.v));
       it.appendChild(el("span", "nx", "진행 " + g.ing.length + "대"));
-      var hpN = helpOk() ? helpVen(g.v).length : 0;   // 🤝 나인벨 지원 기록 건수
-      it.appendChild(el("span", "ty", (g.pre.length ? "시작 전 " + g.pre.length + "대 · " : "") + m + "월 출하 " + g.om + "대 · 올해 출하 " + g.out.length + "대" + (hpN ? " · 나인벨 지원 " + hpN + "건" : "")));
+      it.appendChild(el("span", "ty", (g.pre.length ? "시작 전 " + g.pre.length + "대 · " : "") + m + "월 출하 " + g.om + "대 · 올해 출하 " + g.out.length + "대"));
       it.onclick = function () { SR.ven = g.v; renderSearch(); window.scrollTo(0, 0); };
       list.appendChild(it);
     });
@@ -11805,7 +11829,6 @@ function renderVendor(box, idx, today) {
   g.out.sort(function (a, b) { return -byD(a, b, "sd"); });
   sec("진행 중", g.ing, function (k) { return "지금 " + eqNowLabel(k, st) + (k.sd ? " · 출하 " + mdw(k.sd) : ""); });
   sec("시작 전", g.pre, function (k, r) { return k.nxI >= 0 ? st[k.nxI][1] + " " + mdw(r[5][k.nxI]) : "일정 없음"; });
-  if (helpOk()) { try { var hvb = helpVenBlock(g.v, { open: function (n) { SR.venBack = SR.ven; SR.ven = null; SR.want = n; $("sq").value = n; renderSearch(); window.scrollTo(0, 0); } }); if (hvb) box.appendChild(hvb); } catch (eHv) {} }   // 🤝 나인벨 지원 기록
   sec("출하 완료 (올해)", g.out, function (k) { return "출하 " + mdw(k.sd); });
   if (!g.ing.length && !g.pre.length && !g.out.length) box.appendChild(el("div", "msg", "이 업체 장비가 없습니다."));
   box.appendChild(venStamp(idx));   // 기준 시각은 맨 아래
@@ -12024,139 +12047,147 @@ function renderEquipDetail(box, r, stages, today, canBack) {
     tl.appendChild(row);
   });
   box.appendChild(tl);
-  if (helpOk()) { try { box.appendChild(helpBlock(r, stages, today)); } catch (eHp) {} }   // 🤝 나인벨 지원 기록
   if (SR.lastDet !== r[0]) { SR.lastDet = r[0]; box.classList.remove("ani"); void box.offsetWidth; box.classList.add("ani"); }   // 다른 장비를 열 때만 움직임
   box.appendChild(el("div", "hint", "Backlog 날짜 기준입니다. 지난 날짜는 '완료'로 표시됩니다."));
 }
 
-/* ---------- 🤝 2026-12-14 나인벨 지원 기록 ----------
- *  업체가 맡은 장비를 일정 때문에 나인벨 직원이 대신 작업했을 때 기록 (기록용 · B팀 누구나 넣고 지움 · B팀만 봄)
- *  데이터는 대시보드 요청에 같이 옴 (추가 요청 없음) · 저장 · 지우기만 요청 1번 · 이력 관리대장이 아니라 따로 만든 파일에 저장
- *  폰: 장비 상세 아래 · 업체 현황 / PC: 장비 일정 창 · 업체 현황 (pcx.js에서 같은 함수를 씀)
+/* ---------- 🤝 2026-12-14 나인벨 지원 (탭 14) ----------
+ *  업체가 맡은 장비를 일정 때문에 나인벨이 맡아 작업한 날을 기록 (기록용 · B팀 누구나 넣고 지움 · B팀만 봄)
+ *  넣는 것: 장비명(Backlog 장비 목록에서 찾기) · 작업일 / 작업자는 '나인벨' 고정 · 원래 업체는 Backlog 업체 칸에서 자동
+ *  데이터는 대시보드 요청에 같이 옴 (탭을 열 때 추가 요청 없음) · 저장 · 지우기만 요청 1번 · 이력 관리대장이 아니라 따로 만든 파일에 저장
+ *  PC도 같은 화면 (pcx.js 메뉴 '장비' 묶음)
  */
-var HP = { rows: [], names: [], on: false };
-try { var hp0 = cget("help"); if (hp0 && hp0.rows) { HP.rows = hp0.rows; HP.names = hp0.names || []; HP.on = true; } } catch (eHp0) {}
+var HP = { rows: [], on: false, form: false, del: "", q: "", pick: null, d: "", busy: false, msg: "" };
+try { var hp0 = cget("help"); if (hp0 && hp0.rows) { HP.rows = hp0.rows; HP.on = true; } } catch (eHp0) {}
 function helpOk() { return !isVip() && !voRaw() && !!myName() && HP.on; }
-function helpSet(h) { if (!h || !h.rows) return; HP.rows = h.rows; HP.names = h.names || HP.names || []; HP.on = true; try { cset("help", { rows: HP.rows, names: HP.names }); } catch (e) {} }
-function helpKey(n) { return String(n || "").replace(/\s+/g, "").toUpperCase(); }
+function helpSet(h) { if (!h || !h.rows) return; HP.rows = h.rows; HP.on = true; try { cset("help", { rows: HP.rows }); } catch (e) {} if (cur === 14 && !SR.open) renderHelp(); }
 function helpSort(a, b) { return a.d < b.d ? 1 : a.d > b.d ? -1 : (a.at < b.at ? 1 : -1); }
-function helpOf(prj) { var k = helpKey(prj); return HP.rows.filter(function (x) { return helpKey(x.prj) === k; }).sort(helpSort); }
-function helpVen(v) { return HP.rows.filter(function (x) { return x.ven === v; }).sort(helpSort); }
-function helpSum(L) {
-  var ppl = {}, h = 0, hn = 0; L.forEach(function (x) { (x.ppl || []).forEach(function (p) { ppl[p] = 1; }); if (x.h != null) { h += x.h * Math.max(1, (x.ppl || []).length); hn++; } });
-  var n = Object.keys(ppl).length;
-  return { n: L.length, p: n, h: Math.round(h * 10) / 10, hn: hn, txt: L.length ? L.length + "건 · " + n + "명" + (hn ? " · " + (Math.round(h * 10) / 10) + "시간" : "") : "" };
-}
-function helpH(x) { return x.h == null ? "" : (x.ppl.length > 1 ? x.h + "시간씩" : x.h + "시간"); }
-/* 장비 하나의 지원 기록 블록 (r = 장비 줄 · stages = 공정 목록) */
-function helpBlock(r, stages, today, opt) {
-  opt = opt || {};
-  var w = el("section", "hpw" + (opt.pc ? " pc" : "")), S = { form: false, del: "" };
-  var nn = eqNowNext(r, stages, today);
-  var stNames = stages.map(function (s) { return s[1]; });
-  function draw() {
-    w.innerHTML = "";
-    var L = helpOf(r[0]), sm = helpSum(L);
-    var hd = el("div", "hph"), ht = el("div", "hpt");
-    ht.appendChild(el("h4", null, "나인벨 지원 기록"));
-    ht.appendChild(el("span", "hps", L.length ? sm.txt : (r[8] ? r[8] + " 장비를 나인벨 직원이 대신 작업한 날을 남깁니다" : "업체 대신 나인벨 직원이 작업한 날을 남깁니다")));
-    hd.appendChild(ht);
-    if (!S.form) { var ab = el("button", "hpadd", "기록 추가"); ab.type = "button"; ab.onclick = function () { S.form = true; draw(); }; hd.appendChild(ab); }
-    w.appendChild(hd);
-    if (S.form) w.appendChild(form());
-    if (L.length) {
-      var ul = el("ul", "hpl");
-      L.forEach(function (x) {
-        var li = el("li");
-        var a = el("div", "hpa"); a.appendChild(el("b", null, mdw(x.d))); a.appendChild(el("span", "hpst", x.st)); li.appendChild(a);
-        var b = el("div", "hpb"); b.appendChild(el("span", "hpp", x.ppl.join(" · "))); var hh = helpH(x); if (hh) b.appendChild(el("span", "hph2", hh)); li.appendChild(b);
-        if (x.memo) li.appendChild(el("p", "hpm", x.memo));
-        li.appendChild(el("small", "hpby", (x.by ? x.by + " 기록" : "") + (x.at ? " · " + x.at.slice(5).replace("-", "/") : "")));
-        var xb = el("button", "hpx" + (S.del === x.id ? " on" : ""), S.del === x.id ? "한 번 더 누르면 지웁니다" : "지우기"); xb.type = "button";
-        xb.onclick = function () {
-          if (S.del !== x.id) { S.del = x.id; draw(); setTimeout(function () { if (S.del === x.id) { S.del = ""; draw(); } }, 4000); return; }
-          S.del = ""; xb.disabled = true; xb.textContent = "지우는 중입니다";
-          callEdit("delHelp", [x.id]).then(function (res) {
-            if (res && res.help) helpSet(res.help);
-            if (res && res.error) toast(res.error, true); else toast(mdw(x.d) + " 지원 기록을 지웠습니다");
-            draw(); if (opt.onChange) opt.onChange();
-          }).catch(function (e) { toast("지우지 못했습니다: " + errText(e), true); draw(); });
-        };
-        li.appendChild(xb);
-        ul.appendChild(li);
-      });
-      w.appendChild(ul);
-    } else if (!S.form) w.appendChild(el("p", "hpe", "아직 기록이 없습니다."));
-  }
-  function form() {
-    var f = el("form", "hpf"); f.noValidate = true;
-    var row1 = el("div", "hpr");
-    var l1 = el("label", "hpfl"); l1.appendChild(el("span", null, "작업일")); var di = el("input"); di.type = "date"; di.value = today; di.max = today; l1.appendChild(di); row1.appendChild(l1);
-    var l2 = el("label", "hpfl"); l2.appendChild(el("span", null, "공정")); var se = el("select");
-    stNames.forEach(function (n, i) { var o = el("option", null, n); o.value = n; if (i === (nn.nowI >= 0 ? nn.nowI : 0)) o.selected = true; se.appendChild(o); });
-    l2.appendChild(se); row1.appendChild(l2); f.appendChild(row1);
-    var l3 = el("div", "hpfl"); l3.appendChild(el("span", null, "지원한 사람"));
-    var cw = el("div", "hpc"), pick = {}; var me = myName(); if (me && HP.names.indexOf(me) >= 0) pick[me] = 1;
-    HP.names.forEach(function (n) {
-      var c = el("button", "hpch" + (pick[n] ? " on" : ""), n); c.type = "button"; c.setAttribute("aria-pressed", pick[n] ? "true" : "false");
-      c.onclick = function () { if (pick[n]) delete pick[n]; else pick[n] = 1; c.classList.toggle("on", !!pick[n]); c.setAttribute("aria-pressed", pick[n] ? "true" : "false"); };
-      cw.appendChild(c);
+function helpEq(n) { var k = normQ(n), rows = (SR.idx && SR.idx.rows) || []; for (var i = 0; i < rows.length; i++) if (normQ(rows[i][0]) === k) return rows[i]; return null; }
+function helpReload() { return call("getHelpLog", []).then(function (h) { helpSet(h); }); }
+function renderHelp() {
+  var box = $("helpt"); if (!box) return;
+  var y = window.pageYOffset || 0; box.innerHTML = "";
+  if (!helpOk()) { box.appendChild(el("div", "msg", HP.on ? "B팀만 보는 화면입니다." : "기록을 받는 중입니다.")); return; }
+  var T = ymdLocal(), Y = T.slice(0, 4), M = T.slice(0, 7), mm = +T.slice(5, 7);
+  var L = HP.rows.slice().sort(helpSort), LY = L.filter(function (x) { return x.d.slice(0, 4) === Y; });
+  var eqs = {}, vens = {}; LY.forEach(function (x) { eqs[normQ(x.prj)] = 1; if (x.ven) vens[x.ven] = 1; });
+  var w = el("div", "hpt2");
+  // 머리
+  var hd = el("div", "hptop"), ht = el("div");
+  ht.appendChild(el("h2", null, "나인벨 지원"));
+  ht.appendChild(el("p", null, "업체가 맡은 장비를 일정 때문에 나인벨이 맡아 작업한 기록입니다."));
+  hd.appendChild(ht);
+  if (!HP.form) { var ab = el("button", "hpadd", "기록 추가"); ab.type = "button"; ab.onclick = function () { HP.form = true; HP.q = ""; HP.pick = null; HP.d = T; HP.msg = ""; renderHelp(); setTimeout(function () { var i = $("hpq"); if (i) i.focus(); }, 30); }; hd.appendChild(ab); }
+  w.appendChild(hd);
+  // 숫자
+  var kp = el("div", "hpk");
+  [[mm + "월", L.filter(function (x) { return x.d.slice(0, 7) === M; }).length, "건"], [Y + "년", LY.length, "건"], ["장비", Object.keys(eqs).length, "대"], ["업체", Object.keys(vens).length, "곳"]].forEach(function (k) {
+    var c = el("div"); c.appendChild(el("span", null, k[0])); var b = el("b", null, String(k[1])); b.appendChild(el("small", null, k[2])); c.appendChild(b); kp.appendChild(c);
+  });
+  w.appendChild(kp);
+  if (HP.form) w.appendChild(helpForm(T));
+  // 통계표: 업체 × 월 (올해)
+  if (LY.length) {
+    var sec = el("section", "hps2"); sec.appendChild(el("h3", null, Y + "년 업체별 · 월별"));
+    var by = {}; LY.forEach(function (x) { var v = x.ven || "업체 미확인"; (by[v] = by[v] || {})[+x.d.slice(5, 7)] = ((by[v] || {})[+x.d.slice(5, 7)] || 0) + 1; });
+    var vs = Object.keys(by).sort(function (a, b) { var sa = 0, sb = 0; for (var i = 1; i <= 12; i++) { sa += by[a][i] || 0; sb += by[b][i] || 0; } return sb - sa || (a < b ? -1 : 1); });
+    var m0 = mm; LY.forEach(function (x) { m0 = Math.min(m0, +x.d.slice(5, 7)); }); m0 = Math.min(m0, Math.max(1, mm - 2));   // 기록이 있는 첫 달부터 (최소 3개월)
+    var sw = el("div", "hpsw"), tb = el("table", "hptb"), th = el("thead"), tr = el("tr");
+    tr.appendChild(el("th", "v", "업체")); for (var m = m0; m <= mm; m++) tr.appendChild(el("th", m === mm ? "now" : "", m + "월")); tr.appendChild(el("th", "hs", "합계")); th.appendChild(tr); tb.appendChild(th);
+    var tbd = el("tbody"), col = {};
+    vs.forEach(function (v) {
+      var r = el("tr"), s = 0; r.appendChild(el("th", "v", v));
+      for (var m2 = m0; m2 <= mm; m2++) { var n = by[v][m2] || 0; s += n; col[m2] = (col[m2] || 0) + n; r.appendChild(el("td", (m2 === mm ? "now" : "") + (n ? "" : " z"), n ? String(n) : "-")); }
+      r.appendChild(el("td", "hs", String(s))); tbd.appendChild(r);
     });
-    l3.appendChild(cw); f.appendChild(l3);
-    var row2 = el("div", "hpr");
-    var l4 = el("label", "hpfl sm"); l4.appendChild(el("span", null, "시간 (한 사람 기준 · 선택)")); var hi = el("input"); hi.type = "text"; hi.inputMode = "decimal"; hi.placeholder = "예: 8"; hi.maxLength = 4; l4.appendChild(hi); row2.appendChild(l4);
-    var l5 = el("label", "hpfl"); l5.appendChild(el("span", null, "메모 (선택)")); var mi = el("input"); mi.type = "text"; mi.maxLength = 100; mi.placeholder = "예: 업체 일정 지연으로 대신 진행"; l5.appendChild(mi); row2.appendChild(l5);
-    f.appendChild(row2);
-    var msg = el("p", "hpmsg"); f.appendChild(msg);
-    var bar = el("div", "hpbar"), cb = el("button", "hpcn", "취소"), sb = el("button", "hpsv", "저장"); cb.type = "button"; sb.type = "submit";
-    cb.onclick = function () { S.form = false; draw(); };
-    bar.appendChild(cb); bar.appendChild(sb); f.appendChild(bar);
-    f.onsubmit = function (e) {
-      e.preventDefault();
-      var ppl = HP.names.filter(function (n) { return pick[n]; }), hv = hi.value.trim().replace(",", ".");
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(di.value)) { msg.textContent = "작업일을 고릅니다."; return; }
-      if (di.value > today) { msg.textContent = "오늘 이후 날짜는 넣을 수 없습니다."; return; }
-      if (!ppl.length) { msg.textContent = "지원한 사람을 한 명 이상 고릅니다."; return; }
-      if (hv && !(/^\d+(\.5|\.0)?$/.test(hv) && +hv > 0 && +hv <= 24)) { msg.textContent = "시간은 0.5 단위로 24시간까지 넣습니다."; hi.focus(); return; }
-      msg.textContent = ""; sb.disabled = true; cb.disabled = true; sb.textContent = "저장하는 중입니다";
-      var rec = { prj: r[0], ven: r[8] || "", st: se.value, d: di.value, ppl: ppl, h: hv ? +hv : null, memo: mi.value.trim() };
-      callEdit("saveHelp", [rec]).then(function (res) {
-        if (res && res.error) { msg.textContent = res.error; sb.disabled = false; cb.disabled = false; sb.textContent = "저장"; return; }
-        if (res && res.help) helpSet(res.help);
-        toast(mdw(rec.d) + " " + rec.st + " 지원 기록을 저장했습니다");
-        S.form = false; draw(); if (opt.onChange) opt.onChange();
-      }).catch(function (e2) { msg.textContent = "저장하지 못했습니다: " + errText(e2); sb.disabled = false; cb.disabled = false; sb.textContent = "저장"; });
-    };
-    setTimeout(function () { try { se.focus({ preventScroll: true }); } catch (e) {} }, 30);
-    return f;
+    if (vs.length > 1) { var tf = el("tr", "tot"); tf.appendChild(el("th", "v", "합계")); var ts = 0; for (var m3 = m0; m3 <= mm; m3++) { ts += col[m3] || 0; tf.appendChild(el("td", (m3 === mm ? "now" : "") + (col[m3] ? "" : " z"), col[m3] ? String(col[m3]) : "-")); } tf.appendChild(el("td", "hs", String(ts))); tbd.appendChild(tf); }
+    tb.appendChild(tbd); sw.appendChild(tb); sec.appendChild(sw); w.appendChild(sec);
   }
-  draw();
-  return w;
-}
-/* 업체 하나의 지원 기록 요약 (업체 현황) · 장비를 누르면 그 장비 상세 */
-function helpVenBlock(v, opt) {
-  opt = opt || {};
-  var L = helpVen(v); if (!L.length) return null;
-  var sm = helpSum(L), w = el("section", "hpw hpv" + (opt.pc ? " pc" : ""));
-  var hd = el("div", "hph"), ht = el("div", "hpt"); ht.appendChild(el("h4", null, "나인벨 지원 기록")); ht.appendChild(el("span", "hps", sm.txt)); hd.appendChild(ht); w.appendChild(hd);
-  var byM = {}; L.forEach(function (x) { var m = x.d.slice(0, 7); (byM[m] = byM[m] || []).push(x); });
-  Object.keys(byM).sort().reverse().forEach(function (m) {
-    var A = byM[m], s2 = helpSum(A);
-    w.appendChild(el("div", "hpmh", (+m.slice(5)) + "월 · " + s2.txt));
+  // 기록 목록 (월별)
+  var ls = el("section", "hps2");
+  ls.appendChild(el("h3", null, "기록 " + L.length + "건"));
+  if (!L.length) ls.appendChild(el("p", "hpe", "아직 기록이 없습니다. 기록 추가를 눌러 나인벨이 맡아 작업한 장비를 남깁니다."));
+  var byM = {}; L.forEach(function (x) { (byM[x.d.slice(0, 7)] = byM[x.d.slice(0, 7)] || []).push(x); });
+  Object.keys(byM).sort().reverse().forEach(function (k) {
+    ls.appendChild(el("div", "hpmh", k.slice(0, 4) + "년 " + (+k.slice(5)) + "월 · " + byM[k].length + "건"));
     var ul = el("ul", "hpl");
-    A.forEach(function (x) {
-      var li = el("li", "go");
-      var a = el("div", "hpa"); a.appendChild(el("b", null, mdw(x.d))); a.appendChild(el("span", "hpn", x.prj)); a.appendChild(el("span", "hpst", x.st)); li.appendChild(a);
-      var b = el("div", "hpb"); b.appendChild(el("span", "hpp", x.ppl.join(" · "))); var hh = helpH(x); if (hh) b.appendChild(el("span", "hph2", hh)); li.appendChild(b);
-      if (x.memo) li.appendChild(el("p", "hpm", x.memo));
-      li.tabIndex = 0; li.setAttribute("role", "button");
-      li.onclick = function () { if (opt.open) opt.open(x.prj); };
-      li.onkeydown = function (e) { if (e.key === "Enter") li.onclick(); };
+    byM[k].forEach(function (x) {
+      var li = el("li"), eq = helpEq(x.prj);
+      li.appendChild(el("b", "hpdt", mdw(x.d)));
+      var nm = el("button", "hpn", x.prj); nm.type = "button"; nm.title = "장비 일정 보기"; nm.onclick = function () { try { openEquip(x.prj); } catch (e) {} }; li.appendChild(nm);
+      li.appendChild(el("span", "hpsub", [eq && eq[1], x.ven ? x.ven + " 장비" : ""].filter(Boolean).join(" · ") || "Backlog에 없는 장비"));
+      li.appendChild(el("small", "hpby", "나인벨 작업" + (x.by ? " · " + x.by + " 기록" : "")));
+      var xb = el("button", "hpx" + (HP.del === x.id ? " on" : ""), HP.del === x.id ? "한 번 더 누르면 지웁니다" : "지우기"); xb.type = "button";
+      xb.onclick = function () {
+        if (HP.del !== x.id) { HP.del = x.id; renderHelp(); setTimeout(function () { if (HP.del === x.id) { HP.del = ""; renderHelp(); } }, 4000); return; }
+        HP.del = ""; xb.disabled = true; xb.textContent = "지우는 중입니다";
+        callEdit("delHelp", [x.id]).then(function (res) {
+          if (res && res.help) helpSet(res.help);
+          if (res && res.error) toast(res.error, true); else toast(x.prj + " " + mdw(x.d) + " 기록을 지웠습니다");
+          renderHelp();
+        }).catch(function (e) { toast("지우지 못했습니다: " + errText(e), true); renderHelp(); });
+      };
+      li.appendChild(xb);
       ul.appendChild(li);
     });
-    w.appendChild(ul);
+    ls.appendChild(ul);
   });
-  return w;
+  w.appendChild(ls);
+  box.appendChild(w);
+  if (y) window.scrollTo(0, y);
+}
+function helpForm(T) {
+  var f = el("form", "hpf"); f.noValidate = true;
+  f.appendChild(el("h3", null, "기록 추가"));
+  var l1 = el("label", "hpfl"); l1.appendChild(el("span", null, "장비명"));
+  var qi = el("input"); qi.id = "hpq"; qi.type = "search"; qi.autocomplete = "off"; qi.autocapitalize = "characters"; qi.placeholder = "장비명 몇 글자 (예: 163, HJ92)"; qi.value = HP.pick ? HP.pick[0] : HP.q;
+  l1.appendChild(qi); f.appendChild(l1);
+  var sug = el("div", "hpsug"); f.appendChild(sug);
+  var sel = el("div", "hpsel"); f.appendChild(sel);
+  function drawSel() {
+    sel.innerHTML = "";
+    if (!HP.pick) return;
+    var r = HP.pick; sel.appendChild(el("b", null, r[0])); sel.appendChild(el("span", null, [r[1], r[8] ? r[8] + " 장비" : "업체 미확인"].filter(Boolean).join(" · ")));
+  }
+  function drawSug() {
+    sug.innerHTML = ""; var q = normQ(qi.value); if (!q || (HP.pick && normQ(HP.pick[0]) === q)) return;
+    var rows = (SR.idx && SR.idx.rows) || [];
+    if (!rows.length) { sug.appendChild(el("p", "hpe", "장비 목록을 받는 중입니다.")); return; }
+    var hit = []; rows.forEach(function (r) { var n = normQ(r[0]), sc = n === q ? 0 : n.indexOf(q) === 0 ? 1 : n.indexOf(q) >= 0 ? 2 : r[12] && normQ(r[12]).indexOf(q) >= 0 ? 3 : -1; if (sc >= 0) hit.push([sc, r]); });
+    hit.sort(function (a, b) { return a[0] - b[0] || (a[1][0] < b[1][0] ? -1 : 1); });
+    if (!hit.length) { sug.appendChild(el("p", "hpe", "Backlog 장비 목록에 없습니다. 장비명을 다시 확인합니다.")); return; }
+    hit.slice(0, 8).forEach(function (h) {
+      var r = h[1], b = el("button", "hpo"); b.type = "button";
+      b.appendChild(el("b", null, r[0])); b.appendChild(el("span", null, [r[1], r[8] ? r[8] : "업체 미확인"].filter(Boolean).join(" · ")));
+      b.onclick = function () { HP.pick = r; HP.q = r[0]; qi.value = r[0]; HP.msg = ""; drawSug(); drawSel(); msg.textContent = ""; try { di.focus(); } catch (e) {} };
+      sug.appendChild(b);
+    });
+  }
+  qi.oninput = function () { HP.q = qi.value; if (HP.pick && normQ(HP.pick[0]) !== normQ(qi.value)) { HP.pick = null; drawSel(); } drawSug(); };
+  var l2 = el("label", "hpfl"); l2.appendChild(el("span", null, "작업일")); var di = el("input"); di.type = "date"; di.value = HP.d || T; di.onchange = function () { HP.d = di.value; }; l2.appendChild(di); f.appendChild(l2);
+  f.appendChild(el("p", "hpnote", "작업자는 나인벨로 저장합니다."));
+  var msg = el("p", "hpmsg", HP.msg || ""); f.appendChild(msg);
+  var bar = el("div", "hpbar"), cb = el("button", "hpcn", "취소"), sb = el("button", "hpsv", "저장"); cb.type = "button"; sb.type = "submit";
+  cb.onclick = function () { HP.form = false; HP.pick = null; HP.q = ""; HP.msg = ""; renderHelp(); };
+  bar.appendChild(cb); bar.appendChild(sb); f.appendChild(bar);
+  f.onsubmit = function (e) {
+    e.preventDefault(); if (HP.busy) return;
+    if (!HP.pick) { var ex = helpEq(qi.value); if (ex) HP.pick = ex; }
+    if (!HP.pick) { msg.textContent = "아래 목록에서 장비를 고릅니다."; qi.focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(di.value)) { msg.textContent = "작업일을 고릅니다."; return; }
+    var r = HP.pick, rec = { prj: r[0], ven: r[8] || "", d: di.value };
+    if (HP.rows.some(function (x) { return normQ(x.prj) === normQ(rec.prj) && x.d === rec.d; })) { msg.textContent = r[0] + " " + mdw(rec.d) + " 기록이 이미 있습니다."; return; }
+    HP.busy = true; msg.textContent = ""; sb.disabled = true; cb.disabled = true; sb.textContent = "저장하는 중입니다";
+    callEdit("saveHelp", [rec]).then(function (res) {
+      HP.busy = false;
+      if (res && res.error) { HP.msg = res.error; if (res.help) helpSet(res.help); else renderHelp(); return; }
+      HP.form = false; HP.pick = null; HP.q = ""; HP.msg = "";
+      if (res && res.help) helpSet(res.help); else renderHelp();
+      toast(rec.prj + " " + mdw(rec.d) + " 나인벨 지원 기록을 저장했습니다");
+    }).catch(function (e2) { HP.busy = false; HP.msg = "저장하지 못했습니다: " + errText(e2); renderHelp(); });
+  };
+  drawSel(); drawSug();
+  return f;
 }
 
 // 새로고침: 버튼이 "갱신 중…"으로 바뀌고, 끝나면 위에 완료/실패 알림
@@ -12176,6 +12207,7 @@ $("ref").onclick = function () {
   else if (cur === 11) { p = loadEquipIndex(true).then(function (x) { if (cur === 11 && !SR.open) renderLay(); return x; }); }
   else if (cur === 12) { p = loadPj(true); renderPj(); }
   else if (cur === 13) { p = loadFt(true); }
+  else if (cur === 14) { p = helpReload(); }
   else { p = loadDash(true); if (cur === 6) renderSched(); }
 
   REF = true;
@@ -13746,10 +13778,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-3";
+var APP_VER = "2026-12-14-4";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-4", ["나인벨 지원 탭을 새로 만들었습니다 (PC는 왼쪽 메뉴 장비 묶음 · 폰은 더보기) · 장비명과 작업일만 넣으면 업체 대신 나인벨이 작업한 기록이 남습니다", "이번 달 · 올해 건수와 업체별 · 월별 통계표를 봅니다", "장비 일정 창과 업체 현황에 넣었던 지원 기록 칸은 이 탭으로 옮겼습니다"]],
   ["2026-12-14-3", ["장비 상세(PC는 장비 일정 창)에서 업체 대신 나인벨 직원이 작업한 날을 기록합니다 · 작업일 · 공정 · 지원한 사람 · 시간 · 메모를 남깁니다", "업체 현황에서 업체별 나인벨 지원 건수와 기록을 봅니다"]],
   ["2026-12-14-2", ["근무시간을 불러오는 데 30초가 넘게 걸려도 중간에 끊지 않고 끝까지 받습니다", "여러 명이 동시에 근무시간 · 금일/명일 · 장비 검색을 열 때 덜 기다립니다"]],
   ["2026-12-14-1", ["입고 화면에서 장비를 열었을 때 TYPE이 '-'로 보이던 문제를 고쳤습니다"]],
