@@ -3055,7 +3055,7 @@
     xb.onclick = function () { close(); }; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
     setTimeout(function () { try { q("button.on", nav).focus({ preventScroll: true }); } catch (e) {} }, 40);
   };
-  try { var tb0 = $("ttlbtn"); if (tb0) tb0.onclick = function () { openMenu(); }; } catch (eT) {}   // 제목 버튼이 예전 메뉴 함수를 직접 물고 있어서 새 설정 창으로 바꿔 줌
+  try { var ttB = $("ttlbtn"); if (ttB) ttB.onclick = function () { openMenu(); }; } catch (eT) {}   // 제목 버튼이 예전 메뉴 함수를 직접 물고 있어서 새 설정 창으로 바꿔 줌
   try { D.getElementById("pcmenu").onclick = function () { openMenu(); }; } catch (eM) {}
 
   /* 대체 프로젝트: 장비 이름이 보이는 모든 곳에 '대체 ○○' 꼬리표 (Backlog에 있을 때만 · 서버 요청 없음 · 받아 둔 장비 목록으로) */
