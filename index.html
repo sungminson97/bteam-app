@@ -4449,6 +4449,14 @@ html.rev #main .r2 .own small.ovn{margin:0}html.rev #main .r2 .own small.ovn::be
 #helpt .hpby{font-size:11.5px;color:var(--hpsub)}
 #helpt .hpx{border:0;background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;padding:6px 2px;cursor:pointer;min-height:32px;line-height:1.25}
 #helpt .hpl .hpx{position:absolute;right:0;top:8px;max-width:80px;text-align:right}
+/* 📱 12/15 폰 기록 줄: 날짜 칸(62px) + 오른쪽 지우기 자리(84px) 때문에 날짜가 '12/11( / 금)'으로 끊기고 작업 내용이 좁게 눌리던 것
+   → 위 줄에 날짜 · 지우기, 그 아래 장비명 · 정보 · 작업 내용을 폭 전체로 */
+#helpt .hpl li{grid-template-columns:minmax(0,1fr) auto;padding:14px 0;gap:4px 12px;align-items:center}
+#helpt .hpl .hpdt{grid-row:1;grid-column:1;font-size:12.5px;font-weight:750;color:var(--hpsub);white-space:nowrap}
+#helpt .hpl .hpx{position:static;grid-row:1;grid-column:2;max-width:none;min-height:28px;padding:2px 0 2px 10px}
+#helpt .hpl .hpn{grid-column:1/-1;font-size:16px;word-break:keep-all;overflow-wrap:anywhere}
+#helpt .hpl .hpsub,#helpt .hpl .hpby,#helpt .hpl .hpmemo{grid-column:1/-1}
+#helpt .hpl .hpmemo{margin:4px 0 2px;padding:10px 12px;border-radius:12px;background:var(--hpsoft);font-size:14px;line-height:1.55}
 #helpt .hpx.on{color:var(--hpbad)}
 #helpt .hpx.pend{display:inline-block;color:var(--hpacc);cursor:default}
 #helpt .hpx:hover{color:var(--hpbad)}
@@ -14053,10 +14061,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-15-1";
+var APP_VER = "2026-12-15-2";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-15-2", ["나인벨 지원: 휴대폰 기록 목록을 날짜 · 지우기가 위 줄에, 장비명과 작업 내용이 폭 전체로 보이게 바꿨습니다"]],
   ["2026-12-15-1", ["금일 · 명일 위쪽 '내 오늘' 줄 이름을 '내 담당'으로 바꿨습니다"]],
   ["2026-12-14-24", ["입고 불출 카드에서 장비명이 잘리지 않고 다 보입니다", "입출하 일정 목록에서 장비명 · 자리 미배정 같은 글자가 중간에 끊기지 않습니다", "새로고침이 실패해도 버튼이 불러오는 중에 멈추지 않습니다"]],
   ["2026-12-14-23", ["휴대폰 화면을 새 디자인으로 바꿨습니다 · 남색 바탕에 글자와 숫자를 크게 하고, 메뉴와 카드 모양을 정리했습니다"]],
