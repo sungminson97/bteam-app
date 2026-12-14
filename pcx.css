@@ -3595,3 +3595,47 @@ html.pcx #helpt .hplt th.c,html.pcx #helpt .hplt td.c{text-align:center}
 
 /* 2026-12-14 바탕 점무늬 없앰 (깔끔하게) */
 html.pcx body,html.pcx[data-pct="light"] body{background-image:none!important}
+/* ⚙️ 2026-12-14 PC 설정 창 — 왼쪽 묶음 · 오른쪽 항목 줄 */
+#pcset{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0);transition:background .2s}
+#pcset.on{background:rgba(0,0,0,.42)}
+#pcset .sw{width:min(880px,calc(100vw - 80px));height:min(600px,calc(100vh - 100px));display:flex;flex-direction:column;border-radius:16px;background:var(--pcpane);border:1px solid var(--pcline);box-shadow:0 30px 80px rgba(0,0,0,.4);color:var(--pcink);transform:translateY(14px) scale(.985);opacity:0;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .18s;overflow:hidden}
+#pcset.on .sw{transform:none;opacity:1}
+#pcset .sh{display:flex;align-items:center;padding:16px 18px 14px 24px;border-bottom:1px solid var(--pcline2)}
+#pcset .sh h3{margin:0;font-size:18px;font-weight:850;letter-spacing:-.03em;flex:1}
+#pcset .sx{all:unset;cursor:pointer;font-size:13px;font-weight:750;color:var(--pcsub);padding:8px 12px;border-radius:9px;border:1px solid var(--pcline)}
+#pcset .sx:hover{color:var(--pcink);background:var(--pcsoft)}
+#pcset .sm{flex:1;min-height:0;display:grid;grid-template-columns:200px minmax(0,1fr)}
+#pcset .sn{display:flex;flex-direction:column;gap:2px;padding:14px 10px;border-right:1px solid var(--pcline2);background:var(--pcsoft)}
+#pcset .sn>button{all:unset;cursor:pointer;font-size:14px;font-weight:700;color:var(--pcsub);padding:10px 14px;border-radius:9px}
+#pcset .sn>button:hover{color:var(--pcink);background:var(--pchl)}
+#pcset .sn>button.on{color:var(--pcink);background:var(--pcpane);box-shadow:inset 0 0 0 1px var(--pcline)}
+#pcset .sn>button:focus-visible{outline:2px solid var(--pcacc);outline-offset:-2px}
+#pcset .sid{margin-top:auto;padding:12px 14px 4px;display:grid;gap:2px}
+#pcset .sid span{font-size:11.5px;color:var(--pcmute);font-weight:650}
+#pcset .sid b{font-size:13px;font-weight:750;color:var(--pcsub);font-variant-numeric:tabular-nums}
+#pcset .sp{overflow:auto;padding:22px 28px 26px}
+#pcset .sp h4{margin:0 0 6px;font-size:16px;font-weight:850;letter-spacing:-.02em}
+#pcset .sr{display:flex;align-items:center;gap:20px;padding:16px 0;border-bottom:1px solid var(--pcline2)}
+#pcset .sr:last-child{border-bottom:0}
+#pcset .sl{flex:1;min-width:0}
+#pcset .sl b{display:block;font-size:14.5px;font-weight:780}
+#pcset .sl p{margin:4px 0 0;font-size:12.5px;line-height:1.55;color:var(--pcsub);word-break:keep-all}
+#pcset .sv{flex:none;display:flex;align-items:center;gap:10px}
+#pcset .sv strong{font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+#pcset .sv>span{font-size:13px;color:var(--pcsub)}
+#pcset .st{font-style:normal;font-size:12px;font-weight:750;padding:4px 10px;border-radius:999px;color:var(--pcsub);background:var(--pcsoft);border:1px solid var(--pcline);white-space:nowrap}
+#pcset .st.ok{color:var(--pcok);background:var(--pcokS);border-color:transparent}
+#pcset .st.bad{color:var(--pcbad);background:var(--pcbadS);border-color:transparent}
+#pcset .sb{all:unset;cursor:pointer;font-size:13px;font-weight:750;color:var(--pcink);padding:8px 14px;border-radius:9px;border:1px solid var(--pcline);background:var(--pcpane);white-space:nowrap}
+#pcset .sb:hover{background:var(--pcsoft)}
+#pcset .sb.pri{background:var(--pcacc);border-color:var(--pcacc);color:#fff}
+#pcset .sb:focus-visible,#pcset .tg:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
+#pcset .tg{all:unset;cursor:pointer;position:relative;width:44px;height:26px;border-radius:999px;background:var(--pcline);transition:background .18s}
+#pcset .tg i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:transform .18s}
+#pcset .tg.on{background:var(--pcok)}
+#pcset .tg.on i{transform:translateX(18px)}
+#pcset .snotes{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+#pcset .snotes li{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;font-size:12.5px;line-height:1.55}
+#pcset .snotes b{font-weight:800;color:var(--pcsub);font-variant-numeric:tabular-nums}
+#pcset .snotes p{margin:0 0 2px;color:var(--pcink);word-break:keep-all}
+html.pcx .mnback{all:unset;cursor:pointer;font-size:12.5px;font-weight:750;color:var(--pcsub);padding:6px 10px;border-radius:8px;border:1px solid var(--pcline);margin-bottom:10px}

@@ -2986,24 +2986,74 @@
     qa(".sback", R).forEach(function (b) { if (/목록|결과/.test(b.textContent) && !/업체|필터/.test(b.textContent)) b.parentNode.removeChild(b); });
     R.classList.remove("in"); void R.offsetWidth; R.classList.add("in");
   }
-  /* 설정(메뉴) 창: PC는 묶음별 목록으로 (내 정보 · 알림 · 관리 · 앱) */
-  (function () {
-    var _om = window.openMenu; if (typeof _om !== "function") return;
-    window.openMenu = openMenu = function () {
-      _om.apply(this, arguments);
-      try {
-        var L = $("mnlist"); if (!L) return; var bs = qa("button", L), mid = q(".mnid", L);
-        var G = [["내 정보", /내 이름|편집 PIN/], ["알림", /알림/], ["관리", /관리자|공지|팀원/], ["앱", /새로 불러오기|Developer/]], used = [];
-        L.innerHTML = ""; L.classList.add("pcg");
-        G.forEach(function (g) {
-          var its = bs.filter(function (b) { return used.indexOf(b) < 0 && g[1].test(b.textContent); }); if (!its.length) return;
-          var w = E("div", "mng"); w.appendChild(E("h5", null, g[0])); var gl = E("div", "mngl"); its.forEach(function (b) { used.push(b); gl.appendChild(b); }); w.appendChild(gl); L.appendChild(w);
-        });
-        var rest = bs.filter(function (b) { return used.indexOf(b) < 0; }); if (rest.length) { var w2 = E("div", "mng"), gl2 = E("div", "mngl"); rest.forEach(function (b) { gl2.appendChild(b); }); w2.appendChild(gl2); L.appendChild(w2); }
-        if (mid) L.appendChild(mid);
-      } catch (e) { console.error(e); }
-    };
-  })();
+  /* ⚙️ 2026-12-14 설정 창 (PC 전용 설계): 왼쪽 묶음 · 오른쪽 항목 줄 (이름 · 설명 | 값 · 버튼) — 예전엔 폰 메뉴 카드를 그대로 2칸으로 보여 줬음
+   *  각 버튼이 여는 창(관리자 PIN · 공지 · 팀원 · 알림 현황 · Developer)은 그대로 쓰고, 그 창의 '설정으로'를 누르면 이 창으로 돌아옴 */
+  var SET = { sec: "me" };
+  window.openMenu = openMenu = function (secK) {
+    try { closeMenu(); } catch (e0) {}
+    var old = D.getElementById("pcset"); if (old) old.parentNode.removeChild(old);
+    if (typeof secK === "string") SET.sec = secK;
+    var adm = false, dev = false; try { adm = noticeIsAdmin(); } catch (e) {} try { dev = !!rsDev(); } catch (e) {}
+    var SECS = [["me", "내 정보"], ["noti", "알림"]].concat(adm || dev ? [["adm", "관리"]] : []).concat([["app", "앱 정보"], ["dev", "개발자"]]);
+    if (!SECS.some(function (s) { return s[0] === SET.sec; })) SET.sec = "me";
+    var ov = E("div"); ov.id = "pcset";
+    var bx = E("div", "sw"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "설정"); ov.appendChild(bx);
+    var hd = E("div", "sh"); hd.appendChild(E("h3", null, "설정")); var xb = E("button", "sx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
+    var mid = E("div", "sm"), nav = E("nav", "sn"), pane = E("div", "sp"); mid.appendChild(nav); mid.appendChild(pane); bx.appendChild(mid);
+    SECS.forEach(function (s) { var b = E("button", SET.sec === s[0] ? "on" : "", s[1]); b.type = "button"; b.onclick = function () { SET.sec = s[0]; draw(); qa("button", nav).forEach(function (x) { x.classList.toggle("on", x === b); }); }; nav.appendChild(b); });
+    var nid = E("div", "sid"); nid.appendChild(E("span", null, "이 기기")); nid.appendChild(E("b", null, "기기-" + devId())); nav.appendChild(nid);
+    function go(fn, ovId) { close(true); try { mnBackHide(); } catch (e) {} fn(); if (ovId) try { mnBackShow(ovId); } catch (e2) {} }
+    function row(t, desc, right) {
+      var r = E("div", "sr"), l = E("div", "sl"); l.appendChild(E("b", null, t)); if (desc) l.appendChild(E("p", null, desc)); r.appendChild(l);
+      var rr = E("div", "sv"); (Array.isArray(right) ? right : [right]).forEach(function (x) { if (!x) return; rr.appendChild(typeof x === "string" ? E("span", null, x) : x); }); r.appendChild(rr); return r;
+    }
+    function btn(t, fn, pri) { var b = E("button", "sb" + (pri ? " pri" : ""), t); b.type = "button"; b.onclick = fn; return b; }
+    function tag(t, cls) { return E("em", "st" + (cls ? " " + cls : ""), t); }
+    function draw() {
+      pane.innerHTML = ""; var k = SET.sec, title = SECS.filter(function (s) { return s[0] === k; })[0][1];
+      pane.appendChild(E("h4", null, title));
+      if (k === "me") {
+        var lv = "보기"; try { lv = adminOn() ? "관리자 모드" : sget("editPin") ? "편집 권한" : viewOnly() ? "보기 전용" : "보기"; } catch (e) {}
+        pane.appendChild(row("이름", "이름이 틀렸으면 " + DEV_NAME + "에게 말합니다.", [E("strong", null, myName() || "이름 미선택"), tag("고정")]));
+        pane.appendChild(row("권한", "편집 권한이 있으면 근무시간 · 업로드 · 기록을 저장합니다.", tag(lv, lv === "보기" || lv === "보기 전용" ? "" : "ok")));
+        if (viewOnly()) pane.appendChild(row("편집 PIN으로 바꾸기", "B팀원은 편집 PIN으로 바꾸면 저장할 수 있습니다.", btn("바꾸기", function () { go(voToEdit); })));
+        var lm = Math.round(LOCK_MS / 60000);
+        pane.appendChild(row("로그인 유지", keep() ? "이 PC를 기억합니다. 다음에 열면 개인 PIN만 넣습니다." : "창을 닫으면 로그아웃됩니다.", tag(keep() ? "이 PC 기억" : "창을 닫으면 로그아웃")));
+        pane.appendChild(row("자동 잠금", (lm >= 60 ? "1시간" : lm + "분") + " 동안 쓰지 않으면 잠깁니다. 꾸미기에서 바꿉니다.", btn("지금 잠그기", function () { close(true); lockNow("잠갔습니다. 개인 PIN을 다시 넣습니다."); })));
+        pane.appendChild(row("로그아웃", "이 PC에 저장된 로그인을 지우고 이름 고르기부터 다시 합니다.", btn("로그아웃", function () { close(true); logoutNow(); })));
+      } else if (k === "noti") {
+        var on = false; try { on = pushOn(); } catch (e) {}
+        var perm = "지원 안 함"; try { perm = !window.Notification ? "지원 안 함" : Notification.permission === "granted" ? "허용됨" : Notification.permission === "denied" ? "차단됨" : "아직 안 물어봄"; } catch (e) {}
+        pane.appendChild(row("앱 알림", on ? "공지 · 일정 변경 · 업로드 알림을 이 PC로 받습니다." : "켜면 공지 · 일정 변경 · 업로드 알림을 이 PC로 받습니다.", [tag(on ? "켜짐" : "꺼짐", on ? "ok" : ""), typeof ONESIGNAL_APP_ID !== "undefined" && ONESIGNAL_APP_ID ? btn(on ? "알림 설정" : "알림 켜기", function () { go(openPush, "pushov"); }, !on) : null]));
+        pane.appendChild(row("브라우저 권한", perm === "차단됨" ? "브라우저 주소창 왼쪽 자물쇠 표시에서 알림을 허용으로 바꿉니다." : "브라우저가 이 사이트의 알림을 허용했는지입니다.", tag(perm, perm === "허용됨" ? "ok" : perm === "차단됨" ? "bad" : "")));
+      } else if (k === "adm") {
+        var ao = false; try { ao = adminOn(); } catch (e) {}
+        if (adm) {
+          var sw = E("button", "tg" + (ao ? " on" : "")); sw.type = "button"; sw.setAttribute("role", "switch"); sw.setAttribute("aria-checked", ao ? "true" : "false"); sw.setAttribute("aria-label", "관리자 모드"); sw.appendChild(E("i"));
+          sw.onclick = function () { if (adminOn()) { adminOff(); toast("관리자 모드를 껐습니다"); draw(); } else go(function () { openAdminGate("mode"); }, "apov"); };
+          pane.appendChild(row("관리자 모드", ao ? "켜져 있습니다. 오늘 자정에 저절로 꺼집니다." : "관리자 PIN을 넣으면 오늘 자정까지 켜집니다.", sw));
+          pane.appendChild(row("공지 보내기", "B팀 전체에 앱 알림으로 공지를 보냅니다. 밤에는 다음 근무일 아침으로 미룰 수 있습니다.", btn("공지 쓰기", function () { go(function () { openAdminGate("notice"); }, "apov"); })));
+        }
+        pane.appendChild(row("팀원 관리", dev ? "팀원 추가 · 퇴사 · 팀 이동을 합니다." : "새 팀원을 추가합니다.", btn("팀원 관리", function () { if (adminOn() || rsDev()) go(openRoster, "rsov"); else go(function () { openAdminGate("roster"); }, "apov"); })));
+        if (adm && typeof ONESIGNAL_APP_ID !== "undefined" && ONESIGNAL_APP_ID) pane.appendChild(row("알림 현황", "팀원마다 앱 알림을 켰는지 봅니다.", btn("보기", function () { go(openPushStatus); })));
+      } else if (k === "app") {
+        pane.appendChild(row("버전", "새 버전이 나오면 30초 안에 자동으로 바뀝니다. 글을 적는 중이면 다 적은 뒤에 바뀝니다.", [E("strong", null, "v" + APP_VER.slice(5).replace("-", ".")), IS_TEST ? tag("테스트") : null]));
+        pane.appendChild(row("앱 새로 불러오기", "화면이 이상하거나 최신 내용이 안 보일 때 누릅니다. 입력 중인 내용은 사라집니다.", btn("새로 불러오기", function () { location.reload(); })));
+        pane.appendChild(row("바뀐 점", "최근 업데이트에서 바뀐 내용입니다.", null));
+        var ul = E("ul", "snotes"); (APP_HISTORY || []).slice(0, 6).forEach(function (h) { var li = E("li"); li.appendChild(E("b", null, "v" + String(h[0]).slice(5).replace("-", "."))); var p = E("div"); (h[1] || []).forEach(function (t) { p.appendChild(E("p", null, String(t).replace(EMO, "").trim())); }); li.appendChild(p); ul.appendChild(li); }); pane.appendChild(ul);
+      } else if (k === "dev") {
+        pane.appendChild(row("Developer", "개발자 PIN으로 들어갑니다. 기기 · 이름 관리와 서버 점검을 합니다.", btn("열기", function () { go(function () { openAdminGate("dev"); }, "apov"); })));
+        pane.appendChild(row("이 기기 번호", "문제가 생기면 이 번호를 " + DEV_NAME + "에게 알려 줍니다.", E("strong", null, "기기-" + devId())));
+      }
+      pane.scrollTop = 0;
+    }
+    draw();
+    D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
+    function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    function close(now) { D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, now ? 0 : 200); }
+    xb.onclick = function () { close(); }; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
+    setTimeout(function () { try { q("button.on", nav).focus({ preventScroll: true }); } catch (e) {} }, 40);
+  };
 
   /* 대체 프로젝트: 장비 이름이 보이는 모든 곳에 '대체 ○○' 꼬리표 (Backlog에 있을 때만 · 서버 요청 없음 · 받아 둔 장비 목록으로) */
   var AM = { I: null, m: null };
