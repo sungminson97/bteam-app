@@ -4277,6 +4277,12 @@ html.rev #main li.it .urg{color:var(--text)!important}
 /* ---------- 2차 (REV) ---------- */
 html.rev #app #srchbtn,html.rev #app #ref{width:auto;height:32px;padding:0 11px;border-radius:9px;box-shadow:none;background:transparent;border:1px solid var(--line);color:var(--sub);font-size:13px;font-weight:700;white-space:nowrap;overflow:visible}
 html.rev .hb{gap:6px;align-items:center}
+/* 📱 12/14 안드로이드 점검: 한글 낱말이 중간에서 끊기던 것 (예: '자리 미배 / 정') → 낱말 단위로 줄바꿈 · 너무 긴 영문은 그래도 넘치지 않게 */
+html.rev #app,html.rev .ov{word-break:keep-all;overflow-wrap:anywhere}
+html.rev #sched li>span{white-space:nowrap}
+/* 입고 불출 카드: 오늘 · 바로 표시 때문에 장비명이 'CX8…'처럼 잘리던 것 → 장비명은 한 줄 전체, 표시는 아래 줄 */
+#mat .mtct{flex-wrap:wrap;row-gap:4px}
+#mat .mtct b{flex:1 1 100%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.25}
 /* 🔔 2026-12-14 재발방지 대책서 알림 (이름 오른쪽 종) */
 #app #ncrbtn{position:relative;width:32px;height:32px;padding:0;display:inline-grid;place-items:center;border-radius:9px;border:1px solid var(--line);background:transparent;color:var(--sub);box-shadow:none;flex:none}
 #app #ncrbtn svg{width:17px;height:17px;display:block}
@@ -12114,7 +12120,7 @@ function renderPr(box, idx, today) {
 
 // 🚨 긴급 장비(PR. = 1): 장비명만 빨간색, 목록 맨 위로
 function urgName(li, n, u) {
-  if (!u) { li.appendChild(document.createTextNode(n)); return; }
+  if (!u) { li.appendChild(el("span", "enm", n)); return; }   // 12/14: 글자 대신 칸으로 (입출하 목록에서 장비명이 중간에 줄바꿈되지 않게)
   li.appendChild(el("span", "urg", n));   // 장비명만 빨간색
 }
 function urgFirst(arr) {
@@ -12478,10 +12484,14 @@ $("ref").onclick = function () {
   var b = $("ref");
   b.disabled = true;
   b.lastChild.textContent = "갱신 중"; b.classList.add("spin");
-  Promise.resolve(p).then(function (err) {
+  // 🛠 12/14: 불러오기가 실패(거절)하거나 끝나지 않으면 버튼이 '불러오는 중'에서 영영 멈췄음 → 실패도 풀고, 70초 넘으면 버튼만 다시 살림
+  var refDone = function () { REF = false; b.disabled = false; b.lastChild.textContent = "새로고침"; b.classList.remove("spin"); };
+  clearTimeout(REFT); REFT = setTimeout(refDone, 70000);
+  Promise.resolve(p).catch(function (e) { return (e && e.message) || "연결이 원활하지 않습니다"; }).then(function (err) {
     REF = false;
     b.disabled = false;
     b.lastChild.textContent = "새로고침"; b.classList.remove("spin");
+    clearTimeout(REFT);
     if ($("app").style.display === "none") return;   // PIN 오류로 잠긴 경우
     var d = new Date();
     var hm = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2);
@@ -12493,6 +12503,7 @@ $("ref").onclick = function () {
 };
 
 /* ---------- 근무시간 ---------- */
+var REFT = 0;
 var CHIPS = ["4", "6", "8", "9", "10", "11", "12", "연차", "오전반차", "오후반차", "반반차", "공가"];
 
 function buildChips() {
@@ -14042,10 +14053,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-14-23";
+var APP_VER = "2026-12-14-24";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-14-24", ["입고 불출 카드에서 장비명이 잘리지 않고 다 보입니다", "입출하 일정 목록에서 장비명 · 자리 미배정 같은 글자가 중간에 끊기지 않습니다", "새로고침이 실패해도 버튼이 불러오는 중에 멈추지 않습니다"]],
   ["2026-12-14-23", ["휴대폰 화면을 새 디자인으로 바꿨습니다 · 남색 바탕에 글자와 숫자를 크게 하고, 메뉴와 카드 모양을 정리했습니다"]],
   ["2026-12-14-22", ["위쪽 작은 글씨는 제조1-B를 빼고 갱신 시각만 보여 줍니다"]],
   ["2026-12-14-21", ["PC 위쪽 새로고침 왼쪽에 재발방지 대책서 알림 종을 맞춰 넣었습니다"]],
