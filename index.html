@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-15-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-15-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -11385,8 +11385,8 @@ function layEqs() {
   var T = I.today, out = [], SK = (I.stages || []).map(function (s) { return s[0]; }), shI = SK.indexOf("ship"), inI = SK.indexOf("frameIn");
   I.rows.forEach(function (r) {
     var m = String(r[4] || "").match(/\(동탄\)\s*\(\s*([A-Z])\s*-?\s*0*(\d{1,2})\s*\)/); if (!m) return;
-    var d = r[5] || [], st = -1;
-    for (var i = 0; i < d.length; i++) if (d[i] && d[i] <= T) { var k = LAYK.indexOf(SK[i]); st = k >= 0 ? k : i; }
+    var d = r[5] || [], st = -1, nn = eqNowNext(r, I.stages || [], T);   // 2026-12-15 날짜가 지난 공정은 끝남 → 다음 공정이 지금 (예: 1차 검수 12/14 · 오늘 12/15 → 제조완료 진행 중)
+    if (nn.nowI >= 0) { var k = LAYK.indexOf(SK[nn.nowI]); st = k >= 0 ? k : nn.nowI; }
     out.push({ r: r, n: r[0], t: r[1], p: r[2], u: r[7], v: r[8] || "", loc: m[1] + m[2], inD: d[inI >= 0 ? inI : 1] || "", out: d[shI >= 0 ? shI : 10] || "", st: st });
   });
   return out;
@@ -14063,10 +14063,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-15-4";
+var APP_VER = "2026-12-15-5";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-15-5", ["배치도의 지금 공정을 바로잡았습니다 · 공정 날짜는 그 공정이 끝나는 날이라, 날짜가 지난 공정은 완료로 보고 다음 공정이 지금 진행 중으로 보입니다 (예: 1차 검수 12/14 · 오늘 12/15 → 지금 공정 제조완료)"]],
   ["2026-12-15-4", ["PC 위 줄 이름 오른쪽에 재발방지 대책서 알림 종을 넣었습니다 · 누르면 알림 기록을 봅니다"]],
   ["2026-12-15-3", ["입고 불출: 장비를 열면 받아 둔 자재 목록을 바로 보여 주고, 최신 내용은 뒤에서 받아 바꿉니다"]],
   ["2026-12-15-2", ["나인벨 지원: 휴대폰 기록 목록을 날짜 · 지우기가 위 줄에, 장비명과 작업 내용이 폭 전체로 보이게 바꿨습니다"]],

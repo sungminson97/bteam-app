@@ -2674,9 +2674,9 @@
         var tdN = r && r[5] ? STG.filter(function (sg, j) { return r[5][j] === T; }).map(function (sg) { return sg[1]; }) : [];   /* 2026-12-07 오늘 날짜인 공정이 여러 개면 같이 (예: QC 검수 · ACM 검수) */
         var nwR = iRow("지금 공정", o.inD && o.inD <= T ? (tdN.length > 1 ? tdN.join(" · ") : LSN(Math.max(0, o.st))) : "입고 전", ""); if (tdN.length > 1 && o.inD && o.inD <= T) nwR.classList.add("wide"); s2.appendChild(nwR);
         var sh = r && r[5] ? r[5][shipI()] : ""; s2.appendChild(iRow("출하", sh ? md(sh) : "-", sh && dday(sh) <= 3 && dday(sh) >= 0 ? "r" : "", sh && dday(sh) >= 0 ? (dday(sh) === 0 ? "D-DAY" : "D-" + dday(sh)) : ""));
-        if (i === 0 && r && r[5]) { var tl = E("div", "itl"); var anyT = STG.some(function (sg, j) { return r[5][j] === T; });
-          STG.forEach(function (sg, j) { var dt = r[5][j] || "", nx = "", jj; for (jj = j + 1; jj < STG.length && !nx; jj++) nx = r[5][jj] || "";   /* 2026-12-07 오늘 날짜인 공정은 전부 '지금' + '오늘' 표시 · 오늘 공정이 없으면 마지막으로 지난 공정이 지금 */
-            var st = dt === T ? "c t" : !anyT && dt && dt < T && (!nx || nx > T) ? "c" : dt && dt < T ? "d" : "";
+        if (i === 0 && r && r[5]) { var tl = E("div", "itl"), nwA = eqNowNext(r, STG, T).all;   /* 2026-12-15 지금 = 오늘 끝나는 공정 · 없으면 날짜가 아직 안 온 첫 공정 (지난 공정은 완료) */
+          STG.forEach(function (sg, j) { var dt = r[5][j] || "", nx = "", jj; for (jj = j + 1; jj < STG.length && !nx; jj++) nx = r[5][jj] || "";   /* 오늘 날짜인 공정은 전부 지금 + 오늘 표시 */
+            var st = dt === T ? "c t" : nwA.indexOf(j) >= 0 ? "c" : dt && dt < T ? "d" : "";
             var rr = E("div", st); rr.appendChild(E("i")); rr.appendChild(E("span", null, sg[1])); var em = E("em", null, dt ? md(dt) : "-"); if (dt === T) em.insertBefore(E("b", null, "오늘"), em.firstChild); rr.appendChild(em); tl.appendChild(rr); }); s2.appendChild(tl); }
         var ac = E("div", "iacts one"); ac.appendChild(iBtn("장비 상세", function () { try { openEquip(o.n); } catch (e) {} }, i === 0)); s2.appendChild(ac);
         if (i < LS.pick.length - 1) s2.appendChild(E("hr", "isp"));
