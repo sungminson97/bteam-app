@@ -3648,3 +3648,13 @@ html.pcx #app header #ncrbtn svg{width:16px;height:16px}
 html.pcx #app header #ncrbtn #ncrdot{top:-6px;right:-7px;box-shadow:0 0 0 2px var(--pcbg)}
 html.pcx #app header #ncrbtn[style*="display: none"]{display:none!important}
 html.pcx #ncrov .box{max-width:560px}
+
+/* 🔔 2026-12-15 PC 위 줄 종 (이름 오른쪽 · 재발방지 대책서 알림) */
+#pcbell{all:unset;box-sizing:border-box;position:relative;cursor:pointer;width:30px;height:28px;display:inline-grid;place-items:center;border-radius:8px;border:1px solid var(--pcline);color:var(--pcink);background:transparent}
+#pcbell[style*="display: none"]{display:none!important}
+#pcbell:hover{border-color:var(--pcacc);color:var(--pcacc)}
+#pcbell:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
+#pcbell svg{width:15px;height:15px}
+#pcbelld{position:absolute;top:-6px;right:-7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font-size:10px;font-weight:800;line-height:16px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--pcbg,#0b1220)}
+#pcbelld[hidden]{display:none}
+html.pcx #app header #ncrbtn{display:none!important}

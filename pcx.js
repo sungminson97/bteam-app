@@ -1877,10 +1877,12 @@
   var top = E("div"); top.id = "pctop";
   top.innerHTML = '<div class="l"><button type="button" class="lgc" id="pclogo"><img src="logo_dark.png" class="lgd" alt="NINEBELL"><img src="logo.png" class="lgl" alt="NINEBELL"><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span></button></div>' +
     '<div class="c"><div class="pseg" id="pcday"><button type="button" data-d="0" class="on">오늘</button><button type="button" data-d="1">내일</button></div><div class="pchip"><span id="pcdate"></span><i></i><b id="pcupd2">-</b></div></div>' +
-    '<div class="r"><button type="button" id="pccusb" title="내 화면을 꾸밉니다">꾸미기</button><span class="dot"></span><span id="pclk2">자동 잠금 60:00</span><b id="pcme2"></b><button type="button" id="pcout2" class="tout">로그아웃</button></div>';
+    '<div class="r"><button type="button" id="pccusb" title="내 화면을 꾸밉니다">꾸미기</button><span class="dot"></span><span id="pclk2">자동 잠금 60:00</span><b id="pcme2"></b><button type="button" id="pcbell" aria-label="재발방지 대책서 알림" title="재발방지 대책서 알림" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><b id="pcbelld" hidden></b></button><button type="button" id="pcout2" class="tout">로그아웃</button></div>';
   D.body.appendChild(top);
   setTimeout(function () { try { topSync(); } catch (e) {} }, 0);   // 이름 · 날짜를 바로 채움
   D.getElementById("pcout2").onclick = function () { var b = $("pcout"); if (b) b.click(); };   // 메뉴를 위 · 아래로 두면 이름 옆에서 로그아웃
+  // 🔔 2026-12-15 재발방지 대책서 알림 종 (PC 위 줄 · 이름 오른쪽) — 폰 종(#ncrbtn)과 같은 창 · 같은 새 알림 수
+  D.getElementById("pcbell").onclick = function () { if (typeof openNcr === "function") openNcr(); };
   D.getElementById("pclogo").onclick = function () { try { if (window.SR && SR.open) closeSearch(); } catch (e) {} pcGo("home"); };
   qa("#pcday button").forEach(function (b) { b.onclick = function () { var d = +b.dataset.d; if (HM.on) { HM.day = d; HM.rk = "t"; homeRender(false); } else pcGo(d); topSync(); }; });
   function topSync() {
@@ -1888,6 +1890,8 @@
     var d0 = window.store && bS(store[HM.on ? HM.day || 0 : 0]); D.getElementById("pcupd2").textContent = d0 && d0.updated ? d0.updated + " 기준" : "받는 중";
     var dd = HM.on ? HM.day || 0 : window.cur; qa("#pcday button").forEach(function (b) { b.classList.toggle("on", +b.dataset.d === dd && (HM.on ? (HM.rk || "t") === "t" : window.cur < 2)); });
     var nm = myName(); D.getElementById("pcme2").textContent = nm ? pnm(nm) : "";
+    var nb = $("ncrbtn"), pb = D.getElementById("pcbell"), nd = $("ncrdot"), pd = D.getElementById("pcbelld");
+    if (nb && pb) { pb.style.display = nb.style.display === "none" ? "none" : ""; if (nd && pd) { pd.hidden = nd.hidden; pd.textContent = nd.textContent; } pb.setAttribute("aria-label", nb.getAttribute("aria-label") || "재발방지 대책서 알림"); }
     var lk = D.getElementById("pclk"); if (lk) D.getElementById("pclk2").textContent = lk.textContent;
   }
   setInterval(topSync, 1000);
