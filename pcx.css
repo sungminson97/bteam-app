@@ -3904,3 +3904,14 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp.apv .apempty .pcbtn{flex:none;height:34px;padding:0 16px}
 #pcotm.agp.apv .apacts .pcbtn{white-space:nowrap}
 #pcotm.agp.apv .aptw{flex:0 1 auto}
+#pcotm.agp.apv .apempty .apcap{font-size:11.5px;font-weight:750;color:var(--pcacc);letter-spacing:.02em}
+#pcotm.agp.apv .apempty p{max-width:560px;line-height:1.6}
+#pcotm.agp.apv .apempty.slim{min-height:0;padding:18px 24px;border-bottom:1px solid var(--pcline)}
+#pcotm.agp.apv .aplg{display:flex;gap:8px;margin-top:4px}
+#pcotm.agp.apv .aplg input{height:36px;width:180px;box-sizing:border-box;padding:0 12px;border-radius:8px;border:1px solid var(--pcline);background:var(--pcbg);color:var(--pcink);font:inherit;font-size:13px;outline:none}
+#pcotm.agp.apv .aplg input:focus{border-color:var(--pcacc)}
+#pcotm.agp.apv .aplg .pcbtn{height:36px;padding:0 18px}
+#pcotm.agp.apv .aplgm{min-height:18px;font-size:12.5px;color:var(--pcsub)}
+#pcotm.agp.apv .apspin{width:20px;height:20px;border-radius:50%;border:2px solid var(--pcline);border-top-color:var(--pcacc);animation:apsp .8s linear infinite}
+@keyframes apsp{to{transform:rotate(360deg)}}
+#pcotm.agp.apv .apempty p{word-break:keep-all}

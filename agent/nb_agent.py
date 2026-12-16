@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.5.1 (2026-12-16)"
+VER = "1.5.2 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1278,7 +1278,7 @@ def run_overtime(p):
 # ───────────────────────── 결재상신 목록 (전자결재 상신문서함 · 보기만) ─────────────────────────
 # 상신문서함 화면이 스스로 부르는 목록(eap107A04 · 최근 3개월 · 상신일 최신순 30건)을 그대로 받아 옴.
 # 화면 탭 하나를 뒤에 열어 두고 다시 받을 때는 메뉴만 바꿔 눌러 목록을 새로 부르게 함 (보통 1초 안) · 아무것도 저장 · 상신하지 않음
-APPROVALS = {"at": 0, "list": [], "err": "", "busy": False, "t0": 0}
+APPROVALS = {"at": 0, "list": [], "err": "", "busy": False, "t0": 0, "login": False}
 GW_LIST = os.environ.get("NB_GW_HOME") or "https://uc.ninebell.co.kr/#/UB/UB/UBA0000?specialLnb=Y&moduleCode=UB&menuCode=UBA&pageCode=UBA1010"
 AP_KEEP = ["DOC_ID", "DOC_NO", "DOC_TITLE", "FORM_ID", "FORM_NM", "DOC_STS", "DOC_STSNM", "REP_DT", "END_DT", "lineUserName", "REJECT_FLAG", "COMMENT_COUNT"]
 AP_PAGE = {"p": None}
@@ -1314,32 +1314,52 @@ def run_approvals(p):
             AP_PAGE["p"] = pg2
         pg2.on("response", hook)
         t0 = time.time()
-        if fresh or not pg2.evaluate(JS_AP_TOGGLE):
+        pw_box = "() => !!document.querySelector('input[type=password]')"
+        cred = p.get("id") and p.get("pw")
+        if cred and not fresh and pg2.evaluate(pw_box):
+            erp_login(pg2, {"id": p["id"], "pw": p["pw"]})   # 앱 결재상신 화면에서 넣은 아이디 · 비밀번호 (저장하지 않음)
+            p = {}
+            pg2.wait_for_timeout(1500)
+            if pg2.evaluate(pw_box):
+                raise RuntimeError("로그인되지 않았습니다. " + ((STATE.get("loginMsg") or "").replace("ERP: ", "") or "아이디 · 비밀번호를 다시 확인합니다"))
+            pg2.goto(GW_LIST, wait_until="domcontentloaded", timeout=30000)
+        elif fresh or not pg2.evaluate(JS_AP_TOGGLE):
             pg2.goto(GW_LIST, wait_until="domcontentloaded", timeout=30000)
         limit = t0 + 25
         while time.time() < limit and "list" not in got:
             pg2.wait_for_timeout(150)
-            if time.time() - t0 > 3:
+            if time.time() - t0 > 2:
                 try:
-                    if pg2.evaluate("() => !!document.querySelector('input[type=password]')"):
-                        raise RuntimeError("전자결재 로그인이 필요합니다. ERP 자동화에서 연차 신청이나 연장근로를 한 번 실행하면 로그인됩니다.")
+                    if pg2.evaluate(pw_box):
+                        if cred and p:
+                            erp_login(pg2, {"id": p["id"], "pw": p["pw"]})
+                            p = {}
+                            pg2.wait_for_timeout(1500)
+                            if pg2.evaluate(pw_box):
+                                raise RuntimeError("로그인되지 않았습니다. " + ((STATE.get("loginMsg") or "").replace("ERP: ", "") or "아이디 · 비밀번호를 다시 확인합니다"))
+                            pg2.goto(GW_LIST, wait_until="domcontentloaded", timeout=30000)
+                            limit = time.time() + 25
+                            continue
+                        APPROVALS["login"] = True
+                        raise RuntimeError("전자결재 로그인이 필요합니다.")
                 except RuntimeError:
                     raise
                 except Exception:
                     pass
         if "list" not in got:
             raise RuntimeError("상신문서함이 응답하지 않습니다. 새로고침을 누르면 다시 받습니다.")
-        APPROVALS.update({"at": time.time(), "list": [{k: x.get(k) for k in AP_KEEP} for x in got["list"]], "err": ""})
+        APPROVALS.update({"at": time.time(), "list": [{k: x.get(k) for k in AP_KEEP} for x in got["list"]], "err": "", "login": False})
         log("상신문서 %d건을 받았습니다 (%.1f초)." % (len(got["list"]), time.time() - t0))
     except Exception as e:
         APPROVALS["err"] = str(e)[:200]
         log("상신문서 목록 실패: %s" % str(e)[:160])
-        try:
-            if pg2 and not pg2.is_closed():
-                pg2.close()
-        except Exception:
-            pass
-        AP_PAGE["p"] = None
+        if not APPROVALS["login"]:   # 로그인 화면이면 그 탭에서 바로 로그인하도록 열어 둠
+            try:
+                if pg2 and not pg2.is_closed():
+                    pg2.close()
+            except Exception:
+                pass
+            AP_PAGE["p"] = None
     finally:
         try:
             if AP_PAGE["p"]:
@@ -1349,12 +1369,13 @@ def run_approvals(p):
         APPROVALS["busy"] = False
 
 
-def ap_queue():
+def ap_queue(p=None):
     if APPROVALS["busy"] and time.time() - APPROVALS["t0"] < 40:
-        return
+        return False
     APPROVALS["busy"] = True
     APPROVALS["t0"] = time.time()
-    JOBS.put(("approvals", {}))
+    JOBS.put(("approvals", p or {}))
+    return True
 
 
 def ap_loop():
@@ -1362,7 +1383,7 @@ def ap_loop():
     while True:
         time.sleep(300)
         try:
-            if B.alive() and not STATE["busy"] and not APPROVALS["err"]:
+            if B.alive() and not STATE["busy"] and not APPROVALS["login"]:   # 5분마다 받으면 전자결재 로그인도 끊기지 않고 유지됨
                 ap_queue()
         except Exception:
             pass
@@ -1547,7 +1568,7 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/approvals":   # 결재상신 목록 · refresh=1이면 새로 받음 (작업 중이면 끝난 뒤)
             if (q.get("refresh") or ["0"])[0] == "1":
                 ap_queue()
-            return self._send(200, {"ok": True, "at": APPROVALS["at"], "now": time.time(), "list": APPROVALS["list"], "err": APPROVALS["err"], "busy": APPROVALS["busy"], "jobBusy": bool(STATE["busy"])})
+            return self._send(200, {"ok": True, "at": APPROVALS["at"], "now": time.time(), "list": APPROVALS["list"], "err": APPROVALS["err"], "busy": APPROVALS["busy"], "jobBusy": bool(STATE["busy"]), "login": APPROVALS["login"], "loginMsg": STATE.get("loginMsg") or ""})
         if u.path == "/quit":
             threading.Timer(0.3, lambda: os._exit(0)).start()   # 새 버전으로 바꿀 때 · 전용 브라우저 창은 그대로 둠
             return self._send(200, {"ok": True})
@@ -1579,6 +1600,15 @@ class H(BaseHTTPRequestHandler):
                 JOBS.put(("noop", None))   # 쉬고 있는 작업 스레드를 바로 깨움
                 done.wait(2.5)             # 넣고 화면을 다시 찍을 때까지 기다렸다가 답함 → 앱이 바로 새 화면을 받음
             return self._send(200, {"ok": True, "shotAt": SHOT["at"]})
+        if u.path == "/aplogin":   # 결재상신 화면에서 넣은 전자결재 아이디 · 비밀번호 → 목록 탭에서 로그인 (저장하지 않음 · 기록에 안 남김)
+            uid, pw = str(body.get("id") or "").strip(), str(body.get("pw") or "")
+            if not uid or not pw:
+                return self._send(200, {"ok": False, "error": "아이디와 비밀번호를 넣어야 합니다"})
+            with LOCK:
+                STATE["loginMsg"] = "로그인하는 중입니다"
+            APPROVALS["busy"] = False
+            ap_queue({"id": uid, "pw": pw})
+            return self._send(200, {"ok": True})
         if u.path == "/erplogin":   # 제조1-B 화면에서 넣은 ERP 아이디 · 비밀번호 → 작업 스레드가 로그인 칸에 넣음 (저장하지 않음 · 기록에 안 남김)
             if not STATE.get("needLogin"):
                 return self._send(200, {"ok": False, "error": "지금은 로그인할 차례가 아닙니다"})
