@@ -3692,9 +3692,9 @@
       function shut() { D.removeEventListener("keydown", dk, true); dw.classList.remove("on"); setTimeout(function () { if (dw.parentNode) dw.parentNode.removeChild(dw); }, 180); }
       (o.buttons || []).forEach(function (b0) { var b = E("button", "pcbtn" + (b0.pri ? " pri" : "") + (b0.warn ? " warn" : ""), b0.t); b.type = "button"; b.onclick = function () { shut(); if (b0.fn) b0.fn(); }; ft0.appendChild(b); if (b0.pri) first = b; });
       card.appendChild(ft0); dw.appendChild(card); bx.appendChild(dw);
-      function dk(e) { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); shut(); if (o.onCancel) o.onCancel(); } }
+      function dk(e) { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); if (o.must) return; shut(); if (o.onCancel) o.onCancel(); } }
       D.addEventListener("keydown", dk, true);
-      dw.onmousedown = function (e) { if (e.target === dw) { shut(); if (o.onCancel) o.onCancel(); } };
+      dw.onmousedown = function (e) { if (e.target === dw && !o.must) { shut(); if (o.onCancel) o.onCancel(); } };   // must: 꼭 눌러야 하는 창 (바깥 · Esc로 안 닫힘)
       requestAnimationFrame(function () { dw.classList.add("on"); try { (first || ft0.lastChild).focus(); } catch (eF) {} });
     }
     function lnaDlg() {   // 크롬 권한 창 전에 띄우는 우리 안내 창 (크롬 창 자체는 바꿀 수 없어 먼저 설명)
@@ -3717,10 +3717,11 @@
     }
     function verDlg(run) {   // 새 버전이 있으면 실행 전에 크게 알림
       var a = String(AG.ver || "").split(" ")[0], b = String(AG.latest || "").split(" ")[0];
-      agDlg({ cap: "에이전트 업데이트", title: "새 버전(v" + b + ")이 있습니다", text: run ? "새 버전으로 바꾼 뒤 바로 이어서 실행합니다. 5초쯤 걸립니다." : "지금 쓰는 에이전트가 예전 버전입니다. 새 버전으로 바꾸면 고친 점이 바로 적용됩니다.",
-        rows: [["지금 버전", "v" + a], ["새 버전", "v" + b, "acc"], ["바꾸는 방법", "버튼 한 번 · 다시 설치하지 않습니다"]],
-        buttons: run ? [{ t: "이번만 그대로 실행", fn: function () { run(true); } }, { t: "새 버전으로 바꾸고 실행", pri: 1, fn: function () { agUpgrade(function () { run(true); }); } }]
-          : [{ t: "나중에" }, { t: "지금 새 버전으로 바꾸기", pri: 1, fn: function () { agUpgrade(); } }] });
+      // 2026-12-16 '나중에'는 없앰 — 예전 버전으로 쓰지 않게 바로 바꿈 (5초 · 다시 설치 안 함)
+      agDlg({ cap: "에이전트 업데이트", title: "새 버전(v" + b + ")으로 바꿉니다", text: run ? "새 버전으로 바꾼 뒤 바로 이어서 실행합니다. 5초쯤 걸립니다." : "지금 쓰는 에이전트가 예전 버전입니다. 새 버전으로 바꿔야 고친 점이 적용됩니다. 5초쯤 걸립니다.",
+        rows: [["지금 버전", "v" + a], ["새 버전", "v" + b, "acc"], ["바꾸는 방법", "버튼 한 번 · 다시 설치하지 않습니다"]], must: 1,
+        buttons: run ? [{ t: "새 버전으로 바꾸고 실행", pri: 1, fn: function () { agUpgrade(function () { run(true); }); } }]
+          : [{ t: "지금 새 버전으로 바꾸기", pri: 1, fn: function () { agUpgrade(); } }] });
     }
     // 실시간 화면 직접 조작 (창 없이 켠 에이전트 브라우저) — 누르기 · 두 번 누르기 · 스크롤 · 글자(한글 포함) · Enter/Backspace/Tab 등
     var SV = E("div", "agsv"), SI = E("img"), SK = E("textarea", "agkb"), SH = E("span", "agsh", "화면을 눌러 직접 조작합니다 · 누른 뒤 바로 글자를 칠 수 있습니다"), rcT = 0, rcQ = [], rcTm = 0;

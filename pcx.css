@@ -3852,3 +3852,4 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp .agsv:focus-within{box-shadow:inset 0 0 0 2px var(--pcacc)}
 #pcotm.agp .agdc .agdf .pcbtn{min-width:96px}
 #pcotm.agp .agdc h4{word-break:keep-all}
+#pcotm.agp .agdf .pcbtn:only-child{flex:1}
