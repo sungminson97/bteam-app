@@ -3367,8 +3367,8 @@
    *  서버(구글) 요청 없음 · ERP 화면은 이 PC 안에서만 오감 · 에이전트가 꺼져 있으면 설치 · 실행 안내 */
   var AG_PORT = 47615, AG_EXE = "https://sungminson97.github.io/bteam-app/agent/NB_Agent_Setup.zip";
   var AG_TYPES = [["연차", 1, "연차"], ["오전반차", .5, "오전반차"], ["오후반차", .5, "오후반차"], ["오전반반차", .25, "오전반반차"], ["오후반반차", .25, "오후반반차"], ["공가", 1, "공가"]];
-  var AG_WHO = ["손성민"];   // 지금은 개발자만 메뉴가 보임 — 팀에 펼칠 때 여기에 이름을 더하거나 모두로 바꿈
-  function agOk() { return AG_WHO.indexOf(String(myName() || "").replace(/\s+/g, "")) >= 0; }
+  // 2026-12-16 제조1-B 전체에 엶 (ERP 자동화 메뉴 · 근무시간 결재상신 탭) — 로그인한 팀원이면 모두
+  function agOk() { return !!String(myName() || "").replace(/\s+/g, ""); }
   var AG = { log: [], live: null, tok: "", ok: null, st: null, ver: "" };
   try { AG.log = JSON.parse(localStorage.getItem("agLeaveLog2") || "[]") || []; } catch (e) {}
   try { AG.tok = localStorage.getItem("agTok") || ""; } catch (e) {}
