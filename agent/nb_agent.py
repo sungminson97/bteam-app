@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.1.0 (2026-12-16)"
+VER = "1.1.1 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1179,12 +1179,33 @@ def already_running():
     return m.group(1) if m else "?"
 
 
+def popup(text, title="제조1-B 에이전트", err=False, wait=False):
+    """창이 따로 없는 프로그램이라 켜짐 · 오류를 윈도우 알림 창으로 보여 줌 (wait=False면 뒤에서 띄움)"""
+    def show():
+        try:
+            import ctypes
+            ctypes.windll.user32.MessageBoxW(0, text, title, (0x10 if err else 0x40) | 0x10000 | 0x40000)
+            return
+        except Exception:
+            pass
+        try:   # ctypes가 없을 때: 파워셸 알림 창
+            t = text.replace("'", "''").replace("\n", "`n")
+            ps = "Add-Type -AssemblyName PresentationFramework;[void][System.Windows.MessageBox]::Show(\"%s\",'%s')" % (t.replace('"', '`"'), title)
+            subprocess.run(["powershell", "-NoProfile", "-WindowStyle", "Hidden", "-Command", ps], creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=600)
+        except Exception as e:
+            log("알림 창 실패: %s" % e)
+    if wait:
+        show()
+    else:
+        threading.Thread(target=show, daemon=True).start()
+
+
 def main():
     quiet = "--quiet" in sys.argv
     old = already_running()
     if old and old == VER:
         if not quiet:
-            webbrowser.open(console_url())
+            popup("제조1-B 에이전트가 이미 켜져 있습니다. (v%s)\n\n제조1-B PC 앱 → 에이전트 → 연차 신청에서 바로 쓰면 됩니다." % VER.split(" ")[0], wait=True)
         return
     if old:   # 예전 버전이 켜져 있으면 끄고 새 버전으로 켬 (작업 관리자에서 끌 필요 없음)
         http_local("/quit?k=" + TOKEN)
@@ -1196,13 +1217,19 @@ def main():
         srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
     except OSError as e:
         log("포트 %d을(를) 열지 못했습니다: %s" % (PORT, e))
+        if not quiet:
+            popup("제조1-B 에이전트를 켜지 못했습니다.\n\n이유: 연결 통로(%d)를 다른 프로그램이 쓰고 있습니다.\nPC를 다시 켠 뒤 한 번 더 실행하면 됩니다.\n\n기록 파일: %s" % (PORT, LOG_FILE), err=True, wait=True)
         return
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
     log("제조1-B ERP 에이전트 %s 시작 (127.0.0.1:%d)" % (VER, PORT))
     (BASE / "console_link.txt").write_text(console_url(), "utf-8")
-    if not quiet:
-        threading.Timer(0.8, lambda: webbrowser.open(console_url())).start()
+    if not quiet:   # 기본 브라우저(엣지 등)가 막힌 PC가 있어 브라우저 대신 윈도우 알림 창으로 알림
+        popup("제조1-B 에이전트가 켜졌습니다. (v%s)\n\n"
+              "따로 뜨는 창 없이 뒤에서 돌아갑니다.\n"
+              "제조1-B PC 앱 → 에이전트 → 연차 신청에서 씁니다.\n"
+              "PC를 켤 때마다 자동으로 켜지므로 다시 실행하지 않아도 됩니다.\n\n"
+              "이 알림은 닫아도 됩니다." % VER.split(" ")[0])
     try:
         srv.serve_forever()
     except KeyboardInterrupt:

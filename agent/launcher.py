@@ -6,7 +6,8 @@
    받지 못하면 이전에 받은 코드 → 그것도 없으면 exe 안에 들어 있는 코드로 켬
 3) 에이전트 코드(nb_agent.py)를 실행 — 기능 수정은 GitHub에 올리면 다음 실행부터 반영 (exe 다시 받을 필요 없음)
 """
-import base64  # noqa: F401  (아래는 에이전트 코드가 쓰는 모듈 — exe 안에 같이 들어가게 미리 불러 둠)
+import base64  # noqa: F401
+import ctypes  # noqa: F401  (알림 창)  (아래는 에이전트 코드가 쓰는 모듈 — exe 안에 같이 들어가게 미리 불러 둠)
 import collections  # noqa: F401
 import datetime  # noqa: F401
 import hashlib
@@ -140,6 +141,11 @@ def main():
         pass
     except Exception:
         log(traceback.format_exc())
+        if "--quiet" not in sys.argv:
+            try:
+                ctypes.windll.user32.MessageBoxW(0, "제조1-B 에이전트를 여는 중 문제가 있어 한 번 더 시도합니다.\n\n기록 파일: %s" % (BASE / "launcher.log"), "제조1-B 에이전트", 0x30 | 0x10000 | 0x40000)
+            except Exception:
+                pass
         # 받은 코드가 망가졌으면 exe 안의 코드로 한 번 더
         try:
             for f in FILES:

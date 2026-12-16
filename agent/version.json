@@ -1,7 +1,7 @@
 {
- "ver": "1.1.0 (2026-12-16)",
+ "ver": "1.1.1 (2026-12-16)",
  "files": {
-  "nb_agent.py": "1d1831ce8d25d10eec0b861139725dbea9e111a0d53673256df6346fed9c70ae",
+  "nb_agent.py": "2e94747885c5f41b330d19acd3436c6b6f41d972d17ce265d2ba5874fe3b9ab2",
   "console.html": "7ca15449e9c530c9c982230c664030476b99b173ba038a05d06c26bffe5bea31"
  }
 }
