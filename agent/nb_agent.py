@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.5.0 (2026-12-16)"
+VER = "1.5.1 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1276,68 +1276,94 @@ def run_overtime(p):
 
 
 # ───────────────────────── 결재상신 목록 (전자결재 상신문서함 · 보기만) ─────────────────────────
-APPROVALS = {"at": 0, "list": [], "err": "", "busy": False}
-GW_HOME = os.environ.get("NB_GW_HOME") or "https://uc.ninebell.co.kr/#/UB/UB/UBA0000?specialLnb=Y&moduleCode=UB"
+# 상신문서함 화면이 스스로 부르는 목록(eap107A04 · 최근 3개월 · 상신일 최신순 30건)을 그대로 받아 옴.
+# 화면 탭 하나를 뒤에 열어 두고 다시 받을 때는 메뉴만 바꿔 눌러 목록을 새로 부르게 함 (보통 1초 안) · 아무것도 저장 · 상신하지 않음
+APPROVALS = {"at": 0, "list": [], "err": "", "busy": False, "t0": 0}
+GW_LIST = os.environ.get("NB_GW_HOME") or "https://uc.ninebell.co.kr/#/UB/UB/UBA0000?specialLnb=Y&moduleCode=UB&menuCode=UBA&pageCode=UBA1010"
+AP_KEEP = ["DOC_ID", "DOC_NO", "DOC_TITLE", "FORM_ID", "FORM_NM", "DOC_STS", "DOC_STSNM", "REP_DT", "END_DT", "lineUserName", "REJECT_FLAG", "COMMENT_COUNT"]
+AP_PAGE = {"p": None}
+JS_AP_TOGGLE = """() => {
+  const leaf = t => [...document.querySelectorAll('*')].find(e => !e.children.length && e.textContent.trim() === t && e.offsetParent);
+  const a = leaf('수신상신문서'), b = leaf('상신문서');
+  if (!a || !b) return false;
+  a.click(); setTimeout(() => b.click(), 250); return true;
+}"""
 
 
 def run_approvals(p):
-    """상신문서함을 새 탭에서 열어 목록(JSON)을 받아 옴 · 아무것도 누르거나 저장하지 않음 · 다 받으면 탭을 닫음"""
     APPROVALS["busy"] = True
+    APPROVALS["t0"] = time.time()
     got = {}
-    pg2 = None
+
+    def hook(resp):
+        try:
+            if "/eap/eap107A04" in resp.url:
+                d = resp.json().get("resultData") or {}
+                lst = d.get("list")
+                lst = lst.get("list") if isinstance(lst, dict) else lst
+                if isinstance(lst, list):
+                    got["list"] = lst
+        except Exception:
+            pass
+    pg2 = AP_PAGE["p"]
     try:
         B.ensure()
-        pg2 = B.ctx.new_page()
-
-        def hook(resp):
-            try:
-                if "/eap/eap107A04" in resp.url and "json" in (resp.headers.get("content-type") or ""):
-                    d = resp.json().get("resultData") or {}
-                    lst = (d.get("list") or {}).get("list") if isinstance(d.get("list"), dict) else d.get("list")
-                    if isinstance(lst, list):
-                        got["list"] = lst
-            except Exception:
-                pass
+        fresh = pg2 is None or pg2.is_closed()
+        if fresh:
+            pg2 = B.ctx.new_page()
+            AP_PAGE["p"] = pg2
         pg2.on("response", hook)
-        pg2.goto(GW_HOME, wait_until="domcontentloaded", timeout=60000)
-        t_end = time.time() + 40
-        stage = 0
-        while time.time() < t_end and "list" not in got:
-            pg2.wait_for_timeout(400)
-            txt = ""
-            try:
-                txt = pg2.evaluate("() => document.body ? document.body.innerText.slice(0, 3000) : ''")
-            except Exception:
-                pass
-            if re.search(r"LOG\s*IN", txt) and "상신" not in txt:
-                raise RuntimeError("전자결재에 로그인되어 있지 않습니다. 연차 신청이나 연장근로를 한 번 실행해 로그인하면 됩니다.")
-            try:
-                if stage == 0 and "상신/보관함" in txt:
-                    pg2.get_by_text("상신/보관함", exact=True).first.click(timeout=3000)
-                    stage = 1
-                    pg2.wait_for_timeout(600)
-                if stage == 1:
-                    el = pg2.get_by_text("상신문서", exact=True)
-                    for i in range(el.count()):
-                        if el.nth(i).is_visible():
-                            el.nth(i).click(timeout=3000)
-                            stage = 2
-                            break
-            except Exception:
-                pass
+        t0 = time.time()
+        if fresh or not pg2.evaluate(JS_AP_TOGGLE):
+            pg2.goto(GW_LIST, wait_until="domcontentloaded", timeout=30000)
+        limit = t0 + 25
+        while time.time() < limit and "list" not in got:
+            pg2.wait_for_timeout(150)
+            if time.time() - t0 > 3:
+                try:
+                    if pg2.evaluate("() => !!document.querySelector('input[type=password]')"):
+                        raise RuntimeError("전자결재 로그인이 필요합니다. ERP 자동화에서 연차 신청이나 연장근로를 한 번 실행하면 로그인됩니다.")
+                except RuntimeError:
+                    raise
+                except Exception:
+                    pass
         if "list" not in got:
-            raise RuntimeError("상신문서 목록을 받지 못했습니다. 잠시 뒤 새로고침합니다.")
-        keep = ["DOC_ID", "DOC_NO", "DOC_TITLE", "FORM_ID", "FORM_NM", "DOC_STS", "DOC_STSNM", "REP_DT", "END_DT", "lineUserName", "REJECT_FLAG", "COMMENT_COUNT"]
-        APPROVALS.update({"at": time.time(), "list": [{k: x.get(k) for k in keep} for x in got["list"]], "err": ""})
-        log("상신문서 %d건을 받았습니다." % len(got["list"]))
+            raise RuntimeError("상신문서함이 응답하지 않습니다. 새로고침을 누르면 다시 받습니다.")
+        APPROVALS.update({"at": time.time(), "list": [{k: x.get(k) for k in AP_KEEP} for x in got["list"]], "err": ""})
+        log("상신문서 %d건을 받았습니다 (%.1f초)." % (len(got["list"]), time.time() - t0))
     except Exception as e:
         APPROVALS["err"] = str(e)[:200]
         log("상신문서 목록 실패: %s" % str(e)[:160])
-    finally:
-        APPROVALS["busy"] = False
         try:
-            if pg2:
+            if pg2 and not pg2.is_closed():
                 pg2.close()
+        except Exception:
+            pass
+        AP_PAGE["p"] = None
+    finally:
+        try:
+            if AP_PAGE["p"]:
+                AP_PAGE["p"].remove_listener("response", hook)
+        except Exception:
+            pass
+        APPROVALS["busy"] = False
+
+
+def ap_queue():
+    if APPROVALS["busy"] and time.time() - APPROVALS["t0"] < 40:
+        return
+    APPROVALS["busy"] = True
+    APPROVALS["t0"] = time.time()
+    JOBS.put(("approvals", {}))
+
+
+def ap_loop():
+    """전용 브라우저가 떠 있으면 5분마다 미리 받아 둠 → 앱에서 결재상신을 열면 바로 보임 (작업 중이면 건너뜀)"""
+    while True:
+        time.sleep(300)
+        try:
+            if B.alive() and not STATE["busy"] and not APPROVALS["err"]:
+                ap_queue()
         except Exception:
             pass
 
@@ -1519,10 +1545,9 @@ class H(BaseHTTPRequestHandler):
             threading.Timer(0.3, go).start()
             return self._send(200, {"ok": True})
         if u.path == "/approvals":   # 결재상신 목록 · refresh=1이면 새로 받음 (작업 중이면 끝난 뒤)
-            if (q.get("refresh") or ["0"])[0] == "1" and not APPROVALS["busy"]:
-                APPROVALS["busy"] = True
-                JOBS.put(("approvals", {}))
-            return self._send(200, {"ok": True, "at": APPROVALS["at"], "list": APPROVALS["list"], "err": APPROVALS["err"], "busy": APPROVALS["busy"] or STATE["busy"] and APPROVALS["busy"]})
+            if (q.get("refresh") or ["0"])[0] == "1":
+                ap_queue()
+            return self._send(200, {"ok": True, "at": APPROVALS["at"], "now": time.time(), "list": APPROVALS["list"], "err": APPROVALS["err"], "busy": APPROVALS["busy"], "jobBusy": bool(STATE["busy"])})
         if u.path == "/quit":
             threading.Timer(0.3, lambda: os._exit(0)).start()   # 새 버전으로 바꿀 때 · 전용 브라우저 창은 그대로 둠
             return self._send(200, {"ok": True})
@@ -1741,6 +1766,7 @@ def main():
         return
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
+    threading.Thread(target=ap_loop, daemon=True).start()
     threading.Thread(target=self_maint, daemon=True).start()
     log("1-B ERP 에이전트 %s 시작 (127.0.0.1:%d)" % (VER, PORT))
     (BASE / "console_link.txt").write_text(console_url(), "utf-8")

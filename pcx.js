@@ -3400,7 +3400,7 @@
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
-    "1.5.0": ["근무시간 화면의 결재상신 목록을 에이전트가 전자결재 상신문서함에서 읽어 옵니다"],
+    "1.5.1": ["근무시간 화면의 결재상신 목록을 에이전트가 전자결재 상신문서함에서 읽어 옵니다 · 두 번째부터는 1초 안에 나옵니다"],
     "1.4.0": ["작업 화면이 실시간 영상으로 바뀌어 끊김 없이 부드럽게 보입니다", "연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
     "1.3.0": ["연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
     "1.2.1": ["작업 화면이 1.5배 선명해졌습니다", "화면을 누르면 바로 반응합니다 · 누른 결과가 곧바로 보입니다"],
@@ -3474,11 +3474,12 @@
       var L = AP.list || [], cnt = { "전체": L.length, "연차": 0, "주말 근무": 0, "기타": 0 }; L.forEach(function (x) { cnt[apKind(x)]++; });
       fl.innerHTML = ""; ["전체", "연차", "주말 근무", "기타"].forEach(function (k) { var b = E("button", k === F0 ? "on" : ""); b.type = "button"; b.appendChild(D.createTextNode(k)); b.appendChild(E("small", null, String(cnt[k]))); b.onclick = function () { F0 = k; draw(); }; fl.appendChild(b); });
       var d = AP.at ? new Date(AP.at * 1000) : null;
-      meta.textContent = (AP.busy ? "상신문서함을 읽는 중입니다 · " : "") + (AP.err ? AP.err : d ? "전자결재 상신문서함 · " + (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + " 기준" : "");
+      meta.textContent = (AP.busy ? (AP.jobBusy ? "진행 중인 작업이 끝나면 받습니다 · " : "새로 받는 중입니다 · ") : "") + (AP.err ? AP.err : d ? "전자결재 상신문서함 · 최근 3개월 · " + (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + " 기준" : "");
       meta.className = "apmeta" + (AP.err ? " r" : "");
       tw.innerHTML = "";
       if (AG.ok === false) { var em = E("div", "apempty"); em.appendChild(E("b", null, "이 PC의 에이전트와 연결되어 있지 않습니다")); em.appendChild(E("p", null, "결재상신 목록은 에이전트가 이 PC에서 전자결재를 읽어 옵니다. ERP 자동화에서 에이전트를 켜거나 설치합니다.")); var gb = E("button", "pcbtn pri", "ERP 자동화 열기"); gb.type = "button"; gb.onclick = function () { close(); agOpen(); }; em.appendChild(gb); tw.appendChild(em); return; }
-      if (!L.length) { var em2 = E("div", "apempty"); em2.appendChild(E("b", null, AP.busy || !AP.at ? "상신문서함을 읽는 중입니다" : "상신한 문서가 없습니다")); em2.appendChild(E("p", null, AP.busy || !AP.at ? "보통 5초 안에 나옵니다." : "연차 신청 · 주말 근무 신청으로 결재를 올리면 여기에 나옵니다.")); tw.appendChild(em2); return; }
+      if (AP.old) { var em3 = E("div", "apempty"); em3.appendChild(E("b", null, "에이전트를 새 버전으로 바꿔야 합니다")); em3.appendChild(E("p", null, "결재상신 목록은 에이전트 1.5.1부터 읽어 옵니다. ERP 자동화를 열면 새 버전으로 바로 바꿉니다.")); var ub = E("button", "pcbtn pri", "ERP 자동화 열기"); ub.type = "button"; ub.onclick = function () { close(); agOpen(); }; em3.appendChild(ub); tw.appendChild(em3); return; }
+      if (!L.length) { var em2 = E("div", "apempty"); em2.appendChild(E("b", null, AP.busy || !AP.at ? "상신문서함을 읽는 중입니다" : "상신한 문서가 없습니다")); em2.appendChild(E("p", null, AP.busy || !AP.at ? "처음 한 번은 5초쯤 걸리고 그다음부터는 바로 나옵니다." : "연차 신청 · 주말 근무 신청으로 결재를 올리면 여기에 나옵니다.")); tw.appendChild(em2); return; }
       var t = E("table", "aptb"), th = E("thead"), hr = E("tr");
       ["상신일", "종류", "제목", "결재상태", "결재자", "종결일", "문서번호"].forEach(function (h) { hr.appendChild(E("th", null, h)); }); th.appendChild(hr); t.appendChild(th);
       var tb = E("tbody");
@@ -3501,9 +3502,10 @@
         if (closed0) return;
         if (!AG.ok) { draw(); polT0 = setTimeout(function () { load(false); }, 5000); return; }
         return agFetch("/approvals" + (refresh ? "?refresh=1" : "")).then(function (r) {
-          AP.busy = r.busy; AP.err = r.err || "";
+          if (!r || !("list" in r)) { AP.old = true; AP.busy = false; draw(); return; }   // 예전 에이전트(1.5 전)는 목록을 못 받음 → 새 버전 안내
+          AP.old = false; AP.busy = r.busy; AP.jobBusy = r.jobBusy; AP.err = r.err || "";
           if (r.at && r.at !== AP.at) { AP.list = r.list || []; AP.at = r.at; try { localStorage.setItem("agApList", JSON.stringify({ list: AP.list, at: AP.at })); } catch (eS) {} }
-          draw(); if (r.busy) polT0 = setTimeout(function () { load(false); }, 1200);
+          draw(); polT0 = setTimeout(function () { load(!r.busy); }, r.busy ? 700 : 60000);   // 받는 중이면 0.7초마다 확인 · 다 받으면 열려 있는 동안 1분마다 새로 받음
         });
       }).catch(function () { draw(); });
     }
