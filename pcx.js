@@ -3659,6 +3659,7 @@
     function close() { closed = true; clearTimeout(polT); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
     xb.onclick = function () { close(); }; D.addEventListener("keydown", key, true);
   }
+  function fnumA(n) { n = Math.round(+n * 100) / 100; return String(n); }   // 연차 일수 표시 (0.25 · 0.5 · 1)
   window.agOpen = agOpen;
   /* ───────── 에이전트 · 주간 업무 보고 (2026-12-08) ─────────
    *  PowerPoint처럼 보는 화면 · 이번 주 PPT를 불러오면 동탄 칸을 자동으로 채움 → wr.js (처음 열 때만 받음 · 앱 시작 속도와 무관)
