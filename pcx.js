@@ -3397,6 +3397,14 @@
     var ch = r.state !== j.state || r.i !== j.i; r.state = j.state; r.i = j.i; r.n = j.steps.length; r.msg = j.msg || ""; r.title = j.title;
     if (ch) agSave();
   }
+  function agPerm() {   // 크롬 '로컬 네트워크 액세스' 권한 상태 (지원 안 하는 브라우저면 그냥 연결 시도)
+    try {
+      if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve(AG.perm = "");
+      return navigator.permissions.query({ name: "local-network-access" }).then(function (r) { AG.perm = AG.perm === "asked" && r.state === "prompt" ? "asked" : r.state; return AG.perm; })
+        .catch(function () { return navigator.permissions.query({ name: "loopback-network" }).then(function (r) { AG.perm = AG.perm === "asked" && r.state === "prompt" ? "asked" : r.state; return AG.perm; }); })
+        .catch(function () { return (AG.perm = ""); });
+    } catch (e) { return Promise.resolve(AG.perm = ""); }
+  }
   function agOpen() {
     var me = myName(); if (!me) { toast("이름을 먼저 골라야 합니다", true); return; }
     var old = D.getElementById("pcotm"); if (old) old.parentNode.removeChild(old);
@@ -3471,6 +3479,30 @@
       var gwOn = j && j.i >= 5;
       wurl.textContent = gwOn ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
       tip.textContent = AG.ok ? "에이전트 연결됨 · v" + String(AG.ver).split(" ")[0] + (s && s.login === false ? " · 에이전트 크롬 창에서 ERP 로그인이 필요합니다" : s && s.login ? " · ERP 로그인됨" : "") : AG.ok === false ? "이 PC에서 에이전트가 켜져 있지 않습니다." : "에이전트 연결 확인 중입니다.";
+      if (AG.perm === "prompt" && !AG.ok) {   // 크롬 허용 전: 크롬 권한 창을 바로 띄우지 않고 먼저 안내
+        wst.textContent = "연결 전"; wst.className = "agws"; view.classList.add("idle");
+        view.appendChild(E("h4", null, "이 PC의 에이전트와 연결합니다"));
+        view.appendChild(E("p", null, "처음 한 번만 크롬 허용이 필요합니다. 연결하기를 누르면 크롬 주소창 아래에 권한 창이 뜹니다."));
+        var gd = E("div", "agperm"), gr = E("div", "agpr");
+        gr.appendChild(E("span", null, "권한 창 문구")); gr.appendChild(E("b", null, "이 기기의 다른 앱 및 서비스에 액세스")); gd.appendChild(gr);
+        gr = E("div", "agpr"); gr.appendChild(E("span", null, "누를 버튼")); gr.appendChild(E("b", "acc", "허용")); gd.appendChild(gr);
+        gr = E("div", "agpr"); gr.appendChild(E("span", null, "허용하는 범위")); gr.appendChild(E("b", null, "이 PC에서 켜 둔 제조1-B 에이전트와만 연결합니다")); gd.appendChild(gr);
+        view.appendChild(gd);
+        var cb = E("button", "pcbtn pri agrun", "연결하기"); cb.type = "button"; cb.onclick = function () { AG.perm = "asked"; AG.ok = null; flowDraw(); poll(); }; view.appendChild(cb);
+        tip.textContent = "크롬 허용 후 바로 연결됩니다.";
+        histDraw(); return;
+      }
+      if (AG.perm === "denied" && !AG.ok) {   // 예전에 차단을 눌렀을 때
+        wst.textContent = "크롬에서 막힘"; wst.className = "agws r"; view.classList.add("idle");
+        view.appendChild(E("h4", null, "크롬에서 연결을 막아 두었습니다"));
+        view.appendChild(E("p", null, "권한 창에서 차단을 누르면 에이전트와 연결할 수 없습니다. 아래 순서로 한 번만 바꾸면 됩니다."));
+        var ol0 = E("ol", "agsteps");
+        ["크롬 주소창 왼쪽의 사이트 정보 버튼을 누릅니다", "'이 기기의 다른 앱 및 서비스에 액세스'를 허용으로 바꿉니다", "페이지를 새로고침한 뒤 연차 신청을 다시 엽니다"].forEach(function (t) { ol0.appendChild(E("li", null, t)); });
+        view.appendChild(ol0);
+        var rc0 = E("button", "pcbtn agrun2", "다시 확인"); rc0.type = "button"; rc0.onclick = function () { agPerm().then(function () { flowDraw(); if (AG.perm !== "denied") poll(); }); }; view.appendChild(rc0);
+        tip.textContent = "크롬 설정에서 허용으로 바꾸면 연결됩니다.";
+        histDraw(); return;
+      }
       if (AG.ok === false) {   // 에이전트 없음 · 꺼짐
         wst.textContent = "연결 안 됨"; wst.className = "agws r"; view.classList.add("idle");
         view.appendChild(E("h4", null, "에이전트를 켜야 합니다"));
@@ -3539,8 +3571,10 @@
     }
     function poll() {
       clearTimeout(polT); if (closed) return;
-      agStatus().then(function () {
+      if ((AG.perm === "prompt" || AG.perm === "denied") && !AG.ok) { flowDraw(); return; }   // 허용 전엔 요청 안 보냄 (크롬 권한 창이 갑자기 뜨지 않게)
+      agStatus().then(function () { return AG.ok ? null : agPerm(); }).then(function () {   // 못 붙으면 크롬에서 막혔는지 다시 확인
         if (closed) return;
+        if (AG.perm === "denied" && !AG.ok) { draw(); return; }
         draw();
         var busy = AG.st && AG.st.busy; if (busy) shot(false);
         polT = setTimeout(poll, busy ? 900 : AG.ok ? 3000 : 5000);
@@ -3560,7 +3594,7 @@
     };
     D.body.appendChild(ov); draw(); requestAnimationFrame(function () { ov.classList.add("on"); });
     if (AG.st && AG.st.job && AG.st.job.state === "running") AG.live = AG.st.job.id;
-    poll();
+    agPerm().then(function () { if (!closed) { draw(); poll(); } });
     var nv = q('.nv[data-k="agl"]', rail); qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b === nv); });
     function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
     function close() { closed = true; clearTimeout(polT); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
