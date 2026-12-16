@@ -3397,6 +3397,12 @@
     var ch = r.state !== j.state || r.i !== j.i; r.state = j.state; r.i = j.i; r.n = j.steps.length; r.msg = j.msg || ""; r.title = j.title;
     if (ch) agSave();
   }
+  // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
+  var AG_NOTES = {
+    "1.2.0": ["크롬 새 창을 띄우지 않고 제조1-B 화면 안에서 모두 처리합니다", "아래 ERP 화면을 직접 눌러 조작할 수 있습니다 · 칸을 누른 뒤 바로 글자를 칠 수 있습니다", "ERP 로그인을 제조1-B 화면에서 바로 합니다 · 비밀번호는 저장하지 않습니다", "로그인을 기다리는 중에도 새 버전으로 바꿀 수 있습니다"],
+    "1.1.7": ["에이전트 이름과 아이콘을 '1-B ERP 에이전트'(주황 ERP)로 바꿨습니다"]
+  };
+  function agNotes(v) { v = String(v || "").split(" ")[0]; return AG_NOTES[v] || ["작은 오류를 고쳤습니다"]; }
   function agVcmp(a, b) { a = String(a).split("."); b = String(b).split("."); for (var i = 0; i < 4; i++) { var x = +(a[i] || 0), y = +(b[i] || 0); if (x !== y) return x < y ? -1 : 1; } return 0; }
   function agLatest() {   // 올라와 있는 최신 에이전트 버전 (창을 열 때 한 번 · 같은 사이트 파일이라 가벼움)
     return fetch("agent/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { AG.latest = j.ver || ""; }).catch(function () {});
@@ -3711,9 +3717,16 @@
         (function wait() {
           if (closed) return;
           if (Date.now() - t0 > 30000) { toast("새 버전으로 바뀌지 않았습니다 · 바탕화면 1-B ERP 에이전트를 한 번 실행합니다", true); return; }
-          setTimeout(function () { agStatus().then(function () { draw(); if (AG.ok && agVcmp(String(AG.ver).split(" ")[0], want) >= 0) { toast("새 버전(v" + want + ")으로 바꿨습니다"); if (then) then(); } else wait(); }); }, 1200);
+          setTimeout(function () { agStatus().then(function () { draw(); if (AG.ok && agVcmp(String(AG.ver).split(" ")[0], want) >= 0) { doneDlg(then); } else wait(); }); }, 1200);
         })();
       }).catch(function () { toast("에이전트에 연결하지 못했습니다", true); });
+    }
+    function doneDlg(then) {   // 업데이트가 끝나면 (버튼으로 바꿨든 에이전트가 알아서 바꿨든) 최신 버전이 됐다고 한 번 알림
+      var v = String(AG.ver || "").split(" ")[0]; try { localStorage.setItem("agVerSeen", v); } catch (eV) {}
+      var rows = agNotes(v).map(function (t, i) { return [i ? "" : "바뀐 점", t]; });
+      rows.unshift(["지금 버전", "v" + v + " · 최신 버전", "acc"]);
+      agDlg({ cap: "에이전트 업데이트 완료", title: "최신 버전으로 바뀌었습니다", text: then ? "바뀐 점을 확인한 뒤 바로 이어서 실행합니다." : "다시 설치할 필요 없이 바로 쓰면 됩니다.", rows: rows,
+        buttons: [{ t: then ? "확인하고 실행" : "확인", pri: 1, fn: function () { if (then) then(); } }] });
     }
     function verDlg(run) {   // 새 버전이 있으면 실행 전에 크게 알림
       var a = String(AG.ver || "").split(" ")[0], b = String(AG.latest || "").split(" ")[0];
@@ -3801,7 +3814,17 @@
     if (AG.st && AG.st.job && AG.st.job.state === "running") { AG.live = AG.st.job.id; S.tab = 1; }
     var verAsked = false;
     agLatest().then(function () { if (!closed) verDraw(); }); agPerm().then(function () { if (!closed) { draw(); poll(); } });
-    (function verOnce(n) { if (closed || verAsked || n > 20) return; if (AG.ok && AG.latest) { verAsked = true; if (agOld() && !(AG.st && AG.st.busy && !AG.st.needLogin)) verDlg(); return; } setTimeout(function () { verOnce(n + 1); }, 500); })(0);   // 창을 열 때 예전 버전이면 한 번 크게 알림
+    (function verOnce(n) {   // 창을 열 때: 예전 버전이면 바꾸기 창 · 지난번 이후 에이전트가 알아서 바뀌었으면 '최신 버전으로 바뀌었습니다' 창 (한 번)
+      if (closed || verAsked || n > 20) return;
+      if (AG.ok && AG.latest) {
+        verAsked = true; var v = String(AG.ver || "").split(" ")[0], seen = ""; try { seen = localStorage.getItem("agVerSeen") || ""; } catch (eS) {}
+        if (agOld()) { if (!(AG.st && AG.st.busy && !AG.st.needLogin)) verDlg(); }
+        else if (!seen) { try { localStorage.setItem("agVerSeen", v); } catch (eS) {} }   // 처음 연결한 PC는 조용히 기록만
+        else if (seen !== v && agVcmp(seen, v) < 0) doneDlg();
+        return;
+      }
+      setTimeout(function () { verOnce(n + 1); }, 500);
+    })(0);   // 창을 열 때 예전 버전이면 한 번 크게 알림
     var nv = q('.nv[data-k="agl"]', rail); qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b === nv); });
     function key(e) { if (e.key === "Escape" && !q(".agdlg", bx) && e.target !== SK && !(e.target && e.target.closest && e.target.closest(".aglf"))) { e.stopPropagation(); close(); } }
     function close() { closed = true; clearTimeout(polT); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
