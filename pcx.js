@@ -3594,7 +3594,8 @@
         if (s.loginMsg && s.loginMsg !== "로그인하는 중입니다") { lfMsg.textContent = s.loginMsg + (/[.다]$/.test(s.loginMsg) ? "" : "."); lfMsg.className = "aglm" + (s.loginMsg === "로그인했습니다" ? " g" : " r"); }
         return;
       }
-      view.innerHTML = ""; view.className = "agview"; strip.innerHTML = ""; strip.style.display = "none"; shotImg = null;
+      if (!j) { view.innerHTML = ""; view.className = "agview"; shotImg = null; }   // 작업 화면(직접 조작)은 그대로 두어 입력 중 포커스가 안 풀리게 함
+      strip.innerHTML = ""; strip.style.display = "none";
       wurl.textContent = j && j.i >= 5 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
       function idle(h, p, sm) { view.classList.add("idle"); var w = E("div", "agidle"); w.appendChild(E("h4", null, h)); if (p) w.appendChild(E("p", null, p)); if (sm) w.appendChild(E("small", null, sm)); view.appendChild(w); return w; }
       function pill(t, c) { wst.textContent = t; wst.className = "agws" + (c ? " " + c : ""); }
@@ -3642,12 +3643,13 @@
       strip.appendChild(st0);
       var acts = E("div", "agact");
       if (run) { var sb = E("button", "pcbtn", "작업 중지"); sb.type = "button"; sb.onclick = function () { agFetch("/stop").then(poll).catch(function () {}); }; acts.appendChild(sb); }
-      var wb = E("button", "pcbtn", "에이전트 크롬 창 앞으로"); wb.type = "button"; wb.onclick = function () { agFetch("/window?show=1").catch(function () {}); }; acts.appendChild(wb);
+      if (!(s && s.remote)) { var wb = E("button", "pcbtn", "에이전트 크롬 창 앞으로"); wb.type = "button"; wb.onclick = function () { agFetch("/window?show=1").catch(function () {}); }; acts.appendChild(wb); }
       if (!run) { var nw = E("button", "pcbtn", "새로 실행"); nw.type = "button"; nw.onclick = function () { AG.live = null; S.tab = 0; flowDraw(); }; acts.appendChild(nw); }
       strip.appendChild(acts);
       if (run && s && s.needLogin) { strip.className = "agstrip lg"; strip.appendChild(LF); lfMsg.textContent = s.loginMsg ? s.loginMsg + "." : ""; setTimeout(function () { try { (lfId.value ? lfPw : lfId).focus(); } catch (eF) {} }, 50); }
       if (notes.length && !test) notes.forEach(function (n) { strip.appendChild(E("p", "agn", n + ".")); });
-      view.classList.add("shot"); shotImg = E("img"); shotImg.alt = "에이전트 작업 화면"; view.appendChild(shotImg); shot(true);
+      if (SV.parentNode !== view) { view.innerHTML = ""; view.className = "agview shot"; view.appendChild(SV); }
+      SV.classList.toggle("rc", !!(s && s.remote)); shotImg = SI; shot(true);
     }
     function cardDraw() {   // 법인카드: Smart PM 결의서입력 흐름 기준 6단계 18항목 · ERP 결의서입력 화면을 확인한 뒤 열림
       var CG = [["접속", ["로그인", "회계 사용자 확인", "결의서입력 이동"]], ["결의서 준비", ["결의구분 카드", "상세행 추가", "회계일 월말", "증빙유형 법인카드", "승인내역 창 열기"]],
@@ -3693,9 +3695,29 @@
       no0.onclick = shut; dw.onmousedown = function (e) { if (e.target === dw) shut(); };
       ok0.onclick = function () { shut(); AG.perm = "asked"; AG.ok = null; flowDraw(); poll(); };
     }
-    function shot(force) {   // 에이전트 화면 캡처 (작업 중일 때만 0.9초마다)
+    // 실시간 화면 직접 조작 (창 없이 켠 에이전트 브라우저) — 누르기 · 두 번 누르기 · 스크롤 · 글자(한글 포함) · Enter/Backspace/Tab 등
+    var SV = E("div", "agsv"), SI = E("img"), SK = E("textarea", "agkb"), SH = E("span", "agsh", "화면을 눌러 직접 조작합니다 · 누른 뒤 바로 글자를 칠 수 있습니다"), rcT = 0, rcQ = [], rcTm = 0;
+    SI.alt = "에이전트 작업 화면"; SI.draggable = false; SK.setAttribute("aria-label", "에이전트 화면에 글자 입력"); SK.autocomplete = "off"; SK.spellcheck = false;
+    SV.appendChild(SI); SV.appendChild(SK); SV.appendChild(SH);
+    function rcPos(e) {   // 이미지가 칸 안에서 비율 맞춰 줄어든 경우까지 계산
+      var r = SI.getBoundingClientRect(), nw = SI.naturalWidth || 1, nh = SI.naturalHeight || 1, k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k, ox = r.left + (r.width - w) / 2, oy = r.top;
+      var x = (e.clientX - ox) / w, y = (e.clientY - oy) / h; return x < 0 || y < 0 || x > 1 || y > 1 ? null : { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };
+    }
+    function rcSend(ev0) { if (!(AG.st && AG.st.remote)) return; rcQ.push(ev0); rcT = Date.now(); clearTimeout(rcTm); rcTm = setTimeout(rcFlush, ev0.t === "text" ? 60 : 10); }
+    function rcFlush() { if (!rcQ.length) return; var b = rcQ; rcQ = []; agFetch("/input", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ evs: b }) }).then(function () { setTimeout(function () { shot(true); }, 350); clearTimeout(polT); polT = setTimeout(poll, 400); }).catch(function () {}); }
+    SI.onmousedown = function (e) { if (!(AG.st && AG.st.remote)) return; e.preventDefault(); var p0 = rcPos(e); if (p0) rcSend({ t: "click", x: p0.x, y: p0.y, dbl: e.detail === 2 }); setTimeout(function () { try { SK.focus({ preventScroll: true }); } catch (eF) {} }, 0); };
+    SV.addEventListener("wheel", function (e) { if (!(AG.st && AG.st.remote)) return; e.preventDefault(); var p0 = rcPos(e) || { x: .5, y: .5 }; rcSend({ t: "wheel", x: p0.x, y: p0.y, dy: Math.round(e.deltaY) }); }, { passive: false });
+    var rcComp = false;
+    SK.addEventListener("compositionstart", function () { rcComp = true; });
+    SK.addEventListener("compositionend", function (e) { rcComp = false; if (e.data) rcSend({ t: "text", v: e.data }); SK.value = ""; });
+    SK.addEventListener("input", function (e) { if (rcComp || e.isComposing) return; if (SK.value) rcSend({ t: "text", v: SK.value }); SK.value = ""; });
+    SK.addEventListener("keydown", function (e) {
+      if (e.isComposing || e.keyCode === 229) return;
+      if (/^(Enter|Backspace|Tab|Delete|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End|PageUp|PageDown)$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); rcSend({ t: "key", k: e.key }); }
+    });
+    function shot(force) {   // 에이전트 화면 캡처 (작업 중 · 직접 조작 중일 때 화면이 바뀌면 받음)
       if (!shotImg || !AG.ok) return;
-      var s = AG.st; if (!force && !(s && s.busy)) return;
+      var s = AG.st; if (!force && !(s && (s.busy || s.remote))) return;
       if (s && s.shotAt && s.shotAt === shotT && !force) return;
       shotT = s ? s.shotAt : 0;
       var im = new Image(); im.onload = function () { if (shotImg) shotImg.src = im.src; }; im.src = agUrl("/screen.jpg") + "&t=" + Date.now();
@@ -3722,8 +3744,8 @@
         if (closed) return;
         draw(); if (S.mode === 1) histDraw();
         if (AG.perm === "denied" && !AG.ok) return;
-        var busy = AG.st && AG.st.busy; if (busy) shot(false);
-        polT = setTimeout(poll, busy ? 900 : AG.ok ? 3000 : AG.kick && Date.now() - AG.kick < 12000 ? 1000 : 5000);
+        var busy = AG.st && AG.st.busy, live = Date.now() - rcT < 5000; shot(false);
+        polT = setTimeout(poll, live ? 400 : busy ? 900 : AG.ok ? (shotImg ? 1500 : 3000) : AG.kick && Date.now() - AG.kick < 12000 ? 1000 : 5000);
       });
     }
     upb.onclick = function () { upb.disabled = true; agFetch("/update").then(function (r) { if (!r.ok) { toast(r.error || "바꾸지 못했습니다", true); upb.disabled = false; return; } toast("새 버전으로 바꾸고 있습니다 · 5초쯤 걸립니다"); AG.ok = null; AG.kick = Date.now(); setTimeout(function () { upb.disabled = false; poll(); }, 4000); }).catch(function () { upb.disabled = false; }); };
@@ -3743,7 +3765,7 @@
     if (AG.st && AG.st.job && AG.st.job.state === "running") { AG.live = AG.st.job.id; S.tab = 1; }
     agLatest().then(function () { if (!closed) verDraw(); }); agPerm().then(function () { if (!closed) { draw(); poll(); } });
     var nv = q('.nv[data-k="agl"]', rail); qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b === nv); });
-    function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    function key(e) { if (e.key === "Escape" && e.target !== SK && !(e.target && e.target.closest && e.target.closest(".aglf"))) { e.stopPropagation(); close(); } }
     function close() { closed = true; clearTimeout(polT); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
     xb.onclick = function () { close(); }; D.addEventListener("keydown", key, true);
   }

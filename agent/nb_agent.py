@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.1.8 (2026-12-16)"
+VER = "1.2.0 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -207,6 +207,18 @@ class Browser:
         if self._port_open():   # 이미 떠 있는 전용 브라우저(예전 버전이 연 것)에 그대로 붙음 · 로그인 유지
             try:
                 self.br = self.pw.chromium.connect_over_cdp("http://127.0.0.1:%d" % CDP_PORT, timeout=5000)
+                if HIDDEN_MODE and "headless" not in (self.br.version or "").lower():   # 예전 버전이 화면에 띄운 브라우저 → 닫고 창 없이 다시 켬
+                    log("화면에 떠 있던 전용 브라우저를 닫고 창 없이 다시 켭니다.")
+                    try:
+                        s0 = self.br.new_browser_cdp_session()
+                        s0.send("Browser.close")
+                    except Exception:
+                        pass
+                    for _ in range(20):
+                        time.sleep(0.25)
+                        if not self._port_open():
+                            break
+                    raise RuntimeError("relaunch")
                 self.ctx = self.br.contexts[0] if self.br.contexts else self.br.new_context()
                 self.ctx.on("page", self._on_page)
                 pages = [x for x in self.ctx.pages if not x.url.startswith(("chrome-extension:", "opera:", "devtools:"))]
@@ -232,9 +244,9 @@ class Browser:
             raise RuntimeError("오페라와 크롬을 찾지 못했습니다. 둘 중 하나를 설치합니다.")
         args = [exe, "--remote-debugging-port=%d" % CDP_PORT, "--remote-debugging-address=127.0.0.1",
                 "--user-data-dir=" + str(PROFILE), "--no-first-run", "--no-default-browser-check",
-                "--window-position=-2400,-2400", "--window-size=1440,900", "about:blank"]   # 2026-12-16 화면 밖에 띄움 (보는 건 제조1-B 화면 · '크롬 창 앞으로'를 누를 때만 보임)
-        if os.environ.get("NB_HEADLESS") == "1":
-            args.insert(1, "--headless=new")
+                "--window-size=1440,900", "about:blank"]
+        if HIDDEN_MODE:   # 2026-12-16 창 없이 켬 (화면 밖 위치는 윈도우가 다시 화면 안으로 끌어와서 창이 보였음) · 보고 누르는 건 제조1-B 화면에서
+            args[1:1] = ["--headless=new", "--user-agent=" + UA]
         try:
             self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -322,6 +334,8 @@ class Browser:
             pass
 
     def window(self, show):
+        if HIDDEN_MODE:   # 창 없이 켠 브라우저는 창이 없음 · 제조1-B 화면에서 직접 누름
+            return
         p = self.front if (self.front and not self.front.is_closed()) else self.page
         if not p:
             return
@@ -355,13 +369,52 @@ class Browser:
                 raise
             except Exception:
                 pass
+            pump_input()
             if time.time() - SHOT["want"] < 4:
                 self.shot()
-            time.sleep(every)
+            t1 = time.time() + every
+            while time.time() < t1:   # 기다리는 동안에도 제조1-B 화면에서 누른 것을 바로 처리
+                time.sleep(0.1)
+                if not INPUT.empty():
+                    pump_input()
         raise TimeoutError(what or "시간 초과")
 
 
 B = Browser()
+HIDDEN_MODE = not CFG.get("show_browser")   # 설정(config.json)에 "show_browser": true 를 넣으면 예전처럼 창을 띄움
+UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+INPUT = queue.Queue()   # 제조1-B 화면에서 누른 것 (클릭 · 글자 · 키 · 스크롤) → 작업 스레드가 브라우저에 그대로 넣음
+KEYMAP = {"Enter": "Enter", "Backspace": "Backspace", "Tab": "Tab", "Delete": "Delete", "Escape": "Escape", "ArrowUp": "ArrowUp", "ArrowDown": "ArrowDown",
+          "ArrowLeft": "ArrowLeft", "ArrowRight": "ArrowRight", "Home": "Home", "End": "End", "PageUp": "PageUp", "PageDown": "PageDown"}
+
+
+def pump_input():
+    """작업 스레드에서만 부름 (Playwright는 한 스레드 전용)"""
+    n = 0
+    while not INPUT.empty() and n < 40:
+        n += 1
+        ev0 = INPUT.get_nowait()
+        try:
+            p = B.front if (B.front and not B.front.is_closed()) else B.page
+            if not p:
+                continue
+            vs = p.viewport_size or p.evaluate("() => ({width: innerWidth, height: innerHeight})")
+            t = ev0.get("t")
+            if t == "click":
+                x, y = float(ev0["x"]) * vs["width"], float(ev0["y"]) * vs["height"]
+                p.mouse.click(x, y, click_count=2 if ev0.get("dbl") else 1)
+            elif t == "text":
+                p.keyboard.insert_text(str(ev0.get("v", ""))[:200])
+            elif t == "key" and ev0.get("k") in KEYMAP:
+                p.keyboard.press(KEYMAP[ev0["k"]])
+            elif t == "wheel":
+                p.mouse.move(float(ev0.get("x", .5)) * vs["width"], float(ev0.get("y", .5)) * vs["height"])
+                p.mouse.wheel(0, max(-2000, min(2000, float(ev0.get("dy", 0)))))
+        except Exception as e:
+            log("화면 조작 실패: %s" % str(e)[:100])
+    if n:
+        time.sleep(0.15)
+        B.shot()
 
 # ───────────────────────── ERP 화면에서 쓰는 코드 ─────────────────────────
 JS_STATE = r"""() => {
@@ -932,7 +985,7 @@ def run_leave(p):
     job.d["result"]["notes"] = notes
 
     # 7) 사람 차례
-    job.step(6, "결재 양식 창에서 확인 후 상신을 직접 누릅니다")
+    job.step(6, "제조1-B 화면의 결재 양식에서 확인 후 상신을 직접 누릅니다" if HIDDEN_MODE else "결재 양식 창에서 확인 후 상신을 직접 누릅니다")
     B.window(True)
     try:
         gw.bring_to_front()
@@ -1061,10 +1114,11 @@ RUNNERS = {"leave": run_leave, "login": run_login}
 def worker():
     while True:
         try:
-            item = JOBS.get(timeout=0.7)
+            item = JOBS.get(timeout=0.15 if not INPUT.empty() else 0.3)
         except queue.Empty:
             item = None
         if item is None:
+            pump_input()
             if B.alive() and time.time() - SHOT["want"] < 4:
                 B.shot()
             continue
@@ -1106,7 +1160,7 @@ def status_json():
             j["elapsed"] = round(time.time() - j["t0"], 1)
         return {"app": "nb-agent", "ver": VER, "browser": STATE["browser"], "bname": STATE.get("bname") or ("오페라" if find_opera() else "크롬"), "login": STATE["login"], "hidden": STATE["hidden"],
                 "busy": STATE["busy"], "job": j, "logs": list(LOGS)[-40:], "shotAt": SHOT["at"],
-                "needLogin": bool(STATE.get("needLogin")), "loginMsg": STATE.get("loginMsg") or ""}
+                "needLogin": bool(STATE.get("needLogin")), "loginMsg": STATE.get("loginMsg") or "", "remote": HIDDEN_MODE}
 
 
 class H(BaseHTTPRequestHandler):
@@ -1221,6 +1275,13 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
         except Exception:
             return self._send(400, {"ok": False, "error": "내용을 읽지 못했습니다"})
+        if u.path == "/input":   # 제조1-B 화면(실시간 화면)에서 누른 것
+            evs = body.get("evs") or [body]
+            for e0 in evs[:40]:
+                if isinstance(e0, dict) and e0.get("t") in ("click", "text", "key", "wheel"):
+                    INPUT.put(e0)
+            SHOT["want"] = time.time()
+            return self._send(200, {"ok": True})
         if u.path == "/erplogin":   # 제조1-B 화면에서 넣은 ERP 아이디 · 비밀번호 → 작업 스레드가 로그인 칸에 넣음 (저장하지 않음 · 기록에 안 남김)
             if not STATE.get("needLogin"):
                 return self._send(200, {"ok": False, "error": "지금은 로그인할 차례가 아닙니다"})

@@ -3841,3 +3841,12 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp .aglf .agtest{margin:0}
 #pcotm.agp .aglm{margin:0;font-size:12px;color:var(--pcsub);min-height:16px}
 #pcotm.agp .aglm.r{color:var(--pcbad);font-weight:700}#pcotm.agp .aglm.g{color:var(--pcok);font-weight:700}
+/* 실시간 화면 직접 조작 */
+#pcotm.agp .agsv{position:relative;width:100%;height:100%;display:flex;align-items:flex-start;justify-content:center}
+#pcotm.agp .agsv img{display:block;width:100%;height:100%;object-fit:contain;object-position:top center;user-select:none;-webkit-user-drag:none}
+#pcotm.agp .agsv img:not([src]){visibility:hidden}
+#pcotm.agp .agsv.rc img{cursor:pointer}
+#pcotm.agp .agkb{position:absolute;left:0;top:0;width:1px;height:1px;opacity:0;border:0;padding:0;resize:none;pointer-events:none}
+#pcotm.agp .agsh{display:none;position:absolute;right:12px;bottom:12px;padding:6px 11px;border-radius:8px;background:rgba(17,17,19,.78);color:#fff;font-size:11.5px;font-weight:650;pointer-events:none}
+#pcotm.agp .agsv.rc .agsh{display:block}
+#pcotm.agp .agsv:focus-within{box-shadow:inset 0 0 0 2px var(--pcacc)}
