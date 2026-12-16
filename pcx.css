@@ -3853,3 +3853,4 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp .agdc .agdf .pcbtn{min-width:96px}
 #pcotm.agp .agdc h4{word-break:keep-all}
 #pcotm.agp .agdf .pcbtn:only-child{flex:1}
+#pcotm.agp .agidle .agwhy{margin-top:10px;color:var(--pcwarn);font-weight:700}

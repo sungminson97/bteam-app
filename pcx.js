@@ -3391,7 +3391,7 @@
       .catch(function () { AG.ok = false; AG.st = null; return null; });
   }
   function agTrack(s) {   // 최근 실행 기록 (이 PC에만)
-    var j = s && s.job; if (!j || j.kind !== "leave") return;
+    var j = s && s.job; if (!j || (j.kind !== "leave" && j.kind !== "overtime")) return;
     var r = AG.log.filter(function (x) { return x.id === j.id; })[0];
     if (!r) { r = { id: j.id, at: j.id, title: j.title }; AG.log.unshift(r); }
     var ch = r.state !== j.state || r.i !== j.i; r.state = j.state; r.i = j.i; r.n = j.steps.length; r.msg = j.msg || ""; r.title = j.title;
@@ -3399,6 +3399,8 @@
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
+    "1.4.0": ["작업 화면이 실시간 영상으로 바뀌어 끊김 없이 부드럽게 보입니다", "연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
+    "1.3.0": ["연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
     "1.2.1": ["작업 화면이 1.5배 선명해졌습니다", "화면을 누르면 바로 반응합니다 · 누른 결과가 곧바로 보입니다"],
     "1.2.0": ["크롬 새 창을 띄우지 않고 제조1-B 화면 안에서 모두 처리합니다", "아래 ERP 화면을 직접 눌러 조작할 수 있습니다 · 칸을 누른 뒤 바로 글자를 칠 수 있습니다", "ERP 로그인을 제조1-B 화면에서 바로 합니다 · 비밀번호는 저장하지 않습니다", "로그인을 기다리는 중에도 새 버전으로 바꿀 수 있습니다"],
     "1.1.7": ["에이전트 이름과 아이콘을 '1-B ERP 에이전트'(주황 ERP)로 바꿨습니다"]
@@ -3456,13 +3458,13 @@
     var me = myName(); if (!me) { toast("이름을 먼저 골라야 합니다", true); return; }
     var old = D.getElementById("pcotm"); if (old) old.parentNode.removeChild(old);
     var S = { t: "연차", a: agNextWork(), b: "", why: "", title: "", tEdit: false, test: false, tab: 0, mode: 0, job: "leave" };
-    try { if (localStorage.getItem("agJob") === "card") S.job = "card"; } catch (eJ) {}
+    try { var jb = localStorage.getItem("agJob"); if (jb === "card" || jb === "ot") S.job = jb; } catch (eJ) {}
     var lead = LEADERS.indexOf(me) >= 0, line = (lead ? [me] : [me, "고현우"]).concat(["천래경", "최동원"]);
     var ov = E("div", "agp"); ov.id = "pcotm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "에이전트 연차 신청"); ov.appendChild(bx);
     bx.setAttribute("aria-label", "에이전트 ERP 자동화");
     // 위 줄: ERP 자동화 · 작업(연차 신청 · 법인카드) · 실행/내역
     var hd = E("div", "agph"), ht = E("div", "agpt"); ht.appendChild(E("span", "cap", "에이전트")); var h3 = E("h3", null, "ERP 자동화"); ht.appendChild(h3);
-    var jobs = E("div", "agjobs"); [["leave", "연차 신청"], ["card", "법인카드"]].forEach(function (x) { var b = E("button"); b.type = "button"; b.dataset.k = x[0]; b.appendChild(E("b", null, x[1])); if (x[0] === "card") b.appendChild(E("small", null, "준비 중")); b.onclick = function () { if (S.job === x[0]) return; S.job = x[0]; S.tab = 0; S.mode = 0; try { localStorage.setItem("agJob", S.job); } catch (eJ) {} layout(); flowDraw(); }; jobs.appendChild(b); }); ht.appendChild(jobs);
+    var jobs = E("div", "agjobs"); [["leave", "연차 신청"], ["ot", "연장근로"], ["card", "법인카드"]].forEach(function (x) { var b = E("button"); b.type = "button"; b.dataset.k = x[0]; b.appendChild(E("b", null, x[1])); if (x[0] === "card") b.appendChild(E("small", null, "준비 중")); b.onclick = function () { if (S.job === x[0]) return; S.job = x[0]; S.tab = 0; S.mode = 0; try { localStorage.setItem("agJob", S.job); } catch (eJ) {} layout(); flowDraw(); }; jobs.appendChild(b); }); ht.appendChild(jobs);
     var seg = E("div", "agseg"); ["실행", "내역"].forEach(function (t, i) { var b = E("button", null, t); b.type = "button"; b.onclick = function () { S.mode = i; layout(); }; seg.appendChild(b); }); ht.appendChild(seg); hd.appendChild(ht);
     var vr = E("div", "agver"), vt = E("span"), upb = E("button", "otext", "지금 새 버전으로 바꾸기"); upb.type = "button"; upb.style.display = "none"; vr.appendChild(vt); vr.appendChild(upb); hd.appendChild(vr);
     var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
@@ -3498,9 +3500,90 @@
     var go = E("button", "pcbtn pri agrun", "실행"); go.type = "button";
     var tst = E("label", "agtest"), tcb = E("input"); tcb.type = "checkbox"; tst.appendChild(tcb); tst.appendChild(E("span", null, "시험만 해 보기 · 일수산정까지 하고 취소로 닫습니다 (저장 안 함)"));
     tcb.onchange = function () { S.test = tcb.checked; go.textContent = S.test ? "시험 실행" : "실행"; flowDraw(); };
+    // ── 연장근로 신청서 (토/일/휴일 · 양식 1036) — 예전 연장근로 창의 입력을 그대로 씀 · 에이전트가 양식을 열고 채움 ──
+    var OT_G = [["접속", [["gwlogin", "로그인 확인"], ["form", "양식 열기"]]], ["제목 · 본문", [["temp", "임시 저장 안내 닫기"], ["title", "제목"], ["body", "본문 (주 근로시간 · 시간 테이블)"]]],
+      ["수신 및 참조", [["ref_남희곤", "남희곤"], ["ref_인사/기획팀", "인사/기획팀"], ["ref_제조본부", "제조본부"]]], ["상신", [["final", "직접 확인 후 상신"]], 1]];
+    var OP = otLoad(), O = { date: otNextOff(), st: OP.st || "08:00", en: OP.en || "17:00", why: "", week: [], rows: [], name: me, otOver: null };
+    var OF = E("div", "agform");
+    var o1 = E("section", "ots"); o1.appendChild(E("h4", null, "연장 근무일"));
+    var or1 = E("div", "otrow"), odin = E("input", "otin"); odin.type = "date"; or1.appendChild(odin); var odtag = E("span", "ottag"); o1.appendChild(or1); o1.appendChild(odtag);
+    var oq = E("div", "otq"); o1.appendChild(oq); OF.appendChild(o1);
+    (function () { var k = addY(todayY(), 1), n = 0; for (var i = 0; i < 21 && n < 4; i++) { if (otOff(k)) { (function (kk) { var b = E("button", null, md(kk) + " " + otDw(kk) + (otHoli(kk) ? " · " + otHoli(kk) : "")); b.type = "button"; b.dataset.k = kk; b.onclick = function () { otSetDate(kk); }; oq.appendChild(b); })(k); n++; } k = addY(k, 1); } })();
+    var o2 = E("section", "ots"); o2.appendChild(E("h4", null, "근무 시간"));
+    var or2 = E("div", "otrow"), ost = E("select", "otin"), oen = E("select", "otin");
+    for (var mm0 = 300; mm0 <= 1440; mm0 += 30) { var x1 = E("option", null, otHm(mm0)); x1.value = otHm(mm0); ost.appendChild(x1); var x2 = E("option", null, otHm(mm0)); x2.value = otHm(mm0); oen.appendChild(x2); }
+    ost.value = O.st; oen.value = O.en; or2.appendChild(ost); or2.appendChild(E("span", "otdash", "~")); or2.appendChild(oen); o2.appendChild(or2); var ohtag = E("span", "ottag g"); o2.appendChild(ohtag);
+    o2.appendChild(E("p", "otnote", "12시~13시 점심, 18시~18시30분 저녁은 휴게시간으로 자동 표기하고 근로시간에서 뺍니다.")); OF.appendChild(o2);
+    var o3 = E("section", "ots"); o3.appendChild(E("h4", null, "연장 근무 사유"));
+    var owin = E("input", "otin wide"); owin.type = "text"; owin.maxLength = 80; owin.placeholder = "예: HH91-249 (긴급) Final Test 작업"; o3.appendChild(owin);
+    var orec = E("div", "otq"); (OP.why || []).slice(0, 5).forEach(function (w) { var b = E("button", null, w); b.type = "button"; b.onclick = function () { owin.value = w; O.why = w; otDraw(); }; orec.appendChild(b); }); if (orec.childNodes.length) o3.appendChild(orec);
+    OF.appendChild(o3);
+    var o4 = E("section", "ots"); o4.appendChild(E("h4", null, "주 근로시간")); o4.appendChild(E("p", "otnote", "평일은 8시간, 앱에 연차 · 공가를 넣은 날은 0, 반차는 그 시간입니다. 연장 근무일은 근무 시간으로 계산합니다. 모든 칸을 고칠 수 있습니다."));
+    var owk = E("div", "otwk"); o4.appendChild(owk); OF.appendChild(o4);
+    var o5 = E("section", "ots"); o5.appendChild(E("h4", null, "시간별 업무내용")); o5.appendChild(E("p", "otnote", "업무내용을 비워 두면 사유가 그대로 들어갑니다."));
+    var otbx = E("div", "ottb"); o5.appendChild(otbx); OF.appendChild(o5);
+    var o6 = E("section", "ots"); o6.appendChild(E("h4", null, "결재선"));
+    var olw = E("div", "otln"); line.forEach(function (n, i) { olw.appendChild(E("span", i === 0 ? "me" : "", pnm(n))); }); o6.appendChild(olw);
+    var odl = E("dl", "otdl"); [["합의", "남희곤"], ["수신 및 참조", "남희곤 · 인사/기획팀 · 제조본부"]].forEach(function (x) { odl.appendChild(E("dt", null, x[0])); odl.appendChild(E("dd", null, x[1])); }); o6.appendChild(odl);
+    o6.appendChild(E("p", "otnote", "결재선 · 합의는 양식에 미리 들어가 있습니다. 수신 및 참조는 에이전트가 넣습니다.")); OF.appendChild(o6);
+    function otSetDate(k) {
+      O.date = k; O.otOver = null;
+      O.week = otWeek(k).map(function (d) { if (d === k) return null; if (otOff(d)) return ""; var v = otCell(me, d); if (v == null || v === "") return 8; if (/^[\d.]+$/.test(v)) { var n = +v; return n > 0 && n < 8 ? n : 8; } return /^(토|일)$/.test(v) ? 8 : 0; });
+      otDraw();
+    }
+    function otDraw() {
+      O.st = ost.value; O.en = oen.value; O.why = owin.value.trim(); odin.value = O.date;
+      var a = otMin(O.st), b = otMin(O.en), bad = b <= a, keep = {};
+      O.rows.forEach(function (r) { keep[r.a + "-" + r.b] = r; });
+      O.rows = bad ? [] : otRows(a, b).map(function (r) { var k0 = keep[r.a + "-" + r.b]; if (k0) { r.lab = k0.lab; if (!r.brk) { r.job = k0.job; r.note = k0.note; } } return r; });
+      var hrs = bad ? 0 : otWork(O.rows), days = otWeek(O.date), di = days.indexOf(O.date);
+      O.week[di] = O.otOver != null && O.otOver !== "" ? O.otOver : hrs;
+      ohtag.textContent = bad ? "끝나는 시간이 시작보다 빠릅니다" : "휴게 빼고 " + otNum(hrs) + "시간"; ohtag.className = "ottag " + (bad ? "r" : "g");
+      var hol = otHoli(O.date); odtag.textContent = otDw(O.date) + "요일" + (hol ? " · " + hol : "") + (otOff(O.date) ? "" : " · 평일입니다 (평일 연장근로는 다른 양식입니다)"); odtag.className = "ottag " + (otOff(O.date) ? "g" : "r");
+      qa("button", oq).forEach(function (x) { x.classList.toggle("on", x.dataset.k === O.date); });
+      owk.innerHTML = "";
+      days.forEach(function (k, i) {
+        var c = E("div", "otd" + (k === O.date ? " on" : "") + (otOff(k) ? " off" : "")); c.appendChild(E("span", null, otDw(k) + " " + md(k)));
+        var inp = E("input"); inp.type = "text"; inp.inputMode = "decimal"; inp.value = O.week[i] === "" || O.week[i] == null ? "" : otNum(O.week[i]);
+        inp.oninput = function () { var v = inp.value.replace(/[^\d.]/g, ""); inp.value = v; O.week[i] = v === "" ? "" : +v; if (k === O.date) O.otOver = O.week[i]; otCum(); };
+        c.appendChild(inp); c.appendChild(E("small")); owk.appendChild(c);
+      });
+      otCum();
+      otbx.innerHTML = "";
+      if (!O.rows.length) otbx.appendChild(E("p", "otnote", "근무 시간을 다시 골라야 합니다."));
+      O.rows.forEach(function (r) {
+        var row = E("div", "ottr" + (r.brk ? " brk" : "")), tm = E("input", "tm"); tm.type = "text"; tm.maxLength = 20; tm.value = r.lab || (otLab(r.a) + " ~ " + otLab(r.b));
+        tm.oninput = function () { var v = tm.value.trim(); r.lab = v && v !== otLab(r.a) + " ~ " + otLab(r.b) ? v : ""; }; row.appendChild(tm);
+        if (r.brk) row.appendChild(E("span", "bk", r.brk));
+        else { var jj = E("input"); jj.type = "text"; jj.placeholder = O.why || "사유와 같습니다"; jj.value = r.job || ""; jj.oninput = function () { r.job = jj.value; }; row.appendChild(jj);
+          var nt = E("input", "nt"); nt.type = "text"; nt.placeholder = "비고"; nt.value = r.note || ""; nt.oninput = function () { r.note = nt.value; }; row.appendChild(nt); }
+        otbx.appendChild(row);
+      });
+      if (S.job === "ot" && SV) flowDraw();   // 처음 그릴 때(화면 준비 전)는 건너뜀
+    }
+    function otCum() { var cum = 0; qa(".otd", owk).forEach(function (c, i) { var v = O.week[i], sm = q("small", c); if (v === "" || v == null || isNaN(+v)) sm.textContent = ""; else { cum += +v; sm.textContent = "누적 " + otNum(cum); } c.classList.toggle("over", cum > 52 && v !== "" && v != null); }); }
+    odin.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(odin.value)) otSetDate(odin.value); };
+    ost.onchange = oen.onchange = function () { O.otOver = null; otDraw(); };
+    owin.oninput = function () { O.why = owin.value.trim(); qa(".ottr input:not(.nt):not(.tm)", otbx).forEach(function (x) { x.placeholder = O.why || "사유와 같습니다"; }); if (S.job === "ot" && SV) flowDraw(); };
+    function otStart() {
+      O.why = owin.value.trim();
+      if (!O.why) { S.tab = 0; flowDraw(); try { owin.focus(); } catch (eF) {} toast("연장 근무 사유를 넣어야 합니다", true); return; }
+      if (!O.rows.length) { toast("근무 시간을 다시 골라야 합니다", true); return; }
+      var title = otTitle(O), html = otHtml({ date: O.date, why: O.why, week: O.week, rows: O.rows, name: me });
+      agDlg({ cap: "연장근로 신청서 (토/일/휴일)", title: title, text: "전자결재 양식을 열고 제목 · 본문 · 수신 및 참조까지 채웁니다. 마지막 상신은 아래 화면에서 직접 누릅니다.",
+        rows: [["근무일", agDot(O.date) + " (" + otDw(O.date) + ")" + (otHoli(O.date) ? " · " + otHoli(O.date) : "")], ["근무 시간", O.st + " ~ " + O.en + " · " + ohtag.textContent], ["사유", O.why], ["수신 및 참조", "남희곤 · 인사/기획팀 · 제조본부"], ["마지막 상신", "직접 누릅니다", "acc"]],
+        buttons: [{ t: "취소" }, { t: "진행", pri: 1, fn: function () {
+          var w0 = (OP.why || []).filter(function (x) { return x !== O.why; }); w0.unshift(O.why); OP.why = w0.slice(0, 8); OP.st = O.st; OP.en = O.en; otSaveP(OP);
+          go.disabled = true;
+          agFetch("/overtime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: title, html: html, url: otFormUrl() }) })
+            .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; return; } AG.live = null; S.tab = 1; setTimeout(function () { agStatus().then(function (s0) { if (s0 && s0.job) AG.live = s0.job.id; draw(); poll(); }); }, 400); toast("에이전트가 연장근로 신청서를 채우기 시작했습니다"); })
+            .catch(function () { toast("에이전트에 연결하지 못했습니다", true); go.disabled = false; AG.ok = false; flowDraw(); });
+        } }] });
+    }
+    otSetDate(O.date);
     function half() { return AG_TYPES.filter(function (o) { return o[0] === S.t; })[0][1] < 1; }
     var shotT = 0, shotImg = null, polT = 0, closed = false, lastKey = "";
-    function curJob() { var s = AG.st, j = s && s.job && s.job.kind === "leave" && (!AG.live || s.job.id === AG.live) ? s.job : null; if (j && !AG.live && j.state !== "running") j = null; return j; }
+    function curJob() { var s = AG.st, kd = S.job === "ot" ? "overtime" : "leave", j = s && s.job && s.job.kind === kd && (!AG.live || s.job.id === AG.live) ? s.job : null; if (j && !AG.live && j.state !== "running") j = null; return j; }
     function layout() {
       qa("button", jobs).forEach(function (b) { b.classList.toggle("on", b.dataset.k === S.job); });
       qa("button", seg).forEach(function (b, i) { b.classList.toggle("on", i === S.mode); });
@@ -3542,11 +3625,11 @@
       var n = ((AG.st && AG.st.logs) || []).length, names = ["신청", "워크플로우", "기록 " + n];
       if (tabs.children.length !== 3) { tabs.innerHTML = ""; names.forEach(function (t, i) { var b = E("button"); b.type = "button"; b.onclick = function () { S.tab = i; flowDraw(); }; tabs.appendChild(b); }); }
       qa("button", tabs).forEach(function (b, i) { b.textContent = names[i]; b.classList.toggle("on", i === S.tab); });
-      pane.innerHTML = ""; pane.appendChild([F, WF, LG][S.tab]);
+      pane.innerHTML = ""; pane.appendChild([S.job === "ot" ? OF : F, WF, LG][S.tab]);
     }
     function flowDraw() {
       if (S.job === "card") { cardDraw(); return; }
-      var s = AG.st, j = curJob(), test = j ? /^\[시험\]/.test(j.title) : S.test, G = agGroups(test, lead), M = agMarks(j);
+      var s = AG.st, j = curJob(), isOt = S.job === "ot", test = isOt ? false : j ? /^\[시험\]/.test(j.title) : S.test, G = isOt ? OT_G : agGroups(test, lead), M = agMarks(j);
       var key = (j ? j.id + ":" + j.state : "") ; if (j && key !== lastKey && j.state === "running") S.tab = 1; lastKey = key;
       verDraw(); tabsDraw(j);
       // 진행 막대
@@ -3556,7 +3639,7 @@
       pgL.textContent = !j ? "대기 — " + G.length + "단계 계획" : run ? "진행 중 — " + (G[nowG] ? G[nowG][0] : "") : fin ? (test ? "시험 완료" : "상신만 남았습니다") : (TAG[j.state] || "멈춤") + " — " + (G[nowG] ? G[nowG][0] : "");
       pgR.textContent = dn + "/" + all + " · " + Math.round(all ? dn / all * 100 : 0) + "%";
       trkI.style.width = (all ? dn / all * 100 : 0) + "%"; prog.className = "agprog" + (j && !run && !fin ? " bad" : fin ? " fin" : "");
-      var est = test ? 18 : 30, el = j ? Math.max(0, Date.now() / 1000 - j.t0) : 0;
+      var est = isOt ? 20 : test ? 18 : 30, el = j ? Math.max(0, Date.now() / 1000 - j.t0) : 0;
       pgS.textContent = !j ? "예상 약 " + est + "초" + (test ? " · 저장하지 않습니다" : " · 마지막 상신만 직접 누릅니다") : run ? "지난 시간 " + Math.round(el) + "초 · 남은 시간 약 " + Math.max(3, Math.round(est - el)) + "초" : "걸린 시간 " + (j.times && j.times.length ? Math.round(j.times.reduce(function (a, b) { return a + b; }, 0)) : Math.round(el)) + "초";
       // 워크플로우 목록
       WF.innerHTML = ""; var prevT = 0;
@@ -3603,7 +3686,7 @@
       }
       if (!j) { view.innerHTML = ""; view.className = "agview"; shotImg = null; }   // 작업 화면(직접 조작)은 그대로 두어 입력 중 포커스가 안 풀리게 함
       strip.innerHTML = ""; strip.style.display = "none";
-      wurl.textContent = j && j.i >= 5 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
+      wurl.textContent = S.job === "ot" ? "uc.ninebell.co.kr · 전자결재 연장근로 신청서(토/일/휴일)" : j && j.i >= 5 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
       function idle(h, p, sm) { view.classList.add("idle"); var w = E("div", "agidle"); w.appendChild(E("h4", null, h)); if (p) w.appendChild(E("p", null, p)); if (sm) w.appendChild(E("small", null, sm)); view.appendChild(w); return w; }
       function pill(t, c) { wst.textContent = t; wst.className = "agws" + (c ? " " + c : ""); }
       if (AG.perm === "prompt" && !AG.ok) {
@@ -3635,16 +3718,20 @@
       }
       if (!j) {
         pill(AG.ok ? (s && s.busy ? "다른 작업 중" : "대기") : "확인 중");
-        var w3 = idle("에이전트 실행", "오른쪽 신청에서 휴가 종류와 기간을 고른 뒤 실행을 누릅니다. 에이전트가 ERP 근태신청부터 결재 양식까지 채우고, 마지막 상신만 직접 누릅니다.", "약 30초 · 시험은 약 18초이고 저장하지 않습니다");
-        var sel = E("div", "agsel"); sel.appendChild(E("span", null, "신청 내용")); sel.appendChild(E("b", null, S.title || agTitle(S.t, S.a, S.b))); w3.appendChild(sel);
-        w3.appendChild(go); w3.appendChild(tst); return;
+        var w3 = S.job === "ot"
+          ? idle("에이전트 실행", "오른쪽 신청에서 근무일 · 시간 · 사유를 넣고 실행을 누릅니다. 에이전트가 전자결재 연장근로 신청서(토/일/휴일)를 열고 제목 · 본문 · 수신 및 참조까지 채우며, 마지막 상신만 직접 누릅니다.", "약 20초 · 결재선은 양식에 미리 들어가 있습니다")
+          : idle("에이전트 실행", "오른쪽 신청에서 휴가 종류와 기간을 고른 뒤 실행을 누릅니다. 에이전트가 ERP 근태신청부터 결재 양식까지 채우고, 마지막 상신만 직접 누릅니다.", "약 30초 · 시험은 약 18초이고 저장하지 않습니다");
+        var sel = E("div", "agsel"); sel.appendChild(E("span", null, "신청 내용")); sel.appendChild(E("b", null, S.job === "ot" ? otTitle(O) : S.title || agTitle(S.t, S.a, S.b))); w3.appendChild(sel);
+        go.disabled = S.job === "ot" ? (!AG.ok || !!(s && s.busy) || !O.rows.length) : go.disabled;
+        w3.appendChild(go); if (S.job !== "ot") w3.appendChild(tst); else if (!O.why) w3.appendChild(E("small", "agwhy", "연장 근무 사유를 넣어야 실행할 수 있습니다"));
+        return;
       }
       var notes = (j.result && j.result.notes) || [];
       pill(run ? "진행 중" : fin ? (test ? "시험 완료" : "상신 대기") : TAG[j.state] || j.state, run ? "b" : fin ? (notes.length && !test ? "w" : "g") : "r");
       strip.style.display = ""; strip.className = "agstrip " + (run ? "" : fin ? (notes.length && !test ? "w" : "g") : "r");
       var st0 = E("div"), bal = j.result && j.result.balance, info = [];
       if (bal && bal.left != null) info.push("ERP 잔여 연차 " + fnumA(bal.left) + "일"); if (j.result && j.result.days != null) info.push("일수산정 " + fnumA(j.result.days) + "일");
-      st0.appendChild(E("b", null, run ? (j.sub || j.steps[j.i]) : fin ? (test ? "시험을 마쳤습니다" : "결재 양식 창에서 확인 후 상신을 직접 누릅니다") : (j.msg || "멈췄습니다")));
+      st0.appendChild(E("b", null, run ? (j.sub || j.steps[j.i]) : fin ? (test ? "시험을 마쳤습니다" : s && s.remote ? "아래 화면에서 결재 양식을 확인하고 상신을 직접 누릅니다" : "결재 양식 창에서 확인 후 상신을 직접 누릅니다") : (j.msg || "멈췄습니다")));
       if (!run && j.msg && (fin || notes.length)) st0.appendChild(E("span", null, (fin ? j.msg : "") + (info.length ? " · " + info.join(" · ") : "")));
       else if (info.length) st0.appendChild(E("span", null, info.join(" · ")));
       strip.appendChild(st0);
@@ -3656,7 +3743,9 @@
       if (run && s && s.needLogin) { strip.className = "agstrip lg"; strip.appendChild(LF); lfMsg.textContent = s.loginMsg ? s.loginMsg + "." : ""; setTimeout(function () { try { (lfId.value ? lfPw : lfId).focus(); } catch (eF) {} }, 50); }
       if (notes.length && !test) notes.forEach(function (n) { strip.appendChild(E("p", "agn", n + ".")); });
       if (SV.parentNode !== view) { view.innerHTML = ""; view.className = "agview shot"; view.appendChild(SV); }
-      SV.classList.toggle("rc", !!(s && s.remote)); shotImg = SI; shot(true);
+      SV.classList.toggle("rc", !!(s && s.remote)); shotImg = SI;
+      if (s && s.stream) { if (SI.dataset.live !== AG.tok) { SI.dataset.live = AG.tok; SI.src = agUrl("/stream.mjpg") + "&t=" + Date.now(); } }   // 실시간 영상 (연결 하나로 계속 받음)
+      else shot(true);
     }
     function cardDraw() {   // 법인카드: Smart PM 결의서입력 흐름 기준 6단계 18항목 · ERP 결의서입력 화면을 확인한 뒤 열림
       var CG = [["접속", ["로그인", "회계 사용자 확인", "결의서입력 이동"]], ["결의서 준비", ["결의구분 카드", "상세행 추가", "회계일 월말", "증빙유형 법인카드", "승인내역 창 열기"]],
@@ -3746,7 +3835,7 @@
       var x = (e.clientX - ox) / w, y = (e.clientY - oy) / h; return x < 0 || y < 0 || x > 1 || y > 1 ? null : { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };
     }
     function rcSend(ev0) { if (!(AG.st && AG.st.remote)) return; rcQ.push(ev0); rcT = Date.now(); clearTimeout(rcTm); rcTm = setTimeout(rcFlush, ev0.t === "text" ? 60 : 10); }
-    function rcFlush() { if (!rcQ.length) return; var b = rcQ; rcQ = []; agFetch("/input", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ evs: b }) }).then(function () { shot(true); clearTimeout(polT); polT = setTimeout(poll, 300); }).catch(function () {}); }   // 에이전트가 넣고 새로 찍은 뒤 답하므로 바로 받음
+    function rcFlush() { if (!rcQ.length) return; var b = rcQ; rcQ = []; agFetch("/input", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ evs: b }) }).then(function () { shot(true); clearTimeout(polT); polT = setTimeout(poll, 300); }).catch(function () {}); }   // 실시간 영상이면 화면은 저절로 바뀜
     SI.onmousedown = function (e) { if (!(AG.st && AG.st.remote)) return; e.preventDefault(); var p0 = rcPos(e); if (p0) rcSend({ t: "click", x: p0.x, y: p0.y, dbl: e.detail === 2 }); setTimeout(function () { try { SK.focus({ preventScroll: true }); } catch (eF) {} }, 0); };
     SV.addEventListener("wheel", function (e) { if (!(AG.st && AG.st.remote)) return; e.preventDefault(); var p0 = rcPos(e) || { x: .5, y: .5 }; rcSend({ t: "wheel", x: p0.x, y: p0.y, dy: Math.round(e.deltaY) }); }, { passive: false });
     var rcComp = false;
@@ -3757,8 +3846,9 @@
       if (e.isComposing || e.keyCode === 229) return;
       if (/^(Enter|Backspace|Tab|Delete|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End|PageUp|PageDown)$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); rcSend({ t: "key", k: e.key }); }
     });
-    function shot(force) {   // 에이전트 화면 캡처 (작업 중 · 직접 조작 중일 때 화면이 바뀌면 받음)
-      if (!shotImg || !AG.ok) return;
+    SI.onerror = function () { if (SI.dataset.live) { SI.dataset.live = ""; setTimeout(function () { if (!closed && AG.st && AG.st.stream) flowDraw(); }, 1000); } };   // 영상이 끊기면 1초 뒤 다시 붙음
+    function shot(force) {   // 에이전트 화면 캡처 (예전 에이전트용 · 실시간 영상이 있으면 안 씀)
+      if (!shotImg || !AG.ok || (AG.st && AG.st.stream)) return;
       var s = AG.st; if (!force && !(s && (s.busy || s.remote))) return;
       if (s && s.shotAt && s.shotAt === shotT && !force) return;
       shotT = s ? s.shotAt : 0;
@@ -3799,6 +3889,7 @@
     function start(skipVer) {
       var title = (S.title || agTitle(S.t, S.a, S.b)).trim();
       if (!skipVer && agOld()) { verDlg(start); return; }   // 새 버전이 있으면 먼저 바꾸라고 안내
+      if (S.job === "ot") { otStart(); return; }
       if (!S.test && !S.ok1) {   // 실제 신청 확인 (브라우저 기본 확인 창 대신 이 화면 안의 창)
         agDlg({ cap: "실제 신청", title: title, text: "ERP에 휴가신청서를 실제로 만들고 결재상신까지 누릅니다. 결재 양식의 마지막 상신은 직접 누릅니다.",
           rows: [["휴가", S.t + " · " + (S.a === S.b ? agDot(S.a) : agDot(S.a) + " ~ " + agDot(S.b))], ["사유", S.why || "개인사유"], ["결재선", line.map(pnm).join(" → ")], ["마지막 상신", "직접 누릅니다", "acc"]],
@@ -3828,7 +3919,7 @@
     })(0);   // 창을 열 때 예전 버전이면 한 번 크게 알림
     var nv = q('.nv[data-k="agl"]', rail); qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b === nv); });
     function key(e) { if (e.key === "Escape" && !q(".agdlg", bx) && e.target !== SK && !(e.target && e.target.closest && e.target.closest(".aglf"))) { e.stopPropagation(); close(); } }
-    function close() { closed = true; clearTimeout(polT); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
+    function close() { closed = true; clearTimeout(polT); try { SI.dataset.live = ""; SI.removeAttribute("src"); } catch (eC) {}  D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
     xb.onclick = function () { close(); }; D.addEventListener("keydown", key, true);
   }
   function fnumA(n) { n = Math.round(+n * 100) / 100; return String(n); }   // 연차 일수 표시 (0.25 · 0.5 · 1)

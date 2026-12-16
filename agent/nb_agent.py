@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.2.1 (2026-12-16)"
+VER = "1.4.0 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -88,7 +88,8 @@ LOCK = threading.RLock()
 LOGS = deque(maxlen=80)
 JOBS = queue.Queue()
 STATE = {"job": None, "login": None, "browser": False, "hidden": False, "busy": False}
-SHOT = {"jpg": b"", "at": 0.0, "want": 0.0}
+SHOT = {"jpg": b"", "at": 0.0, "want": 0.0, "n": 0}
+FRAME_CV = threading.Condition()
 STOP = threading.Event()
 CUR = {"job": None}
 
@@ -163,6 +164,8 @@ class Browser:
     """작업 스레드 하나만 브라우저를 만집니다 (Playwright 동기 방식은 한 스레드 전용)."""
 
     def __init__(self):
+        self.sc = None
+        self.sc_page = None
         self.pw = None
         self.ctx = None
         self.page = None      # ERP 탭
@@ -302,6 +305,7 @@ class Browser:
             pass
 
     def close(self):
+        self.sc, self.sc_page = None, None
         try:
             if self.br:
                 self.br.close()
@@ -321,9 +325,57 @@ class Browser:
         with LOCK:
             STATE["browser"] = False
 
+    def cast(self):
+        """2026-12-16 실시간 영상: 크롬이 화면이 바뀔 때마다 보내 주는 프레임(스크린캐스트)을 받아 앱에 그대로 흘려보냄 → 사진을 찍어 보내던 방식보다 훨씬 부드러움"""
+        p = self.front if (self.front and not self.front.is_closed()) else self.page
+        if not p or (self.sc_page is p and self.sc):
+            return bool(p)
+        try:
+            if self.sc:
+                try:
+                    self.sc.send("Page.stopScreencast")
+                    self.sc.detach()
+                except Exception:
+                    pass
+            s0 = self.ctx.new_cdp_session(p)
+
+            def frame(ev0, s0=s0):
+                try:
+                    b = base64.b64decode(ev0["data"])
+                    with FRAME_CV:
+                        SHOT["jpg"] = b
+                        SHOT["at"] = time.time()
+                        SHOT["n"] = SHOT.get("n", 0) + 1
+                        FRAME_CV.notify_all()
+                    s0.send("Page.screencastFrameAck", {"sessionId": ev0["sessionId"]})
+                except Exception:
+                    pass
+            s0.on("Page.screencastFrame", frame)
+            s0.send("Page.startScreencast", {"format": "jpeg", "quality": 82, "maxWidth": 2400, "maxHeight": 1600, "everyNthFrame": 1})
+            self.sc, self.sc_page = s0, p
+            return True
+        except Exception as e:
+            log("실시간 화면 시작 실패: %s" % str(e)[:100])
+            self.sc, self.sc_page = None, None
+            return False
+
+    def pump(self, ms=100):
+        """Playwright가 크롬에서 오는 프레임 · 알림을 처리할 틈을 줌 (time.sleep 대신)"""
+        try:
+            p = self.front if (self.front and not self.front.is_closed()) else self.page
+            if p:
+                self.cast()
+                p.wait_for_timeout(ms)
+                return
+        except Exception:
+            pass
+        time.sleep(ms / 1000)
+
     def shot(self):
         p = self.front if (self.front and not self.front.is_closed()) else self.page
         if not p:   # 창을 화면 밖에 둬도 계속 그려지므로 숨김 상태에서도 찍음 (2026-12-16)
+            return
+        if self.cast() and time.time() - SHOT["at"] < 3:   # 실시간 영상이 돌고 있으면 사진은 안 찍음
             return
         try:
             b = p.screenshot(type="jpeg", quality=86, timeout=3000)   # 2026-12-16 화질 올림 (60 → 86 · 1.5배 선명하게 켬)
@@ -373,8 +425,8 @@ class Browser:
             if time.time() - SHOT["want"] < 4:
                 self.shot()
             t1 = time.time() + every
-            while time.time() < t1:   # 기다리는 동안에도 제조1-B 화면에서 누른 것을 바로 처리
-                time.sleep(0.1)
+            while time.time() < t1:   # 기다리는 동안에도 제조1-B 화면에서 누른 것을 바로 처리 · 영상 프레임도 받음
+                self.pump(80)
                 if not INPUT.empty():
                     pump_input()
         raise TimeoutError(what or "시간 초과")
@@ -1112,19 +1164,130 @@ def run_login(p):
     job.end("done", "ERP에 로그인되어 있습니다. 이 창은 닫지 않고 둡니다.")
 
 
-RUNNERS = {"leave": run_leave, "login": run_login}
+# ───────────────────────── 연장근로 신청서 (토/일/휴일 · 전자결재 양식 1036) ─────────────────────────
+OT_STEPS = ["전자결재 접속 · 로그인 확인", "양식 열기", "제목 · 본문 넣기", "수신 및 참조", "확인 후 상신 (직접)"]
+OT_REFS = [{"q": "남희곤", "id": "남희곤", "label": "남희곤"}, {"q": "인사", "id": "ERP10_1000_D2006", "label": "인사/기획팀"}, {"q": "제조본부", "id": "ERP10_1000_D2500", "label": "제조본부"}]
+
+JS_OT_STATE = r"""() => {
+  const a = [...document.querySelectorAll("input[maxlength='200']")];
+  let ti = null;
+  for (const i of a) { const tr = i.closest('tr'); const c = tr && tr.querySelector('th,td'); if (c && /제\s*목/.test(c.innerText)) { ti = i; break; } }
+  if (!ti) ti = a[0] || null;
+  const f = document.querySelector("iframe[id^='editorView']") || document.querySelector('iframe');
+  let len = 0, has = false;
+  try { const w = f && f.contentWindow; has = !!(w && w.fnSetEditorHTMLCode); len = has ? w.fnGetEditorHTMLCode(false, 0).length : 0; } catch (e) {}
+  const t = document.body ? document.body.innerText : '';
+  return { ready: !!ti && has && len > 500, title: ti ? ti.value : null, login: /LOG\s*IN/.test(t) && !ti, len: len, url: location.href,
+           chips: [...document.querySelectorAll("[class*='OBTAutoCompleteChips_item']")].map(e => e.innerText.trim()) };
+}"""
+
+JS_OT_BODY = r"""(html) => {
+  const f = document.querySelector("iframe[id^='editorView']") || document.querySelector('iframe');
+  const w = f && f.contentWindow; if (!w || !w.fnSetEditorHTMLCode) return false;
+  w.fnSetEditorHTMLCode(html, false, 0);
+  return w.fnGetEditorHTMLCode(false, 0).indexOf('연장 근무 사유') >= 0;
+}"""
+
+
+def run_overtime(p):
+    title = str(p.get("title") or "").strip()
+    html = str(p.get("html") or "")
+    url = str(p.get("url") or "")
+    if os.environ.get("NB_OT_URL"):   # 시험용 (모의 양식)
+        url = os.environ["NB_OT_URL"]
+    elif not url.startswith("https://uc.ninebell.co.kr/"):
+        url = ""
+    if not title or "연장 근무 사유" not in html or not url:
+        raise RuntimeError("신청 내용이 올바르지 않습니다. 제조1-B에서 다시 실행합니다.")
+    job = Job("overtime", title, OT_STEPS)
+    job.d["result"] = {"title": title}
+    job.step(0)
+    B.ensure()
+    pg = B.page
+    B.front = pg
+    pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+    st = B.wait(lambda: (lambda s: s if (s["ready"] or s["login"] or s["title"] is not None) else None)(ev(pg, JS_OT_STATE)), 40, what="전자결재 화면이 열리지 않았습니다.")
+    if st["login"]:
+        with LOCK:
+            STATE["needLogin"] = True
+            STATE["loginMsg"] = ""
+        job.sub("제조1-B 화면에서 아이디 · 비밀번호를 넣고 로그인합니다 (처음 한 번)")
+        log("전자결재 로그인이 필요합니다. 제조1-B 화면에서 로그인합니다.")
+
+        def logged():
+            req = LOGIN_REQ.pop("r", None)
+            if req:
+                erp_login(pg, req)
+            s = ev(pg, JS_OT_STATE)
+            if s["title"] is not None or s["ready"]:
+                return True
+            if not s["login"] and "formId=1036" not in s["url"] and not os.environ.get("NB_OT_URL"):
+                pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+            return False
+        try:
+            B.wait(logged, 600, every=1, what="10분 안에 로그인하지 않아 멈췄습니다.")
+        finally:
+            with LOCK:
+                STATE["needLogin"] = False
+    with LOCK:
+        STATE["loginMsg"] = ""
+    job.mark("gwlogin")
+    job.step(1)
+
+    def ready():
+        ev(pg, JS_GW_SKIPTEMP)
+        s = ev(pg, JS_OT_STATE)
+        return s if s["ready"] else None
+    B.wait(ready, 45, every=0.5, what="양식을 다 불러오지 못했습니다. 아래 화면에서 직접 확인합니다.")
+    job.mark("form")
+    time.sleep(0.8)
+    if ev(pg, JS_GW_SKIPTEMP):
+        log("임시 저장 본문 안내를 취소로 닫았습니다.")
+    job.mark("temp")
+    job.step(2)
+    if not ev(pg, JS_GW_TITLE, title):
+        raise RuntimeError("제목을 넣지 못했습니다. 제목은 직접 넣습니다: " + title)
+    job.mark("title")
+    if not ev(pg, JS_OT_BODY, html):
+        raise RuntimeError("본문을 넣지 못했습니다. 아래 화면에서 확인합니다.")
+    time.sleep(1.5)   # 양식이 늦게 기본 내용을 다시 넣는 경우가 있어 한 번 더 확인
+    ev(pg, JS_GW_SKIPTEMP)
+    s = ev(pg, JS_OT_STATE)
+    if s["title"] != title:
+        ev(pg, JS_GW_TITLE, title)
+    ev(pg, JS_OT_BODY, html)
+    job.mark("body")
+    job.step(3)
+    miss = []
+    for ref in OT_REFS:
+        try:
+            rr = pg.evaluate(JS_GW_REF, ref)
+        except Exception:
+            rr = "err"
+        if rr in ("had", "added", "clicked"):
+            job.mark("ref_" + ref["label"])
+        else:
+            miss.append(ref["label"])
+    notes = ["수신 및 참조 %s은(는) 직접 넣어야 합니다" % " · ".join(miss)] if miss else []
+    job.d["result"]["notes"] = notes
+    job.step(4, "아래 화면에서 결재선 · 내용을 확인하고 상신을 직접 누릅니다")
+    B.shot()
+    job.end("done", "연장근로 신청서를 채웠습니다. " + (" · ".join(notes) + ". " if notes else "") + "확인 후 상신을 직접 누릅니다.")
+
+
+RUNNERS = {"leave": run_leave, "login": run_login, "overtime": run_overtime}
 
 
 def worker():
     while True:
         try:
-            item = JOBS.get(timeout=0.15 if not INPUT.empty() else 0.3)
+            item = JOBS.get(timeout=0.02 if B.alive() else 0.3)
         except queue.Empty:
             item = None
         if item is None:
             pump_input()
-            if B.alive() and time.time() - SHOT["want"] < 4:
-                B.shot()
+            if B.alive():
+                B.pump(120)   # 쉬는 동안에도 영상 프레임을 계속 받음
             continue
         kind, payload = item
         if kind == "noop":
@@ -1167,7 +1330,7 @@ def status_json():
             j["elapsed"] = round(time.time() - j["t0"], 1)
         return {"app": "nb-agent", "ver": VER, "browser": STATE["browser"], "bname": STATE.get("bname") or ("오페라" if find_opera() else "크롬"), "login": STATE["login"], "hidden": STATE["hidden"],
                 "busy": STATE["busy"], "job": j, "logs": list(LOGS)[-40:], "shotAt": SHOT["at"],
-                "needLogin": bool(STATE.get("needLogin")), "loginMsg": STATE.get("loginMsg") or "", "remote": HIDDEN_MODE}
+                "needLogin": bool(STATE.get("needLogin")), "loginMsg": STATE.get("loginMsg") or "", "remote": HIDDEN_MODE, "stream": True}
 
 
 class H(BaseHTTPRequestHandler):
@@ -1231,6 +1394,26 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, html, "text/html; charset=utf-8")
         if u.path == "/status":
             return self._send(200, status_json())
+        if u.path == "/stream.mjpg":   # 실시간 영상 (MJPEG) — 앱의 <img>가 연결을 열어 두고 새 프레임을 바로 받음
+            self.send_response(200)
+            self._cors()
+            self.send_header("Content-Type", "multipart/x-mixed-replace; boundary=nbframe")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            last = -1
+            try:
+                while True:
+                    with FRAME_CV:
+                        if SHOT.get("n", 0) == last:
+                            FRAME_CV.wait(15)
+                        b, last = SHOT["jpg"], SHOT.get("n", 0)
+                    if not b:
+                        time.sleep(0.2)
+                        continue
+                    self.wfile.write(b"--nbframe\r\nContent-Type: image/jpeg\r\nContent-Length: %d\r\n\r\n" % len(b) + b + b"\r\n")
+                    self.wfile.flush()
+            except Exception:
+                return
         if u.path == "/screen.jpg":
             SHOT["want"] = time.time()
             with LOCK:
@@ -1277,7 +1460,7 @@ class H(BaseHTTPRequestHandler):
         q = parse_qs(u.query)
         if not self._auth(q):
             return self._send(401, {"ok": False, "error": "열쇠가 맞지 않습니다"})
-        n = min(int(self.headers.get("Content-Length") or 0), 20000)
+        n = min(int(self.headers.get("Content-Length") or 0), 400000)
         try:
             body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
         except Exception:
@@ -1305,6 +1488,11 @@ class H(BaseHTTPRequestHandler):
             LOGIN_REQ["r"] = {"id": uid, "pw": pw}
             with LOCK:
                 STATE["loginMsg"] = "로그인하는 중입니다"
+            return self._send(200, {"ok": True})
+        if u.path == "/overtime":
+            if STATE["busy"]:
+                return self._send(200, {"ok": False, "error": "다른 작업이 진행 중입니다"})
+            JOBS.put(("overtime", body))
             return self._send(200, {"ok": True})
         if u.path == "/leave":
             if STATE["busy"]:
