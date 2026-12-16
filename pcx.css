@@ -3674,3 +3674,13 @@ html.pcx #ncrt .hplt td.ok{color:var(--pcok,#16a34a);font-weight:750}
 html.pcx #ncrt .nsre{height:34px;border-radius:9px;border-color:var(--pcline)}
 html.pcx #ncrt .nsre:hover{border-color:var(--pcacc);color:var(--pcacc)}
 @media (max-width:1180px){html.pcx #ncrt .nsg{grid-template-columns:minmax(0,1fr)}}
+html.pcx #nsov .box{max-width:640px!important;width:min(640px,92vw)!important;overflow-y:auto}
+html.pcx #nsov .nsdf>div{background:var(--pcpane)}
+html.pcx #nsov .nsdf,html.pcx #nsov .nsdfl,html.pcx #nsov .nsdl>div,html.pcx #nsov .nsds,html.pcx #nsov .nsdb button{border-color:var(--pcline)}
+html.pcx #nsov .nsdf{background:var(--pcline)}
+html.pcx #nsov .nsdb button.pri{background:var(--pcacc);border-color:var(--pcacc)}
+html.pcx #nsov .nsdst>div.at{border-color:var(--pcacc)}
+html.pcx #nsov .nsdst .c i{background:var(--pcacc);border-color:var(--pcacc)}
+html.pcx #ncrt .hplt tr.nsrow:hover td{background:var(--pchl)}
+html.pcx #ncrt .hplt tr.nsrow:focus-visible td{background:var(--pchl);outline:none}
+html.pcx #nsov .nsdh h3{font-size:22px!important;font-weight:850!important;margin:2px 0 0!important}

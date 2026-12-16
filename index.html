@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-16-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-16-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -83,7 +83,7 @@ var REV_ON = false;
     try {
       var x = on(new Date());
       try { if (localStorage.getItem("xmasPreview") === "1") x = true; } catch (e) {}
-      if (window.PCX) { document.documentElement.classList.toggle("pcxm", x); x = false; }   // 💻 PC는 따로 (pcxm · pcx.css) · 꾸미기에서 끌 수 있음
+      if (window.PCX) { var xo = false; try { xo = localStorage.getItem("pcxmLast") === "0"; } catch (e) {} document.documentElement.classList.toggle("pcxm", x && !xo); x = false; }   // 💻 PC는 따로 (pcxm · pcx.css) · 꾸미기에서 끄면 처음부터 안 보임 (pcxmLast · pcx.js)
       if (window.REV_ON) x = false;   // 🆕 새 디자인(REV)에서는 크리스마스 꾸미기 없음
       document.documentElement.classList.toggle("xmas", x);
     } catch (e) {}
@@ -4292,6 +4292,48 @@ html.rev #sched li>span{white-space:nowrap}
 @media (max-width:380px){html.rev #app .mepill i{display:none}html.rev #app .mepill{gap:0;padding-left:0}html.rev #app #ncrbtn{width:30px}html.rev #app #srchbtn,html.rev #app #ref{padding:0 9px}}
 @media (max-width:380px){html.rev #ver{display:none}}
 html.rev #app .mepill{padding-right:2px;margin-right:-2px}
+#nsov .box{gap:0}
+#nsov .nsdh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+#nsov .nsdk{font-size:12px;font-weight:750;color:var(--sub)}
+#nsov .nsdh h3{margin:2px 0 0;font-size:22px;font-weight:850;letter-spacing:-.4px}
+#nsov .nsdh p{margin:3px 0 0;font-size:13px;color:var(--sub);font-weight:600}
+#nsov .nsds{flex:none;font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;white-space:nowrap;border:1px solid var(--line);color:var(--sub)}
+#nsov .nsds.ok{color:#16a34a;border-color:rgba(22,163,74,.35);background:rgba(22,163,74,.08)}
+#nsov .nsds.wt{color:#c2780e;border-color:rgba(194,120,14,.35)}
+#nsov .nsdf{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+#nsov .nsdf>div{background:var(--card,var(--bg));padding:10px 12px;display:grid;gap:2px;min-width:0}
+#nsov .nsdf span,#nsov .nsdfl span{font-size:11.5px;font-weight:750;color:var(--sub)}
+#nsov .nsdf b{font-size:14.5px;font-weight:800;word-break:keep-all;overflow-wrap:anywhere}
+#nsov .nsdf .r b{color:#dc2626}
+#nsov .nsdfl{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;display:grid;gap:3px}
+#nsov .nsdfl b{font-size:13.5px;font-weight:700;word-break:break-all;line-height:1.45}
+#nsov .nsdfl b.mu{color:var(--sub);font-weight:600}
+#nsov .nsdsec{margin-top:16px}
+#nsov .nsdsec h4{margin:0 0 8px;font-size:13px;font-weight:800}
+#nsov .nsdst{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+#nsov .nsdst>div{display:grid;justify-items:center;gap:3px;padding:7px 2px;border-radius:9px;border:1px solid transparent;min-width:0}
+#nsov .nsdst>div.at{border-color:var(--accent)}
+#nsov .nsdst i{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--line)}
+#nsov .nsdst .d i{background:var(--sub);border-color:var(--sub);opacity:.55}
+#nsov .nsdst .c i{background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
+#nsov .nsdst span{font-size:11px;font-weight:700;color:var(--sub);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#nsov .nsdst .c span{color:var(--text)}
+#nsov .nsdst b{font-size:12.5px;font-weight:800;font-variant-numeric:tabular-nums}
+#nsov .nsdst .d b{color:var(--sub);font-weight:650}
+#nsov .nsdn{margin:8px 0 0;font-size:12px;color:var(--sub);line-height:1.5}
+#nsov .nsdl>div{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:9px 10px;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer;border-radius:8px}
+#nsov .nsdl>div.me{cursor:default;background:color-mix(in srgb,var(--accent) 9%,transparent)}
+#nsov .nsdl>div:not(.me):hover{background:color-mix(in srgb,var(--text) 5%,transparent)}
+#nsov .nsdl time{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+#nsov .nsdl b{font-weight:750;white-space:nowrap}
+#nsov .nsdl span{color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#nsov .nsdl em{font-style:normal;font-size:11px;font-weight:750;color:var(--accent);white-space:nowrap}
+#nsov .nsdv{margin-top:12px}
+#nsov .nsdb{display:flex;gap:8px;margin-top:16px}
+#nsov .nsdb button{flex:1;padding:13px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:14.5px;font-weight:750;cursor:pointer}
+#nsov .nsdb button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+#ncrt .nsrow{cursor:pointer}
+#ncrt .nsp{font-weight:800}
 #ncrov .box{gap:0}
 #ncrov .nch{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 #ncrov .nch h3{margin:0;font-size:19px;font-weight:850;letter-spacing:-.3px}
@@ -12407,26 +12449,30 @@ function nsHm(ms) { var d = new Date(ms); return ("0" + d.getHours()).slice(-2) 
 function nsAdd(ymd, n) { var p = ymd.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 function nsMon(ymd) { var p = ymd.split("-"), w = new Date(+p[0], +p[1] - 1, +p[2]).getDay(); return nsAdd(ymd, -((w + 6) % 7)); }   // 그 주 월요일 (달력처럼 월~일)
 function nsMd(ymd) { return +ymd.slice(5, 7) + "/" + +ymd.slice(8, 10); }
+function nsBtn() { var b = $("nsre"); if (b) { b.textContent = NS.busy ? "받는 중" : "새로 받기"; b.disabled = NS.busy; } }
 function ncrStatPull(force) {
   if (NS.busy) return Promise.resolve();
-  NS.busy = true; NS.last = Date.now();
+  NS.busy = true; NS.last = Date.now(); nsBtn();
   return call("getNcrStat", [!!force]).then(function (r) {
     NS.busy = false;
     if (r && r.rows) { NS.rows = r.rows; NS.at = r.at || ""; NS.err = ""; try { localStorage.setItem("ncrStat1", JSON.stringify({ rows: r.rows, at: NS.at })); } catch (e) {} }
     else NS.err = (r && r.error) || "대책서 현황을 아직 받지 못했습니다. 잠시 후 다시 엽니다.";
-    if (cur === 15 && !SR.open) renderNcrT();
-  }).catch(function (e) { NS.busy = false; NS.err = "대책서 현황을 받지 못했습니다 (" + errText(e) + ")"; if (cur === 15 && !SR.open) renderNcrT(); });
+    nsBtn(); if (cur === 15 && !SR.open) renderNcrT();   // 내용이 같으면 다시 그리지 않음 (renderNcrT 안에서 비교)
+  }).catch(function (e) { NS.busy = false; NS.err = "대책서 현황을 받지 못했습니다 (" + errText(e) + ")"; nsBtn(); if (cur === 15 && !SR.open) renderNcrT(); });
 }
-function renderNcrT() {
+function renderNcrT(force) {
   var box = $("ncrt"); if (!box) return;
-  box.innerHTML = "";
   var PC = helpIsPc(), T = ymdLocal(), Y0 = T.slice(0, 4), M = T.slice(0, 7), mm0 = +T.slice(5, 7);
+  // 2026-12-16 같은 내용이면 다시 그리지 않음 (열 때 받아 둔 것 · 서버 · 장비 목록이 차례로 와도 한 번만 그림)
+  var sig = [NS.rows ? NS.rows.length + ":" + (NS.rows[0] || [])[0] + ":" + NS.rows.map(function (x) { return x[4]; }).join("") : "-", NS.ven, NS.err, SR.idx ? SR.idx.built || SR.at : 0, T, PC].join("|");
+  if (!force && box._sig === sig && box.firstChild) { nsBtn(); return; }
+  box._sig = sig; box.innerHTML = "";
   var w = el("div", "hpt2 nst" + (PC ? " pc" : ""));
   var hd = el("div", "hptop"), ht = el("div");
   ht.appendChild(el("h2", null, "재발방지 대책서 현황"));
   ht.appendChild(el("p", null, "업체가 니아에서 부적합 재발방지 대책서를 올린 기록입니다. 올릴 때마다 제조1-B에 가는 알림을 기준으로 셉니다." + (NS.at ? " " + NS.at + " 기준입니다." : "")));
   hd.appendChild(ht);
-  var rb = el("button", "nsre", NS.busy ? "받는 중" : "새로 받기"); rb.type = "button"; rb.disabled = NS.busy; rb.onclick = function () { ncrStatPull(true); renderNcrT(); }; hd.appendChild(rb);
+  var rb = el("button", "nsre", NS.busy ? "받는 중" : "새로 받기"); rb.id = "nsre"; rb.type = "button"; rb.disabled = NS.busy; rb.onclick = function () { ncrStatPull(true); }; hd.appendChild(rb);
   w.appendChild(hd);
   if (!NS.rows) { w.appendChild(el("div", "hps2 nsmsg", NS.err || "대책서 기록을 받는 중입니다.")); box.appendChild(w); return; }
   if (NS.err) w.appendChild(el("p", "hpe nserr", NS.err + " · 받아 둔 기록을 보여 드립니다."));
@@ -12511,11 +12557,12 @@ function renderNcrT() {
     var b3 = el("tbody"), lastM = "";
     LV.forEach(function (x) {
       var mk = x.d.slice(0, 7); if (mk !== lastM) { lastM = mk; var gr = el("tr", "gm"), gt = el("td", null, (mk.slice(0, 4) !== Y0 ? mk.slice(0, 4) + "년 " : "") + (+mk.slice(5)) + "월 · " + LV.filter(function (z) { return z.d.slice(0, 7) === mk; }).length + "건"); gt.colSpan = 8; gr.appendChild(gt); b3.appendChild(gr); }
-      var eq = helpEq(x.prj), c = eq ? helpCtx(eq) : null, row = el("tr");
+      var eq = helpEq(x.prj), c = eq ? helpCtx(eq) : null, row = el("tr", "nsrow");
+      row.tabIndex = 0; row.title = "눌러서 자세히 봅니다"; row.onclick = function () { openNsd(x, L); }; row.onkeydown = function (ev) { if (ev.key === "Enter") openNsd(x, L); };
       row.appendChild(el("td", "d c", mdw(x.d)));
       row.appendChild(el("td", "mu c", x.hm));
       row.appendChild(el("td", "c", x.v));
-      var tn = el("td", "c"), nb = el("button", "hpn", x.prj); nb.type = "button"; nb.title = "장비 일정 보기"; nb.onclick = function () { try { openEquip(x.prj); } catch (e) {} }; tn.appendChild(nb);
+      var tn = el("td", "c"); tn.appendChild(el("b", "nsp", x.prj));
       var rp = cnt[x.v + "|" + normQ(x.prj)]; if (rp > 1) tn.appendChild(el("span", "nsrp", "이 장비 " + rp + "건"));
       row.appendChild(tn);
       row.appendChild(el("td", "mu c", (eq && eq[1]) || "-"));
@@ -12525,10 +12572,62 @@ function renderNcrT() {
       b3.appendChild(row);
     });
     t3.appendChild(b3); var tw = el("div", "hpltw"); tw.appendChild(t3); s3.appendChild(tw);
-    s3.appendChild(el("p", "hpe", "파일 이름과 회사 서버 저장 여부는 올린 뒤 30일 동안만 남습니다."));
+    s3.appendChild(el("p", "hpe", "줄을 누르면 그 대책서를 자세히 봅니다 · 파일 이름과 회사 서버 저장 여부는 올린 뒤 30일 동안만 남습니다."));
   }
   w.appendChild(s3);
   box.appendChild(w);
+}
+/* 📄 2026-12-16 대책서 한 건 자세히: 올린 시각 · 업체 · 파일 · 회사 서버 저장 · 장비 정보 · 공정 일정 · 같은 장비로 올린 기록 */
+function openNsd(x, L) {
+  var ov = $("nsov");
+  if (!ov) { ov = el("div", "ov"); ov.id = "nsov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.addEventListener("click", function (e) { if (e.target === ov) ov.className = "ov"; }); document.body.appendChild(ov); document.addEventListener("keydown", function (e) { if (e.key === "Escape" && ov.className === "ov on") ov.className = "ov"; }); }
+  ov.innerHTML = "";
+  var bx = el("div", "box"), r = helpEq(x.prj), c = r ? helpCtx(r) : null, T = ymdLocal();
+  var hd = el("div", "nsdh"), hl = el("div");
+  hl.appendChild(el("span", "nsdk", x.v + " · 재발방지 대책서"));
+  hl.appendChild(el("h3", null, x.prj));
+  if (r) hl.appendChild(el("p", null, [r[1], r[2], r[4] ? "자리 " + r[4] : ""].filter(Boolean).join(" · ")));
+  hd.appendChild(hl);
+  var sv = x.sv === 1 ? ["저장됨", "ok"] : x.sv === 0 ? ["저장 중", "wt"] : ["기록 없음", "no"];
+  hd.appendChild(el("span", "nsds " + sv[1], "회사 서버 " + sv[0]));
+  bx.appendChild(hd);
+  var F = el("div", "nsdf"), fa = function (k, v, cls) { var d = el("div", cls || ""); d.appendChild(el("span", null, k)); d.appendChild(el("b", null, v)); F.appendChild(d); };
+  var ago = ymdDiff(x.d, T);
+  fa("올린 날", mdw(x.d) + " " + x.hm + (ago === 0 ? " · 오늘" : " · " + ago + "일 전"));
+  fa("업체", x.v);
+  fa("지금 공정", c ? (c.now || (c.dd != null && c.dd < 0 ? "출하 완료" : "-")) : "Backlog에 없음");
+  fa("출하", c ? helpShipTxt(c) : "-", c && c.dd != null && c.dd >= 0 && c.dd <= 3 ? "r" : "");
+  bx.appendChild(F);
+  var fl = el("div", "nsdfl"); fl.appendChild(el("span", null, "올린 파일")); fl.appendChild(el("b", x.file ? null : "mu", x.file || "파일 이름 기록이 없습니다. 올린 뒤 30일이 지났거나 저장 전에 보낸 알림입니다.")); bx.appendChild(fl);
+  if (r && SR.idx && SR.idx.stages && r[5]) {   // 공정 일정 (Backlog 날짜 = 그 공정이 끝나는 날 · 날짜가 지난 공정은 완료)
+    var st = SR.idx.stages, nn = eqNowNext(r, st, T), sl = el("div", "nsdst"), atI = -1;
+    st.forEach(function (s, i) { if (r[5][i] && r[5][i] < x.d) atI = i; });   // 올린 날 = 마지막으로 끝난 공정 다음 공정 진행 중
+    var atN = -1; for (var j = atI + 1; j < st.length; j++) if (r[5][j]) { atN = j; break; }
+    st.forEach(function (s, i) {
+      var d = r[5][i] || "", cl = nn.all.indexOf(i) >= 0 ? "c" : d && d < T ? "d" : "", it = el("div", cl + (i === atN ? " at" : ""));
+      it.appendChild(el("i")); it.appendChild(el("span", null, s[1])); it.appendChild(el("b", null, d ? nsMd(d) : "-")); sl.appendChild(it);
+    });
+    var sw = el("section", "nsdsec"); sw.appendChild(el("h4", null, "공정 일정 · Backlog 기준")); sw.appendChild(sl);
+    sw.appendChild(el("p", "nsdn", "날짜는 그 공정이 끝나는 날입니다 · 진한 점이 지금 공정이고, 테두리 칸이 대책서를 올린 때 진행 중이던 공정입니다."));
+    bx.appendChild(sw);
+  }
+  var same = L.filter(function (y) { return normQ(y.prj) === normQ(x.prj); });
+  var s2 = el("section", "nsdsec"); s2.appendChild(el("h4", null, "이 장비로 올린 대책서 " + same.length + "건"));
+  var ul = el("div", "nsdl");
+  same.forEach(function (y) {
+    var li = el("div", y === x ? "me" : ""); li.appendChild(el("time", null, mdw(y.d) + " " + y.hm)); li.appendChild(el("b", null, y.v)); li.appendChild(el("span", null, y.file || "파일 이름 기록 없음"));
+    if (y === x) li.appendChild(el("em", null, "지금 보는 기록"));
+    else { li.tabIndex = 0; li.title = "이 기록 보기"; li.onclick = function () { openNsd(y, L); }; li.onkeydown = function (ev) { if (ev.key === "Enter") openNsd(y, L); }; }
+    ul.appendChild(li);
+  });
+  s2.appendChild(ul); bx.appendChild(s2);
+  var vb = L.filter(function (y) { return y.v === x.v; }), vEq = {}; vb.forEach(function (y) { vEq[normQ(y.prj)] = 1; });
+  bx.appendChild(el("p", "nsdn nsdv", x.v + " 전체 " + vb.length + "건 · 장비 " + Object.keys(vEq).length + "대 · " + nsMd(vb[vb.length - 1].d) + "부터 기록입니다."));
+  var bt = el("div", "nsdb");
+  if (r) { var b1 = el("button", "pri", "장비 일정 보기"); b1.type = "button"; b1.onclick = function () { ov.className = "ov"; try { openEquip(x.prj); } catch (e) {} }; bt.appendChild(b1); }
+  var b2 = el("button", null, "닫기"); b2.type = "button"; b2.onclick = function () { ov.className = "ov"; }; bt.appendChild(b2);
+  bx.appendChild(bt);
+  ov.appendChild(bx); ov.className = "ov on";
 }
 function helpOpen(T) { HP.form = true; HP.q = ""; HP.pick = null; HP.d = T; HP.msg = ""; HP.memo = ""; renderHelp(); setTimeout(function () { var i = $("hpq"); if (i) i.focus(); }, 30); }
 function helpForm(T, PC) {
@@ -14209,10 +14308,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-16-1";
+var APP_VER = "2026-12-16-2";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-16-2", ["재발방지 대책서 작성 기록에서 줄을 누르면 그 대책서를 창으로 자세히 봅니다 · 올린 날 · 업체 · 지금 공정 · 출하 · 올린 파일 · 회사 서버 저장 여부와 공정 일정, 같은 장비로 올린 대책서 기록을 같이 보여 드립니다", "재발방지 대책서 메뉴를 열 때 화면이 두 번 바뀌어 보이던 것을 고쳤습니다 · 내용이 같으면 다시 그리지 않습니다", "PC 꾸미기에서 크리스마스 꾸밈을 끄면 앱을 다시 켤 때도 처음부터 보이지 않습니다"]],
   ["2026-12-16-1", ["PC 왼쪽 자재 묶음에 재발방지 대책서 메뉴를 넣었습니다 · 업체가 니아에서 올린 재발방지 대책서를 업체별 · 주별로 몇 건인지 한눈에 봅니다", "이번 주 · 이번 달 작성 건수와 지난주 · 지난달 비교, 작성한 장비 대수, 가장 많이 작성한 업체를 위에 보여 드립니다", "아래 작성 기록에서 올린 날 · 업체 · 장비 · 지금 공정과 파일 이름 · 회사 서버 저장 여부를 보고, 업체를 눌러 그 업체 기록만 봅니다"]],
   ["2026-12-15-5", ["배치도의 지금 공정을 바로잡았습니다 · 공정 날짜는 그 공정이 끝나는 날이라, 날짜가 지난 공정은 완료로 보고 다음 공정이 지금 진행 중으로 보입니다 (예: 1차 검수 12/14 · 오늘 12/15 → 지금 공정 제조완료)"]],
   ["2026-12-15-4", ["PC 위 줄 이름 오른쪽에 재발방지 대책서 알림 종을 넣었습니다 · 누르면 알림 기록을 봅니다"]],

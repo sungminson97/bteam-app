@@ -4699,8 +4699,15 @@
   try { new MutationObserver(frTint).observe(H0, { attributes: true, attributeFilter: ["data-pct", "class"] }); } catch (e) {} setTimeout(frTint, 0);
   /* 크리스마스 (11/23 ~ 12/31): 소나무 초록 · 금색 강조 · 위 줄 전구 줄 · 눈 내림 (위 줄 · 로그인 · 로딩 장면) · 꾸미기에서 끌 수 있음 */
   function xmSeason() { var d = new Date(), m = d.getMonth(), n = d.getDate(), on = (m === 10 && n >= 23) || m === 11; try { if (localStorage.getItem("xmasPreview") === "1") on = true; } catch (e) {} return on; }
+  // 2026-12-16 꾸미기에서 끈 크리스마스가 다시 켤 때 잠깐 보였다 사라지던 것: 이름을 알기 전(로그인 전)에는 이 PC에서 마지막으로 정한 값(pcxmLast)을 씀
+  function xmWant() {
+    var known = cusKey() !== "pcCus_", off;
+    if (known) { off = CUS.xm === false; try { localStorage.setItem("pcxmLast", off ? "0" : "1"); } catch (e) {} }
+    else { try { off = localStorage.getItem("pcxmLast") === "0"; } catch (e) { off = false; } }
+    return xmSeason() && !off;
+  }
   function xmApply() {
-    var on = xmSeason() && CUS.xm !== false; H0.classList.toggle("pcxm", on);
+    var on = xmWant(); H0.classList.toggle("pcxm", on);
     if (on) { snowOn(D.getElementById("pcs")); snowOn(D.getElementById("pctop")); garland(); }
   }
   var SNOW = [];
@@ -4728,7 +4735,7 @@
   }
   window.addEventListener("resize", function () { if (H0.classList.contains("pcxm")) garland(); });
   setInterval(function () { if (!H0.classList.contains("pcxm")) return; var p = D.getElementById("pcs"); if (p && !p._snow) snowOn(p); var t = D.getElementById("pctop"); if (t && !t._snow) { snowOn(t); garland(); } }, 1500);
-  setInterval(function () { var on = xmSeason() && CUS.xm !== false; if (on !== H0.classList.contains("pcxm")) xmApply(); }, 60000);   // 12/31 지나면 저절로 꺼짐
+  setInterval(function () { var on = xmWant(); if (on !== H0.classList.contains("pcxm")) xmApply(); }, 60000);   // 12/31 지나면 저절로 꺼짐
   if (CUS_MQ && CUS_MQ.addEventListener) CUS_MQ.addEventListener("change", function () { if (CUS.theme === "auto") themeSet(CUS_MQ.matches ? "dark" : "light"); });
   function cusTitle() {   // 이름표만 바꿈 (글자를 칠 때 화면 전체를 다시 적용하지 않아 깜빡이지 않음)
     [q("#pctop .lgc span"), q("#pcrail .br span")].forEach(function (el) { if (!el) return; var x = q(".cust", el.parentNode); if (!CUS.title) { if (x) x.parentNode.removeChild(x); return; } if (!x) { x = E("em", "cust"); el.parentNode.insertBefore(x, el.nextSibling); } if (x.textContent !== CUS.title) x.textContent = CUS.title; });
