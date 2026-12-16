@@ -1,0 +1,35 @@
+# 제조1-B 에이전트.exe 만들기 (윈도우 빌드 서버) — agent/launcher.py 가 바뀌거나 직접 실행할 때만
+# 결과: 릴리스 'agent-latest' 의 NB_Agent.exe (https://github.com/sungminson97/bteam-app/releases/download/agent-latest/NB_Agent.exe)
+# 기능 코드(nb_agent.py)만 바뀌면 exe 를 다시 만들 필요 없음 — exe 가 켤 때 GitHub에서 새 코드를 받음
+name: agent-build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["agent/launcher.py", ".github/workflows/agent-build.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 도구 설치
+        run: python -m pip install --upgrade pip playwright==1.49.1 pyinstaller==6.11.1
+      - name: exe 만들기
+        run: >
+          pyinstaller --noconfirm --onefile --noconsole --name NB_Agent
+          --collect-all playwright
+          --add-data "agent/nb_agent.py;agent" --add-data "agent/console.html;agent"
+          agent/launcher.py
+      - name: 릴리스에 올리기
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ls -la dist
+          gh release delete agent-latest -y --cleanup-tag || true
+          gh release create agent-latest dist/NB_Agent.exe --title "제조1-B 에이전트" --notes "제조1-B ERP 에이전트 설치 파일. 한 번 실행하면 설치 · 자동 시작이 끝나고, 기능은 켤 때마다 자동으로 최신이 됩니다." --latest=false

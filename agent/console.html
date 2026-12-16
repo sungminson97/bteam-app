@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제조1-B ERP 에이전트</title>
+<style>
+  :root { --bg:#f3f5f8; --card:#fff; --line:#e3e7ee; --text:#0f172a; --sub:#475467; --mut:#8a93a3; --navy:#16244a; --acc:#2e57d6;
+          --ok:#13894b; --ng:#d23c3c; --warn:#b26b00; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.5 "Pretendard", "Malgun Gothic", sans-serif; letter-spacing: -0.01em; }
+  header { background: var(--navy); color: #fff; padding: 0 28px; height: 56px; display: flex; align-items: center; gap: 14px; }
+  header b { font-size: 16px; font-weight: 700; }
+  header .v { color: #9fb0d6; font-size: 12px; }
+  header .st { margin-left: auto; display: flex; gap: 18px; font-size: 12.5px; color: #c9d3ea; }
+  header .st span::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #6b7896; margin-right: 6px; vertical-align: 1px; }
+  header .st span.on::before { background: #4ade80; }
+  header .st span.ng::before { background: #f87171; }
+  main { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 20px; padding: 22px 28px; max-width: 1500px; margin: 0 auto; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
+  h2 { margin: 0; font-size: 14px; font-weight: 700; padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+  .pad { padding: 16px 18px 18px; }
+  label.f { display: block; font-size: 12.5px; color: var(--sub); font-weight: 600; margin: 14px 0 6px; }
+  label.f:first-child { margin-top: 0; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+  .seg button { border: 0; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #fff; padding: 9px 0; font: inherit; font-size: 13px; color: var(--sub); cursor: pointer; }
+  .seg button:nth-child(3n) { border-right: 0; }
+  .seg button:nth-last-child(-n+3) { border-bottom: 0; }
+  .seg button.on { background: var(--navy); color: #fff; font-weight: 700; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  input[type=date], textarea { width: 100%; border: 1px solid var(--line); border-radius: 9px; padding: 9px 10px; font: inherit; color: var(--text); background: #fff; }
+  textarea { height: 64px; resize: vertical; }
+  .chk { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; color: var(--sub); cursor: pointer; }
+  .chk input { margin-top: 3px; }
+  .chk b { color: var(--text); }
+  .title { margin-top: 16px; padding: 10px 12px; background: #f6f8fb; border-radius: 9px; font-size: 12.5px; color: var(--sub); }
+  .title b { display: block; color: var(--text); font-size: 13.5px; margin-top: 2px; word-break: keep-all; }
+  .btns { display: grid; gap: 8px; margin-top: 16px; }
+  .btn { border: 1px solid var(--line); background: #fff; border-radius: 9px; padding: 11px 0; font: inherit; font-weight: 700; cursor: pointer; color: var(--text); }
+  .btn.pri { background: var(--navy); border-color: var(--navy); color: #fff; }
+  .btn.red { color: var(--ng); border-color: #f1c4c4; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .note { font-size: 12px; color: var(--mut); margin-top: 12px; line-height: 1.6; }
+  .msg { margin-top: 12px; font-size: 12.5px; min-height: 18px; }
+  .msg.ng { color: var(--ng); } .msg.ok { color: var(--ok); }
+  .right { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 0; }
+  .right > div { min-width: 0; }
+  .steps { list-style: none; margin: 0; padding: 14px 18px; border-right: 1px solid var(--line); }
+  .steps li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 10px; padding: 7px 0; position: relative; font-size: 13px; }
+  .steps li:not(:last-child)::after { content: ""; position: absolute; left: 11px; top: 31px; bottom: -7px; width: 2px; background: var(--line); }
+  .steps .n { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; color: var(--mut); background: #fff; z-index: 1; }
+  .steps li.done .n { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .steps li.run .n { border-color: var(--acc); color: var(--acc); }
+  .steps li.fail .n { background: var(--ng); border-color: var(--ng); color: #fff; }
+  .steps li.run .t { color: var(--acc); font-weight: 700; }
+  .steps li.wait .t { color: var(--mut); }
+  .steps small { display: block; color: var(--mut); font-size: 11.5px; }
+  .steps .s { color: var(--mut); font-size: 11.5px; padding-top: 3px; font-variant-numeric: tabular-nums; }
+  .jobh { padding: 14px 18px 0; }
+  .jobh b { font-size: 14px; display: block; word-break: keep-all; }
+  .jobh div { font-size: 12.5px; color: var(--sub); margin-top: 3px; }
+  .jobh .ng { color: var(--ng); } .jobh .ok { color: var(--ok); }
+  .jobh .warn { color: var(--warn); font-weight: 600; }
+  .scr { padding: 14px 18px 18px; }
+  .scr .box { background: #0f172a; border-radius: 10px; overflow: hidden; min-height: 260px; display: flex; align-items: center; justify-content: center; color: #8a93a3; font-size: 12.5px; }
+  .scr img { display: block; width: 100%; }
+  .scr .cap { display: flex; justify-content: space-between; font-size: 12px; color: var(--mut); margin-bottom: 8px; }
+  .scr .cap a { color: var(--acc); font-weight: 600; cursor: pointer; text-decoration: none; }
+  .logs { border-top: 1px solid var(--line); padding: 12px 18px 16px; font-size: 12px; color: var(--sub); max-height: 220px; overflow: auto; font-variant-numeric: tabular-nums; }
+  .logs div { padding: 1px 0; } .logs span { color: var(--mut); margin-right: 8px; }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } .right { grid-template-columns: 1fr; } .steps { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <b>제조1-B ERP 에이전트</b><span class="v" id="ver"></span>
+  <div class="st"><span id="stConn">연결 확인 중</span><span id="stBr">전용 브라우저</span><span id="stLogin">ERP 로그인</span></div>
+</header>
+<main>
+  <section>
+    <h2>연차 신청</h2>
+    <div class="pad">
+      <label class="f">휴가 종류</label>
+      <div class="seg" id="kinds"></div>
+      <label class="f">기간</label>
+      <div class="row2"><input type="date" id="from"><input type="date" id="to"></div>
+      <label class="f">사유</label>
+      <textarea id="reason" placeholder="개인사유"></textarea>
+      <label class="chk"><input type="checkbox" id="test" checked><span><b>시험 모드</b> · 일수산정까지만 하고 취소로 닫습니다. 아무것도 저장되지 않습니다.</span></label>
+      <label class="chk"><input type="checkbox" id="lead"><span>팀장 본인 신청 (결재선 고현우 → 천래경 → 최동원)</span></label>
+      <div class="title">결재 양식 제목<b id="ttl"></b></div>
+      <div class="btns">
+        <button class="btn pri" id="run">시험 실행</button>
+        <button class="btn" id="login">ERP 로그인 확인</button>
+        <button class="btn red" id="stop" disabled>작업 중지</button>
+      </div>
+      <div class="msg" id="msg"></div>
+      <div class="note">ERP 결재상신까지는 자동으로 누릅니다. 그룹웨어 결재 양식의 마지막 상신은 이 프로그램이 누르지 않습니다. 확인한 뒤 직접 누릅니다.<br>ERP 로그인은 전용 브라우저(오페라, 없으면 크롬) 창에서 처음 한 번만 직접 합니다.</div>
+    </div>
+  </section>
+  <section>
+    <h2>진행 상황</h2>
+    <div class="right">
+      <div><div class="jobh" id="jobh"><b>아직 실행한 작업이 없습니다</b></div><ul class="steps" id="steps"></ul></div>
+      <div class="scr">
+        <div class="cap"><span id="scrCap">실시간 작업 화면 · 이 PC 안에서만 보입니다</span><a id="win">브라우저 창 앞으로</a></div>
+        <div class="box" id="box">작업을 시작하면 전용 브라우저 화면이 여기에 보입니다</div>
+      </div>
+    </div>
+    <div class="logs" id="logs"></div>
+  </section>
+</main>
+<script>
+(function () {
+  var K = new URLSearchParams(location.search).get('k') || '';
+  var KINDS = ['연차', '오전반차', '오후반차', '오전반반차', '오후반반차', '공가'];
+  var WORD = { '연차': '연차', '오전반차': '오전반차', '오후반차': '오후반차', '오전반반차': '오전반반차', '오후반반차': '오후반반차', '공가': '연차' };
+  var kind = '연차', last = null, imgT = 0;
+  var $ = function (id) { return document.getElementById(id); };
+  function api(p, opt) { return fetch(p + (p.indexOf('?') < 0 ? '?' : '&') + 'k=' + encodeURIComponent(K), Object.assign({ cache: 'no-store' }, opt || {})).then(function (r) { return r.json(); }); }
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+  var t = new Date(); t.setDate(t.getDate() + 1); $('from').value = $('to').value = ymd(t);
+
+  $('kinds').innerHTML = KINDS.map(function (k) { return '<button type="button" data-k="' + k + '">' + k + '</button>'; }).join('');
+  $('kinds').onclick = function (e) { var b = e.target.closest('button'); if (!b) return; kind = b.dataset.k; draw(); };
+  function title() {
+    var a = $('from').value, b = $('to').value || a, d = a === b ? a.replace(/-/g, '.') : a.replace(/-/g, '.') + ' ~ ' + b.replace(/-/g, '.');
+    return '[연차신청서] ' + d + ' ' + WORD[kind] + '를 신청 합니다' + (kind === '공가' ? ' (공가)' : '');
+  }
+  function draw() {
+    [].forEach.call($('kinds').children, function (b) { b.className = b.dataset.k === kind ? 'on' : ''; });
+    var half = /반/.test(kind); $('to').disabled = half; if (half) $('to').value = $('from').value;
+    $('ttl').textContent = title();
+    $('run').textContent = $('test').checked ? '시험 실행' : '연차 신청 실행';
+    $('run').className = 'btn pri';
+  }
+  ['from', 'to', 'test'].forEach(function (id) { $(id).onchange = function () { if (id === 'from' && ($('to').value < $('from').value || /반/.test(kind))) $('to').value = $('from').value; draw(); }; });
+  draw();
+
+  function say(t, c) { $('msg').textContent = t; $('msg').className = 'msg ' + (c || ''); }
+  $('run').onclick = function () {
+    var body = { kind: kind, from: $('from').value, to: $('to').value || $('from').value, reason: $('reason').value.trim() || '개인사유', test: $('test').checked, lead: $('lead').checked };
+    if (!body.from) return say('날짜를 넣습니다.', 'ng');
+    if (!body.test && !confirm(title() + '\n\nERP에 실제로 휴가신청서를 만들고 결재상신까지 누릅니다. 진행합니다.')) return;
+    say('보냈습니다.');
+    api('/leave', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { say(r.ok ? '시작했습니다.' : (r.error || '시작하지 못했습니다.'), r.ok ? 'ok' : 'ng'); tick(); })
+      .catch(function () { say('에이전트에 연결하지 못했습니다.', 'ng'); });
+  };
+  $('login').onclick = function () { api('/login').then(function (r) { say(r.ok ? '전용 브라우저에서 ERP 로그인을 확인합니다.' : r.error, r.ok ? '' : 'ng'); tick(); }); };
+  $('stop').onclick = function () { if (confirm('지금 하는 작업을 중지합니다. 이미 ERP에 저장된 것은 그대로입니다.')) api('/stop').then(tick); };
+  $('win').onclick = function () { api('/window?show=1'); };
+
+  function render(s) {
+    $('ver').textContent = 'v' + s.ver;
+    $('stConn').textContent = '연결됨'; $('stConn').className = 'on';
+    $('stBr').textContent = '전용 ' + (s.bname || '브라우저') + (s.browser ? ' 열림' : ' 닫힘'); $('stBr').className = s.browser ? 'on' : '';
+    $('stLogin').textContent = s.login === true ? 'ERP 로그인됨' : s.login === false ? 'ERP 로그인 필요' : 'ERP 로그인 미확인'; $('stLogin').className = s.login === true ? 'on' : s.login === false ? 'ng' : '';
+    var j = s.job, run = j && j.state === 'running';
+    $('stop').disabled = !run; $('run').disabled = !!s.busy; $('login').disabled = !!s.busy;
+    if (j) {
+      var st = { done: '완료', error: '실패', stopped: '중지됨', running: '진행 중' }[j.state];
+      var r = j.result || {}, extra = [];
+      if (r.balance) extra.push('잔여 연차 ' + r.balance.left + '일');
+      if (r.days != null) extra.push('일수산정 ' + r.days + '일');
+      $('jobh').innerHTML = '<b>' + esc(j.title) + '</b><div class="' + (j.state === 'error' ? 'ng' : j.state === 'done' ? ((r.notes || []).length ? 'warn' : 'ok') : '') + '">' + st + ' · ' + j.elapsed + '초' + (extra.length ? ' · ' + extra.join(' · ') : '') + (j.msg ? '<br>' + esc(j.msg) : '') + '</div>';
+      $('steps').innerHTML = j.steps.map(function (x, k) {
+        var c = j.state === 'done' || k < j.i ? 'done' : k === j.i ? (run ? 'run' : 'fail') : 'wait';
+        return '<li class="' + c + '"><span class="n">' + (c === 'done' ? '✓' : c === 'fail' ? '!' : k + 1) + '</span><span class="t">' + esc(x) + (c === 'run' && j.sub ? '<small>' + esc(j.sub) + '</small>' : '') + '</span><span class="s">' + (j.times[k] != null ? j.times[k] + '초' : '') + '</span></li>';
+      }).join('');
+    }
+    $('logs').innerHTML = (s.logs || []).slice().reverse().map(function (l) { return '<div><span>' + esc(l[0]) + '</span>' + esc(l[1]) + '</div>'; }).join('') || '<div>기록이 없습니다</div>';
+    if (s.shotAt && s.shotAt !== imgT) {
+      imgT = s.shotAt;
+      var im = new Image(); im.onload = function () { $('box').innerHTML = ''; $('box').appendChild(im); }; im.src = '/screen.jpg?k=' + encodeURIComponent(K) + '&t=' + Date.now();
+    }
+    last = s;
+  }
+  function tick() {
+    api('/status').then(render).catch(function () { $('stConn').textContent = '연결 안 됨'; $('stConn').className = 'ng'; })
+      .then(function () { setTimeout(tick, last && last.busy ? 700 : 2000); });
+  }
+  if (!K) { document.body.innerHTML = '<p style="padding:40px">열쇠가 없는 주소입니다. 2_시작.bat으로 다시 엽니다.</p>'; return; }
+  tick();
+  setInterval(function () { if (last && (last.busy || last.browser)) fetch('/screen.jpg?k=' + encodeURIComponent(K) + '&p=1', { cache: 'no-store' }).catch(function () {}); }, 1500);
+})();
+</script>
+</body>
+</html>

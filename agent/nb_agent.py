@@ -1,0 +1,1213 @@
+# -*- coding: utf-8 -*-
+"""제조1-B ERP 에이전트 (PC 대기 프로그램)
+
+이 PC에서만 동작하는 작은 프로그램입니다.
+- 전용 브라우저(오페라, 없으면 크롬 · 이 프로그램 전용 프로필이라 평소 쓰는 브라우저와 섞이지 않음)에 ERP 로그인은 사람이 한 번만 합니다. 비밀번호는 브라우저만 압니다.
+- 127.0.0.1(이 PC 자신)에서만 명령을 받습니다. 다른 PC에서는 접속할 수 없습니다.
+- 명령은 열쇠(token)가 맞을 때만 받습니다. 열쇠는 이 PC의 설정 파일에만 있습니다.
+- 연차 신청: ERP 근태신청 → 휴가신청서 입력 → 일수산정 → 결재상신(ERP) → 그룹웨어 결재 양식 제목 · 수신및참조.
+  그룹웨어 결재 양식의 마지막 상신은 절대 누르지 않습니다. 사람이 확인하고 누릅니다.
+- 시험 모드: 일수산정까지만 하고 취소로 닫습니다. 아무것도 저장되지 않습니다.
+"""
+import base64
+import datetime as dt
+import json
+import os
+import queue
+import re
+import secrets
+import socket
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import webbrowser
+from collections import deque
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+VER = "1.1.0 (2026-12-16)"
+PORT = 47615
+APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
+UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
+HERE = Path(__file__).resolve().parent
+BASE = Path(os.environ.get("LOCALAPPDATA") or Path.home()) / "NB_Agent"
+BASE.mkdir(parents=True, exist_ok=True)
+PROFILE = BASE / "browser_profile"
+CDP_PORT = 47616   # 오페라를 이 PC 안에서만 조종하는 통로 (127.0.0.1)
+
+
+def find_opera():
+    """오페라 실행 파일 위치 (기본 설치 위치 · 설정의 opera_path)"""
+    c = []
+    if CFG.get("opera_path"):
+        c.append(CFG["opera_path"])
+    for root in (os.environ.get("LOCALAPPDATA"), os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")):
+        if root:
+            c += [os.path.join(root, "Programs", "Opera", "opera.exe"), os.path.join(root, "Opera", "opera.exe")]
+    for x in c:
+        if x and os.path.isfile(x):
+            return x
+    return None
+CFG_FILE = BASE / "config.json"
+LOG_FILE = BASE / "agent.log"
+
+ERP_LEAVE = os.environ.get("NB_ERP_URL") or "https://erp.ninebell.co.kr/HR/PAMAAH00100"   # NB_ERP_URL: 개발용 모의 화면 시험에만 씀
+ALLOWED_ORIGINS = {"https://sungminson97.github.io", "http://127.0.0.1:%d" % PORT, "http://localhost:%d" % PORT}
+
+# 휴가 종류 → ERP 신청휴가 코드 · 전일/오전/오후 · 제목에 쓰는 말 (2026-12-02 ERP 근태신청 화면에서 확인한 값)
+LEAVE = {
+    "연차":     {"attend": "11",   "aname": "연차",     "atype": "11", "tname": "연월차휴가", "st": "1", "word": "연차",     "days": 1.0,  "deduct": True},
+    "오전반차": {"attend": "12",   "aname": "오전반차", "atype": "11", "tname": "연월차휴가", "st": "2", "word": "오전반차", "days": 0.5,  "deduct": True},
+    "오후반차": {"attend": "13",   "aname": "오후반차", "atype": "11", "tname": "연월차휴가", "st": "3", "word": "오후반차", "days": 0.5,  "deduct": True},
+    "오전반반차": {"attend": "6003", "aname": "오전반반차", "atype": "11", "tname": "연월차휴가", "st": "2", "word": "오전반반차", "days": 0.25, "deduct": True},
+    "오후반반차": {"attend": "6004", "aname": "오후반반차", "atype": "11", "tname": "연월차휴가", "st": "3", "word": "오후반반차", "days": 0.25, "deduct": True},
+    "공가":     {"attend": "6001", "aname": "공가",     "atype": "14", "tname": "공가",       "st": "1", "word": "연차",     "days": 1.0,  "deduct": False},
+}
+LEAD_NAME = "고현우"   # 일반 프로 결재: 본인 → 고현우 → 천래경 → 최동원 · 팀장: 고현우 → 천래경 → 최동원
+REF_ADD = [{"q": "제조본부", "id": "ERP10_1000_D2500", "label": "제조본부"}]   # 남희곤 · 황정하는 양식이 미리 넣어 줌
+
+
+# ───────────────────────── 설정 · 기록 ─────────────────────────
+def load_cfg():
+    try:
+        c = json.loads(CFG_FILE.read_text("utf-8"))
+    except Exception:
+        c = {}
+    if not c.get("token"):
+        c["token"] = secrets.token_urlsafe(24)
+        CFG_FILE.write_text(json.dumps(c, ensure_ascii=False, indent=1), "utf-8")
+    return c
+
+
+CFG = load_cfg()
+TOKEN = CFG["token"]
+LOCK = threading.RLock()
+LOGS = deque(maxlen=80)
+JOBS = queue.Queue()
+STATE = {"job": None, "login": None, "browser": False, "hidden": False, "busy": False}
+SHOT = {"jpg": b"", "at": 0.0, "want": 0.0}
+STOP = threading.Event()
+CUR = {"job": None}
+
+
+def now():
+    return dt.datetime.now().strftime("%H:%M:%S")
+
+
+def log(msg):
+    line = "%s %s" % (now(), msg)
+    with LOCK:
+        LOGS.append([now(), msg])
+    try:
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(dt.date.today().isoformat() + " " + line + "\n")
+    except Exception:
+        pass
+
+
+class Stopped(Exception):
+    pass
+
+
+class Job:
+    """진행 단계 표시용 (앱 · 시험 화면이 1초마다 /status로 읽어 감)"""
+
+    def __init__(self, kind, title, steps):
+        self.d = {"id": int(time.time() * 1000), "kind": kind, "title": title, "steps": steps, "i": 0,
+                  "state": "running", "msg": "", "sub": "", "times": [], "t0": time.time(), "result": {}}
+        self._ts = time.time()
+        with LOCK:
+            STATE["job"] = self.d
+            CUR["job"] = self
+
+    def step(self, i, sub=""):
+        if STOP.is_set():
+            raise Stopped()
+        with LOCK:
+            while len(self.d["times"]) < i:
+                self.d["times"].append(round(time.time() - self._ts, 1))
+                self._ts = time.time()
+            self.d["i"] = i
+            self.d["sub"] = sub
+        log("[%d/%d] %s%s" % (i + 1, len(self.d["steps"]), self.d["steps"][i], (" · " + sub) if sub else ""))
+
+    def sub(self, s):
+        with LOCK:
+            self.d["sub"] = s
+
+    def end(self, state, msg):
+        with LOCK:
+            if state == "done":
+                while len(self.d["times"]) < len(self.d["steps"]):
+                    self.d["times"].append(round(time.time() - self._ts, 1))
+                    self._ts = time.time()
+            self.d["state"] = state
+            self.d["msg"] = msg
+            self.d["sub"] = ""
+        log(("완료: " if state == "done" else "중지: " if state == "stopped" else "실패: ") + msg)
+
+
+# ───────────────────────── 브라우저 (Playwright) ─────────────────────────
+class Browser:
+    """작업 스레드 하나만 브라우저를 만집니다 (Playwright 동기 방식은 한 스레드 전용)."""
+
+    def __init__(self):
+        self.pw = None
+        self.ctx = None
+        self.page = None      # ERP 탭
+        self.front = None     # 화면을 찍을 탭 (결재 양식 창이 열리면 그쪽)
+        self.proc = None
+        self.br = None
+
+    @staticmethod
+    def _port_open():
+        try:
+            with socket.create_connection(("127.0.0.1", CDP_PORT), timeout=0.5):
+                return True
+        except Exception:
+            return False
+
+    @staticmethod
+    def _find_chrome():
+        c = []
+        for root in (os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)"), os.environ.get("LOCALAPPDATA")):
+            if root:
+                c.append(os.path.join(root, "Google", "Chrome", "Application", "chrome.exe"))
+        c += ["/usr/bin/google-chrome"]   # 개발용 모의 시험
+        for x in c:
+            if os.path.isfile(x):
+                return x
+        return None
+
+    def alive(self):
+        try:
+            return self.ctx is not None and self.page is not None and not self.page.is_closed()
+        except Exception:
+            return False
+
+    def ensure(self):
+        if self.alive():
+            return
+        self.close()
+        from playwright.sync_api import sync_playwright
+        self.pw = sync_playwright().start()
+        # 회사 PC: 자동 조종은 오페라로 (김인하 프로님 안내 · 2026-12-16), 오페라가 없으면 크롬. Edge는 보안 프로그램이 막아서 쓰지 않음.
+        # 브라우저를 직접 켜고 이 PC 안 통로(127.0.0.1:47616)로 붙는 방식 — 오페라 · 크롬 모두 같은 방식
+        if self._port_open():   # 이미 떠 있는 전용 브라우저(예전 버전이 연 것)에 그대로 붙음 · 로그인 유지
+            try:
+                self.br = self.pw.chromium.connect_over_cdp("http://127.0.0.1:%d" % CDP_PORT, timeout=5000)
+                self.ctx = self.br.contexts[0] if self.br.contexts else self.br.new_context()
+                self.ctx.on("page", self._on_page)
+                pages = [x for x in self.ctx.pages if not x.url.startswith(("chrome-extension:", "opera:", "devtools:"))]
+                self.page = pages[0] if pages else self.ctx.new_page()
+                self.page.on("dialog", self._on_dialog)
+                self.front = self.page
+                with LOCK:
+                    STATE["browser"] = True
+                log("열려 있던 전용 브라우저에 다시 연결했습니다.")
+                return
+            except Exception:
+                self.br = None
+        want = (CFG.get("browser") or "auto").lower()
+        exe = find_opera() if want in ("auto", "opera") else None
+        name = "오페라"
+        if not exe:
+            if want == "opera":
+                raise RuntimeError("오페라를 찾지 못했습니다. 오페라를 설치하거나 설정의 opera_path를 넣습니다.")
+            exe = self._find_chrome()
+            name = "크롬"
+        if not exe:
+            raise RuntimeError("오페라와 크롬을 찾지 못했습니다. 둘 중 하나를 설치합니다.")
+        args = [exe, "--remote-debugging-port=%d" % CDP_PORT, "--remote-debugging-address=127.0.0.1",
+                "--user-data-dir=" + str(PROFILE), "--no-first-run", "--no-default-browser-check", "--start-maximized", "about:blank"]
+        if os.environ.get("NB_HEADLESS") == "1":
+            args.insert(1, "--headless=new")
+        try:
+            self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except Exception as e:
+            raise RuntimeError("%s을(를) 켜지 못했습니다. 보안 프로그램이 막았는지 확인합니다. (%s)" % (name, e))
+        br = None
+        for _ in range(40):   # 최대 20초
+            time.sleep(0.5)
+            if self.proc.poll() is not None and not self._port_open():
+                raise RuntimeError("%s이(가) 바로 꺼졌습니다. 보안 프로그램이 막았는지 확인합니다." % name)
+            try:
+                br = self.pw.chromium.connect_over_cdp("http://127.0.0.1:%d" % CDP_PORT, timeout=3000)
+                break
+            except Exception:
+                pass
+        if not br:
+            self.close()
+            raise RuntimeError("%s에 연결하지 못했습니다." % name)
+        self.br = br
+        self.ctx = br.contexts[0] if br.contexts else br.new_context()
+        log("전용 %s 창을 열었습니다." % name)
+        with LOCK:
+            STATE["bname"] = name
+        self.ctx.on("page", self._on_page)
+        pages = [x for x in self.ctx.pages if not x.url.startswith(("chrome-extension:", "opera:", "devtools:"))]
+        self.page = pages[0] if pages else self.ctx.new_page()
+        self.page.on("dialog", self._on_dialog)
+        self.front = self.page
+        with LOCK:
+            STATE["browser"] = True
+            STATE["hidden"] = False
+
+    def _on_page(self, p):
+        try:
+            p.on("dialog", self._on_dialog)
+        except Exception:
+            pass
+
+    def _on_dialog(self, d):
+        # 페이지가 띄우는 알림창: 결재 · 상신 진행을 묻는 것만 확인, 나머지는 내용만 기록하고 닫음
+        m = d.message or ""
+        log("ERP 알림창: " + m.replace("\n", " ")[:160])
+        with LOCK:
+            STATE["lastDialog"] = m
+        try:
+            if d.type == "confirm" and re.search(r"상신|결재", m) and not re.search(r"취소|삭제|오류|실패", m):
+                d.accept()
+            elif d.type == "alert":
+                d.accept()
+            else:
+                d.dismiss()
+        except Exception:
+            pass
+
+    def close(self):
+        try:
+            if self.br:
+                self.br.close()
+        except Exception:
+            pass
+        try:
+            if self.proc and self.proc.poll() is None:
+                self.proc.terminate()
+        except Exception:
+            pass
+        try:
+            if self.pw:
+                self.pw.stop()
+        except Exception:
+            pass
+        self.pw = self.ctx = self.page = self.front = self.br = self.proc = None
+        with LOCK:
+            STATE["browser"] = False
+
+    def shot(self):
+        p = self.front if (self.front and not self.front.is_closed()) else self.page
+        if not p or STATE.get("hidden"):
+            return
+        try:
+            b = p.screenshot(type="jpeg", quality=60, timeout=3000)
+            with LOCK:
+                SHOT["jpg"] = b
+                SHOT["at"] = time.time()
+        except Exception:
+            pass
+
+    def window(self, show):
+        p = self.front if (self.front and not self.front.is_closed()) else self.page
+        if not p:
+            return
+        try:
+            s = self.ctx.new_cdp_session(p)
+            wid = s.send("Browser.getWindowForTarget")["windowId"]
+            s.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"windowState": "normal" if show else "minimized"}})
+            if show:
+                s.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"windowState": "maximized"}})
+                p.bring_to_front()
+            s.detach()
+            with LOCK:
+                STATE["hidden"] = not show
+        except Exception as e:
+            log("창 보이기/숨기기 실패: %s" % e)
+
+    def wait(self, cond, timeout, every=0.4, what=""):
+        """cond()가 참이 될 때까지 기다림 · 기다리는 동안 화면도 찍고 중지 버튼도 확인"""
+        end = time.time() + timeout
+        while time.time() < end:
+            if STOP.is_set():
+                raise Stopped()
+            try:
+                v = cond()
+                if v:
+                    return v
+            except Stopped:
+                raise
+            except Exception:
+                pass
+            if time.time() - SHOT["want"] < 4:
+                self.shot()
+            time.sleep(every)
+        raise TimeoutError(what or "시간 초과")
+
+
+B = Browser()
+
+# ───────────────────────── ERP 화면에서 쓰는 코드 ─────────────────────────
+JS_STATE = r"""() => {
+  const t = document.body ? document.body.innerText : '';
+  return { url: location.href, login: /LOG\s*IN/.test(t) && !document.querySelector('#btn_vaca'),
+           vaca: !!document.querySelector('#btn_vaca'),
+           dlg: !!(document.querySelector('#btnApply') && document.querySelector('#btnApply').offsetParent) };
+}"""
+
+# ERP 첫 화면 공지 팝업(ERP공지 · 회사공지, 검색칸 있는 창) 등 휴가신청서 창이 아닌 떠 있는 창을 '닫기'로 닫음 (2026-12-16 회사 PC에서 공지 창이 버튼을 가림)
+JS_CLOSE_POPUPS = r"""() => {
+  let n = 0;
+  const ws = [...document.querySelectorAll('.k-window')].filter(w => w.getClientRects().length && getComputedStyle(w).visibility !== 'hidden' && !w.querySelector('#btnApply'));
+  for (const w of ws) {
+    const t = w.innerText || '';
+    if (!(w.querySelector('#notice-search') || /공지|하루동안 보지 않기/.test(t))) continue;
+    const b = [...w.querySelectorAll('button, a, span')].find(x => (x.innerText || '').trim() === '닫기' && x.getClientRects().length);
+    if (b) { b.click(); n++; continue; }
+    try { const c = w.querySelector('.k-window-content'); const kw = window.jQuery && window.jQuery(c).data('kendoWindow'); if (kw) { kw.close(); n++; } } catch (e) {}
+  }
+  return n;
+}"""
+
+JS_OPEN_VACA = r"""() => { const b = document.querySelector('#btn_vaca'); if (!b) return false; b.click(); return true; }"""
+
+JS_BAL = r"""() => {
+  const w = document.querySelector('#btnApply'); const k = w && w.closest('.k-window');
+  const t = (k || document.body).innerText.replace(/\s+/g, ' ');
+  const m = /년\s*차\s+([\d.]+)\s+([\d.]+)\s+(-?[\d.]+)/.exec(t);
+  return m ? { total: +m[1], used: +m[2], left: +m[3] } : null;
+}"""
+
+# 드롭다운: 코드(v)로 찾고, 없으면 이름(t)으로 찾음 · 목록이 아직 비었으면 ok:false, empty:true (조금 뒤 다시)
+JS_DD = r"""(a) => {
+  const DQ = id => { const k = document.querySelector('#btnApply'); const w = k && k.closest('.k-window'); return (w && w.querySelector('[id="' + id + '"]')) || document.getElementById(id); };
+  const $ = window.jQuery; const el = DQ(a.id); const w = $ && el && $(el).data('kendoDropDownList');
+  if (!w) return { ok: false, err: a.id + ' 칸을 찾지 못했습니다', empty: true };
+  const vf = w.options.dataValueField, tf = w.options.dataTextField;
+  const data = w.dataSource.data();
+  const opts = data.map(o => String(vf ? o[vf] : o) + ':' + String(tf ? o[tf] : o));
+  if (!data.length) return { ok: false, err: a.id + ' 목록이 아직 비어 있습니다', empty: true };
+  let hit = data.find(o => String(vf ? o[vf] : o) === String(a.v));
+  if (!hit && a.t) hit = data.find(o => String(tf ? o[tf] : o).replace(/\s/g, '') === String(a.t).replace(/\s/g, ''));
+  if (!hit) return { ok: false, err: a.id + ' 에 ' + (a.t || a.v) + ' 항목이 없습니다 (' + opts.slice(0, 15).join(', ') + ')', opts: opts };
+  const val = String(vf ? hit[vf] : hit);
+  w.value(val); w.trigger('change');
+  return { ok: String(w.value()) === val, val: val, text: w.text(), opts: opts };
+}"""
+
+JS_DATE = r"""(a) => {
+  const DQ = id => { const k = document.querySelector('#btnApply'); const w = k && k.closest('.k-window'); return (w && w.querySelector('[id="' + id + '"]')) || document.getElementById(id); };
+  const $ = window.jQuery; const el0 = DQ(a.id); const w = $ && el0 && $(el0).data('kendoDatePicker');
+  const [y, m, d] = a.v.split('-').map(Number);
+  if (w) { w.value(new Date(y, m - 1, d)); w.trigger('change'); }
+  else {
+    const el = DQ(a.id); if (!el) return { ok: false, err: a.id + ' 칸을 찾지 못했습니다' };
+    el.value = a.v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  const v = DQ(a.id).value;
+  return { ok: v.replace(/[^\d]/g, '') === a.v.replace(/[^\d]/g, ''), v: v };
+}"""
+
+JS_TEXT = r"""(a) => {
+  const DQ = id => { const k = document.querySelector('#btnApply'); const w = k && k.closest('.k-window'); return (w && w.querySelector('[id="' + id + '"]')) || document.getElementById(id); };
+  const el = DQ(a.id); if (!el) return { ok: false, err: a.id + ' 칸을 찾지 못했습니다' };
+  el.focus(); el.value = a.v;
+  ['input', 'change', 'blur'].forEach(t => el.dispatchEvent(new Event(t, { bubbles: true })));
+  try { window.jQuery && window.jQuery(el).trigger('change'); } catch (e) {}
+  return { ok: el.value === a.v };
+}"""
+
+JS_READ = r"""() => {
+  const DQ = id => { const k = document.querySelector('#btnApply'); const w = k && k.closest('.k-window'); return (w && w.querySelector('[id="' + id + '"]')) || document.getElementById(id); };
+  const $ = window.jQuery; const dd = id => { const el = DQ(id); const w = $ && el && $(el).data('kendoDropDownList'); return w ? [w.value(), w.text()] : null; };
+  const v = id => { const e = DQ(id); return e ? e.value : null; };
+  return { atype: dd('ddl_ApplyType'), attend: dd('ddl_ApplyAttend'), s: v('startDate'), e: v('endDate'),
+           ss: dd('ddl_StartState'), es: dd('ddl_EndState'), days: v('result_CalDate'), reason: v('mtxt_Apply') };
+}"""
+
+JS_CALC = r"""() => {
+  const w = document.querySelector('#btnApply'); const k = w && w.closest('.k-window'); if (!k) return false;
+  const b = [...k.querySelectorAll('button')].find(x => (x.innerText || '').trim() === '일수산정'); if (!b) return false;
+  b.click(); return true;
+}"""
+
+# 결재상신 뒤 ERP가 띄우는 확인 창 (페이지 안 창): 글자와 버튼 이름
+JS_MODAL = r"""() => {
+  const ws = [...document.querySelectorAll('.k-window, [class*="dews-ui-dialog"], [class*="dews-confirm"], [class*="alert"]')]
+    .filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.querySelector('#btnApply'));
+  for (const w of ws) {
+    const bs = [...w.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => (b.innerText || '').trim()).filter(Boolean);
+    if (bs.length) return { text: (w.innerText || '').replace(/\s+/g, ' ').slice(0, 300), buttons: bs };
+  }
+  return null;
+}"""
+
+JS_MODAL_CLICK = r"""(name) => {
+  const ws = [...document.querySelectorAll('.k-window, [class*="dews-ui-dialog"], [class*="dews-confirm"], [class*="alert"]')]
+    .filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && !e.querySelector('#btnApply'));
+  for (const w of ws) { const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === name); if (b) { b.click(); return true; } }
+  return false;
+}"""
+
+# ── 그룹웨어 결재 양식 (uc.ninebell.co.kr) ──
+JS_GW_STATE = r"""() => {
+  const a = [...document.querySelectorAll("input[maxlength='200']")];
+  let ti = null;
+  for (const i of a) { const tr = i.closest('tr'); const c = tr && tr.querySelector('th,td'); if (c && /제\s*목/.test(c.innerText)) { ti = i; break; } }
+  if (!ti) ti = a[0] || null;
+  const body = document.body ? document.body.innerText : '';
+  const temp = [...document.querySelectorAll("[class*='OBTConfirm']")].some(e => /임시 저장/.test(e.innerText || ''));
+  const chips = [...document.querySelectorAll("[class*='OBTAutoCompleteChips_item']")].map(e => e.innerText.trim());
+  return { ready: !!ti && /휴가\s*신청서/.test(body), title: ti ? ti.value : null, temp: temp, chips: chips,
+           sign: (body.match(/결재[\s\S]{0,400}?합의/) || [''])[0].replace(/\s+/g, ' ') };
+}"""
+
+JS_GW_SKIPTEMP = r"""() => {
+  const box = [...document.querySelectorAll("[class*='OBTConfirm']")].find(e => /임시 저장/.test(e.innerText || '')); if (!box) return false;
+  const b = [...box.querySelectorAll('button')].find(x => (x.innerText || '').trim() === '취소'); if (b) { b.click(); return true; } return false;
+}"""
+
+JS_GW_TITLE = r"""(v) => {
+  const a = [...document.querySelectorAll("input[maxlength='200']")]; let ti = null;
+  for (const i of a) { const tr = i.closest('tr'); const c = tr && tr.querySelector('th,td'); if (c && /제\s*목/.test(c.innerText)) { ti = i; break; } }
+  if (!ti) ti = a[0]; if (!ti) return false;
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  ti.focus(); set.call(ti, v); ['input', 'change', 'blur'].forEach(t => ti.dispatchEvent(new Event(t, { bubbles: true })));
+  return ti.value === v;
+}"""
+
+# 결재선: 양식 위 결재칸 사람 이름 순서 (담당 → … )
+JS_GW_SIGNERS = r"""() => {
+  const t = [...document.querySelectorAll('table')].find(x => /결\s*재/.test(x.innerText || '') && /합\s*의/.test(x.innerText || '') && x.querySelectorAll('td').length < 60);
+  if (!t) return null;
+  const rows = [...t.querySelectorAll('tr')];
+  const head = rows.find(r => /담당/.test(r.innerText || ''));
+  const idx = rows.indexOf(head);
+  const names = idx >= 0 && rows[idx + 1] ? [...rows[idx + 1].querySelectorAll('td')].map(td => (td.innerText || '').replace(/\s+/g, ' ').trim()).filter(Boolean) : [];
+  return { head: head ? (head.innerText || '').replace(/\s+/g, ' ').trim() : '', names: names };
+}"""
+
+# 수신및참조 칩 넣기 (2026-12-01 연장근로 신청서에서 쓰던 방식 그대로: 검색어 입력 → 목록의 부서 id로 고르기)
+JS_GW_REF = r"""async (r) => {
+  const sleep = ms => new Promise(f => setTimeout(f, ms));
+  const chips = () => [...document.querySelectorAll("[class*='OBTAutoCompleteChips_item']")].map(e => e.innerText.trim());
+  if (chips().some(c => c.indexOf(r.label) >= 0)) return 'had';
+  const inp = document.querySelector("[class*='OBTAutoCompleteChips_inputWrapper'] input"); if (!inp) return 'noinput';
+  const liData = li => { const k = Object.keys(li).find(x => x.indexOf('__reactInternalInstance') === 0 || x.indexOf('__reactFiber') === 0); if (!k) return null;
+    let n = li[k], i = 0; while (n && i < 8) { const p = n.memoizedProps; if (p && p.value && p.value.data) return p.value; n = n.return; i++; } return null; };
+  const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+  inp.focus(); set.call(inp, r.q); inp.dispatchEvent(new Event('input', { bubbles: true }));
+  for (let t = 0; t < 25; t++) {
+    await sleep(200);
+    const lis = [...document.querySelectorAll('li')].filter(e => e.offsetParent && liData(e));
+    const hit = lis.find(e => { const v = liData(e).data || {}; return v.dept_id === r.id || v.user_nm === r.id; });
+    if (hit) { ['mousedown', 'mouseup', 'click'].forEach(ev => hit.dispatchEvent(new MouseEvent(ev, { bubbles: true, cancelable: true, view: window }))); await sleep(400);
+      return chips().some(c => c.indexOf(r.label) >= 0) ? 'added' : 'clicked'; }
+  }
+  set.call(inp, ''); inp.dispatchEvent(new Event('input', { bubbles: true })); return 'notfound';
+}"""
+
+
+NET = {"on": False, "items": []}
+
+
+def _net_hook(resp):
+    """휴가신청서 창이 열릴 때 ERP가 받아 오는 근태 데이터(JSON)를 잠깐 모아 둠 — 잔여 연차 숫자를 찾는 데만 씀"""
+    if not NET["on"]:
+        return
+    try:
+        u = resp.url
+        if "/api/HR/" not in u or len(NET["items"]) > 40:
+            return
+        if "json" not in (resp.headers.get("content-type") or ""):
+            return
+        NET["items"].append((u.split("?")[0].rsplit("/", 1)[-1], resp.json()))
+    except Exception:
+        pass
+
+
+def find_balance(items):
+    """모은 데이터에서 '년차/연차' 줄의 부여 · 사용 · 잔여를 찾음. 못 찾으면 후보 줄을 돌려줌"""
+    cands = []
+
+    def walk(o, src):
+        if isinstance(o, dict):
+            vals = " ".join(str(v) for v in o.values() if isinstance(v, (str, int, float)))
+            if re.search(r"년\s*차|연\s*차|연월차", vals) and sum(1 for v in o.values() if re.fullmatch(r"-?\d+(\.\d+)?", str(v).strip() or "x")) >= 2:
+                cands.append((src, o))
+            for v in o.values():
+                walk(v, src)
+        elif isinstance(o, list):
+            for v in o[:50]:
+                walk(v, src)
+    for src, data in items:
+        walk(data, src)
+    for src, o in cands:
+        ks = {k.upper(): k for k in o}
+        def pick(*names):
+            for n in names:
+                for K, k in ks.items():
+                    if n in K:
+                        try:
+                            return float(o[k])
+                        except Exception:
+                            pass
+            return None
+        left = pick("REMAIN", "RMN", "JAN", "LEFT", "REST", "NOT_USE", "NUSE")
+        total = pick("TOT", "GIVE", "OCCUR", "ALLOC", "CRT", "GEN")
+        used = pick("USE")
+        if left is not None:
+            return {"total": total, "used": used, "left": left, "src": src}, cands
+    return None, cands
+
+
+def fnum(x):
+    try:
+        x = float(x)
+        return str(int(x)) if x == int(x) else ("%g" % x)
+    except Exception:
+        return str(x)
+
+
+def ymd_dot(s):
+    return s.replace("-", ".")
+
+
+def leave_title(kind, a, b):
+    L = LEAVE[kind]
+    d = ymd_dot(a) if a == b else "%s ~ %s" % (ymd_dot(a), ymd_dot(b))
+    t = "[연차신청서] %s %s를 신청 합니다" % (d, L["word"])
+    return t + (" (공가)" if kind == "공가" else "")
+
+
+def ev(page, js, arg=None):
+    return page.evaluate(js, arg) if arg is not None else page.evaluate(js)
+
+
+# ───────────────────────── 작업: 연차 신청 ─────────────────────────
+LEAVE_STEPS = ["ERP 접속 · 로그인 확인", "휴가신청서 열기", "휴가 종류 · 기간 · 사유 입력", "일수산정 · 잔여 연차 확인",
+               "결재상신 (ERP)", "결재 양식 제목 · 수신및참조", "확인 후 상신 (직접)"]
+
+
+def run_leave(p):
+    kind = p.get("kind") or "연차"
+    if kind not in LEAVE:
+        raise ValueError("휴가 종류가 올바르지 않습니다: %s" % kind)
+    a = (p.get("from") or "").strip()
+    b = (p.get("to") or a).strip()
+    for x in (a, b):
+        dt.date.fromisoformat(x)
+    if b < a:
+        raise ValueError("끝 날짜가 시작 날짜보다 빠릅니다.")
+    if LEAVE[kind]["days"] < 1 and a != b:
+        raise ValueError("반차 · 반반차는 하루만 신청합니다.")
+    reason = (p.get("reason") or "개인사유").strip()[:200]
+    test = bool(p.get("test"))
+    lead = bool(p.get("lead"))
+    title = (p.get("title") or "").strip()[:200] or leave_title(kind, a, b)
+    L = LEAVE[kind]
+    job = Job("leave", ("[시험] " if test else "") + title, LEAVE_STEPS if not test else LEAVE_STEPS[:4] + ["취소로 닫기 (저장 없음)"])
+    job.d["result"] = {"title": title}
+
+    # 1) 접속 · 로그인
+    job.step(0)
+    B.ensure()
+    pg = B.page
+    B.front = pg
+    pg.goto(ERP_LEAVE, wait_until="domcontentloaded", timeout=60000)
+    st = B.wait(lambda: (lambda s: s if (s["vaca"] or s["login"]) else None)(ev(pg, JS_STATE)), 40, what="ERP 화면이 열리지 않았습니다.")
+    if st["login"]:
+        with LOCK:
+            STATE["login"] = False
+        job.sub("열린 브라우저 창에서 ERP에 로그인합니다 (처음 한 번)")
+        B.window(True)
+        log("ERP 로그인이 필요합니다. 전용 브라우저 창에서 로그인합니다.")
+
+        def logged():
+            s = ev(pg, JS_STATE)
+            if s["vaca"]:
+                return True
+            if not s["login"] and "PAMAAH00100" not in s["url"]:
+                pg.goto(ERP_LEAVE, wait_until="domcontentloaded", timeout=60000)
+            return False
+        B.wait(logged, 600, every=2, what="10분 안에 로그인하지 않아 멈췄습니다.")
+    with LOCK:
+        STATE["login"] = True
+
+    # 2) 휴가신청서 열기
+    job.step(1)
+    NET["items"] = []
+    NET["on"] = True
+    if not getattr(pg, "_nb_net", False):
+        pg.on("response", _net_hook)
+        pg._nb_net = True
+    time.sleep(1.0)   # 공지 팝업이 늦게 뜨는 경우가 있어 잠깐 기다림
+    for _ in range(3):
+        if ev(pg, JS_CLOSE_POPUPS):
+            log("ERP 공지 창을 닫았습니다.")
+            time.sleep(0.5)
+
+    def opened():
+        if ev(pg, JS_STATE)["dlg"]:
+            return True
+        ev(pg, JS_CLOSE_POPUPS)
+        ev(pg, JS_OPEN_VACA)
+        return False
+    B.wait(opened, 25, every=1.5, what="휴가신청서 창이 열리지 않았습니다.")
+    time.sleep(1.5)
+    NET["on"] = False
+    bal = ev(pg, JS_BAL)
+    if not bal:
+        nb, cands = find_balance(NET["items"])
+        if nb:
+            bal = nb
+            log("잔여 연차 읽음: 부여 %s · 사용 %s · 잔여 %s" % (fnum(nb["total"]), fnum(nb["used"]), fnum(nb["left"])))
+        else:
+            log("잔여 연차를 읽지 못했습니다. 받은 데이터: " + " / ".join(n for n, _ in NET["items"])[:300])
+            for src, o in cands[:3]:
+                log("후보 %s: %s" % (src, json.dumps(o, ensure_ascii=False)[:400]))
+            if not cands:
+                for n, d in NET["items"][:6]:
+                    log("데이터 %s: %s" % (n, json.dumps(d, ensure_ascii=False)[:400]))
+    job.d["result"]["balance"] = bal
+
+    # 3) 입력 (넣고 다시 읽어서 확인)
+    job.step(2, L["aname"])
+
+    def dd(idv, v, t, timeout=12):
+        """목록이 불러와질 때까지 기다렸다가 넣음"""
+        last = {}
+
+        def go():
+            last.update(ev(pg, JS_DD, {"id": idv, "v": v, "t": t}))
+            return last.get("ok") or (not last.get("empty") and "항목이 없습니다" in (last.get("err") or ""))
+        try:
+            B.wait(go, timeout, every=0.5, what=idv)
+        except TimeoutError:
+            pass
+        return last
+    r = dd("ddl_ApplyType", L["atype"], L["tname"])
+    if not r.get("ok"):
+        log("휴가 분류: %s (분류 없이 계속합니다)" % r.get("err"))
+    time.sleep(0.6)
+    r = dd("ddl_ApplyAttend", L["attend"], L["aname"])
+    if not r.get("ok") and kind == "공가":   # 공가가 연월차휴가 분류 아래에 있는 경우
+        dd("ddl_ApplyType", "11", "연월차휴가")
+        time.sleep(0.6)
+        r = dd("ddl_ApplyAttend", L["attend"], L["aname"])
+    if not r.get("ok"):
+        raise RuntimeError(r.get("err") or "신청휴가를 넣지 못했습니다.")
+    log("신청휴가: %s" % r.get("text"))
+    time.sleep(0.4)
+    for idv in (("startDate", a), ("endDate", b)):
+        r = ev(pg, JS_DATE, {"id": idv[0], "v": idv[1]})
+        if not r.get("ok"):
+            raise RuntimeError(r.get("err") or "%s 날짜를 넣지 못했습니다 (%s)." % (idv[0], r.get("v")))
+        time.sleep(0.3)
+    for sid in ("ddl_StartState", "ddl_EndState"):
+        r = dd(sid, L["st"], {"1": "전일", "2": "오전", "3": "오후"}[L["st"]], 5)
+        if not r.get("ok"):
+            log("%s: %s (ERP가 자동으로 정하는 칸일 수 있어 계속합니다)" % (sid, r.get("err")))
+    r = ev(pg, JS_TEXT, {"id": "mtxt_Apply", "v": reason})
+    if not r.get("ok"):
+        raise RuntimeError(r.get("err") or "신청사유를 넣지 못했습니다.")
+    rd = ev(pg, JS_READ)
+    job.d["result"]["form"] = rd
+    bad = []
+    if not rd["attend"] or (rd["attend"][0] != L["attend"] and rd["attend"][1].replace(" ", "") != L["aname"]):
+        bad.append("신청휴가")
+    if (rd["s"] or "").replace("-", "") != a.replace("-", "") or (rd["e"] or "").replace("-", "") != b.replace("-", ""):
+        bad.append("기간")
+    if (rd["reason"] or "") != reason:
+        bad.append("사유")
+    if bad:
+        raise RuntimeError("다시 읽어 보니 %s 값이 다릅니다. 화면을 확인합니다." % " · ".join(bad))
+
+    # 4) 일수산정 · 잔여 확인
+    job.step(3)
+    ev(pg, JS_CALC)
+    days = B.wait(lambda: (ev(pg, JS_READ)["days"] or "").strip(), 15, what="일수산정 결과가 나오지 않았습니다.")
+    try:
+        dn = float(re.sub(r"[^\d.]", "", days))
+    except ValueError:
+        dn = None
+    job.d["result"]["days"] = dn
+    bal = ev(pg, JS_BAL) or bal
+    job.d["result"]["balance"] = bal
+    if bal is None and L["deduct"] and not test:
+        raise RuntimeError("잔여 연차를 읽지 못해 결재상신 전에 멈췄습니다. 시험 모드 기록을 손성민에게 보냅니다.")
+    job.sub("신청 %s일%s" % (days, (" · 잔여 %s일" % fnum(bal["left"])) if bal else ""))
+    if dn is not None and dn <= 0:
+        raise RuntimeError("일수산정이 0일입니다. 휴일이거나 이미 신청한 날인지 확인합니다.")
+    if L["deduct"] and bal and dn is not None and dn > bal["left"] + 1e-9:
+        if not test:
+            raise RuntimeError("신청 %s일이 잔여 연차 %s일보다 많아 멈췄습니다." % (days, fnum(bal["left"])))
+        job.d["result"]["notes"] = ["잔여 연차 %s일보다 많은 신청입니다. 실제 신청이면 여기서 멈춥니다" % fnum(bal["left"])]
+        log("잔여 연차 %s일 < 신청 %s일 (시험이라 계속합니다)" % (fnum(bal["left"]), days))
+
+    if test:
+        job.step(4, "저장 없이 닫습니다")
+        time.sleep(1.2)
+        B.shot()
+        try:
+            pg.click("#btnCancel", timeout=5000)
+        except Exception:
+            pass
+        time.sleep(0.6)
+        nt = job.d["result"].get("notes") or []
+        job.end("done", "시험 완료: 값 입력 · 일수산정까지 확인하고 취소로 닫았습니다. 저장된 것은 없습니다." + (" " + nt[0] + "." if nt else ""))
+        return
+
+    # 5) 결재상신 (ERP) → 그룹웨어 결재 양식 창이 새로 열림
+    job.step(4)
+    before = len(B.ctx.pages)
+    pg.click("#btnApply", timeout=10000)
+    gw = None
+    t_end = time.time() + 40
+    while time.time() < t_end and gw is None:
+        if STOP.is_set():
+            raise Stopped()
+        if len(B.ctx.pages) > before:
+            gw = B.ctx.pages[-1]
+            break
+        m = None
+        try:
+            m = ev(pg, JS_MODAL)
+        except Exception:
+            pass
+        if m:
+            txt = m["text"]
+            ok = re.search(r"상신|결재|진행", txt) and not re.search(r"오류|실패|중복|이미|없습니다|초과|불가", txt)
+            if ok and ("확인" in m["buttons"] or "예" in m["buttons"]):
+                log("ERP 확인 창: " + txt[:120])
+                ev(pg, JS_MODAL_CLICK, "확인" if "확인" in m["buttons"] else "예")
+                time.sleep(0.8)
+                continue
+            raise RuntimeError("ERP가 멈춤 창을 띄웠습니다: " + txt[:160])
+        if time.time() - SHOT["want"] < 4:
+            B.shot()
+        time.sleep(0.4)
+    if gw is None:
+        raise RuntimeError("결재 양식 창이 열리지 않았습니다. ERP 근태신청 목록에서 이 신청 상태를 확인합니다.")
+    B.front = gw
+    log("결재 양식 창이 열렸습니다.")
+
+    # 6) 결재 양식: 임시 저장 안내 취소 · 제목 · 수신및참조 · 결재선 확인 (상신은 누르지 않음)
+    job.step(5)
+    try:
+        gw.wait_for_load_state("domcontentloaded", timeout=30000)
+    except Exception:
+        pass
+
+    def gw_ready():
+        ev(gw, JS_GW_SKIPTEMP)
+        s = ev(gw, JS_GW_STATE)
+        return s if s["ready"] else None
+    s = B.wait(gw_ready, 45, every=0.5, what="결재 양식 창을 다 불러오지 못했습니다. 제목 · 수신및참조는 직접 넣습니다.")
+    time.sleep(1.0)
+    ev(gw, JS_GW_SKIPTEMP)
+    if not ev(gw, JS_GW_TITLE, title):
+        raise RuntimeError("결재 양식 제목을 넣지 못했습니다. 제목은 직접 넣습니다: " + title)
+    miss = []
+    for ref in REF_ADD:
+        try:
+            rr = gw.evaluate(JS_GW_REF, ref)
+        except Exception:
+            rr = "err"
+        if rr not in ("had", "added", "clicked"):
+            miss.append(ref["label"])
+    time.sleep(0.8)
+    s = ev(gw, JS_GW_STATE)
+    if s["title"] != title:   # 양식이 늦게 기본값을 다시 넣은 경우 한 번 더
+        ev(gw, JS_GW_TITLE, title)
+        s = ev(gw, JS_GW_STATE)
+    job.d["result"].update({"chips": s["chips"], "sign": s["sign"], "gwTitle": s["title"]})
+    notes = []
+    if miss:
+        notes.append("수신및참조 %s은(는) 직접 넣어야 합니다" % " · ".join(miss))
+    if not lead and LEAD_NAME not in s["sign"]:
+        ok_line = False
+        try:
+            ok_line = add_lead(gw)
+        except Exception as e:
+            log("결재선 자동 넣기 실패: %s" % str(e)[:120])
+        s = ev(gw, JS_GW_STATE)
+        job.d["result"]["sign"] = s["sign"]
+        if not ok_line or LEAD_NAME not in s["sign"]:
+            notes.append("결재선에 %s 팀장님이 없습니다. 결재칸을 눌러 2번에 넣어야 합니다" % LEAD_NAME)
+        else:
+            log("결재선에 %s 팀장님을 넣었습니다." % LEAD_NAME)
+    job.d["result"]["notes"] = notes
+
+    # 7) 사람 차례
+    job.step(6, "결재 양식 창에서 확인 후 상신을 직접 누릅니다")
+    B.window(True)
+    try:
+        gw.bring_to_front()
+    except Exception:
+        pass
+    B.shot()
+    job.end("done", "결재 양식을 채웠습니다. " + (" · ".join(notes) + ". " if notes else "") + "확인 후 상신을 직접 누릅니다.")
+
+
+def add_lead(gw):
+    """결재선 지정 창을 열어 고현우 팀장님을 담당 다음(2번)에 넣음.
+    더존 옴니솔 결재선 창 구조를 아직 실제로 보지 못해(2026-12-16) 일반적인 모양으로 시도하고, 끝나면 다시 읽어 확인함.
+    확인이 안 되면 창을 취소로 닫고 False → 사람에게 안내."""
+    # 1) 결재선 창 열기: '결재선' 버튼 → 없으면 결재칸 클릭
+    opened = False
+    for sel in ["button:has-text('결재선')", "text=결재선 지정", "text=결재라인"]:
+        try:
+            el = gw.locator(sel).first
+            if el.count() and el.is_visible():
+                el.click(timeout=3000)
+                opened = True
+                break
+        except Exception:
+            pass
+    if not opened:
+        try:
+            gw.locator("td.lineUserInfo, .df05_sign td").first.click(timeout=3000)
+            opened = True
+        except Exception:
+            return False
+    time.sleep(1.5)
+    # 2) 검색칸에 이름 → Enter
+    box = None
+    for sel in ["[role=dialog] input[placeholder*='검색']", "[class*='OBTDialog'] input[placeholder*='검색']", "[class*='Dialog'] input[type=text]"]:
+        try:
+            el = gw.locator(sel).first
+            if el.count() and el.is_visible():
+                box = el
+                break
+        except Exception:
+            pass
+    if not box:
+        _gw_cancel(gw)
+        return False
+    box.fill(LEAD_NAME)
+    box.press("Enter")
+    time.sleep(1.5)
+    # 3) 검색 결과에서 고현우 줄 → 더블클릭(결재자로 추가)
+    try:
+        hit = gw.locator("[role=dialog] >> text=" + LEAD_NAME).first
+        hit.dblclick(timeout=3000)
+    except Exception:
+        _gw_cancel(gw)
+        return False
+    time.sleep(1.0)
+    # 4) 순서: 결재 목록에서 고현우를 담당 바로 다음으로 ('위로' 버튼)
+    for _ in range(4):
+        up = gw.locator("[role=dialog] button[title*='위'], [role=dialog] button:has-text('위로'), [role=dialog] [aria-label*='위']")
+        if not up.count():
+            break
+        try:
+            up.first.click(timeout=2000)
+        except Exception:
+            break
+        time.sleep(0.3)
+    # 5) 확인
+    for sel in ["[role=dialog] button:has-text('확인')", "[role=dialog] button:has-text('적용')"]:
+        try:
+            el = gw.locator(sel).first
+            if el.count() and el.is_visible():
+                el.click(timeout=3000)
+                time.sleep(1.2)
+                break
+        except Exception:
+            pass
+    sg = ev(gw, JS_GW_SIGNERS) or {}
+    nm = sg.get("names") or []
+    ok = len(nm) >= 2 and LEAD_NAME in nm[1]
+    if not ok:
+        log("결재선 확인: %s" % " → ".join(nm))
+    return ok
+
+
+def _gw_cancel(gw):
+    for sel in ["[role=dialog] button:has-text('취소')", "[role=dialog] button:has-text('닫기')"]:
+        try:
+            el = gw.locator(sel).first
+            if el.count() and el.is_visible():
+                el.click(timeout=2000)
+                return
+        except Exception:
+            pass
+
+
+def run_login(p):
+    job = Job("login", "ERP 로그인 확인", ["전용 브라우저 열기", "ERP 로그인 확인"])
+    job.step(0)
+    B.ensure()
+    pg = B.page
+    B.front = pg
+    pg.goto(ERP_LEAVE, wait_until="domcontentloaded", timeout=60000)
+    job.step(1)
+    st = B.wait(lambda: (lambda s: s if (s["vaca"] or s["login"]) else None)(ev(pg, JS_STATE)), 40, what="ERP 화면이 열리지 않았습니다.")
+    if st["login"]:
+        with LOCK:
+            STATE["login"] = False
+        B.window(True)
+        job.sub("열린 브라우저 창에서 ERP에 로그인합니다")
+
+        def logged():
+            s = ev(pg, JS_STATE)
+            if s["vaca"]:
+                return True
+            if not s["login"] and "PAMAAH00100" not in s["url"]:
+                pg.goto(ERP_LEAVE, wait_until="domcontentloaded", timeout=60000)
+            return False
+        B.wait(logged, 600, every=2, what="10분 안에 로그인하지 않아 멈췄습니다.")
+    with LOCK:
+        STATE["login"] = True
+    job.end("done", "ERP에 로그인되어 있습니다. 이 창은 닫지 않고 둡니다.")
+
+
+RUNNERS = {"leave": run_leave, "login": run_login}
+
+
+def worker():
+    while True:
+        try:
+            item = JOBS.get(timeout=0.7)
+        except queue.Empty:
+            item = None
+        if item is None:
+            if B.alive() and time.time() - SHOT["want"] < 4:
+                B.shot()
+            continue
+        kind, payload = item
+        if kind == "window":
+            B.window(payload)
+            continue
+        if kind == "quit":
+            os._exit(0)   # 전용 브라우저 창은 닫지 않음 (새 버전이 그대로 이어서 씀)
+        STOP.clear()
+        with LOCK:
+            STATE["busy"] = True
+        try:
+            RUNNERS[kind](payload)
+        except Stopped:
+            j = CUR["job"]
+            if j and j.d.get("state") == "running":
+                j.end("stopped", "작업을 중지했습니다. 이미 ERP에 저장된 것은 그대로입니다.")
+        except Exception as e:
+            j = CUR["job"]
+            msg = str(e) or e.__class__.__name__
+            if "Target page, context or browser has been closed" in msg or "Browser closed" in msg or "has been closed" in msg:
+                msg = "전용 브라우저 창이 닫혀 멈췄습니다. 다시 실행하면 새로 엽니다."
+                B.close()
+            log(traceback.format_exc().splitlines()[-1])
+            if j and j.d.get("state") == "running":
+                j.end("error", msg)
+        finally:
+            B.shot()
+            with LOCK:
+                STATE["busy"] = False
+
+
+# ───────────────────────── 127.0.0.1 서버 ─────────────────────────
+def status_json():
+    with LOCK:
+        j = dict(STATE["job"]) if STATE["job"] else None
+        if j:
+            j["elapsed"] = round(time.time() - j["t0"], 1)
+        return {"app": "nb-agent", "ver": VER, "browser": STATE["browser"], "bname": STATE.get("bname") or ("오페라" if find_opera() else "크롬"), "login": STATE["login"], "hidden": STATE["hidden"],
+                "busy": STATE["busy"], "job": j, "logs": list(LOGS)[-40:], "shotAt": SHOT["at"]}
+
+
+class H(BaseHTTPRequestHandler):
+    server_version = "NBAgent"
+
+    def log_message(self, *a):
+        pass
+
+    def _origin_ok(self):
+        o = self.headers.get("Origin")
+        return (not o) or o in ALLOWED_ORIGINS
+
+    def _cors(self):
+        o = self.headers.get("Origin")
+        if o in ALLOWED_ORIGINS:
+            self.send_header("Access-Control-Allow-Origin", o)
+            self.send_header("Vary", "Origin")
+        self.send_header("Access-Control-Allow-Private-Network", "true")   # 크롬 · 엣지: https 페이지 → 내 PC 접속 허용 답
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Cache-Control", "no-store")
+
+    def _send(self, code, body, ctype="application/json; charset=utf-8"):
+        if isinstance(body, (dict, list)):
+            body = json.dumps(body, ensure_ascii=False).encode("utf-8")
+        elif isinstance(body, str):
+            body = body.encode("utf-8")
+        self.send_response(code)
+        self._cors()
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _auth(self, q):
+        k = (q.get("k") or [""])[0]
+        return bool(k) and secrets.compare_digest(k, TOKEN)
+
+    def do_OPTIONS(self):
+        if not self._origin_ok():
+            return self._send(403, {"ok": False})
+        self.send_response(204)
+        self._cors()
+        self.end_headers()
+
+    def do_GET(self):
+        if not self._origin_ok():
+            return self._send(403, {"ok": False, "error": "허용되지 않은 화면입니다"})
+        u = urlparse(self.path)
+        q = parse_qs(u.query)
+        if u.path == "/ping":
+            return self._send(200, {"app": "nb-agent", "ver": VER})
+        if u.path == "/pair":   # 제조1-B 앱(github.io)에서만 연결 열쇠를 받아 감 — 다른 사이트는 브라우저가 답을 못 읽음
+            if self.headers.get("Origin") != APP_ORIGIN:
+                return self._send(403, {"ok": False})
+            return self._send(200, {"ok": True, "token": TOKEN, "ver": VER})
+        if not self._auth(q):
+            return self._send(401, {"ok": False, "error": "열쇠가 맞지 않습니다"})
+        if u.path in ("/", "/index.html"):
+            html = (HERE / "console.html").read_text("utf-8")
+            return self._send(200, html, "text/html; charset=utf-8")
+        if u.path == "/status":
+            return self._send(200, status_json())
+        if u.path == "/screen.jpg":
+            SHOT["want"] = time.time()
+            with LOCK:
+                b = SHOT["jpg"]
+            if not b:
+                return self._send(404, {"ok": False})
+            return self._send(200, b, "image/jpeg")
+        if u.path == "/window":
+            JOBS.put(("window", (q.get("show") or ["1"])[0] == "1"))
+            return self._send(200, {"ok": True})
+        if u.path == "/stop":
+            STOP.set()
+            return self._send(200, {"ok": True})
+        if u.path == "/login":
+            if STATE["busy"]:
+                return self._send(200, {"ok": False, "error": "다른 작업이 진행 중입니다"})
+            JOBS.put(("login", {}))
+            return self._send(200, {"ok": True})
+        if u.path == "/quit":
+            threading.Timer(0.3, lambda: os._exit(0)).start()   # 새 버전으로 바꿀 때 · 전용 브라우저 창은 그대로 둠
+            return self._send(200, {"ok": True})
+        return self._send(404, {"ok": False})
+
+    def do_POST(self):
+        if not self._origin_ok():
+            return self._send(403, {"ok": False})
+        u = urlparse(self.path)
+        q = parse_qs(u.query)
+        if not self._auth(q):
+            return self._send(401, {"ok": False, "error": "열쇠가 맞지 않습니다"})
+        n = min(int(self.headers.get("Content-Length") or 0), 20000)
+        try:
+            body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
+        except Exception:
+            return self._send(400, {"ok": False, "error": "내용을 읽지 못했습니다"})
+        if u.path == "/leave":
+            if STATE["busy"]:
+                return self._send(200, {"ok": False, "error": "다른 작업이 진행 중입니다"})
+            try:
+                kind = body.get("kind") or "연차"
+                if kind not in LEAVE:
+                    raise ValueError("휴가 종류가 올바르지 않습니다")
+                dt.date.fromisoformat(body.get("from") or "")
+                dt.date.fromisoformat(body.get("to") or body.get("from"))
+            except Exception as e:
+                return self._send(200, {"ok": False, "error": str(e) or "날짜가 올바르지 않습니다"})
+            JOBS.put(("leave", body))
+            return self._send(200, {"ok": True, "title": leave_title(kind, body["from"], body.get("to") or body["from"])})
+        return self._send(404, {"ok": False})
+
+
+def update_loop():
+    """exe(런처)로 켰을 때만: 3시간마다 새 버전 확인 → 작업이 없을 때 런처를 다시 켜서 새 코드로 바꿈"""
+    launcher = os.environ.get("NB_LAUNCHER")
+    if not launcher:
+        return
+    import urllib.request
+    while True:
+        time.sleep(3 * 3600)
+        try:
+            with urllib.request.urlopen(UPDATE_URL + "?t=%d" % time.time(), timeout=15) as r:
+                v = json.loads(r.read().decode("utf-8")).get("ver")
+            if v and v != VER and not STATE["busy"]:
+                log("새 버전 %s으로 바꿉니다." % v)
+                subprocess.Popen([launcher, "--quiet"], creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+                time.sleep(1)
+                os._exit(0)
+        except Exception:
+            pass
+
+
+def console_url():
+    return "http://127.0.0.1:%d/?k=%s" % (PORT, TOKEN)
+
+
+def http_local(path):
+    try:
+        with socket.create_connection(("127.0.0.1", PORT), timeout=2) as s:
+            s.sendall(("GET %s HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n" % path).encode())
+            b = b""
+            while True:
+                c = s.recv(4096)
+                if not c:
+                    break
+                b += c
+            return b.decode("utf-8", "ignore")
+    except Exception:
+        return ""
+
+
+def already_running():
+    """켜져 있는 에이전트 버전 (없으면 None)"""
+    r = http_local("/ping")
+    if "nb-agent" not in r:
+        return None
+    m = re.search(r'"ver":\s*"([^"]+)"', r)
+    return m.group(1) if m else "?"
+
+
+def main():
+    quiet = "--quiet" in sys.argv
+    old = already_running()
+    if old and old == VER:
+        if not quiet:
+            webbrowser.open(console_url())
+        return
+    if old:   # 예전 버전이 켜져 있으면 끄고 새 버전으로 켬 (작업 관리자에서 끌 필요 없음)
+        http_local("/quit?k=" + TOKEN)
+        for _ in range(20):
+            time.sleep(0.3)
+            if not already_running():
+                break
+    try:
+        srv = ThreadingHTTPServer(("127.0.0.1", PORT), H)
+    except OSError as e:
+        log("포트 %d을(를) 열지 못했습니다: %s" % (PORT, e))
+        return
+    threading.Thread(target=worker, daemon=True).start()
+    threading.Thread(target=update_loop, daemon=True).start()
+    log("제조1-B ERP 에이전트 %s 시작 (127.0.0.1:%d)" % (VER, PORT))
+    (BASE / "console_link.txt").write_text(console_url(), "utf-8")
+    if not quiet:
+        threading.Timer(0.8, lambda: webbrowser.open(console_url())).start()
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        pass
+
+
+if __name__ == "__main__":
+    main()
