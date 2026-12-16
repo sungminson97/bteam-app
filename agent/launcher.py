@@ -76,8 +76,11 @@ def install():
         pass
     try:
         shutil.copy2(me, HOME_EXE)
+        log("설치: %s → %s" % (me, HOME_EXE))
     except PermissionError:
         log("설치 파일을 바꾸지 못했습니다(실행 중). 이전 설치본으로 켭니다.")
+        if not HOME_EXE.exists():
+            raise
     shortcut(STARTUP_LNK, HOME_EXE, "--quiet")
     desk = Path(os.environ.get("USERPROFILE") or "") / "Desktop" / "제조1-B 에이전트.lnk"
     shortcut(desk, HOME_EXE, "")
@@ -156,5 +159,17 @@ def main():
         runpy.run_path(str(CODE / "nb_agent.py"), run_name="__main__")
 
 
+def fatal(e):
+    log("켜지 못함: " + traceback.format_exc())
+    try:
+        ctypes.windll.user32.MessageBoxW(0, "제조1-B 에이전트를 켜지 못했습니다.\n\n이유: %s\n\n기록 파일: %s" % (e, BASE / "launcher.log"), "제조1-B 에이전트", 0x10 | 0x10000 | 0x40000)
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
-    main()
+    log("실행 %s (%s)" % (sys.executable, " ".join(sys.argv[1:]) or "직접 실행"))
+    try:
+        main()
+    except Exception as e:
+        fatal(e)
