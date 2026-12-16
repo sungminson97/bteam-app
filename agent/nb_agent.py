@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.4.1 (2026-12-16)"
+VER = "1.5.0 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1275,6 +1275,73 @@ def run_overtime(p):
     job.end("done", "연장근로 신청서를 채웠습니다. " + (" · ".join(notes) + ". " if notes else "") + "확인 후 상신을 직접 누릅니다.")
 
 
+# ───────────────────────── 결재상신 목록 (전자결재 상신문서함 · 보기만) ─────────────────────────
+APPROVALS = {"at": 0, "list": [], "err": "", "busy": False}
+GW_HOME = os.environ.get("NB_GW_HOME") or "https://uc.ninebell.co.kr/#/UB/UB/UBA0000?specialLnb=Y&moduleCode=UB"
+
+
+def run_approvals(p):
+    """상신문서함을 새 탭에서 열어 목록(JSON)을 받아 옴 · 아무것도 누르거나 저장하지 않음 · 다 받으면 탭을 닫음"""
+    APPROVALS["busy"] = True
+    got = {}
+    pg2 = None
+    try:
+        B.ensure()
+        pg2 = B.ctx.new_page()
+
+        def hook(resp):
+            try:
+                if "/eap/eap107A04" in resp.url and "json" in (resp.headers.get("content-type") or ""):
+                    d = resp.json().get("resultData") or {}
+                    lst = (d.get("list") or {}).get("list") if isinstance(d.get("list"), dict) else d.get("list")
+                    if isinstance(lst, list):
+                        got["list"] = lst
+            except Exception:
+                pass
+        pg2.on("response", hook)
+        pg2.goto(GW_HOME, wait_until="domcontentloaded", timeout=60000)
+        t_end = time.time() + 40
+        stage = 0
+        while time.time() < t_end and "list" not in got:
+            pg2.wait_for_timeout(400)
+            txt = ""
+            try:
+                txt = pg2.evaluate("() => document.body ? document.body.innerText.slice(0, 3000) : ''")
+            except Exception:
+                pass
+            if re.search(r"LOG\s*IN", txt) and "상신" not in txt:
+                raise RuntimeError("전자결재에 로그인되어 있지 않습니다. 연차 신청이나 연장근로를 한 번 실행해 로그인하면 됩니다.")
+            try:
+                if stage == 0 and "상신/보관함" in txt:
+                    pg2.get_by_text("상신/보관함", exact=True).first.click(timeout=3000)
+                    stage = 1
+                    pg2.wait_for_timeout(600)
+                if stage == 1:
+                    el = pg2.get_by_text("상신문서", exact=True)
+                    for i in range(el.count()):
+                        if el.nth(i).is_visible():
+                            el.nth(i).click(timeout=3000)
+                            stage = 2
+                            break
+            except Exception:
+                pass
+        if "list" not in got:
+            raise RuntimeError("상신문서 목록을 받지 못했습니다. 잠시 뒤 새로고침합니다.")
+        keep = ["DOC_ID", "DOC_NO", "DOC_TITLE", "FORM_ID", "FORM_NM", "DOC_STS", "DOC_STSNM", "REP_DT", "END_DT", "lineUserName", "REJECT_FLAG", "COMMENT_COUNT"]
+        APPROVALS.update({"at": time.time(), "list": [{k: x.get(k) for k in keep} for x in got["list"]], "err": ""})
+        log("상신문서 %d건을 받았습니다." % len(got["list"]))
+    except Exception as e:
+        APPROVALS["err"] = str(e)[:200]
+        log("상신문서 목록 실패: %s" % str(e)[:160])
+    finally:
+        APPROVALS["busy"] = False
+        try:
+            if pg2:
+                pg2.close()
+        except Exception:
+            pass
+
+
 RUNNERS = {"leave": run_leave, "login": run_login, "overtime": run_overtime}
 
 
@@ -1292,6 +1359,9 @@ def worker():
         kind, payload = item
         if kind == "noop":
             pump_input()
+            continue
+        if kind == "approvals":   # 목록 받기는 작업 화면 · 진행 상태를 건드리지 않음
+            run_approvals(payload)
             continue
         if kind == "window":
             B.window(payload)
@@ -1448,6 +1518,11 @@ class H(BaseHTTPRequestHandler):
                 os._exit(0)
             threading.Timer(0.3, go).start()
             return self._send(200, {"ok": True})
+        if u.path == "/approvals":   # 결재상신 목록 · refresh=1이면 새로 받음 (작업 중이면 끝난 뒤)
+            if (q.get("refresh") or ["0"])[0] == "1" and not APPROVALS["busy"]:
+                APPROVALS["busy"] = True
+                JOBS.put(("approvals", {}))
+            return self._send(200, {"ok": True, "at": APPROVALS["at"], "list": APPROVALS["list"], "err": APPROVALS["err"], "busy": APPROVALS["busy"] or STATE["busy"] and APPROVALS["busy"]})
         if u.path == "/quit":
             threading.Timer(0.3, lambda: os._exit(0)).start()   # 새 버전으로 바꿀 때 · 전용 브라우저 창은 그대로 둠
             return self._send(200, {"ok": True})

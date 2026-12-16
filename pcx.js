@@ -1364,11 +1364,12 @@
     pb.appendChild(bl); sum.appendChild(pb);
     runNums(sum, HG.anim); grow(sum, HG.anim);
   }
+  function hrsSeg() { return agOk() ? pgSeg([["h", "근무시간"], ["ap", "결재상신"]], "h", function (v) { if (v === "ap") apOpen(); }) : null; }
   function hrsDraw() {
     var box = D.getElementById("pchg"); if (!box) return;
     var m = window.H && H.meta, g = m && m.grid;
     if (!g || !g.rows) {
-      var hd0 = D.getElementById("pchh"); if (hd0 && !hd0.childNodes.length) { hd0._s = ""; hd0.appendChild(pgHead("근무시간", "근무시간을 받는 중입니다", null)); }   // 제목은 바로
+      var hd0 = D.getElementById("pchh"); if (hd0 && !hd0.childNodes.length) { hd0._s = ""; hd0.appendChild(pgHead("근무시간", "근무시간을 받는 중입니다", hrsSeg())); }   // 제목은 바로
       try { hrsPanel(pgPanel(3)); } catch (eP) {}
       if (box.firstChild && /gsk|pcempty/.test(box.firstChild.className || "") && box.childNodes.length === 1) return;   // 받는 중 화면을 1.2초마다 다시 그리지 않음 (깜빡임)
       box.innerHTML = ""; box.appendChild(window.hoursLock && viewOnly() ? E("div", "pcempty", "보기 전용에서는 근무시간을 볼 수 없습니다.") : gridSkel()); var s0 = D.getElementById("pchs"); if (s0 && !s0.childNodes.length) s0.appendChild(homeSkel()); return; }
@@ -2602,7 +2603,7 @@
     var tot = {}, all = 0, d = +today.slice(8, 10), inN = 0, mon = g.m || +today.slice(5, 7);
     names.forEach(function (n) { var v = g.rows[n].v || [], t = 0; v.forEach(function (x) { if (/^\d+(\.\d+)?$/.test(String(x).trim())) t += +x; }); tot[n] = t; all += t; var tv = String(v[d - 1] || "").trim(); if (tv && !/^(토|일)$/.test(tv)) inN++; });
     var w = m.week, over = 0; if (w && w.rows) w.rows.forEach(function (r) { (r.h || []).forEach(function (h, i) { if (i < w.cur && +h > (w.limit || 52)) over++; }); });
-    var hd = D.getElementById("pchh"), hsig = mon + ":" + names.length; if (hd && hd._s !== hsig) { hd._s = hsig; hd.innerHTML = ""; hd.appendChild(pgHead("근무시간", mon + "월 · " + names.length + "명 · 내 줄 칸을 누르고 숫자를 넣은 뒤 Enter로 저장합니다 · 다른 사람 줄은 보기만 합니다", null)); }   // 결재상신 탭은 상신함 목록(표)을 붙인 뒤 엶 (apBtn)
+    var hd = D.getElementById("pchh"), hsig = mon + ":" + names.length; if (hd && hd._s !== hsig) { hd._s = hsig; hd.innerHTML = ""; hd.appendChild(pgHead("근무시간", mon + "월 · " + names.length + "명 · 내 줄 칸을 누르고 숫자를 넣은 뒤 Enter로 저장합니다 · 다른 사람 줄은 보기만 합니다", hrsSeg())); }   // 2026-12-16 근무시간 안 결재상신 탭 (상신문서함 목록 · 결재상태)
     try { hrsChips(); } catch (eHc) {}
     var me = myName(), sig = JSON.stringify(tot) + inN + over + (HG.sel ? HG.sel[0] : "") + "|" + (function () { try { return wkMine(me) + ":" + wkLeftDays(me).length; } catch (e) { return ""; } })(); if (sum._sig === sig && sum.childNodes.length) return; sum._sig = sig;
     sum.innerHTML = "";
@@ -3399,6 +3400,7 @@
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
+    "1.5.0": ["근무시간 화면의 결재상신 목록을 에이전트가 전자결재 상신문서함에서 읽어 옵니다"],
     "1.4.0": ["작업 화면이 실시간 영상으로 바뀌어 끊김 없이 부드럽게 보입니다", "연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
     "1.3.0": ["연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
     "1.2.1": ["작업 화면이 1.5배 선명해졌습니다", "화면을 누르면 바로 반응합니다 · 누른 결과가 곧바로 보입니다"],
@@ -3454,30 +3456,67 @@
     if (j.state === "done" && test) m.cancel = m.cancel || true;
     return m;
   }
-  // 근무시간 화면의 '결재상신' — 누르면 결재상신할 목록(연차 · 주말 근무 · 법인카드)과 최근 결재상신 기록
-  function apBtn() { var b = E("button", "ibtn p apbtn", "결재상신"); b.type = "button"; b.onclick = function (e) { e.stopPropagation(); apPick(b); }; return b; }
-  function apPick(anchor) {
-    var old = D.getElementById("pcap"); if (old) { old.parentNode.removeChild(old); return; }
-    var pop = E("div"); pop.id = "pcap"; pop.setAttribute("role", "menu");
-    pop.appendChild(E("h4", null, "결재상신"));
-    pop.appendChild(E("p", null, "고르면 ERP 자동화가 열리고, 에이전트가 신청서를 채웁니다. 마지막 상신만 직접 누릅니다."));
-    [["leave", "연차 신청", "연차 · 반차 · 반반차 · 공가 · ERP 근태신청부터 결재 양식까지"], ["ot", "주말 근무 신청", "연장근로 신청서(토/일/휴일) · 제목 · 본문 · 수신 및 참조까지"], ["card", "법인카드", "준비 중입니다"]].forEach(function (x) {
-      var it = E("button", "apit" + (x[0] === "card" ? " off" : "")); it.type = "button"; it.appendChild(E("b", null, x[1])); it.appendChild(E("span", null, x[2]));
-      it.onclick = function () { close0(); if (x[0] === "card") { agOpen("card"); return; } agOpen(x[0]); }; pop.appendChild(it);
-    });
-    var lg = (AG.log || []).slice(0, 5);
-    if (lg.length) {
-      pop.appendChild(E("h5", null, "최근 결재상신 · 이 PC"));
-      lg.forEach(function (x) { var d = new Date(x.at), r = E("div", "aph"); r.appendChild(E("span", null, (d.getMonth() + 1) + "/" + d.getDate())); r.appendChild(E("b", null, x.title)); r.appendChild(E("em", x.state === "done" ? "g" : x.state === "running" ? "b" : "r", x.state === "done" ? (/^\[시험\]/.test(x.title) ? "시험 완료" : "상신 대기") : x.state === "running" ? "진행 중" : "멈춤")); pop.appendChild(r); });
+  // 근무시간 → 결재상신 탭: 전자결재 상신문서함 목록(연차 · 주말 근무 등)과 결재상태 · 에이전트가 이 PC에서 읽어 옴 (보기만)
+  var AP = { list: null, at: 0 }; try { var ap0 = JSON.parse(localStorage.getItem("agApList") || "null"); if (ap0) { AP.list = ap0.list; AP.at = ap0.at; } } catch (eA) {}
+  function apKind(x) { var f = String(x.FORM_ID), n = x.FORM_NM || ""; return f === "1061" || /연차|휴가/.test(n) ? "연차" : f === "1036" || /연장근로/.test(n) ? "주말 근무" : "기타"; }
+  function apSt(x) { var t = x.DOC_STSNM || "", c = String(x.REJECT_FLAG) === "1" || /반려/.test(t) ? "r" : String(x.DOC_STS) === "90" || /종결/.test(t) ? "g" : /회수|보류/.test(t) ? "d" : "b"; return [t || "진행", c]; }
+  function apOpen() {
+    var old = D.getElementById("pcotm"); if (old) old.parentNode.removeChild(old);
+    var F0 = "전체", polT0 = 0, closed0 = false;
+    var ov = E("div", "agp apv"); ov.id = "pcotm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "결재상신"); ov.appendChild(bx);
+    var hd = E("div", "agph"), ht = E("div", "agpt"); ht.appendChild(E("span", "cap", "근무시간")); ht.appendChild(E("h3", null, "결재상신")); hd.appendChild(ht);
+    var seg = E("div", "agseg"); [["h", "근무시간"], ["ap", "결재상신"]].forEach(function (x) { var b = E("button", x[0] === "ap" ? "on" : "", x[1]); b.type = "button"; b.onclick = function () { if (x[0] === "h") close(); }; seg.appendChild(b); }); ht.appendChild(seg);
+    var acts = E("div", "apacts"), bL = E("button", "pcbtn", "연차 신청"), bO = E("button", "pcbtn pri", "주말 근무 신청"), bR = E("button", "pcbtn", "새로고침"), xb = E("button", "fx", "닫기");
+    [bL, bO, bR].forEach(function (b) { b.type = "button"; acts.appendChild(b); }); xb.type = "button"; hd.appendChild(acts); hd.appendChild(xb); bx.appendChild(hd);
+    var body = E("div", "apb"), top = E("div", "aptop"), fl = E("div", "apfl"), meta = E("span", "apmeta"); top.appendChild(fl); top.appendChild(meta); body.appendChild(top);
+    var tw = E("div", "aptw"); body.appendChild(tw); bx.appendChild(body);
+    function draw() {
+      var L = AP.list || [], cnt = { "전체": L.length, "연차": 0, "주말 근무": 0, "기타": 0 }; L.forEach(function (x) { cnt[apKind(x)]++; });
+      fl.innerHTML = ""; ["전체", "연차", "주말 근무", "기타"].forEach(function (k) { var b = E("button", k === F0 ? "on" : ""); b.type = "button"; b.appendChild(D.createTextNode(k)); b.appendChild(E("small", null, String(cnt[k]))); b.onclick = function () { F0 = k; draw(); }; fl.appendChild(b); });
+      var d = AP.at ? new Date(AP.at * 1000) : null;
+      meta.textContent = (AP.busy ? "상신문서함을 읽는 중입니다 · " : "") + (AP.err ? AP.err : d ? "전자결재 상신문서함 · " + (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + " 기준" : "");
+      meta.className = "apmeta" + (AP.err ? " r" : "");
+      tw.innerHTML = "";
+      if (AG.ok === false) { var em = E("div", "apempty"); em.appendChild(E("b", null, "이 PC의 에이전트와 연결되어 있지 않습니다")); em.appendChild(E("p", null, "결재상신 목록은 에이전트가 이 PC에서 전자결재를 읽어 옵니다. ERP 자동화에서 에이전트를 켜거나 설치합니다.")); var gb = E("button", "pcbtn pri", "ERP 자동화 열기"); gb.type = "button"; gb.onclick = function () { close(); agOpen(); }; em.appendChild(gb); tw.appendChild(em); return; }
+      if (!L.length) { var em2 = E("div", "apempty"); em2.appendChild(E("b", null, AP.busy || !AP.at ? "상신문서함을 읽는 중입니다" : "상신한 문서가 없습니다")); em2.appendChild(E("p", null, AP.busy || !AP.at ? "보통 5초 안에 나옵니다." : "연차 신청 · 주말 근무 신청으로 결재를 올리면 여기에 나옵니다.")); tw.appendChild(em2); return; }
+      var t = E("table", "aptb"), th = E("thead"), hr = E("tr");
+      ["상신일", "종류", "제목", "결재상태", "결재자", "종결일", "문서번호"].forEach(function (h) { hr.appendChild(E("th", null, h)); }); th.appendChild(hr); t.appendChild(th);
+      var tb = E("tbody");
+      L.filter(function (x) { return F0 === "전체" || apKind(x) === F0; }).sort(function (a, b) { return String(b.REP_DT || "").localeCompare(String(a.REP_DT || "")); }).forEach(function (x) {
+        var tr = E("tr"), st = apSt(x), k = apKind(x);
+        tr.appendChild(E("td", "dt", String(x.REP_DT || "").slice(0, 10)));
+        tr.appendChild(E("td", "kd", k === "기타" ? (x.FORM_NM || "기타") : k));
+        var tt = E("td", "tt"); tt.appendChild(E("b", null, x.DOC_TITLE || "")); tr.appendChild(tt);
+        var sc = E("td"); sc.appendChild(E("span", "apst " + st[1], st[0])); tr.appendChild(sc);
+        tr.appendChild(E("td", "ln", x.lineUserName || ""));
+        tr.appendChild(E("td", "dt", String(x.END_DT || "").slice(0, 10) || "-"));
+        tr.appendChild(E("td", "no", x.DOC_NO || ""));
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb); tw.appendChild(t);
     }
-    D.body.appendChild(pop);
-    var rc = anchor.getBoundingClientRect(); pop.style.top = Math.round(rc.bottom + 8) + "px"; pop.style.left = Math.round(Math.max(12, Math.min(rc.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 12))) + "px";
-    requestAnimationFrame(function () { pop.classList.add("on"); });
-    function close0() { D.removeEventListener("mousedown", out, true); D.removeEventListener("keydown", esc, true); if (pop.parentNode) pop.parentNode.removeChild(pop); }
-    function out(e) { if (!pop.contains(e.target) && e.target !== anchor) close0(); }
-    function esc(e) { if (e.key === "Escape") { e.stopPropagation(); close0(); } }
-    setTimeout(function () { D.addEventListener("mousedown", out, true); D.addEventListener("keydown", esc, true); }, 0);
+    function load(refresh) {
+      clearTimeout(polT0); if (closed0) return;
+      agStatus().then(function () {
+        if (closed0) return;
+        if (!AG.ok) { draw(); polT0 = setTimeout(function () { load(false); }, 5000); return; }
+        return agFetch("/approvals" + (refresh ? "?refresh=1" : "")).then(function (r) {
+          AP.busy = r.busy; AP.err = r.err || "";
+          if (r.at && r.at !== AP.at) { AP.list = r.list || []; AP.at = r.at; try { localStorage.setItem("agApList", JSON.stringify({ list: AP.list, at: AP.at })); } catch (eS) {} }
+          draw(); if (r.busy) polT0 = setTimeout(function () { load(false); }, 1200);
+        });
+      }).catch(function () { draw(); });
+    }
+    bR.onclick = function () { AP.busy = true; draw(); load(true); };
+    bL.onclick = function () { close(); agOpen("leave"); };
+    bO.onclick = function () { close(); agOpen("ot"); };
+    D.body.appendChild(ov); draw(); requestAnimationFrame(function () { ov.classList.add("on"); });
+    load(true);   // 열 때마다 새로 읽음 (받는 동안은 지난번 목록을 보여 줌)
+    function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
+    function close() { closed0 = true; clearTimeout(polT0); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
+    xb.onclick = function () { close(); }; D.addEventListener("keydown", key, true);
   }
+  window.apOpen = apOpen;
   function agOpen(job0) {   // job0: "leave" · "ot" · "card" (근무시간 결재상신 목록에서 바로 열 때)
     var me = myName(); if (!me) { toast("이름을 먼저 골라야 합니다", true); return; }
     var old = D.getElementById("pcotm"); if (old) old.parentNode.removeChild(old);
