@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-16-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-16-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4332,6 +4332,8 @@ html.rev #app .mepill{padding-right:2px;margin-right:-2px}
 #nsov .nsdb{display:flex;gap:8px;margin-top:16px}
 #nsov .nsdb button{flex:1;padding:13px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font:inherit;font-size:14.5px;font-weight:750;cursor:pointer}
 #nsov .nsdb button.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+#ncrt .nsk,#ncrt td.nsc{cursor:pointer}
+#nsov .nsdl em.ok{color:#16a34a}
 #ncrt .nsrow{cursor:pointer}
 #ncrt .nsp{font-weight:800}
 #ncrov .box{gap:0}
@@ -11102,7 +11104,7 @@ function setTab(n) {
   else if (n === 10) { renderDash(); dashLoad(false); }
   else if (n === 12) { try { sset("pjUsed", "1"); } catch (eU) {} renderPj(); if (!PJ.ld && (!PJ.data || +(sget("pjAt") || 0) < Date.now() - 5 * 60000)) loadPj(false); }   // 받아 둔 걸 바로 보여 주고 · 5분 지났으면 뒤에서 새로 받음
   else if (n === 14) { renderHelp(); helpPull(); loadEquipIndex(false).then(function () { if (cur === 14 && !SR.open) renderHelp(); }); }   // 🤝 나인벨 지원 (기록은 대시보드 요청에 같이 옴 · 장비 목록은 받아 둔 것)
-  else if (n === 15) { renderNcrT(); if (!NS.rows || Date.now() - NS.last > 60000) ncrStatPull(false); loadEquipIndex(false).then(function () { if (cur === 15 && !SR.open) renderNcrT(); }); }   // 📊 재발방지 대책서 현황 (받아 둔 것 먼저 · 1분 지났으면 새로)
+  else if (n === 15) { nsBtn(); renderNcrT(); if (!NS.rows || Date.now() - NS.last > 60000) ncrStatPull(false); loadEquipIndex(false).then(function () { if (cur === 15 && !SR.open) renderNcrT(); }); }   // 📊 재발방지 대책서 현황 (받아 둔 것 먼저 · 1분 지났으면 새로)
   else if (n === 13) { renderFt(); if (!FT.ld && (!FT.data || Date.now() - FT.at > 5000)) loadFt(false); }   // 🧪 FT: 받아 둔 기록을 바로 보여 주고 대시보드 서버에서 바로 새로 받음 (0.1초 안)
   else if (n === 11) { LAYNX = false; renderLay(); loadEquipIndex(false).then(function () { if (cur === 11 && !SR.open) renderLay(); }); }
   else if (n === 6) renderSched();
@@ -12449,7 +12451,7 @@ function nsHm(ms) { var d = new Date(ms); return ("0" + d.getHours()).slice(-2) 
 function nsAdd(ymd, n) { var p = ymd.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
 function nsMon(ymd) { var p = ymd.split("-"), w = new Date(+p[0], +p[1] - 1, +p[2]).getDay(); return nsAdd(ymd, -((w + 6) % 7)); }   // 그 주 월요일 (달력처럼 월~일)
 function nsMd(ymd) { return +ymd.slice(5, 7) + "/" + +ymd.slice(8, 10); }
-function nsBtn() { var b = $("nsre"); if (b) { b.textContent = NS.busy ? "받는 중" : "새로 받기"; b.disabled = NS.busy; } }
+function nsBtn() { var b = $("nsre"); if (b) { b.textContent = NS.busy ? "받는 중" : "새로 받기"; b.disabled = NS.busy; } if (cur === 15) $("upd").textContent = NS.busy ? "대책서 받는 중…" : NS.at ? NS.at + " 기준" : ""; }   // 위 줄 = 이 화면 기준 시각 (대시보드 '갱신 중' 아님)
 function ncrStatPull(force) {
   if (NS.busy) return Promise.resolve();
   NS.busy = true; NS.last = Date.now(); nsBtn();
@@ -12490,15 +12492,15 @@ function renderNcrT(force) {
   var dif = function (a, b, u) { return a > b ? " · " + (a - b) + u + " 많음" : a < b ? " · " + (b - a) + u + " 적음" : " · 같음"; };
   // 숫자 4개
   var kp = el("div", "hpk");
-  var kc = function (lab, val, unit, sub, cls) { var c = el("div", cls || ""); c.appendChild(el("span", null, lab)); var b = el("b", null, String(val)); if (unit) b.appendChild(el("small", null, unit)); c.appendChild(b); if (sub) c.appendChild(el("em", null, sub)); kp.appendChild(c); };
-  kc("이번 주 작성", nW, "건", nsMd(wk0) + " ~ " + nsMd(wkE) + " · 지난주 " + nPW + "건" + dif(nW, nPW, "건"));
-  kc(mm0 + "월 작성", nM, "건", "지난달 " + nP + "건" + dif(nM, nP, "건"));
-  kc(Y0 + "년 작성한 장비", nEq, "대", nEq ? "EFEM " + ef + " · PROCESS " + pr + (nEq - ef - pr ? " · SET " + (nEq - ef - pr) : "") + " · 모두 " + LY.length + "건" : "아직 기록이 없습니다");
-  kc("가장 많이 작성한 업체", topV || "-", "", topV ? "올해 " + vc[topV] + "건 · 전체의 " + Math.round(vc[topV] / LY.length * 100) + "%" : "아직 기록이 없습니다", "tv");
+  var kc = function (lab, val, unit, sub, cls, fn) { var c = el("div", (cls || "") + (fn ? " nsk" : "")); if (fn) { c.tabIndex = 0; c.setAttribute("role", "button"); c.onclick = fn; c.onkeydown = function (ev) { if (ev.key === "Enter") fn(); }; } c.appendChild(el("span", null, lab)); var b = el("b", null, String(val)); if (unit) b.appendChild(el("small", null, unit)); c.appendChild(b); if (sub) c.appendChild(el("em", null, sub)); kp.appendChild(c); };
+  kc("이번 주 작성", nW, "건", nsMd(wk0) + " ~ " + nsMd(wkE) + " · 지난주 " + nPW + "건" + dif(nW, nPW, "건"), "", function () { openNsl("이번 주 작성", nsMd(wk0) + " ~ " + nsMd(wkE) + " · 월~일", L.filter(function (x) { return inW(x, wk0); }), L); });
+  kc(mm0 + "월 작성", nM, "건", "지난달 " + nP + "건" + dif(nM, nP, "건"), "", function () { openNsl(mm0 + "월 작성", Y0 + "년 " + mm0 + "월 1일부터", L.filter(function (x) { return x.d.slice(0, 7) === M; }), L); });
+  kc(Y0 + "년 작성한 장비", nEq, "대", nEq ? "EFEM " + ef + " · PROCESS " + pr + (nEq - ef - pr ? " · SET " + (nEq - ef - pr) : "") + " · 모두 " + LY.length + "건" : "아직 기록이 없습니다", "", function () { openNsl(Y0 + "년 작성한 장비", "장비 " + nEq + "대 · 모두 " + LY.length + "건", LY, L, "eq"); });
+  kc("가장 많이 작성한 업체", topV || "-", "", topV ? "올해 " + vc[topV] + "건 · 전체의 " + Math.round(vc[topV] / LY.length * 100) + "%" : "아직 기록이 없습니다", "tv", topV ? function () { openNsl(topV, "업체 전체 기록", L.filter(function (x) { return x.v === topV; }), L); } : null);
   w.appendChild(kp);
   var grid = el("div", "nsg");
   // ① 업체별 (이번 주 · 이번 달 · 지난달 · 올해 · 장비 · 마지막 작성)
-  var s1 = el("section", "hps2"), h1 = el("div", "hpsh"); h1.appendChild(el("h3", null, "업체별 작성 건수")); h1.appendChild(el("span", null, "업체 이름을 누르면 아래 기록이 그 업체만 남습니다")); s1.appendChild(h1);
+  var s1 = el("section", "hps2"), h1 = el("div", "hpsh"); h1.appendChild(el("h3", null, "업체별 작성 건수")); h1.appendChild(el("span", null, "줄을 누르면 그 업체 기록을 창으로 봅니다")); s1.appendChild(h1);
   var VA = {}; L.forEach(function (x) { VA[x.v] = VA[x.v] || { all: [], eq: {} }; VA[x.v].all.push(x); VA[x.v].eq[normQ(x.prj)] = 1; });
   var vAll = Object.keys(VA).sort(function (a, b) { return VA[b].all.length - VA[a].all.length || (a < b ? -1 : 1); });
   if (!vAll.length) s1.appendChild(el("p", "hpe", "업체가 대책서를 올리면 업체마다 몇 건인지 여기에 보입니다."));
@@ -12509,7 +12511,8 @@ function renderNcrT(force) {
     vAll.forEach(function (v) {
       var a = VA[v].all, c = [a.filter(function (x) { return inW(x, wk0); }).length, a.filter(function (x) { return x.d.slice(0, 7) === M; }).length, a.filter(function (x) { return x.d.slice(0, 7) === pm; }).length, a.filter(function (x) { return x.d.slice(0, 4) === Y0; }).length];
       c.forEach(function (n, i) { sum[i] += n; });
-      var r = el("tr", NS.ven === v ? "sel" : ""), tv = el("td"), vb = el("button", "hpvb" + (NS.ven === v ? " on" : ""), v); vb.type = "button"; vb.title = v + " 기록만 보기"; vb.onclick = function () { NS.ven = NS.ven === v ? "" : v; renderNcrT(); }; tv.appendChild(vb); r.appendChild(tv);
+      var r = el("tr", "nsrow"), tv = el("td"); tv.appendChild(el("b", "nsp", v)); r.appendChild(tv);
+      (function (aa, vv) { var ovf = function () { openNsl(vv, "업체 전체 기록", aa, L); }; r.tabIndex = 0; r.title = vv + " 기록을 창으로 봅니다"; r.onclick = ovf; r.onkeydown = function (ev) { if (ev.key === "Enter") ovf(); }; })(a, v);
       c.forEach(function (n, i) { var td = el("td", "c nsn" + (n ? "" : " z")); if (i === 3 && n) { var bw = el("span", "nsbar"), bf = el("i"); bf.style.width = Math.max(8, Math.round(n / mxY * 100)) + "%"; bw.appendChild(bf); td.appendChild(bw); } td.appendChild(el("b", null, n ? String(n) : "-")); r.appendChild(td); });
       r.appendChild(el("td", "c mu", Object.keys(VA[v].eq).length + "대"));
       var lt = a[0]; r.appendChild(el("td", "c mu", (lt.d === T ? "오늘 " : "") + nsMd(lt.d) + " " + lt.hm));
@@ -12521,7 +12524,7 @@ function renderNcrT(force) {
   }
   grid.appendChild(s1);
   // ② 업체별 · 주별 (단색 진하기 · 표 전체 기준)
-  var s2 = el("section", "hps2"), h2 = el("div", "hpsh"); h2.appendChild(el("h3", null, "업체별 · 주별")); h2.appendChild(el("span", null, "주 = 월~일 · 칸 색이 진할수록 건수가 많습니다 (표 전체 기준)")); s2.appendChild(h2);
+  var s2 = el("section", "hps2"), h2 = el("div", "hpsh"); h2.appendChild(el("h3", null, "업체별 · 주별")); h2.appendChild(el("span", null, "주 = 월~일 · 진할수록 많습니다 (표 전체 기준) · 칸을 누르면 그 주 기록을 봅니다")); s2.appendChild(h2);
   var W = [], a0 = nsMon(first); for (var k = 0; k < 10; k++) { var wd = nsAdd(wk0, -7 * k); if (wd < a0) break; W.unshift(wd); }
   if (!vAll.length) s2.appendChild(el("p", "hpe", "기록이 생기면 업체마다 주별로 몇 건인지 보입니다."));
   else {
@@ -12530,8 +12533,8 @@ function renderNcrT(force) {
     tr.appendChild(el("th", "v", "업체")); W.forEach(function (wd) { var c = el("th", wd === wk0 ? "now" : ""); c.appendChild(document.createTextNode(nsMd(wd))); c.appendChild(el("small", "nsw", wd === wk0 ? "이번 주" : "~" + nsMd(nsAdd(wd, 6)))); tr.appendChild(c); }); tr.appendChild(el("th", "hs", "합계")); th.appendChild(tr); tb.appendChild(th);
     var tbd = el("tbody"), col = W.map(function () { return 0; });
     vAll.forEach(function (v) {
-      var r = el("tr"), s = 0, vb = el("th", "v"); var vbtn = el("button", "hpvb" + (NS.ven === v ? " on" : ""), v); vbtn.type = "button"; vbtn.onclick = function () { NS.ven = NS.ven === v ? "" : v; renderNcrT(); }; vb.appendChild(vbtn); r.appendChild(vb);
-      by[v].forEach(function (n, i) { s += n; col[i] += n; var td = el("td", (W[i] === wk0 ? "now" : "") + (n ? " h" : " z"), n ? String(n) : "-"); if (n) td.style.setProperty("--a", Math.round(10 + n / mx * 38) + "%"); r.appendChild(td); });
+      var r = el("tr"), s = 0, vb = el("th", "v"); var vbtn = el("button", "hpvb", v); vbtn.type = "button"; vbtn.onclick = function () { openNsl(v, "업체 전체 기록", VA[v].all, L); }; vb.appendChild(vbtn); r.appendChild(vb);
+      by[v].forEach(function (n, i) { s += n; col[i] += n; var td = el("td", (W[i] === wk0 ? "now" : "") + (n ? " h nsc" : " z"), n ? String(n) : "-"); if (n) { td.style.setProperty("--a", Math.round(10 + n / mx * 38) + "%"); td.tabIndex = 0; td.title = v + " · " + nsMd(W[i]) + " 주 기록 보기"; (function (wd) { var f = function () { openNsl(v + " · " + nsMd(wd) + " 주", nsMd(wd) + " ~ " + nsMd(nsAdd(wd, 6)) + " · 월~일", VA[v].all.filter(function (x) { return inW(x, wd); }), L); }; td.onclick = f; td.onkeydown = function (ev) { if (ev.key === "Enter") f(); }; })(W[i]); } r.appendChild(td); });
       r.appendChild(el("td", "hs", String(s))); tbd.appendChild(r);
     });
     var tf = el("tr", "tot"), ts = 0; tf.appendChild(el("th", "v", "합계")); col.forEach(function (n, i) { ts += n; tf.appendChild(el("td", (W[i] === wk0 ? "now" : "") + (n ? "" : " z"), n ? String(n) : "-")); }); tf.appendChild(el("td", "hs", String(ts))); tbd.appendChild(tf);
@@ -12558,7 +12561,7 @@ function renderNcrT(force) {
     LV.forEach(function (x) {
       var mk = x.d.slice(0, 7); if (mk !== lastM) { lastM = mk; var gr = el("tr", "gm"), gt = el("td", null, (mk.slice(0, 4) !== Y0 ? mk.slice(0, 4) + "년 " : "") + (+mk.slice(5)) + "월 · " + LV.filter(function (z) { return z.d.slice(0, 7) === mk; }).length + "건"); gt.colSpan = 8; gr.appendChild(gt); b3.appendChild(gr); }
       var eq = helpEq(x.prj), c = eq ? helpCtx(eq) : null, row = el("tr", "nsrow");
-      row.tabIndex = 0; row.title = "눌러서 자세히 봅니다"; row.onclick = function () { openNsd(x, L); }; row.onkeydown = function (ev) { if (ev.key === "Enter") openNsd(x, L); };
+      row.tabIndex = 0; row.title = "눌러서 자세히 봅니다"; row.onclick = function () { NS.back = null; openNsd(x, L); }; row.onkeydown = function (ev) { if (ev.key === "Enter") { NS.back = null; openNsd(x, L); } };
       row.appendChild(el("td", "d c", mdw(x.d)));
       row.appendChild(el("td", "mu c", x.hm));
       row.appendChild(el("td", "c", x.v));
@@ -12576,6 +12579,44 @@ function renderNcrT(force) {
   }
   w.appendChild(s3);
   box.appendChild(w);
+}
+/* 📋 2026-12-16 숫자 카드 · 업체 · 주 칸을 누르면 그 기록을 창으로 (줄을 누르면 한 건 자세히 · '목록으로'로 돌아옴) */
+function openNsl(title, sub, list, L, mode) {
+  NS.back = [title, sub, list, L, mode];
+  var ov = $("nsov");
+  if (!ov) { ov = el("div", "ov"); ov.id = "nsov"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.addEventListener("click", function (e) { if (e.target === ov) { ov.className = "ov"; NS.back = null; } }); document.body.appendChild(ov); document.addEventListener("keydown", function (e) { if (e.key === "Escape" && ov.className === "ov on") { ov.className = "ov"; NS.back = null; } }); }
+  ov.innerHTML = "";
+  var bx = el("div", "box"), hd = el("div", "nsdh"), hl = el("div");
+  hl.appendChild(el("span", "nsdk", "재발방지 대책서")); hl.appendChild(el("h3", null, title)); hl.appendChild(el("p", null, sub)); hd.appendChild(hl);
+  hd.appendChild(el("span", "nsds", list.length + "건")); bx.appendChild(hd);
+  var vc = {}, eq = {}; list.forEach(function (x) { vc[x.v] = (vc[x.v] || 0) + 1; var k = normQ(x.prj); eq[k] = eq[k] || { n: x.prj, c: 0 }; eq[k].c++; });
+  var F = el("div", "nsdf"), fa = function (k, v) { var d = el("div"); d.appendChild(el("span", null, k)); d.appendChild(el("b", null, v)); F.appendChild(d); };
+  fa("업체", Object.keys(vc).sort(function (a, b) { return vc[b] - vc[a]; }).map(function (v) { return v + " " + vc[v] + "건"; }).join(" · ") || "-");
+  var ek = Object.keys(eq), rp = ek.filter(function (k) { return eq[k].c > 1; });
+  fa("장비", ek.length + "대" + (rp.length ? " · 2건 이상 올린 장비 " + rp.length + "대" : ""));
+  bx.appendChild(F);
+  if (!list.length) bx.appendChild(el("p", "nsdn", "이 기간에는 올린 대책서가 없습니다."));
+  else if (mode === "eq") {
+    var s1 = el("section", "nsdsec"); s1.appendChild(el("h4", null, "장비별 · 많이 올린 순")); var ul1 = el("div", "nsdl");
+    ek.sort(function (a, b) { return eq[b].c - eq[a].c || (a < b ? -1 : 1); }).forEach(function (k) {
+      var xs = list.filter(function (x) { return normQ(x.prj) === k; }), r0 = helpEq(eq[k].n), li = el("div");
+      li.appendChild(el("b", null, eq[k].n)); li.appendChild(el("time", null, eq[k].c + "건"));
+      li.appendChild(el("span", null, [(r0 && r0[1]) || "", xs.map(function (x) { return x.v; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(" · "), "마지막 " + nsMd(xs[0].d)].filter(Boolean).join(" · ")));
+      li.tabIndex = 0; li.title = "자세히 봅니다"; li.onclick = function () { openNsd(xs[0], L); }; li.onkeydown = function (ev) { if (ev.key === "Enter") openNsd(xs[0], L); }; ul1.appendChild(li);
+    });
+    s1.appendChild(ul1); bx.appendChild(s1);
+  } else {
+    var s2 = el("section", "nsdsec"); s2.appendChild(el("h4", null, "기록 · 최근 순")); var ul = el("div", "nsdl");
+    list.forEach(function (x) {
+      var li = el("div"); li.appendChild(el("time", null, mdw(x.d) + " " + x.hm)); li.appendChild(el("b", null, x.prj)); li.appendChild(el("span", null, x.v + (x.file ? " · " + x.file : "")));
+      li.appendChild(el("em", x.sv === 1 ? "ok" : "", x.sv === 1 ? "저장됨" : x.sv === 0 ? "저장 중" : ""));
+      li.tabIndex = 0; li.title = "자세히 봅니다"; li.onclick = function () { openNsd(x, L); }; li.onkeydown = function (ev) { if (ev.key === "Enter") openNsd(x, L); }; ul.appendChild(li);
+    });
+    s2.appendChild(ul); bx.appendChild(s2);
+  }
+  if (list.length) bx.appendChild(el("p", "nsdn", "줄을 누르면 그 대책서를 자세히 봅니다."));
+  var bt = el("div", "nsdb"), b2 = el("button", null, "닫기"); b2.type = "button"; b2.onclick = function () { ov.className = "ov"; NS.back = null; }; bt.appendChild(b2); bx.appendChild(bt);
+  ov.appendChild(bx); ov.className = "ov on";
 }
 /* 📄 2026-12-16 대책서 한 건 자세히: 올린 시각 · 업체 · 파일 · 회사 서버 저장 · 장비 정보 · 공정 일정 · 같은 장비로 올린 기록 */
 function openNsd(x, L) {
@@ -12625,7 +12666,8 @@ function openNsd(x, L) {
   bx.appendChild(el("p", "nsdn nsdv", x.v + " 전체 " + vb.length + "건 · 장비 " + Object.keys(vEq).length + "대 · " + nsMd(vb[vb.length - 1].d) + "부터 기록입니다."));
   var bt = el("div", "nsdb");
   if (r) { var b1 = el("button", "pri", "장비 일정 보기"); b1.type = "button"; b1.onclick = function () { ov.className = "ov"; try { openEquip(x.prj); } catch (e) {} }; bt.appendChild(b1); }
-  var b2 = el("button", null, "닫기"); b2.type = "button"; b2.onclick = function () { ov.className = "ov"; }; bt.appendChild(b2);
+  if (NS.back) { var bb = el("button", null, "목록으로"); bb.type = "button"; bb.onclick = function () { var k = NS.back; openNsl(k[0], k[1], k[2], k[3], k[4]); }; bt.appendChild(bb); }
+  var b2 = el("button", null, "닫기"); b2.type = "button"; b2.onclick = function () { ov.className = "ov"; NS.back = null; }; bt.appendChild(b2);
   bx.appendChild(bt);
   ov.appendChild(bx); ov.className = "ov on";
 }
@@ -14308,10 +14350,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-16-2";
+var APP_VER = "2026-12-16-3";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-16-3", ["재발방지 대책서 현황에서 위 숫자 카드 · 업체별 줄 · 주별 칸을 누르면 그 기록을 창으로 봅니다 · 창에서 줄을 누르면 한 건을 자세히 보고 목록으로 돌아옵니다", "재발방지 대책서 화면 위 줄에 대시보드 갱신 상태 대신 이 화면의 기준 시각을 보여 드립니다"]],
   ["2026-12-16-2", ["재발방지 대책서 작성 기록에서 줄을 누르면 그 대책서를 창으로 자세히 봅니다 · 올린 날 · 업체 · 지금 공정 · 출하 · 올린 파일 · 회사 서버 저장 여부와 공정 일정, 같은 장비로 올린 대책서 기록을 같이 보여 드립니다", "재발방지 대책서 메뉴를 열 때 화면이 두 번 바뀌어 보이던 것을 고쳤습니다 · 내용이 같으면 다시 그리지 않습니다", "PC 꾸미기에서 크리스마스 꾸밈을 끄면 앱을 다시 켤 때도 처음부터 보이지 않습니다"]],
   ["2026-12-16-1", ["PC 왼쪽 자재 묶음에 재발방지 대책서 메뉴를 넣었습니다 · 업체가 니아에서 올린 재발방지 대책서를 업체별 · 주별로 몇 건인지 한눈에 봅니다", "이번 주 · 이번 달 작성 건수와 지난주 · 지난달 비교, 작성한 장비 대수, 가장 많이 작성한 업체를 위에 보여 드립니다", "아래 작성 기록에서 올린 날 · 업체 · 장비 · 지금 공정과 파일 이름 · 회사 서버 저장 여부를 보고, 업체를 눌러 그 업체 기록만 봅니다"]],
   ["2026-12-15-5", ["배치도의 지금 공정을 바로잡았습니다 · 공정 날짜는 그 공정이 끝나는 날이라, 날짜가 지난 공정은 완료로 보고 다음 공정이 지금 진행 중으로 보입니다 (예: 1차 검수 12/14 · 오늘 12/15 → 지금 공정 제조완료)"]],
