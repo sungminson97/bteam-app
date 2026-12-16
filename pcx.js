@@ -3387,7 +3387,7 @@
   function agStatus() {
     var go = AG.tok ? agFetch("/status") : agPair().then(function () { return agFetch("/status"); });
     return go.catch(function (e) { if (String(e && e.message) === "tok") return agPair().then(function () { return agFetch("/status"); }); throw e; })
-      .then(function (s) { AG.ok = true; AG.st = s; try { localStorage.setItem("agLnaOk", "1"); } catch (eL) {} AG.ver = s.ver || AG.ver; agTrack(s); return s; })
+      .then(function (s) { AG.ok = true; AG.st = s; try { localStorage.setItem("agLnaOk", "1"); localStorage.setItem("agSeen", "1"); } catch (eL) {} AG.ver = s.ver || AG.ver; agTrack(s); return s; })
       .catch(function () { AG.ok = false; AG.st = null; return null; });
   }
   function agTrack(s) {   // 최근 실행 기록 (이 PC에만)
@@ -3589,12 +3589,20 @@
         var rc0 = E("button", "pcbtn agrun2", "다시 확인"); rc0.type = "button"; rc0.onclick = function () { agPerm().then(function () { flowDraw(); if (AG.perm !== "denied") poll(); }); }; w1.appendChild(rc0); return;
       }
       if (AG.ok === false) {
-        var tried = AG.kick && Date.now() - AG.kick < 25000; pill(tried ? "켜는 중" : "꺼짐", tried ? "b" : "r");
-        var w2 = idle(tried ? "에이전트를 켜는 중입니다" : "에이전트가 꺼져 있습니다", tried ? "보통 5초 안에 연결됩니다. 크롬이 열기를 물으면 '항상 허용'에 체크하고 열기를 누릅니다." : "설치한 PC는 에이전트 켜기를 누르면 바로 켜집니다. 처음 쓰는 PC는 설치 파일을 받아 '제조1-B 에이전트 설치'를 한 번 실행합니다.");
-        var gd2 = E("div", "agperm"); [["설치한 PC", "에이전트 켜기 · PC를 켤 때도 자동으로 켜집니다"], ["처음 쓰는 PC", "설치 파일 받기 → 압축 풀기 → 설치 한 번 실행"], ["업데이트", "자동으로 받습니다 · 다시 설치하지 않습니다"]].forEach(function (x) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", null, x[1])); gd2.appendChild(r0); }); w2.appendChild(gd2);
-        var bw = E("div", "agbtns"), kb = E("button", "pcbtn pri agrun", tried ? "켜는 중" : "에이전트 켜기"); kb.type = "button"; kb.disabled = !!tried;
-        kb.onclick = function () { AG.kick = Date.now(); AG.ok = null; try { location.href = "nbagent://start"; } catch (e) {} flowDraw(); setTimeout(poll, 1500); }; bw.appendChild(kb);
-        var a1 = E("a", "pcbtn agrun2", "설치 파일 받기"); a1.href = AG_EXE; a1.target = "_blank"; a1.rel = "noopener"; bw.appendChild(a1); w2.appendChild(bw); return;
+        // 이 PC에서 한 번이라도 연결된 적 있으면 '설치한 PC' → 켜기가 먼저 · 없으면 설치가 먼저 · 켜기를 눌렀는데 12초 안에 안 붙으면 설치 안내로 바꿈
+        var inst = (function () { try { return localStorage.getItem("agSeen") === "1"; } catch (e) { return false; } })(), since = AG.kick ? Date.now() - AG.kick : 1e9, tried = since < 12000, failed = since >= 12000 && since < 600000;
+        pill(tried ? "켜는 중" : failed ? "켜지지 않음" : "꺼짐", tried ? "b" : "r");
+        var w2 = idle(tried ? "에이전트를 켜는 중입니다" : failed ? "에이전트가 켜지지 않았습니다" : inst ? "에이전트가 꺼져 있습니다" : "이 PC에 에이전트가 없습니다",
+          tried ? "보통 5초 안에 연결됩니다. 크롬이 '제조1-B 에이전트'를 열지 물으면 '항상 허용'에 체크하고 열기를 누릅니다."
+            : failed ? "이 PC에 아직 설치하지 않았거나 예전 버전이 설치되어 있습니다. 설치 파일을 받아 '제조1-B 에이전트 설치'를 한 번 실행하면 바로 켜집니다."
+            : inst ? "에이전트 켜기를 누르면 바로 켜집니다. PC를 켤 때도 자동으로 켜집니다."
+            : "처음 쓰는 PC는 설치 파일을 받아 압축을 풀고 '제조1-B 에이전트 설치'를 한 번 실행합니다. 1~3분 걸리고, 다음부터는 PC를 켤 때 자동으로 켜집니다.");
+        var gd2 = E("div", "agperm"); [["설치", "설치 파일 받기 → 압축 풀기 → '제조1-B 에이전트 설치' 실행"], ["켜기", "PC를 켤 때 자동 · 꺼져 있으면 에이전트 켜기"], ["업데이트", "자동으로 받습니다 · 다시 설치하지 않습니다"]].forEach(function (x) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", null, x[1])); gd2.appendChild(r0); }); w2.appendChild(gd2);
+        var bw = E("div", "agbtns"), kb = E("button", "pcbtn agrun" + (inst && !failed ? " pri" : "2"), tried ? "켜는 중" : "에이전트 켜기"); kb.type = "button"; kb.disabled = !!tried;
+        kb.onclick = function () { AG.kick = Date.now(); AG.ok = null; try { location.href = "nbagent://start"; } catch (e) {} flowDraw(); setTimeout(poll, 1500); setTimeout(function () { if (!closed && !AG.ok) flowDraw(); }, 12300); };
+        var a1 = E("a", "pcbtn " + (inst && !failed ? "agrun2" : "pri agrun"), "설치 파일 받기"); a1.href = AG_EXE; a1.target = "_blank"; a1.rel = "noopener";
+        if (inst && !failed) { bw.appendChild(kb); bw.appendChild(a1); } else { bw.appendChild(a1); bw.appendChild(kb); }
+        w2.appendChild(bw); return;
       }
       if (!j) {
         pill(AG.ok ? (s && s.busy ? "다른 작업 중" : "대기") : "확인 중");
@@ -3693,7 +3701,7 @@
         draw(); if (S.mode === 1) histDraw();
         if (AG.perm === "denied" && !AG.ok) return;
         var busy = AG.st && AG.st.busy; if (busy) shot(false);
-        polT = setTimeout(poll, busy ? 900 : AG.ok ? 3000 : AG.kick && Date.now() - AG.kick < 25000 ? 1000 : 5000);
+        polT = setTimeout(poll, busy ? 900 : AG.ok ? 3000 : AG.kick && Date.now() - AG.kick < 12000 ? 1000 : 5000);
       });
     }
     upb.onclick = function () { upb.disabled = true; agFetch("/update").then(function (r) { if (!r.ok) { toast(r.error || "바꾸지 못했습니다", true); upb.disabled = false; return; } toast("새 버전으로 바꾸고 있습니다 · 5초쯤 걸립니다"); AG.ok = null; AG.kick = Date.now(); setTimeout(function () { upb.disabled = false; poll(); }, 4000); }).catch(function () { upb.disabled = false; }); };
