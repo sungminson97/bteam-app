@@ -3710,3 +3710,4 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm .agpr b.acc{color:var(--pcacc);font-weight:700}
 #pcotm .agsteps{max-width:440px;margin:4px auto 16px;padding:0 0 0 18px;text-align:left;font-size:12.5px;color:var(--pcink);line-height:1.9}
 #pcotm .agwv.idle>.agrun2{flex:none;height:42px;align-self:center;padding:0 22px}
+#pcotm .agtip.warn{color:var(--pcwarn);font-weight:600}

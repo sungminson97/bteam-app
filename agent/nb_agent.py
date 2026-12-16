@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.1.3 (2026-12-16)"
+VER = "1.1.4 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1098,6 +1098,20 @@ class H(BaseHTTPRequestHandler):
                 return self._send(200, {"ok": False, "error": "다른 작업이 진행 중입니다"})
             JOBS.put(("login", {}))
             return self._send(200, {"ok": True})
+        if u.path == "/update":   # 앱의 '지금 새 버전으로' 버튼: 런처를 다시 켜서 새 코드로 바꿈 (작업 중이면 안 함)
+            launcher = os.environ.get("NB_LAUNCHER", "")
+            if STATE["busy"]:
+                return self._send(200, {"ok": False, "error": "작업 중에는 바꾸지 않습니다. 작업이 끝난 뒤 다시 누르면 됩니다."})
+            if not launcher:
+                return self._send(200, {"ok": False, "error": "예전 방식으로 설치되어 자동으로 바꿀 수 없습니다. 설치 파일을 한 번 다시 실행하면 됩니다."})
+            cmd = [sys.executable, launcher, "--quiet"] if launcher.lower().endswith((".pyw", ".py")) else [launcher, "--quiet"]
+            log("앱에서 새 버전으로 바꾸기를 눌렀습니다.")
+            def go():
+                subprocess.Popen(cmd, creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+                time.sleep(0.5)
+                os._exit(0)
+            threading.Timer(0.3, go).start()
+            return self._send(200, {"ok": True})
         if u.path == "/quit":
             threading.Timer(0.3, lambda: os._exit(0)).start()   # 새 버전으로 바꿀 때 · 전용 브라우저 창은 그대로 둠
             return self._send(200, {"ok": True})
@@ -1207,6 +1221,18 @@ def self_maint():
                 log("%s 새로 받음" % name)
     except Exception as e:
         log("런처 · 아이콘 확인 실패: %s" % e)
+    try:   # 제조1-B 앱의 '에이전트 켜기' 버튼(nbagent://start)으로 켤 수 있게 등록 (내 계정에만 · 관리자 권한 필요 없음)
+        pyw = str(Path(sys.executable).with_name("pythonw.exe")) if Path(sys.executable).with_name("pythonw.exe").exists() else sys.executable
+        key = r"HKCU\Software\Classes\nbagent"
+        cmdline = '"%s" "%s" "%%1"' % (pyw, launcher)
+        for args in (["/ve", "/d", "URL:제조1-B 에이전트"], ["/v", "URL Protocol", "/d", ""]):
+            subprocess.run(["reg", "add", key] + args + ["/f"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=20)
+        subprocess.run(["reg", "add", key + r"\DefaultIcon", "/ve", "/d", str(BASE / "agent.ico"), "/f"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=20)
+        r = subprocess.run(["reg", "add", key + r"\shell\open\command", "/ve", "/d", cmdline, "/f"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=20)
+        if r.returncode != 0:
+            log("앱에서 켜기 등록 실패: %s" % r.stderr[:200])
+    except Exception as e:
+        log("앱에서 켜기 등록 실패: %s" % e)
     ico = BASE / "agent.ico"
     flag = BASE / "icon_set.txt"
     if not ico.exists() or (flag.exists() and flag.read_text("utf-8").strip() == str(ico)):
@@ -1249,7 +1275,7 @@ def popup(text, title="제조1-B 에이전트", err=False, wait=False):
 
 
 def main():
-    quiet = "--quiet" in sys.argv
+    quiet = "--quiet" in sys.argv or any(str(x).lower().startswith("nbagent:") for x in sys.argv[1:])   # 앱의 '에이전트 켜기'로 켰을 때는 알림 창 없이
     old = already_running()
     if old and old == VER:
         if not quiet:

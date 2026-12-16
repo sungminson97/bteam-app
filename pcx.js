@@ -3397,6 +3397,10 @@
     var ch = r.state !== j.state || r.i !== j.i; r.state = j.state; r.i = j.i; r.n = j.steps.length; r.msg = j.msg || ""; r.title = j.title;
     if (ch) agSave();
   }
+  function agVcmp(a, b) { a = String(a).split("."); b = String(b).split("."); for (var i = 0; i < 4; i++) { var x = +(a[i] || 0), y = +(b[i] || 0); if (x !== y) return x < y ? -1 : 1; } return 0; }
+  function agLatest() {   // 올라와 있는 최신 에이전트 버전 (창을 열 때 한 번 · 같은 사이트 파일이라 가벼움)
+    return fetch("agent/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { AG.latest = j.ver || ""; }).catch(function () {});
+  }
   function agPerm() {   // 크롬 '로컬 네트워크 액세스' 권한 상태 (지원 안 하는 브라우저면 그냥 연결 시도)
     try {
       if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve(AG.perm = "");
@@ -3446,6 +3450,9 @@
     tcb.onchange = function () { S.test = tcb.checked; go.textContent = S.test ? "시험 실행" : "실행"; };
     // 아래
     var ft = E("div", "fmf ot"), tip = E("p", "agtip"); ft.appendChild(tip); ft.appendChild(E("span", "sp"));
+    var upb = E("button", "otext", "지금 새 버전으로 바꾸기"); upb.type = "button"; upb.style.display = "none";
+    upb.onclick = function () { upb.disabled = true; agFetch("/update").then(function (r) { if (!r.ok) { toast(r.error || "바꾸지 못했습니다", true); upb.disabled = false; return; } toast("새 버전으로 바꾸고 있습니다 · 5초쯤 걸립니다"); AG.ok = null; AG.kick = Date.now(); setTimeout(function () { upb.disabled = false; poll(); }, 4000); }).catch(function () { upb.disabled = false; }); };
+    ft.appendChild(upb);
     var dl2 = E("a", "otext", "에이전트 설치 파일 받기"); dl2.href = AG_EXE; dl2.target = "_blank"; dl2.rel = "noopener"; ft.appendChild(dl2); bx.appendChild(ft);
     function half() { return AG_TYPES.filter(function (o) { return o[0] === S.t; })[0][1] < 1; }
     var shotT = 0, shotImg = null, polT = 0, closed = false;
@@ -3478,7 +3485,10 @@
       view.innerHTML = ""; view.className = "agwv"; shotImg = null;
       var gwOn = j && j.i >= 5;
       wurl.textContent = gwOn ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
-      tip.textContent = AG.ok ? "에이전트 연결됨 · v" + String(AG.ver).split(" ")[0] + (s && s.login === false ? " · 에이전트 크롬 창에서 ERP 로그인이 필요합니다" : s && s.login ? " · ERP 로그인됨" : "") : AG.ok === false ? "이 PC에서 에이전트가 켜져 있지 않습니다." : "에이전트 연결 확인 중입니다.";
+      var vNow = String(AG.ver || "").split(" ")[0], vNew = String(AG.latest || "").split(" ")[0], old = AG.ok && vNow && vNew && agVcmp(vNow, vNew) < 0;
+      tip.textContent = AG.ok ? "에이전트 연결됨 · v" + vNow + (old ? " · 새 버전(v" + vNew + ")이 있습니다" : vNew ? " · 최신 버전입니다" : "") + (s && s.login === false ? " · 에이전트 크롬 창에서 ERP 로그인이 필요합니다" : s && s.login ? " · ERP 로그인됨" : "") : AG.ok === false ? "이 PC에서 에이전트가 꺼져 있습니다." : "에이전트 연결 확인 중입니다.";
+      tip.classList.toggle("warn", !!old);
+      upb.style.display = old && !(s && s.busy) ? "" : "none";
       if (AG.perm === "prompt" && !AG.ok) {   // 크롬 허용 전: 크롬 권한 창을 바로 띄우지 않고 먼저 안내
         wst.textContent = "연결 전"; wst.className = "agws"; view.classList.add("idle");
         view.appendChild(E("h4", null, "이 PC의 에이전트와 연결합니다"));
@@ -3505,11 +3515,15 @@
       }
       if (AG.ok === false) {   // 에이전트 없음 · 꺼짐
         wst.textContent = "연결 안 됨"; wst.className = "agws r"; view.classList.add("idle");
-        view.appendChild(E("h4", null, "에이전트를 켜야 합니다"));
-        view.appendChild(E("p", null, "ERP 입력은 이 PC에서 돌아가는 제조1-B 에이전트가 합니다. 설치 파일을 받아 압축을 풀고 '제조1-B 에이전트 설치'를 한 번 실행하면 다음부터는 PC를 켤 때 자동으로 켜집니다."));
-        view.appendChild(E("small", null, "이미 설치했으면 바탕화면의 제조1-B 에이전트를 실행합니다 · 설치는 처음 한 번만 합니다"));
-        var bw = E("div", "agbtns"), a1 = E("a", "pcbtn pri agrun", "설치 파일 받기"); a1.href = AG_EXE; a1.target = "_blank"; a1.rel = "noopener"; bw.appendChild(a1);
-        var rc = E("button", "pcbtn agrun2", "다시 연결"); rc.type = "button"; rc.onclick = function () { AG.ok = null; flowDraw(); poll(); }; bw.appendChild(rc); view.appendChild(bw);
+        var tried = AG.kick && Date.now() - AG.kick < 25000;
+        view.appendChild(E("h4", null, tried ? "에이전트를 켜는 중입니다" : "에이전트가 꺼져 있습니다"));
+        view.appendChild(E("p", null, tried ? "보통 5초 안에 연결됩니다. 크롬이 열기를 물으면 '항상 허용'에 체크하고 열기를 누릅니다." : "설치한 PC는 에이전트 켜기를 누르면 바로 켜집니다. 처음 쓰는 PC는 설치 파일을 받아 '제조1-B 에이전트 설치'를 한 번 실행합니다."));
+        var gd2 = E("div", "agperm");
+        [["설치한 PC", "에이전트 켜기 · PC를 켤 때도 자동으로 켜집니다"], ["처음 쓰는 PC", "설치 파일 받기 → 압축 풀기 → 설치 한 번 실행"], ["업데이트", "자동으로 받습니다 · 다시 설치하지 않습니다"]].forEach(function (x) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", null, x[1])); gd2.appendChild(r0); });
+        view.appendChild(gd2);
+        var bw = E("div", "agbtns"), kb = E("button", "pcbtn pri agrun", tried ? "켜는 중" : "에이전트 켜기"); kb.type = "button"; kb.disabled = !!tried;
+        kb.onclick = function () { AG.kick = Date.now(); AG.ok = null; try { location.href = "nbagent://start"; } catch (e) {} flowDraw(); setTimeout(poll, 1500); }; bw.appendChild(kb);
+        var a1 = E("a", "pcbtn agrun2", "설치 파일 받기"); a1.href = AG_EXE; a1.target = "_blank"; a1.rel = "noopener"; bw.appendChild(a1); view.appendChild(bw);
         histDraw(); return;
       }
       if (!j) {   // 실행 전
@@ -3577,7 +3591,7 @@
         if (AG.perm === "denied" && !AG.ok) { draw(); return; }
         draw();
         var busy = AG.st && AG.st.busy; if (busy) shot(false);
-        polT = setTimeout(poll, busy ? 900 : AG.ok ? 3000 : 5000);
+        polT = setTimeout(poll, busy ? 900 : AG.ok ? 3000 : AG.kick && Date.now() - AG.kick < 25000 ? 1000 : 5000);
       });
     }
     da.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(da.value)) { S.a = da.value; if (S.b < S.a) S.b = S.a; draw(); } };
@@ -3594,7 +3608,7 @@
     };
     D.body.appendChild(ov); draw(); requestAnimationFrame(function () { ov.classList.add("on"); });
     if (AG.st && AG.st.job && AG.st.job.state === "running") AG.live = AG.st.job.id;
-    agPerm().then(function () { if (!closed) { draw(); poll(); } });
+    agLatest(); agPerm().then(function () { if (!closed) { draw(); poll(); } });
     var nv = q('.nv[data-k="agl"]', rail); qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b === nv); });
     function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
     function close() { closed = true; clearTimeout(polT); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
