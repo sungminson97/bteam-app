@@ -3682,18 +3682,45 @@
       var gb = E("button", "pcbtn pri agrun", "준비 중"); gb.type = "button"; gb.disabled = true; w.appendChild(gb);
       view.appendChild(w);
     }
-    function lnaDlg() {   // 크롬 권한 창 전에 띄우는 우리 안내 창 (크롬 창 자체는 바꿀 수 없어 먼저 설명)
+    function agDlg(o) {   // 이 화면 안에서 띄우는 안내 · 확인 창 (브라우저 기본 확인 창 대신)
       var old0 = q(".agdlg", bx); if (old0) old0.parentNode.removeChild(old0);
-      var dw = E("div", "agdlg"), card = E("div", "agdc");
-      card.appendChild(E("span", "cap", "처음 한 번만"));
-      card.appendChild(E("h4", null, "이 PC의 에이전트와 연결합니다"));
-      card.appendChild(E("p", null, "제조1-B가 이 PC에 켜 둔 에이전트에 일을 맡기려면 크롬의 허용이 한 번 필요합니다. 연결하기를 누르면 크롬 화면 오른쪽 위에 작은 창이 뜹니다."));
-      var gd = E("div", "agperm"); [["크롬 창 문구", "이 기기의 다른 앱 및 서비스에 액세스"], ["누를 버튼", "허용"], ["허용하는 범위", "이 PC에서 켜 둔 1-B ERP 에이전트와만 연결합니다"], ["다음부터", "다시 묻지 않습니다"]].forEach(function (x, i) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", i === 1 ? "acc" : "", x[1])); gd.appendChild(r0); }); card.appendChild(gd);
-      var ft0 = E("div", "agdf"), no0 = E("button", "pcbtn", "나중에"), ok0 = E("button", "pcbtn pri", "연결하기"); no0.type = ok0.type = "button"; ft0.appendChild(no0); ft0.appendChild(ok0); card.appendChild(ft0);
-      dw.appendChild(card); bx.appendChild(dw); requestAnimationFrame(function () { dw.classList.add("on"); try { ok0.focus(); } catch (eF) {} });
-      function shut() { dw.classList.remove("on"); setTimeout(function () { if (dw.parentNode) dw.parentNode.removeChild(dw); }, 180); }
-      no0.onclick = shut; dw.onmousedown = function (e) { if (e.target === dw) shut(); };
-      ok0.onclick = function () { shut(); AG.perm = "asked"; AG.ok = null; flowDraw(); poll(); };
+      var dw = E("div", "agdlg"), card = E("div", "agdc" + (o.warn ? " w" : ""));
+      if (o.cap) card.appendChild(E("span", "cap", o.cap));
+      card.appendChild(E("h4", null, o.title)); if (o.text) card.appendChild(E("p", null, o.text));
+      if (o.rows) { var gd = E("div", "agperm"); o.rows.forEach(function (x) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", x[2] || "", x[1])); gd.appendChild(r0); }); card.appendChild(gd); }
+      var ft0 = E("div", "agdf"), first = null;
+      function shut() { D.removeEventListener("keydown", dk, true); dw.classList.remove("on"); setTimeout(function () { if (dw.parentNode) dw.parentNode.removeChild(dw); }, 180); }
+      (o.buttons || []).forEach(function (b0) { var b = E("button", "pcbtn" + (b0.pri ? " pri" : "") + (b0.warn ? " warn" : ""), b0.t); b.type = "button"; b.onclick = function () { shut(); if (b0.fn) b0.fn(); }; ft0.appendChild(b); if (b0.pri) first = b; });
+      card.appendChild(ft0); dw.appendChild(card); bx.appendChild(dw);
+      function dk(e) { if (e.key === "Escape") { e.stopPropagation(); e.preventDefault(); shut(); if (o.onCancel) o.onCancel(); } }
+      D.addEventListener("keydown", dk, true);
+      dw.onmousedown = function (e) { if (e.target === dw) { shut(); if (o.onCancel) o.onCancel(); } };
+      requestAnimationFrame(function () { dw.classList.add("on"); try { (first || ft0.lastChild).focus(); } catch (eF) {} });
+    }
+    function lnaDlg() {   // 크롬 권한 창 전에 띄우는 우리 안내 창 (크롬 창 자체는 바꿀 수 없어 먼저 설명)
+      agDlg({ cap: "처음 한 번만", title: "이 PC의 에이전트와 연결합니다", text: "제조1-B가 이 PC에 켜 둔 에이전트에 일을 맡기려면 크롬의 허용이 한 번 필요합니다. 연결하기를 누르면 크롬 화면 오른쪽 위에 작은 창이 뜹니다.",
+        rows: [["크롬 창 문구", "이 기기의 다른 앱 및 서비스에 액세스"], ["누를 버튼", "허용", "acc"], ["허용하는 범위", "이 PC에서 켜 둔 1-B ERP 에이전트와만 연결합니다"], ["다음부터", "다시 묻지 않습니다"]],
+        buttons: [{ t: "나중에" }, { t: "연결하기", pri: 1, fn: function () { AG.perm = "asked"; AG.ok = null; flowDraw(); poll(); } }] });
+    }
+    function agOld() { var a = String(AG.ver || "").split(" ")[0], b = String(AG.latest || "").split(" ")[0]; return !!(AG.ok && a && b && agVcmp(a, b) < 0); }
+    function agUpgrade(then) {   // 새 버전으로 바꾸고 다시 붙을 때까지 기다림 (최대 30초) → then()
+      var want = String(AG.latest || "").split(" ")[0], t0 = Date.now();
+      agFetch("/update").then(function (r) {
+        if (!r.ok) { toast(r.error || "바꾸지 못했습니다", true); return; }
+        toast("새 버전으로 바꾸고 있습니다 · 5초쯤 걸립니다"); AG.ok = null; AG.kick = Date.now(); flowDraw();
+        (function wait() {
+          if (closed) return;
+          if (Date.now() - t0 > 30000) { toast("새 버전으로 바뀌지 않았습니다 · 바탕화면 1-B ERP 에이전트를 한 번 실행합니다", true); return; }
+          setTimeout(function () { agStatus().then(function () { draw(); if (AG.ok && agVcmp(String(AG.ver).split(" ")[0], want) >= 0) { toast("새 버전(v" + want + ")으로 바꿨습니다"); if (then) then(); } else wait(); }); }, 1200);
+        })();
+      }).catch(function () { toast("에이전트에 연결하지 못했습니다", true); });
+    }
+    function verDlg(run) {   // 새 버전이 있으면 실행 전에 크게 알림
+      var a = String(AG.ver || "").split(" ")[0], b = String(AG.latest || "").split(" ")[0];
+      agDlg({ cap: "에이전트 업데이트", title: "새 버전(v" + b + ")이 있습니다", text: run ? "새 버전으로 바꾼 뒤 바로 이어서 실행합니다. 5초쯤 걸립니다." : "지금 쓰는 에이전트가 예전 버전입니다. 새 버전으로 바꾸면 고친 점이 바로 적용됩니다.",
+        rows: [["지금 버전", "v" + a], ["새 버전", "v" + b, "acc"], ["바꾸는 방법", "버튼 한 번 · 다시 설치하지 않습니다"]],
+        buttons: run ? [{ t: "이번만 그대로 실행", fn: function () { run(true); } }, { t: "새 버전으로 바꾸고 실행", pri: 1, fn: function () { agUpgrade(function () { run(true); }); } }]
+          : [{ t: "나중에" }, { t: "지금 새 버전으로 바꾸기", pri: 1, fn: function () { agUpgrade(); } }] });
     }
     // 실시간 화면 직접 조작 (창 없이 켠 에이전트 브라우저) — 누르기 · 두 번 누르기 · 스크롤 · 글자(한글 포함) · Enter/Backspace/Tab 등
     var SV = E("div", "agsv"), SI = E("img"), SK = E("textarea", "agkb"), SH = E("span", "agsh", "화면을 눌러 직접 조작합니다 · 누른 뒤 바로 글자를 칠 수 있습니다"), rcT = 0, rcQ = [], rcTm = 0;
@@ -3748,24 +3775,34 @@
         polT = setTimeout(poll, live ? 400 : busy ? 900 : AG.ok ? (shotImg ? 1500 : 3000) : AG.kick && Date.now() - AG.kick < 12000 ? 1000 : 5000);
       });
     }
-    upb.onclick = function () { upb.disabled = true; agFetch("/update").then(function (r) { if (!r.ok) { toast(r.error || "바꾸지 못했습니다", true); upb.disabled = false; return; } toast("새 버전으로 바꾸고 있습니다 · 5초쯤 걸립니다"); AG.ok = null; AG.kick = Date.now(); setTimeout(function () { upb.disabled = false; poll(); }, 4000); }).catch(function () { upb.disabled = false; }); };
+    upb.onclick = function () { verDlg(); };
     da.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(da.value)) { S.a = da.value; if (S.b < S.a) S.b = S.a; draw(); } };
     db.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(db.value)) { S.b = db.value < S.a ? S.a : db.value; draw(); } };
     win.oninput = function () { S.why = win.value.trim(); };
     tin.oninput = function () { S.title = tin.value; S.tEdit = !!tin.value.trim(); if (!S.tEdit) S.title = agTitle(S.t, S.a, S.b); flowDraw(); };
-    go.onclick = function () {
+    go.onclick = function () { start(false); };
+    function start(skipVer) {
       var title = (S.title || agTitle(S.t, S.a, S.b)).trim();
-      if (!S.test && !confirm(title + "\n\nERP에 휴가신청서를 실제로 만들고 결재상신까지 누릅니다. 결재 양식의 마지막 상신은 직접 누릅니다. 진행합니다.")) return;
+      if (!skipVer && agOld()) { verDlg(start); return; }   // 새 버전이 있으면 먼저 바꾸라고 안내
+      if (!S.test && !S.ok1) {   // 실제 신청 확인 (브라우저 기본 확인 창 대신 이 화면 안의 창)
+        agDlg({ cap: "실제 신청", title: title, text: "ERP에 휴가신청서를 실제로 만들고 결재상신까지 누릅니다. 결재 양식의 마지막 상신은 직접 누릅니다.",
+          rows: [["휴가", S.t + " · " + (S.a === S.b ? agDot(S.a) : agDot(S.a) + " ~ " + agDot(S.b))], ["사유", S.why || "개인사유"], ["결재선", line.map(pnm).join(" → ")], ["마지막 상신", "직접 누릅니다", "acc"]],
+          buttons: [{ t: "취소" }, { t: "진행", pri: 1, fn: function () { S.ok1 = 1; start(true); } }] });
+        return;
+      }
+      S.ok1 = 0;
       go.disabled = true;
       agFetch("/leave", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: S.t, from: S.a, to: S.b, reason: S.why || "개인사유", title: title, lead: lead, test: S.test }) })
         .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; return; } AG.live = null; S.tab = 1; setTimeout(function () { agStatus().then(function (s) { if (s && s.job) AG.live = s.job.id; draw(); poll(); }); }, 400); toast(S.test ? "시험을 시작했습니다" : "에이전트가 신청을 시작했습니다"); })
         .catch(function () { toast("에이전트에 연결하지 못했습니다", true); go.disabled = false; AG.ok = false; flowDraw(); });
-    };
+    }
     D.body.appendChild(ov); layout(); draw(); requestAnimationFrame(function () { ov.classList.add("on"); });
     if (AG.st && AG.st.job && AG.st.job.state === "running") { AG.live = AG.st.job.id; S.tab = 1; }
+    var verAsked = false;
     agLatest().then(function () { if (!closed) verDraw(); }); agPerm().then(function () { if (!closed) { draw(); poll(); } });
+    (function verOnce(n) { if (closed || verAsked || n > 20) return; if (AG.ok && AG.latest) { verAsked = true; if (agOld() && !(AG.st && AG.st.busy && !AG.st.needLogin)) verDlg(); return; } setTimeout(function () { verOnce(n + 1); }, 500); })(0);   // 창을 열 때 예전 버전이면 한 번 크게 알림
     var nv = q('.nv[data-k="agl"]', rail); qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b === nv); });
-    function key(e) { if (e.key === "Escape" && e.target !== SK && !(e.target && e.target.closest && e.target.closest(".aglf"))) { e.stopPropagation(); close(); } }
+    function key(e) { if (e.key === "Escape" && !q(".agdlg", bx) && e.target !== SK && !(e.target && e.target.closest && e.target.closest(".aglf"))) { e.stopPropagation(); close(); } }
     function close() { closed = true; clearTimeout(polT); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
     xb.onclick = function () { close(); }; D.addEventListener("keydown", key, true);
   }
