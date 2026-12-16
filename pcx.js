@@ -3572,8 +3572,29 @@
       lgs.forEach(function (v) { var r = E("div"); r.appendChild(E("time", null, v[0].slice(-8))); r.appendChild(E("p", null, v[1])); LG.appendChild(r); });
       leftDraw(j, test, fin, run);
     }
+    // ERP 로그인 (제조1-B 화면에서 바로 · 크롬 창을 띄우지 않음) — 한 번 만든 칸을 계속 써서 입력 중에 지워지지 않게 함
+    var LF = E("form", "aglf"), lfId = E("input", "otin"), lfPw = E("input", "otin"), lfGo = E("button", "pcbtn pri", "로그인"), lfMsg = E("p", "aglm"), lfSv = E("label", "agtest"), lfCb = E("input");
+    lfId.type = "text"; lfId.placeholder = "ERP 아이디"; lfId.autocomplete = "username"; lfPw.type = "password"; lfPw.placeholder = "비밀번호"; lfPw.autocomplete = "current-password"; lfGo.type = "submit"; lfCb.type = "checkbox";
+    try { lfId.value = localStorage.getItem("agErpId") || ""; lfCb.checked = !!lfId.value; } catch (eI) {}
+    lfSv.appendChild(lfCb); lfSv.appendChild(E("span", null, "아이디 기억 · 비밀번호는 저장하지 않습니다"));
+    var lfH = E("div", "aglh"); lfH.appendChild(E("b", null, "ERP 로그인")); lfH.appendChild(E("span", null, "에이전트가 아래 ERP 화면의 로그인 칸에 넣고 LOG IN을 누릅니다. 처음 한 번만 하면 됩니다."));
+    var lfR = E("div", "aglr"); lfR.appendChild(lfId); lfR.appendChild(lfPw); lfR.appendChild(lfGo);
+    LF.appendChild(lfH); LF.appendChild(lfR); LF.appendChild(lfSv); LF.appendChild(lfMsg);
+    LF.onsubmit = function (e) {
+      e.preventDefault(); var id = lfId.value.trim(), pw = lfPw.value; if (!id || !pw) { lfMsg.textContent = "아이디와 비밀번호를 넣어야 합니다."; lfMsg.className = "aglm r"; return; }
+      try { if (lfCb.checked) localStorage.setItem("agErpId", id); else localStorage.removeItem("agErpId"); } catch (eS) {}
+      lfGo.disabled = true; lfMsg.textContent = "로그인하는 중입니다."; lfMsg.className = "aglm";
+      agFetch("/erplogin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: id, pw: pw }) })
+        .then(function (r) { lfPw.value = ""; if (!r.ok) { lfMsg.textContent = (r.error || "보내지 못했습니다") + "."; lfMsg.className = "aglm r"; } setTimeout(function () { lfGo.disabled = false; }, 1500); })
+        .catch(function () { lfGo.disabled = false; lfMsg.textContent = "에이전트에 보내지 못했습니다."; lfMsg.className = "aglm r"; });
+    };
     function leftDraw(j, test, fin, run) {
-      var s = AG.st; view.innerHTML = ""; view.className = "agview"; strip.innerHTML = ""; strip.style.display = "none"; shotImg = null;
+      var s = AG.st;
+      if (j && run && s && s.needLogin && LF.parentNode === strip) {   // 로그인 칸이 떠 있으면 다시 그리지 않음 (입력 중 지워지지 않게) · 알림 문구만 바꿈
+        if (s.loginMsg && s.loginMsg !== "로그인하는 중입니다") { lfMsg.textContent = s.loginMsg + (/[.다]$/.test(s.loginMsg) ? "" : "."); lfMsg.className = "aglm" + (s.loginMsg === "로그인했습니다" ? " g" : " r"); }
+        return;
+      }
+      view.innerHTML = ""; view.className = "agview"; strip.innerHTML = ""; strip.style.display = "none"; shotImg = null;
       wurl.textContent = j && j.i >= 5 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
       function idle(h, p, sm) { view.classList.add("idle"); var w = E("div", "agidle"); w.appendChild(E("h4", null, h)); if (p) w.appendChild(E("p", null, p)); if (sm) w.appendChild(E("small", null, sm)); view.appendChild(w); return w; }
       function pill(t, c) { wst.textContent = t; wst.className = "agws" + (c ? " " + c : ""); }
@@ -3624,6 +3645,7 @@
       var wb = E("button", "pcbtn", "에이전트 크롬 창 앞으로"); wb.type = "button"; wb.onclick = function () { agFetch("/window?show=1").catch(function () {}); }; acts.appendChild(wb);
       if (!run) { var nw = E("button", "pcbtn", "새로 실행"); nw.type = "button"; nw.onclick = function () { AG.live = null; S.tab = 0; flowDraw(); }; acts.appendChild(nw); }
       strip.appendChild(acts);
+      if (run && s && s.needLogin) { strip.className = "agstrip lg"; strip.appendChild(LF); lfMsg.textContent = s.loginMsg ? s.loginMsg + "." : ""; setTimeout(function () { try { (lfId.value ? lfPw : lfId).focus(); } catch (eF) {} }, 50); }
       if (notes.length && !test) notes.forEach(function (n) { strip.appendChild(E("p", "agn", n + ".")); });
       view.classList.add("shot"); shotImg = E("img"); shotImg.alt = "에이전트 작업 화면"; view.appendChild(shotImg); shot(true);
     }

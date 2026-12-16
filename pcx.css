@@ -3829,3 +3829,15 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp .agdc .agperm{margin:16px 0 18px;max-width:none}
 #pcotm.agp .agdf{display:flex;justify-content:flex-end;gap:8px}
 #pcotm.agp .agdf .pcbtn{height:38px;padding:0 18px}
+/* ERP 로그인 (제조1-B 화면에서) */
+#pcotm.agp .agstrip.lg{border-left-color:var(--pcwarn)}
+#pcotm.agp .aglf{flex-basis:100%;display:grid;gap:8px;padding:12px 0 2px;margin:0;border-top:1px solid var(--pcline2)}
+#pcotm.agp .aglh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+#pcotm.agp .aglh b{font-size:13.5px;font-weight:850}
+#pcotm.agp .aglh span{font-size:12px;color:var(--pcsub)}
+#pcotm.agp .aglr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 110px;gap:8px;max-width:720px}
+#pcotm.agp .aglr .otin{height:40px;width:100%;box-sizing:border-box}
+#pcotm.agp .aglr .pcbtn{height:40px}
+#pcotm.agp .aglf .agtest{margin:0}
+#pcotm.agp .aglm{margin:0;font-size:12px;color:var(--pcsub);min-height:16px}
+#pcotm.agp .aglm.r{color:var(--pcbad);font-weight:700}#pcotm.agp .aglm.g{color:var(--pcok);font-weight:700}

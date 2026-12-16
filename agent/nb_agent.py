@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.1.5 (2026-12-16)"
+VER = "1.1.6 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -216,6 +216,7 @@ class Browser:
                 with LOCK:
                     STATE["browser"] = True
                 log("열려 있던 전용 브라우저에 다시 연결했습니다.")
+                self.window(False)
                 return
             except Exception:
                 self.br = None
@@ -230,7 +231,8 @@ class Browser:
         if not exe:
             raise RuntimeError("오페라와 크롬을 찾지 못했습니다. 둘 중 하나를 설치합니다.")
         args = [exe, "--remote-debugging-port=%d" % CDP_PORT, "--remote-debugging-address=127.0.0.1",
-                "--user-data-dir=" + str(PROFILE), "--no-first-run", "--no-default-browser-check", "--start-maximized", "about:blank"]
+                "--user-data-dir=" + str(PROFILE), "--no-first-run", "--no-default-browser-check",
+                "--window-position=-2400,-2400", "--window-size=1440,900", "about:blank"]   # 2026-12-16 화면 밖에 띄움 (보는 건 제조1-B 화면 · '크롬 창 앞으로'를 누를 때만 보임)
         if os.environ.get("NB_HEADLESS") == "1":
             args.insert(1, "--headless=new")
         try:
@@ -263,7 +265,7 @@ class Browser:
         self.front = self.page
         with LOCK:
             STATE["browser"] = True
-            STATE["hidden"] = False
+        self.window(False)
 
     def _on_page(self, p):
         try:
@@ -309,7 +311,7 @@ class Browser:
 
     def shot(self):
         p = self.front if (self.front and not self.front.is_closed()) else self.page
-        if not p or STATE.get("hidden"):
+        if not p:   # 창을 화면 밖에 둬도 계속 그려지므로 숨김 상태에서도 찍음 (2026-12-16)
             return
         try:
             b = p.screenshot(type="jpeg", quality=60, timeout=3000)
@@ -326,10 +328,13 @@ class Browser:
         try:
             s = self.ctx.new_cdp_session(p)
             wid = s.send("Browser.getWindowForTarget")["windowId"]
-            s.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"windowState": "normal" if show else "minimized"}})
+            s.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"windowState": "normal"}})
             if show:
+                s.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"left": 60, "top": 40, "width": 1440, "height": 900}})
                 s.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"windowState": "maximized"}})
                 p.bring_to_front()
+            else:   # 최소화하면 화면이 안 그려져 캡처가 멈춰서 화면 밖으로 옮김
+                s.send("Browser.setWindowBounds", {"windowId": wid, "bounds": {"left": -2400, "top": -2400, "width": 1440, "height": 900}})
             s.detach()
             with LOCK:
                 STATE["hidden"] = not show
@@ -600,6 +605,54 @@ LEAVE_STEPS = ["ERP 접속 · 로그인 확인", "휴가신청서 열기", "휴�
                "결재상신 (ERP)", "결재 양식 제목 · 수신및참조", "확인 후 상신 (직접)"]
 
 
+LOGIN_REQ = {}   # 앱에서 받은 로그인 요청 (작업 스레드가 꺼내 쓰고 바로 지움 · 파일 · 기록에 남기지 않음)
+
+
+def erp_login(pg, req):
+    """ERP(옴니솔) 로그인 칸에 아이디 · 비밀번호를 넣고 LOG IN · 결과를 STATE['loginMsg']에 남김"""
+    def msg(t):
+        with LOCK:
+            STATE["loginMsg"] = t
+    try:
+        pwb = pg.locator("input[type=password]:visible").first
+        if not pwb.count():
+            msg("로그인 칸을 찾지 못했습니다. 크롬 창 앞으로를 눌러 직접 로그인합니다")
+            return
+        idb = pg.locator("input[placeholder*='아이디']:visible, input[type=text]:visible").first
+        idb.fill(req["id"], timeout=5000)
+        pwb.fill(req["pw"], timeout=5000)
+        with LOCK:
+            STATE["lastDialog"] = ""
+        clicked = False
+        for sel in ["button:has-text('LOG IN')", "button:has-text('로그인')", "a:has-text('LOG IN')", "[class*='login' i] button", "input[type=submit]"]:
+            try:
+                el = pg.locator(sel).first
+                if el.count() and el.is_visible():
+                    el.click(timeout=3000)
+                    clicked = True
+                    break
+            except Exception:
+                pass
+        if not clicked:
+            pwb.press("Enter")
+        log("ERP 로그인을 눌렀습니다 (아이디 %s)." % req["id"])
+        for _ in range(16):
+            time.sleep(0.5)
+            d = STATE.get("lastDialog") or ""
+            if d:
+                msg("ERP: " + d.replace("\n", " ")[:120])
+                return
+            try:
+                if not pg.locator("input[type=password]:visible").count():
+                    msg("로그인했습니다")
+                    return
+            except Exception:
+                return
+        msg("로그인되지 않았습니다. 아이디 · 비밀번호를 다시 확인합니다")
+    except Exception as e:
+        msg("로그인 칸에 넣지 못했습니다 (%s)" % str(e)[:80])
+
+
 def run_leave(p):
     kind = p.get("kind") or "연차"
     if kind not in LEAVE:
@@ -630,20 +683,29 @@ def run_leave(p):
     if st["login"]:
         with LOCK:
             STATE["login"] = False
-        job.sub("열린 브라우저 창에서 ERP에 로그인합니다 (처음 한 번)")
-        B.window(True)
-        log("ERP 로그인이 필요합니다. 전용 브라우저 창에서 로그인합니다.")
+            STATE["needLogin"] = True
+            STATE["loginMsg"] = ""
+        job.sub("제조1-B 화면에서 ERP 아이디 · 비밀번호를 넣고 로그인합니다 (처음 한 번)")
+        log("ERP 로그인이 필요합니다. 제조1-B 화면에서 로그인합니다.")
 
         def logged():
+            req = LOGIN_REQ.pop("r", None)
+            if req:
+                erp_login(pg, req)
             s = ev(pg, JS_STATE)
             if s["vaca"]:
                 return True
             if not s["login"] and "PAMAAH00100" not in s["url"]:
                 pg.goto(ERP_LEAVE, wait_until="domcontentloaded", timeout=60000)
             return False
-        B.wait(logged, 600, every=2, what="10분 안에 로그인하지 않아 멈췄습니다.")
+        try:
+            B.wait(logged, 600, every=1, what="10분 안에 로그인하지 않아 멈췄습니다.")
+        finally:
+            with LOCK:
+                STATE["needLogin"] = False
     with LOCK:
         STATE["login"] = True
+        STATE["loginMsg"] = ""
     job.mark("login")
 
     # 2) 휴가신청서 열기
@@ -1043,7 +1105,8 @@ def status_json():
         if j:
             j["elapsed"] = round(time.time() - j["t0"], 1)
         return {"app": "nb-agent", "ver": VER, "browser": STATE["browser"], "bname": STATE.get("bname") or ("오페라" if find_opera() else "크롬"), "login": STATE["login"], "hidden": STATE["hidden"],
-                "busy": STATE["busy"], "job": j, "logs": list(LOGS)[-40:], "shotAt": SHOT["at"]}
+                "busy": STATE["busy"], "job": j, "logs": list(LOGS)[-40:], "shotAt": SHOT["at"],
+                "needLogin": bool(STATE.get("needLogin")), "loginMsg": STATE.get("loginMsg") or ""}
 
 
 class H(BaseHTTPRequestHandler):
@@ -1156,6 +1219,16 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
         except Exception:
             return self._send(400, {"ok": False, "error": "내용을 읽지 못했습니다"})
+        if u.path == "/erplogin":   # 제조1-B 화면에서 넣은 ERP 아이디 · 비밀번호 → 작업 스레드가 로그인 칸에 넣음 (저장하지 않음 · 기록에 안 남김)
+            if not STATE.get("needLogin"):
+                return self._send(200, {"ok": False, "error": "지금은 로그인할 차례가 아닙니다"})
+            uid, pw = str(body.get("id") or "").strip(), str(body.get("pw") or "")
+            if not uid or not pw:
+                return self._send(200, {"ok": False, "error": "아이디와 비밀번호를 넣어야 합니다"})
+            LOGIN_REQ["r"] = {"id": uid, "pw": pw}
+            with LOCK:
+                STATE["loginMsg"] = "로그인하는 중입니다"
+            return self._send(200, {"ok": True})
         if u.path == "/leave":
             if STATE["busy"]:
                 return self._send(200, {"ok": False, "error": "다른 작업이 진행 중입니다"})
