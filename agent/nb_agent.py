@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.1.6 (2026-12-16)"
+VER = "1.1.7 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1305,7 +1305,7 @@ def self_maint():
     try:
         with urllib.request.urlopen(UPDATE_URL + "?t=%d" % time.time(), timeout=15) as r:
             files = json.loads(r.read().decode("utf-8")).get("files", {})
-        for name, dest in (("launcher.pyw", Path(launcher)), ("agent.ico", BASE / "agent.ico")):
+        for name, dest in (("launcher.pyw", Path(launcher)), ("erp_agent.ico", BASE / "erp_agent.ico")):
             want = files.get(name)
             if not want:
                 continue
@@ -1325,35 +1325,40 @@ def self_maint():
         pyw = str(Path(sys.executable).with_name("pythonw.exe")) if Path(sys.executable).with_name("pythonw.exe").exists() else sys.executable
         key = r"HKCU\Software\Classes\nbagent"
         cmdline = '"%s" "%s" "%%1"' % (pyw, launcher)
-        for args in (["/ve", "/d", "URL:제조1-B 에이전트"], ["/v", "URL Protocol", "/d", ""]):
+        for args in (["/ve", "/d", "URL:1-B ERP 에이전트"], ["/v", "URL Protocol", "/d", ""]):
             subprocess.run(["reg", "add", key] + args + ["/f"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=20)
-        subprocess.run(["reg", "add", key + r"\DefaultIcon", "/ve", "/d", str(BASE / "agent.ico"), "/f"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=20)
+        subprocess.run(["reg", "add", key + r"\DefaultIcon", "/ve", "/d", str(BASE / "erp_agent.ico"), "/f"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=20)
         r = subprocess.run(["reg", "add", key + r"\shell\open\command", "/ve", "/d", cmdline, "/f"], capture_output=True, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=20)
         if r.returncode != 0:
             log("앱에서 켜기 등록 실패: %s" % r.stderr[:200])
     except Exception as e:
         log("앱에서 켜기 등록 실패: %s" % e)
-    ico = BASE / "agent.ico"
+    # 2026-12-16 바로가기 이름 · 아이콘: '제조1-B 에이전트'(제조1-B 앱과 같은 아이콘) → '1-B ERP 에이전트'(주황 ERP 아이콘) · 바탕화면 · 시작 프로그램 모두
+    ico = BASE / "erp_agent.ico"
     flag = BASE / "icon_set.txt"
-    if not ico.exists() or (flag.exists() and flag.read_text("utf-8").strip() == str(ico)):
+    tag = "v2|" + str(ico)
+    if not ico.exists() or (flag.exists() and flag.read_text("utf-8").strip() == tag):
         return
-    startup = Path(os.environ.get("APPDATA") or "") / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "제조1-B 에이전트.lnk"
-    ps = ("$w=New-Object -ComObject WScript.Shell;$d=[Environment]::GetFolderPath('Desktop');"
-          "foreach($p in @('%s',(Join-Path $d '제조1-B 에이전트.lnk'))){if(Test-Path $p){$s=$w.CreateShortcut($p);$s.IconLocation='%s,0';$s.Save()}}"
-          % (str(startup).replace("'", "''"), str(ico).replace("'", "''")))
+    startup = Path(os.environ.get("APPDATA") or "") / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
+    ps = ("$w=New-Object -ComObject WScript.Shell;$d=[Environment]::GetFolderPath('Desktop');$ico='%s,0';"
+          "foreach($dir in @($d,'%s')){$o=Join-Path $dir '제조1-B 에이전트.lnk';$n=Join-Path $dir '1-B ERP 에이전트.lnk';"
+          "if(Test-Path $o){$a=$w.CreateShortcut($o);$s=$w.CreateShortcut($n);$s.TargetPath=$a.TargetPath;$s.Arguments=$a.Arguments;$s.WorkingDirectory=$a.WorkingDirectory;"
+          "$s.Description='1-B ERP 에이전트';$s.IconLocation=$ico;$s.Save();Remove-Item -LiteralPath $o -Force}"
+          "elseif(Test-Path $n){$s=$w.CreateShortcut($n);$s.IconLocation=$ico;$s.Save()}}"
+          % (str(ico).replace("'", "''"), str(startup).replace("'", "''")))
     try:
         r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], capture_output=True, text=True,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=60)
         if r.returncode == 0:
-            flag.write_text(str(ico), "utf-8")
-            log("바로가기 아이콘을 제조1-B 아이콘으로 바꿨습니다.")
+            flag.write_text(tag, "utf-8")
+            log("바로가기를 '1-B ERP 에이전트'(주황 ERP 아이콘)로 바꿨습니다.")
         else:
-            log("바로가기 아이콘 바꾸기 실패: %s" % (r.stderr or r.stdout)[:300])
+            log("바로가기 바꾸기 실패: %s" % (r.stderr or r.stdout)[:300])
     except Exception as e:
-        log("바로가기 아이콘 바꾸기 실패: %s" % e)
+        log("바로가기 바꾸기 실패: %s" % e)
 
 
-def popup(text, title="제조1-B 에이전트", err=False, wait=False):
+def popup(text, title="1-B ERP 에이전트", err=False, wait=False):
     """창이 따로 없는 프로그램이라 켜짐 · 오류를 윈도우 알림 창으로 보여 줌 (wait=False면 뒤에서 띄움)"""
     def show():
         try:
@@ -1379,7 +1384,7 @@ def main():
     old = already_running()
     if old and old == VER:
         if not quiet:
-            popup("제조1-B 에이전트가 이미 켜져 있습니다. (v%s)\n\n제조1-B PC 앱 → 에이전트 → 연차 신청에서 바로 쓰면 됩니다." % VER.split(" ")[0], wait=True)
+            popup("1-B ERP 에이전트가 이미 켜져 있습니다. (v%s)\n\n제조1-B PC 앱 → 에이전트 → 연차 신청에서 바로 쓰면 됩니다." % VER.split(" ")[0], wait=True)
         return
     if old:   # 예전 버전이 켜져 있으면 끄고 새 버전으로 켬 (작업 관리자에서 끌 필요 없음)
         http_local("/quit?k=" + TOKEN)
@@ -1392,7 +1397,7 @@ def main():
     except OSError as e:
         log("포트 %d을(를) 열지 못했습니다: %s" % (PORT, e))
         if not quiet:
-            popup("제조1-B 에이전트를 켜지 못했습니다.\n\n이유: 연결 통로(%d)를 다른 프로그램이 쓰고 있습니다.\nPC를 다시 켠 뒤 한 번 더 실행하면 됩니다.\n\n기록 파일: %s" % (PORT, LOG_FILE), err=True, wait=True)
+            popup("1-B ERP 에이전트를 켜지 못했습니다.\n\n이유: 연결 통로(%d)를 다른 프로그램이 쓰고 있습니다.\nPC를 다시 켠 뒤 한 번 더 실행하면 됩니다.\n\n기록 파일: %s" % (PORT, LOG_FILE), err=True, wait=True)
         return
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
@@ -1400,7 +1405,7 @@ def main():
     log("제조1-B ERP 에이전트 %s 시작 (127.0.0.1:%d)" % (VER, PORT))
     (BASE / "console_link.txt").write_text(console_url(), "utf-8")
     if not quiet:   # 기본 브라우저(엣지 등)가 막힌 PC가 있어 브라우저 대신 윈도우 알림 창으로 알림
-        popup("제조1-B 에이전트가 켜졌습니다. (v%s)\n\n"
+        popup("1-B ERP 에이전트가 켜졌습니다. (v%s)\n\n"
               "따로 뜨는 창 없이 뒤에서 돌아갑니다.\n"
               "제조1-B PC 앱 → 에이전트 → 연차 신청에서 씁니다.\n"
               "PC를 켤 때마다 자동으로 켜지므로 다시 실행하지 않아도 됩니다.\n\n"

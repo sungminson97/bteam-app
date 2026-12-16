@@ -1,4 +1,4 @@
-# 제조1-B 에이전트 런처 (exe 없이 pythonw로 켜는 방식 · 2026-12-16)
+# 1-B ERP 에이전트 런처 (exe 없이 pythonw로 켜는 방식 · 2026-12-16)
 # 바탕화면 · 시작 프로그램 바로가기가 이 파일을 pythonw로 켬 → 새 코드 받기(지문 확인) → nb_agent.py 실행
 import hashlib
 import json
@@ -29,7 +29,7 @@ def log(msg):
 def popup(text, err=False):
     try:
         import ctypes
-        ctypes.windll.user32.MessageBoxW(0, text, "제조1-B 에이전트", (0x10 if err else 0x40) | 0x10000 | 0x40000)
+        ctypes.windll.user32.MessageBoxW(0, text, "1-B ERP 에이전트", (0x10 if err else 0x40) | 0x10000 | 0x40000)
     except Exception:
         pass
 
@@ -77,6 +77,17 @@ def install():
     except Exception:
         pass
     startup = Path(os.environ.get("APPDATA") or "") / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
+    try:   # 아이콘 먼저 받기 (바로가기에 씀)
+        with urllib.request.urlopen(SITE + "erp_agent.ico?t=%d" % time.time(), timeout=15) as r:
+            (BASE / "erp_agent.ico").write_bytes(r.read())
+    except Exception:
+        pass
+    desk = Path(os.environ.get("USERPROFILE") or "") / "Desktop"
+    for old in (desk / "제조1-B 에이전트.lnk", startup / "제조1-B 에이전트.lnk"):   # 예전 이름 바로가기
+        try:
+            old.unlink()
+        except Exception:
+            pass
     for old in ("제조1-B ERP 에이전트.lnk",):   # 예전 bat 방식 자동 시작
         try:
             (startup / old).unlink()
@@ -85,16 +96,16 @@ def install():
     ps = (
         "$w=New-Object -ComObject WScript.Shell;"
         "$d=[Environment]::GetFolderPath('Desktop');"
-        "foreach($x in @(@('%(st)s','--quiet'),@((Join-Path $d '제조1-B 에이전트.lnk'),''))){"
+        "foreach($x in @(@('%(st)s','--quiet'),@((Join-Path $d '1-B ERP 에이전트.lnk'),''))){"
         "$s=$w.CreateShortcut($x[0]);$s.TargetPath='%(py)s';$s.Arguments=('\"%(me)s\" '+$x[1]).Trim();"
-        "$s.WorkingDirectory='%(base)s';$s.Description='제조1-B 에이전트';$s.Save()}"
-    ) % {"st": str(startup / "제조1-B 에이전트.lnk").replace("'", "''"), "py": str(pyw).replace("'", "''"), "me": str(me).replace("'", "''"), "base": str(BASE).replace("'", "''")}
+        "$s.WorkingDirectory='%(base)s';$s.Description='1-B ERP 에이전트';$s.IconLocation='%(ico)s,0';$s.Save()}"
+    ) % {"st": str(startup / "1-B ERP 에이전트.lnk").replace("'", "''"), "py": str(pyw).replace("'", "''"), "me": str(me).replace("'", "''"), "base": str(BASE).replace("'", "''"), "ico": str(BASE / "erp_agent.ico").replace("'", "''")}
     r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], capture_output=True, text=True)
     if r.returncode != 0:
         log("바로가기 만들기 실패: %s" % (r.stderr or r.stdout))
         print("  - 바로가기를 만들지 못했습니다. 기록 파일: %s" % (BASE / "launcher.log"))
     else:
-        print("  - 바탕화면에 '제조1-B 에이전트' 바로가기를 만들었습니다.")
+        print("  - 바탕화면에 '1-B ERP 에이전트' 바로가기를 만들었습니다.")
         print("  - PC를 켤 때 자동으로 켜지게 등록했습니다.")
     subprocess.Popen([str(pyw), str(me)], cwd=str(BASE), creationflags=getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0))
     print("  - 에이전트를 켰습니다. 잠시 뒤 '켜졌습니다' 알림이 뜹니다.")
@@ -108,7 +119,7 @@ def main():
     log("실행 %s %s" % (sys.executable, " ".join(sys.argv[1:]) or "(직접 실행)"))
     update_code()
     if not all((CODE / f).exists() for f in FILES):
-        popup("제조1-B 에이전트를 켜지 못했습니다.\n\n이유: 에이전트 파일을 받지 못했습니다. 인터넷 연결을 확인한 뒤 한 번 더 실행하면 됩니다.\n\n기록 파일: %s" % (BASE / "launcher.log"), err=True)
+        popup("1-B ERP 에이전트를 켜지 못했습니다.\n\n이유: 에이전트 파일을 받지 못했습니다. 인터넷 연결을 확인한 뒤 한 번 더 실행하면 됩니다.\n\n기록 파일: %s" % (BASE / "launcher.log"), err=True)
         return
     os.environ["NB_LAUNCHER"] = str(Path(__file__).resolve())
     sys.argv = [str(CODE / "nb_agent.py")] + sys.argv[1:]
@@ -123,4 +134,4 @@ if __name__ == "__main__":
     except Exception as e:
         log("켜지 못함: " + traceback.format_exc())
         if "--quiet" not in sys.argv:
-            popup("제조1-B 에이전트를 켜지 못했습니다.\n\n이유: %s\n\n기록 파일: %s" % (e, BASE / "launcher.log"), err=True)
+            popup("1-B ERP 에이전트를 켜지 못했습니다.\n\n이유: %s\n\n기록 파일: %s" % (e, BASE / "launcher.log"), err=True)

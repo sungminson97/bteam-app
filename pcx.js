@@ -3614,11 +3614,11 @@
         var inst = (function () { try { return localStorage.getItem("agSeen") === "1"; } catch (e) { return false; } })(), since = AG.kick ? Date.now() - AG.kick : 1e9, tried = since < 12000, failed = since >= 12000 && since < 600000;
         pill(tried ? "켜는 중" : failed ? "켜지지 않음" : "꺼짐", tried ? "b" : "r");
         var w2 = idle(tried ? "에이전트를 켜는 중입니다" : failed ? "에이전트가 켜지지 않았습니다" : inst ? "에이전트가 꺼져 있습니다" : "이 PC에 에이전트가 없습니다",
-          tried ? "보통 5초 안에 연결됩니다. 크롬이 '제조1-B 에이전트'를 열지 물으면 '항상 허용'에 체크하고 열기를 누릅니다."
-            : failed ? "이 PC에 아직 설치하지 않았거나 예전 버전이 설치되어 있습니다. 설치 파일을 받아 '제조1-B 에이전트 설치'를 한 번 실행하면 바로 켜집니다."
+          tried ? "보통 5초 안에 연결됩니다. 크롬이 '1-B ERP 에이전트'를 열지 물으면 '항상 허용'에 체크하고 열기를 누릅니다."
+            : failed ? "이 PC에 아직 설치하지 않았거나 예전 버전이 설치되어 있습니다. 설치 파일을 받아 '1-B ERP 에이전트 설치'를 한 번 실행하면 바로 켜집니다."
             : inst ? "에이전트 켜기를 누르면 바로 켜집니다. PC를 켤 때도 자동으로 켜집니다."
-            : "처음 쓰는 PC는 설치 파일을 받아 압축을 풀고 '제조1-B 에이전트 설치'를 한 번 실행합니다. 1~3분 걸리고, 다음부터는 PC를 켤 때 자동으로 켜집니다.");
-        var gd2 = E("div", "agperm"); [["설치", "설치 파일 받기 → 압축 풀기 → '제조1-B 에이전트 설치' 실행"], ["켜기", "PC를 켤 때 자동 · 꺼져 있으면 에이전트 켜기"], ["업데이트", "자동으로 받습니다 · 다시 설치하지 않습니다"]].forEach(function (x) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", null, x[1])); gd2.appendChild(r0); }); w2.appendChild(gd2);
+            : "처음 쓰는 PC는 설치 파일을 받아 압축을 풀고 '1-B ERP 에이전트 설치'를 한 번 실행합니다. 1~3분 걸리고, 다음부터는 PC를 켤 때 자동으로 켜집니다.");
+        var gd2 = E("div", "agperm"); [["설치", "설치 파일 받기 → 압축 풀기 → '1-B ERP 에이전트 설치' 실행"], ["켜기", "PC를 켤 때 자동 · 꺼져 있으면 에이전트 켜기"], ["업데이트", "자동으로 받습니다 · 다시 설치하지 않습니다"]].forEach(function (x) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", null, x[1])); gd2.appendChild(r0); }); w2.appendChild(gd2);
         var bw = E("div", "agbtns"), kb = E("button", "pcbtn agrun" + (inst && !failed ? " pri" : "2"), tried ? "켜는 중" : "에이전트 켜기"); kb.type = "button"; kb.disabled = !!tried;
         kb.onclick = function () { AG.kick = Date.now(); AG.ok = null; try { location.href = "nbagent://start"; } catch (e) {} flowDraw(); setTimeout(poll, 1500); setTimeout(function () { if (!closed && !AG.ok) flowDraw(); }, 12300); };
         var a1 = E("a", "pcbtn " + (inst && !failed ? "agrun2" : "pri agrun"), "설치 파일 받기"); a1.href = AG_EXE; a1.target = "_blank"; a1.rel = "noopener";
@@ -3686,7 +3686,7 @@
       card.appendChild(E("span", "cap", "처음 한 번만"));
       card.appendChild(E("h4", null, "이 PC의 에이전트와 연결합니다"));
       card.appendChild(E("p", null, "제조1-B가 이 PC에 켜 둔 에이전트에 일을 맡기려면 크롬의 허용이 한 번 필요합니다. 연결하기를 누르면 크롬 화면 오른쪽 위에 작은 창이 뜹니다."));
-      var gd = E("div", "agperm"); [["크롬 창 문구", "이 기기의 다른 앱 및 서비스에 액세스"], ["누를 버튼", "허용"], ["허용하는 범위", "이 PC에서 켜 둔 제조1-B 에이전트와만 연결합니다"], ["다음부터", "다시 묻지 않습니다"]].forEach(function (x, i) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", i === 1 ? "acc" : "", x[1])); gd.appendChild(r0); }); card.appendChild(gd);
+      var gd = E("div", "agperm"); [["크롬 창 문구", "이 기기의 다른 앱 및 서비스에 액세스"], ["누를 버튼", "허용"], ["허용하는 범위", "이 PC에서 켜 둔 1-B ERP 에이전트와만 연결합니다"], ["다음부터", "다시 묻지 않습니다"]].forEach(function (x, i) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", i === 1 ? "acc" : "", x[1])); gd.appendChild(r0); }); card.appendChild(gd);
       var ft0 = E("div", "agdf"), no0 = E("button", "pcbtn", "나중에"), ok0 = E("button", "pcbtn pri", "연결하기"); no0.type = ok0.type = "button"; ft0.appendChild(no0); ft0.appendChild(ok0); card.appendChild(ft0);
       dw.appendChild(card); bx.appendChild(dw); requestAnimationFrame(function () { dw.classList.add("on"); try { ok0.focus(); } catch (eF) {} });
       function shut() { dw.classList.remove("on"); setTimeout(function () { if (dw.parentNode) dw.parentNode.removeChild(dw); }, 180); }
