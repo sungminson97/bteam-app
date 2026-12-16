@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.2.0 (2026-12-16)"
+VER = "1.2.1 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -244,9 +244,9 @@ class Browser:
             raise RuntimeError("오페라와 크롬을 찾지 못했습니다. 둘 중 하나를 설치합니다.")
         args = [exe, "--remote-debugging-port=%d" % CDP_PORT, "--remote-debugging-address=127.0.0.1",
                 "--user-data-dir=" + str(PROFILE), "--no-first-run", "--no-default-browser-check",
-                "--window-size=1440,900", "about:blank"]
+                "--window-size=1600,1000", "about:blank"]
         if HIDDEN_MODE:   # 2026-12-16 창 없이 켬 (화면 밖 위치는 윈도우가 다시 화면 안으로 끌어와서 창이 보였음) · 보고 누르는 건 제조1-B 화면에서
-            args[1:1] = ["--headless=new", "--user-agent=" + UA]
+            args[1:1] = ["--headless=new", "--user-agent=" + UA, "--force-device-scale-factor=1.5", "--hide-scrollbars"]
         try:
             self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -326,7 +326,7 @@ class Browser:
         if not p:   # 창을 화면 밖에 둬도 계속 그려지므로 숨김 상태에서도 찍음 (2026-12-16)
             return
         try:
-            b = p.screenshot(type="jpeg", quality=60, timeout=3000)
+            b = p.screenshot(type="jpeg", quality=86, timeout=3000)   # 2026-12-16 화질 올림 (60 → 86 · 1.5배 선명하게 켬)
             with LOCK:
                 SHOT["jpg"] = b
                 SHOT["at"] = time.time()
@@ -400,6 +400,11 @@ def pump_input():
                 continue
             vs = p.viewport_size or p.evaluate("() => ({width: innerWidth, height: innerHeight})")
             t = ev0.get("t")
+            if t == "done":
+                time.sleep(0.12)
+                B.shot()
+                ev0["ev"].set()
+                continue
             if t == "click":
                 x, y = float(ev0["x"]) * vs["width"], float(ev0["y"]) * vs["height"]
                 p.mouse.click(x, y, click_count=2 if ev0.get("dbl") else 1)
@@ -413,7 +418,6 @@ def pump_input():
         except Exception as e:
             log("화면 조작 실패: %s" % str(e)[:100])
     if n:
-        time.sleep(0.15)
         B.shot()
 
 # ───────────────────────── ERP 화면에서 쓰는 코드 ─────────────────────────
@@ -1123,6 +1127,9 @@ def worker():
                 B.shot()
             continue
         kind, payload = item
+        if kind == "noop":
+            pump_input()
+            continue
         if kind == "window":
             B.window(payload)
             continue
@@ -1277,11 +1284,18 @@ class H(BaseHTTPRequestHandler):
             return self._send(400, {"ok": False, "error": "내용을 읽지 못했습니다"})
         if u.path == "/input":   # 제조1-B 화면(실시간 화면)에서 누른 것
             evs = body.get("evs") or [body]
+            done = threading.Event()
+            n0 = 0
             for e0 in evs[:40]:
                 if isinstance(e0, dict) and e0.get("t") in ("click", "text", "key", "wheel"):
                     INPUT.put(e0)
+                    n0 += 1
             SHOT["want"] = time.time()
-            return self._send(200, {"ok": True})
+            if n0:
+                INPUT.put({"t": "done", "ev": done})
+                JOBS.put(("noop", None))   # 쉬고 있는 작업 스레드를 바로 깨움
+                done.wait(2.5)             # 넣고 화면을 다시 찍을 때까지 기다렸다가 답함 → 앱이 바로 새 화면을 받음
+            return self._send(200, {"ok": True, "shotAt": SHOT["at"]})
         if u.path == "/erplogin":   # 제조1-B 화면에서 넣은 ERP 아이디 · 비밀번호 → 작업 스레드가 로그인 칸에 넣음 (저장하지 않음 · 기록에 안 남김)
             if not STATE.get("needLogin"):
                 return self._send(200, {"ok": False, "error": "지금은 로그인할 차례가 아닙니다"})

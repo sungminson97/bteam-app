@@ -3399,6 +3399,7 @@
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
+    "1.2.1": ["작업 화면이 1.5배 선명해졌습니다", "화면을 누르면 바로 반응합니다 · 누른 결과가 곧바로 보입니다"],
     "1.2.0": ["크롬 새 창을 띄우지 않고 제조1-B 화면 안에서 모두 처리합니다", "아래 ERP 화면을 직접 눌러 조작할 수 있습니다 · 칸을 누른 뒤 바로 글자를 칠 수 있습니다", "ERP 로그인을 제조1-B 화면에서 바로 합니다 · 비밀번호는 저장하지 않습니다", "로그인을 기다리는 중에도 새 버전으로 바꿀 수 있습니다"],
     "1.1.7": ["에이전트 이름과 아이콘을 '1-B ERP 에이전트'(주황 ERP)로 바꿨습니다"]
   };
@@ -3745,7 +3746,7 @@
       var x = (e.clientX - ox) / w, y = (e.clientY - oy) / h; return x < 0 || y < 0 || x > 1 || y > 1 ? null : { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };
     }
     function rcSend(ev0) { if (!(AG.st && AG.st.remote)) return; rcQ.push(ev0); rcT = Date.now(); clearTimeout(rcTm); rcTm = setTimeout(rcFlush, ev0.t === "text" ? 60 : 10); }
-    function rcFlush() { if (!rcQ.length) return; var b = rcQ; rcQ = []; agFetch("/input", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ evs: b }) }).then(function () { setTimeout(function () { shot(true); }, 350); clearTimeout(polT); polT = setTimeout(poll, 400); }).catch(function () {}); }
+    function rcFlush() { if (!rcQ.length) return; var b = rcQ; rcQ = []; agFetch("/input", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ evs: b }) }).then(function () { shot(true); clearTimeout(polT); polT = setTimeout(poll, 300); }).catch(function () {}); }   // 에이전트가 넣고 새로 찍은 뒤 답하므로 바로 받음
     SI.onmousedown = function (e) { if (!(AG.st && AG.st.remote)) return; e.preventDefault(); var p0 = rcPos(e); if (p0) rcSend({ t: "click", x: p0.x, y: p0.y, dbl: e.detail === 2 }); setTimeout(function () { try { SK.focus({ preventScroll: true }); } catch (eF) {} }, 0); };
     SV.addEventListener("wheel", function (e) { if (!(AG.st && AG.st.remote)) return; e.preventDefault(); var p0 = rcPos(e) || { x: .5, y: .5 }; rcSend({ t: "wheel", x: p0.x, y: p0.y, dy: Math.round(e.deltaY) }); }, { passive: false });
     var rcComp = false;
@@ -3786,7 +3787,7 @@
         draw(); if (S.mode === 1) histDraw();
         if (AG.perm === "denied" && !AG.ok) return;
         var busy = AG.st && AG.st.busy, live = Date.now() - rcT < 5000; shot(false);
-        polT = setTimeout(poll, live ? 400 : busy ? 900 : AG.ok ? (shotImg ? 1500 : 3000) : AG.kick && Date.now() - AG.kick < 12000 ? 1000 : 5000);
+        polT = setTimeout(poll, live ? 300 : busy ? 900 : AG.ok ? (shotImg ? 1500 : 3000) : AG.kick && Date.now() - AG.kick < 12000 ? 1000 : 5000);
       });
     }
     upb.onclick = function () { verDlg(); };
