@@ -391,7 +391,7 @@
   /* ───────── 4) 앱 틀: 왼쪽 메뉴 · 위 줄 ───────── */
   var NAV = [["오늘 작업", [["home", "대시보드"], [0, "금일"], [1, "명일"], [2, "업로드"]]], ["근태", [[3, "근무시간"], [4, "연차 현황"]]],
     ["장비", [[5, "장비통계"], [11, "배치도"], [12, "PJ 전환"], [6, "입출하 일정"], [13, "FT"], ["ven", "업체 현황"], [14, "나인벨 지원"]]],
-    ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"], [15, "재발방지 대책서"]]], ["Ai_Sheet", [["nia", "NIA(니아)"]]], ["에이전트", [["wr", "주간 업무 보고"], ["agl", "연차 신청"]]]];   // 2026-12-16 연차 신청: PC 에이전트 방식으로 다시 넣음 (지금은 개발자만 보임 · AG_WHO)   // 2026-12-08 연차 신청 빼고 주간 업무 보고 (팀장님 · 손성민만 보임)   // 2026-12-05 Ai_Sheet · 니아: 새 창으로 엶   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
+    ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"], [15, "재발방지 대책서"]]], ["Ai_Sheet", [["nia", "NIA(니아)"]]], ["에이전트", [["wr", "주간 업무 보고"], ["agl", "ERP 자동화"]]]];   // 2026-12-16 연차 신청: PC 에이전트 방식으로 다시 넣음 (지금은 개발자만 보임 · AG_WHO)   // 2026-12-08 연차 신청 빼고 주간 업무 보고 (팀장님 · 손성민만 보임)   // 2026-12-05 Ai_Sheet · 니아: 새 창으로 엶   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
   var NAME = {}; NAV.forEach(function (g) { g[1].forEach(function (x) { NAME[x[0]] = x[1]; }); });
   var rail = E("nav"); rail.id = "pcrail"; rail.setAttribute("aria-label", "메뉴");
   var br = E("div", "br"); br.innerHTML = '<img src="logo_dark.png" alt="NINEBELL"><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span>'; rail.appendChild(br);
@@ -3440,11 +3440,14 @@
   function agOpen() {
     var me = myName(); if (!me) { toast("이름을 먼저 골라야 합니다", true); return; }
     var old = D.getElementById("pcotm"); if (old) old.parentNode.removeChild(old);
-    var S = { t: "연차", a: agNextWork(), b: "", why: "", title: "", tEdit: false, test: false, tab: 0, mode: 0 };
+    var S = { t: "연차", a: agNextWork(), b: "", why: "", title: "", tEdit: false, test: false, tab: 0, mode: 0, job: "leave" };
+    try { if (localStorage.getItem("agJob") === "card") S.job = "card"; } catch (eJ) {}
     var lead = LEADERS.indexOf(me) >= 0, line = (lead ? [me] : [me, "고현우"]).concat(["천래경", "최동원"]);
     var ov = E("div", "agp"); ov.id = "pcotm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "에이전트 연차 신청"); ov.appendChild(bx);
-    // 위 줄
-    var hd = E("div", "agph"), ht = E("div", "agpt"); ht.appendChild(E("span", "cap", "에이전트")); var h3 = E("h3", null, "연차 신청"); ht.appendChild(h3);
+    bx.setAttribute("aria-label", "에이전트 ERP 자동화");
+    // 위 줄: ERP 자동화 · 작업(연차 신청 · 법인카드) · 실행/내역
+    var hd = E("div", "agph"), ht = E("div", "agpt"); ht.appendChild(E("span", "cap", "에이전트")); var h3 = E("h3", null, "ERP 자동화"); ht.appendChild(h3);
+    var jobs = E("div", "agjobs"); [["leave", "연차 신청"], ["card", "법인카드"]].forEach(function (x) { var b = E("button"); b.type = "button"; b.dataset.k = x[0]; b.appendChild(E("b", null, x[1])); if (x[0] === "card") b.appendChild(E("small", null, "준비 중")); b.onclick = function () { if (S.job === x[0]) return; S.job = x[0]; S.tab = 0; S.mode = 0; try { localStorage.setItem("agJob", S.job); } catch (eJ) {} layout(); flowDraw(); }; jobs.appendChild(b); }); ht.appendChild(jobs);
     var seg = E("div", "agseg"); ["실행", "내역"].forEach(function (t, i) { var b = E("button", null, t); b.type = "button"; b.onclick = function () { S.mode = i; layout(); }; seg.appendChild(b); }); ht.appendChild(seg); hd.appendChild(ht);
     var vr = E("div", "agver"), vt = E("span"), upb = E("button", "otext", "지금 새 버전으로 바꾸기"); upb.type = "button"; upb.style.display = "none"; vr.appendChild(vt); vr.appendChild(upb); hd.appendChild(vr);
     var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
@@ -3484,6 +3487,7 @@
     var shotT = 0, shotImg = null, polT = 0, closed = false, lastKey = "";
     function curJob() { var s = AG.st, j = s && s.job && s.job.kind === "leave" && (!AG.live || s.job.id === AG.live) ? s.job : null; if (j && !AG.live && j.state !== "running") j = null; return j; }
     function layout() {
+      qa("button", jobs).forEach(function (b) { b.classList.toggle("on", b.dataset.k === S.job); });
       qa("button", seg).forEach(function (b, i) { b.classList.toggle("on", i === S.mode); });
       body.classList.toggle("hist", S.mode === 1);
       if (S.mode === 1) histDraw();
@@ -3526,6 +3530,7 @@
       pane.innerHTML = ""; pane.appendChild([F, WF, LG][S.tab]);
     }
     function flowDraw() {
+      if (S.job === "card") { cardDraw(); return; }
       var s = AG.st, j = curJob(), test = j ? /^\[시험\]/.test(j.title) : S.test, G = agGroups(test, lead), M = agMarks(j);
       var key = (j ? j.id + ":" + j.state : "") ; if (j && key !== lastKey && j.state === "running") S.tab = 1; lastKey = key;
       verDraw(); tabsDraw(j);
@@ -3604,6 +3609,37 @@
       strip.appendChild(acts);
       if (notes.length && !test) notes.forEach(function (n) { strip.appendChild(E("p", "agn", n + ".")); });
       view.classList.add("shot"); shotImg = E("img"); shotImg.alt = "에이전트 작업 화면"; view.appendChild(shotImg); shot(true);
+    }
+    function cardDraw() {   // 법인카드: Smart PM 결의서입력 흐름 기준 6단계 18항목 · ERP 결의서입력 화면을 확인한 뒤 열림
+      var CG = [["접속", ["로그인", "회계 사용자 확인", "결의서입력 이동"]], ["결의서 준비", ["결의구분 카드", "상세행 추가", "회계일 월말", "증빙유형 법인카드", "승인내역 창 열기"]],
+        ["승인내역 조회", ["카드번호 전체 선택", "승인일 기간", "승인내역 읽기"]], ["건별 입력", ["가맹점별 추천", "예산계정 · 프로젝트 · 적요 확인", "입력값 반영"], 1],
+        ["문서 반영", ["과세분 반영", "불공분 전환", "행 맞추기"]], ["저장", ["저장 · 상신은 직접"]]];
+      verDraw();
+      var n = ((AG.st && AG.st.logs) || []).length, names = ["신청", "워크플로우", "기록 " + n];
+      if (tabs.children.length !== 3) { tabs.innerHTML = ""; names.forEach(function (t, i) { var b = E("button"); b.type = "button"; b.onclick = function () { S.tab = i; flowDraw(); }; tabs.appendChild(b); }); }
+      qa("button", tabs).forEach(function (b, i) { b.textContent = names[i]; b.classList.toggle("on", i === S.tab); });
+      var all = 0; CG.forEach(function (g) { all += g[1].length; });
+      pgL.textContent = "준비 중 — " + CG.length + "단계 계획"; pgR.textContent = "0/" + all + " · 0%"; trkI.style.width = "0%"; prog.className = "agprog"; pgS.textContent = "Smart PM 법인카드 흐름 기준 · ERP 결의서입력 화면을 확인한 뒤 열립니다";
+      pane.innerHTML = "";
+      if (S.tab === 0) {
+        var cf = E("div", "agform"), sc = E("section", "ots"); sc.appendChild(E("h4", null, "법인카드 사용 내역 등록"));
+        sc.appendChild(E("p", "otnote", "ERP 결의서입력에서 법인카드 승인내역을 불러와 건별로 예산계정 · 프로젝트 · 적요를 넣고 저장까지 합니다. 상신은 결재 화면에서 직접 누릅니다."));
+        var dlc = E("dl", "otdl"); [["가져오는 내역", "선택한 기간의 법인카드 승인내역"], ["건별 입력", "가맹점마다 지난번 입력을 기억해 추천합니다 · 확인 후 반영"], ["불공제", "불공 건은 증빙유형을 법인카드(불공)로 바꿔 따로 반영합니다"], ["마지막", "저장까지 · 상신은 직접"]].forEach(function (x) { dlc.appendChild(E("dt", null, x[0])); dlc.appendChild(E("dd", null, x[1])); });
+        sc.appendChild(dlc); cf.appendChild(sc);
+        var sc2 = E("section", "ots"); sc2.appendChild(E("h4", null, "지금 상태")); sc2.appendChild(E("p", "otnote", "ERP 결의서입력 화면 구조를 확인하는 중입니다. 확인이 끝나면 이 탭에서 기간을 고르고 실행합니다.")); cf.appendChild(sc2);
+        pane.appendChild(cf);
+      } else if (S.tab === 1) {
+        var wf = E("ol", "agwf");
+        CG.forEach(function (g, i) { var li = E("li"); li.appendChild(E("i", null, String(i + 1))); var t = E("div"), tb = E("b", null, g[0]); if (g[2]) tb.appendChild(E("em", "me", "확인")); t.appendChild(tb); var cp = E("p"); g[1].forEach(function (c) { cp.appendChild(E("span", null, c)); }); t.appendChild(cp); li.appendChild(t); li.appendChild(E("small", null, "0/" + g[1].length)); wf.appendChild(li); });
+        pane.appendChild(wf);
+      } else pane.appendChild(LG);
+      view.innerHTML = ""; view.className = "agview idle"; strip.innerHTML = ""; strip.style.display = "none"; shotImg = null;
+      wurl.textContent = "erp.ninebell.co.kr · 전사공통(회계) 결의서입력"; wst.textContent = "준비 중"; wst.className = "agws";
+      var w = E("div", "agidle"); w.appendChild(E("h4", null, "법인카드 자동화를 준비하고 있습니다"));
+      w.appendChild(E("p", null, "Smart PM 법인카드와 같은 흐름으로 만듭니다. 결의서입력 화면에서 승인내역을 불러와 건별로 넣고 저장까지 하며, 상신만 직접 누릅니다."));
+      w.appendChild(E("small", null, "ERP 결의서입력 화면을 확인한 뒤 실행 버튼이 열립니다"));
+      var gb = E("button", "pcbtn pri agrun", "준비 중"); gb.type = "button"; gb.disabled = true; w.appendChild(gb);
+      view.appendChild(w);
     }
     function shot(force) {   // 에이전트 화면 캡처 (작업 중일 때만 0.9초마다)
       if (!shotImg || !AG.ok) return;

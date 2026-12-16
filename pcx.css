@@ -3808,3 +3808,12 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp .agidle .pcbtn.agrun{height:44px;min-height:44px;line-height:44px;padding:0 22px;font-size:15px;display:inline-flex;align-items:center;justify-content:center}
 #pcotm.agp .agview.shot{align-items:stretch}
 #pcotm.agp .agview.shot img{width:100%;height:100%;object-fit:contain;object-position:top center}
+/* ERP 자동화 작업 고르기 (연차 신청 · 법인카드) */
+#pcotm.agp .agjobs{display:inline-flex;gap:4px;margin-left:6px;padding:3px;border-radius:10px;background:var(--pcpane);border:1px solid var(--pcline2)}
+#pcotm.agp .agjobs button{all:unset;cursor:pointer;display:inline-flex;align-items:baseline;gap:6px;padding:6px 14px;border-radius:8px;color:var(--pcsub)}
+#pcotm.agp .agjobs button b{font-size:13.5px;font-weight:700}
+#pcotm.agp .agjobs button small{font-size:10.5px;font-weight:700;color:var(--pcmute)}
+#pcotm.agp .agjobs button.on{background:var(--pcaccS);color:var(--pcacc)}
+#pcotm.agp .agjobs button.on b{font-weight:850}
+#pcotm.agp .agjobs button:hover:not(.on){background:var(--pcsoft)}
+#pcotm.agp .agpt .agseg{margin-left:6px}
