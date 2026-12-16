@@ -3387,7 +3387,7 @@
   function agStatus() {
     var go = AG.tok ? agFetch("/status") : agPair().then(function () { return agFetch("/status"); });
     return go.catch(function (e) { if (String(e && e.message) === "tok") return agPair().then(function () { return agFetch("/status"); }); throw e; })
-      .then(function (s) { AG.ok = true; AG.st = s; AG.ver = s.ver || AG.ver; agTrack(s); return s; })
+      .then(function (s) { AG.ok = true; AG.st = s; try { localStorage.setItem("agLnaOk", "1"); } catch (eL) {} AG.ver = s.ver || AG.ver; agTrack(s); return s; })
       .catch(function () { AG.ok = false; AG.st = null; return null; });
   }
   function agTrack(s) {   // 최근 실행 기록 (이 PC에만)
@@ -3401,7 +3401,15 @@
   function agLatest() {   // 올라와 있는 최신 에이전트 버전 (창을 열 때 한 번 · 같은 사이트 파일이라 가벼움)
     return fetch("agent/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { AG.latest = j.ver || ""; }).catch(function () {});
   }
-  function agPerm() {   // 크롬 '로컬 네트워크 액세스' 권한 상태 (지원 안 하는 브라우저면 그냥 연결 시도)
+  function agLnaOk() { try { return localStorage.getItem("agLnaOk") === "1"; } catch (e) { return false; } }
+  function agPerm() {   // 크롬 '로컬 네트워크 액세스' 권한 상태 · 크롬이 상태를 못 알려 줘도 이 PC에서 한 번도 연결한 적 없으면 안내 창부터
+    return agPerm0().then(function (st) {
+      if (st === "granted") { try { localStorage.setItem("agLnaOk", "1"); } catch (e) {} }
+      else if (st !== "denied" && st !== "asked" && !agLnaOk()) AG.perm = "prompt";
+      return AG.perm;
+    });
+  }
+  function agPerm0() {
     try {
       if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve(AG.perm = "");
       return navigator.permissions.query({ name: "local-network-access" }).then(function (r) { AG.perm = AG.perm === "asked" && r.state === "prompt" ? "asked" : r.state; return AG.perm; })
@@ -3520,7 +3528,7 @@
         vt.appendChild(D.createTextNode("에이전트 연결됨 · v" + vNow + " · "));
         vt.appendChild(E("b", oldV ? "w" : "g", oldV ? "새 버전(v" + vNew + ")이 있습니다" : vNew ? "최신 버전" : "버전 확인 중"));
         if (s && s.login != null) vt.appendChild(D.createTextNode(s.login ? " · ERP 로그인됨" : " · ERP 로그인 필요"));
-      } else vt.textContent = AG.ok === false ? (AG.perm === "prompt" ? "에이전트 연결 전" : AG.perm === "denied" ? "크롬에서 연결이 막혀 있습니다" : "에이전트가 꺼져 있습니다") : "에이전트 연결 확인 중입니다";
+      } else vt.textContent = AG.ok === false ? (AG.perm === "prompt" ? "에이전트 연결 전" : AG.perm === "denied" ? "크롬에서 연결이 막혀 있습니다" : "에이전트가 꺼져 있습니다") : AG.perm === "prompt" ? "에이전트 연결 전" : "에이전트 연결 확인 중입니다";
       upb.style.display = oldV && !(s && s.busy) ? "" : "none";
     }
     function tabsDraw(j) {
@@ -3570,9 +3578,10 @@
       function idle(h, p, sm) { view.classList.add("idle"); var w = E("div", "agidle"); w.appendChild(E("h4", null, h)); if (p) w.appendChild(E("p", null, p)); if (sm) w.appendChild(E("small", null, sm)); view.appendChild(w); return w; }
       function pill(t, c) { wst.textContent = t; wst.className = "agws" + (c ? " " + c : ""); }
       if (AG.perm === "prompt" && !AG.ok) {
-        pill("연결 전"); var w0 = idle("이 PC의 에이전트와 연결합니다", "처음 한 번만 크롬 허용이 필요합니다. 연결하기를 누르면 크롬 주소창 아래에 권한 창이 뜹니다.");
-        var gd = E("div", "agperm"); [["권한 창 문구", "이 기기의 다른 앱 및 서비스에 액세스"], ["누를 버튼", "허용"], ["허용하는 범위", "이 PC에서 켜 둔 제조1-B 에이전트와만 연결합니다"]].forEach(function (x, i) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", i === 1 ? "acc" : "", x[1])); gd.appendChild(r0); }); w0.appendChild(gd);
-        var cb = E("button", "pcbtn pri agrun", "연결하기"); cb.type = "button"; cb.onclick = function () { AG.perm = "asked"; AG.ok = null; flowDraw(); poll(); }; w0.appendChild(cb); return;
+        pill("연결 전"); var w0 = idle("이 PC의 에이전트와 아직 연결하지 않았습니다", "처음 한 번만 연결하면 다음부터는 열자마자 바로 이어집니다.");
+        var cb = E("button", "pcbtn pri agrun", "연결하기"); cb.type = "button"; cb.onclick = function () { lnaDlg(); }; w0.appendChild(cb);
+        if (!S.dlg) { S.dlg = 1; setTimeout(lnaDlg, 250); }   // 창을 열면 안내 창을 한 번 먼저 띄움
+        return;
       }
       if (AG.perm === "denied" && !AG.ok) {
         pill("크롬에서 막힘", "r"); var w1 = idle("크롬에서 연결을 막아 두었습니다", "권한 창에서 차단을 누르면 에이전트와 연결할 수 없습니다. 아래 순서로 한 번만 바꾸면 됩니다.");
@@ -3640,6 +3649,19 @@
       w.appendChild(E("small", null, "ERP 결의서입력 화면을 확인한 뒤 실행 버튼이 열립니다"));
       var gb = E("button", "pcbtn pri agrun", "준비 중"); gb.type = "button"; gb.disabled = true; w.appendChild(gb);
       view.appendChild(w);
+    }
+    function lnaDlg() {   // 크롬 권한 창 전에 띄우는 우리 안내 창 (크롬 창 자체는 바꿀 수 없어 먼저 설명)
+      var old0 = q(".agdlg", bx); if (old0) old0.parentNode.removeChild(old0);
+      var dw = E("div", "agdlg"), card = E("div", "agdc");
+      card.appendChild(E("span", "cap", "처음 한 번만"));
+      card.appendChild(E("h4", null, "이 PC의 에이전트와 연결합니다"));
+      card.appendChild(E("p", null, "제조1-B가 이 PC에 켜 둔 에이전트에 일을 맡기려면 크롬의 허용이 한 번 필요합니다. 연결하기를 누르면 크롬 화면 오른쪽 위에 작은 창이 뜹니다."));
+      var gd = E("div", "agperm"); [["크롬 창 문구", "이 기기의 다른 앱 및 서비스에 액세스"], ["누를 버튼", "허용"], ["허용하는 범위", "이 PC에서 켜 둔 제조1-B 에이전트와만 연결합니다"], ["다음부터", "다시 묻지 않습니다"]].forEach(function (x, i) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", i === 1 ? "acc" : "", x[1])); gd.appendChild(r0); }); card.appendChild(gd);
+      var ft0 = E("div", "agdf"), no0 = E("button", "pcbtn", "나중에"), ok0 = E("button", "pcbtn pri", "연결하기"); no0.type = ok0.type = "button"; ft0.appendChild(no0); ft0.appendChild(ok0); card.appendChild(ft0);
+      dw.appendChild(card); bx.appendChild(dw); requestAnimationFrame(function () { dw.classList.add("on"); try { ok0.focus(); } catch (eF) {} });
+      function shut() { dw.classList.remove("on"); setTimeout(function () { if (dw.parentNode) dw.parentNode.removeChild(dw); }, 180); }
+      no0.onclick = shut; dw.onmousedown = function (e) { if (e.target === dw) shut(); };
+      ok0.onclick = function () { shut(); AG.perm = "asked"; AG.ok = null; flowDraw(); poll(); };
     }
     function shot(force) {   // 에이전트 화면 캡처 (작업 중일 때만 0.9초마다)
       if (!shotImg || !AG.ok) return;
