@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.1.4 (2026-12-16)"
+VER = "1.1.5 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -117,7 +117,8 @@ class Job:
 
     def __init__(self, kind, title, steps):
         self.d = {"id": int(time.time() * 1000), "kind": kind, "title": title, "steps": steps, "i": 0,
-                  "state": "running", "msg": "", "sub": "", "times": [], "t0": time.time(), "result": {}}
+                  "state": "running", "msg": "", "sub": "", "times": [], "t0": time.time(), "result": {},
+                  "marks": [], "mt": {}}   # marks: 세부 항목 끝난 것 (앱 워크플로우 칩이 초록으로 바뀜) · mt: 끝난 시각(초)
         self._ts = time.time()
         with LOCK:
             STATE["job"] = self.d
@@ -137,6 +138,13 @@ class Job:
     def sub(self, s):
         with LOCK:
             self.d["sub"] = s
+
+    def mark(self, *keys):
+        with LOCK:
+            for k in keys:
+                if k not in self.d["marks"]:
+                    self.d["marks"].append(k)
+                    self.d["mt"][k] = round(time.time() - self.d["t0"], 1)
 
     def end(self, state, msg):
         with LOCK:
@@ -636,6 +644,7 @@ def run_leave(p):
         B.wait(logged, 600, every=2, what="10분 안에 로그인하지 않아 멈췄습니다.")
     with LOCK:
         STATE["login"] = True
+    job.mark("login")
 
     # 2) 휴가신청서 열기
     job.step(1)
@@ -656,7 +665,9 @@ def run_leave(p):
         ev(pg, JS_CLOSE_POPUPS)
         ev(pg, JS_OPEN_VACA)
         return False
+    job.mark("popup", "menu")
     B.wait(opened, 25, every=1.5, what="휴가신청서 창이 열리지 않았습니다.")
+    job.mark("open")
     time.sleep(1.5)
     NET["on"] = False
     bal = ev(pg, JS_BAL)
@@ -701,12 +712,14 @@ def run_leave(p):
     if not r.get("ok"):
         raise RuntimeError(r.get("err") or "신청휴가를 넣지 못했습니다.")
     log("신청휴가: %s" % r.get("text"))
+    job.mark("kind")
     time.sleep(0.4)
     for idv in (("startDate", a), ("endDate", b)):
         r = ev(pg, JS_DATE, {"id": idv[0], "v": idv[1]})
         if not r.get("ok"):
             raise RuntimeError(r.get("err") or "%s 날짜를 넣지 못했습니다 (%s)." % (idv[0], r.get("v")))
         time.sleep(0.3)
+    job.mark("date")
     for sid in ("ddl_StartState", "ddl_EndState"):
         r = dd(sid, L["st"], {"1": "전일", "2": "오전", "3": "오후"}[L["st"]], 5)
         if not r.get("ok"):
@@ -714,6 +727,7 @@ def run_leave(p):
     r = ev(pg, JS_TEXT, {"id": "mtxt_Apply", "v": reason})
     if not r.get("ok"):
         raise RuntimeError(r.get("err") or "신청사유를 넣지 못했습니다.")
+    job.mark("reason")
     rd = ev(pg, JS_READ)
     job.d["result"]["form"] = rd
     bad = []
@@ -735,10 +749,13 @@ def run_leave(p):
     except ValueError:
         dn = None
     job.d["result"]["days"] = dn
+    job.mark("calc")
     bal = ev(pg, JS_BAL) or bal
     job.d["result"]["balance"] = bal
     if bal is None and L["deduct"] and not test:
         raise RuntimeError("잔여 연차를 읽지 못해 결재상신 전에 멈췄습니다. 시험 모드 기록을 손성민에게 보냅니다.")
+    if bal:
+        job.mark("bal")
     job.sub("신청 %s일%s" % (days, (" · 잔여 %s일" % fnum(bal["left"])) if bal else ""))
     if dn is not None and dn <= 0:
         raise RuntimeError("일수산정이 0일입니다. 휴일이거나 이미 신청한 날인지 확인합니다.")
@@ -757,6 +774,7 @@ def run_leave(p):
         except Exception:
             pass
         time.sleep(0.6)
+        job.mark("cancel")
         nt = job.d["result"].get("notes") or []
         job.end("done", "시험 완료: 값 입력 · 일수산정까지 확인하고 취소로 닫았습니다. 저장된 것은 없습니다." + (" " + nt[0] + "." if nt else ""))
         return
@@ -765,6 +783,7 @@ def run_leave(p):
     job.step(4)
     before = len(B.ctx.pages)
     pg.click("#btnApply", timeout=10000)
+    job.mark("submit")
     gw = None
     t_end = time.time() + 40
     while time.time() < t_end and gw is None:
@@ -793,6 +812,7 @@ def run_leave(p):
     if gw is None:
         raise RuntimeError("결재 양식 창이 열리지 않았습니다. ERP 근태신청 목록에서 이 신청 상태를 확인합니다.")
     B.front = gw
+    job.mark("confirm")
     log("결재 양식 창이 열렸습니다.")
 
     # 6) 결재 양식: 임시 저장 안내 취소 · 제목 · 수신및참조 · 결재선 확인 (상신은 누르지 않음)
@@ -825,6 +845,10 @@ def run_leave(p):
         ev(gw, JS_GW_TITLE, title)
         s = ev(gw, JS_GW_STATE)
     job.d["result"].update({"chips": s["chips"], "sign": s["sign"], "gwTitle": s["title"]})
+    if s["title"] == title:
+        job.mark("gwtitle")
+    if not miss:
+        job.mark("gwref")
     notes = []
     if miss:
         notes.append("수신및참조 %s은(는) 직접 넣어야 합니다" % " · ".join(miss))
@@ -840,6 +864,9 @@ def run_leave(p):
             notes.append("결재선에 %s 팀장님이 없습니다. 결재칸을 눌러 2번에 넣어야 합니다" % LEAD_NAME)
         else:
             log("결재선에 %s 팀장님을 넣었습니다." % LEAD_NAME)
+            job.mark("gwline")
+    else:
+        job.mark("gwline")
     job.d["result"]["notes"] = notes
 
     # 7) 사람 차례
