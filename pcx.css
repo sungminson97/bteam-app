@@ -3915,3 +3915,8 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp.apv .apspin{width:20px;height:20px;border-radius:50%;border:2px solid var(--pcline);border-top-color:var(--pcacc);animation:apsp .8s linear infinite}
 @keyframes apsp{to{transform:rotate(360deg)}}
 #pcotm.agp.apv .apempty p{word-break:keep-all}
+#pcotm.agp.apv .appf{flex-wrap:wrap;margin-top:-4px}
+#pcotm.agp.apv .appf button{height:28px;font-size:12px}
+#pcotm.agp.apv .aptb td.nm{font-weight:700}
+#pcotm.agp.apv .aptb td.nm.me{color:var(--pcacc)}
+#pcotm.agp.apv .apst.b{background:var(--pcwarnS);color:var(--pcwarn)}

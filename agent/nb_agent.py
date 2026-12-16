@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.5.2 (2026-12-16)"
+VER = "1.6.0 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -426,7 +426,7 @@ class Browser:
                 self.shot()
             t1 = time.time() + every
             while time.time() < t1:   # 기다리는 동안에도 제조1-B 화면에서 누른 것을 바로 처리 · 영상 프레임도 받음
-                self.pump(80)
+                self.pump(30)
                 if not INPUT.empty():
                     pump_input()
         raise TimeoutError(what or "시간 초과")
@@ -453,8 +453,9 @@ def pump_input():
             vs = p.viewport_size or p.evaluate("() => ({width: innerWidth, height: innerHeight})")
             t = ev0.get("t")
             if t == "done":
-                time.sleep(0.12)
-                B.shot()
+                if not (B.sc and time.time() - SHOT["at"] < 3):   # 실시간 영상이 돌면 기다리거나 찍지 않음 (영상에 바로 보임)
+                    time.sleep(0.12)
+                    B.shot()
                 ev0["ev"].set()
                 continue
             if t == "click":
@@ -464,9 +465,22 @@ def pump_input():
                 p.keyboard.insert_text(str(ev0.get("v", ""))[:200])
             elif t == "key" and ev0.get("k") in KEYMAP:
                 p.keyboard.press(KEYMAP[ev0["k"]])
-            elif t == "wheel":
-                p.mouse.move(float(ev0.get("x", .5)) * vs["width"], float(ev0.get("y", .5)) * vs["height"])
-                p.mouse.wheel(0, max(-2000, min(2000, float(ev0.get("dy", 0)))))
+            elif t == "wheel":   # 2026-12-16 줄줄이 온 휠은 합쳐서 · 크롬에 바로 보내고(스크롤 끝날 때까지 안 기다림) 몇 번에 나눠 부드럽게
+                dy = float(ev0.get("dy", 0))
+                while not INPUT.empty() and INPUT.queue[0].get("t") == "wheel":
+                    dy += float(INPUT.get_nowait().get("dy", 0))
+                dy = max(-3000, min(3000, dy))
+                x, y = float(ev0.get("x", .5)) * vs["width"], float(ev0.get("y", .5)) * vs["height"]
+                k = max(1, min(4, int(abs(dy) // 120) + 1))
+                cdp = B.sc if (B.sc and B.sc_page is p) else None
+                for i in range(k):
+                    if cdp:
+                        cdp.send("Input.dispatchMouseEvent", {"type": "mouseWheel", "x": x, "y": y, "deltaX": 0, "deltaY": dy / k})
+                    else:
+                        p.mouse.move(x, y)
+                        p.mouse.wheel(0, dy / k)
+                    if i < k - 1:
+                        p.wait_for_timeout(16)
         except Exception as e:
             log("화면 조작 실패: %s" % str(e)[:100])
     if n:
@@ -1275,18 +1289,30 @@ def run_overtime(p):
     job.end("done", "연장근로 신청서를 채웠습니다. " + (" · ".join(notes) + ". " if notes else "") + "확인 후 상신을 직접 누릅니다.")
 
 
-# ───────────────────────── 결재상신 목록 (전자결재 상신문서함 · 보기만) ─────────────────────────
-# 상신문서함 화면이 스스로 부르는 목록(eap107A04 · 최근 3개월 · 상신일 최신순 30건)을 그대로 받아 옴.
-# 화면 탭 하나를 뒤에 열어 두고 다시 받을 때는 메뉴만 바꿔 눌러 목록을 새로 부르게 함 (보통 1초 안) · 아무것도 저장 · 상신하지 않음
-APPROVALS = {"at": 0, "list": [], "err": "", "busy": False, "t0": 0, "login": False}
-GW_LIST = os.environ.get("NB_GW_HOME") or "https://uc.ninebell.co.kr/#/UB/UB/UBA0000?specialLnb=Y&moduleCode=UB&menuCode=UBA&pageCode=UBA1010"
-AP_KEEP = ["DOC_ID", "DOC_NO", "DOC_TITLE", "FORM_ID", "FORM_NM", "DOC_STS", "DOC_STSNM", "REP_DT", "END_DT", "lineUserName", "REJECT_FLAG", "COMMENT_COUNT"]
+# ───────────────────────── 결재상신 목록 (전자결재 수신참조문서 · 보기만) ─────────────────────────
+# 팀 문서(연차 · 연장근로 · 구매요청 등)는 제조본부 참조로 들어오므로 '수신참조문서'(최근 3개월)를 받아 상신 부서로 거름.
+# 화면은 30건씩 보여 주지만 목록을 부를 때 한 번에 1000건까지 받게 바꿈 (요청 1번 · 0.5초 · 보기만)
+# 화면 탭 하나를 뒤에 열어 두고 다시 받을 때는 메뉴만 바꿔 눌러 목록을 새로 부르게 함 · 아무것도 저장 · 상신하지 않음
+APPROVALS = {"at": 0, "list": [], "err": "", "busy": False, "t0": 0, "login": False, "dept": ""}
+GW_LIST = os.environ.get("NB_GW_HOME") or "https://uc.ninebell.co.kr/#/UB/UB/UBA0000?specialLnb=Y&moduleCode=UB&menuCode=UBA&pageCode=UBA2040"
+AP_API = "/eap/eap105A04"
+AP_DEPT = "제조1-B팀"
+AP_KEEP = ["DOC_ID", "DOC_NO", "DOC_TITLE", "FORM_ID", "FORM_NM", "DOC_STS", "DOC_STSNM", "REP_DT", "END_DT", "lineUserName", "REJECT_FLAG", "USER_NM", "DEPT_NM", "DUTY_NM"]
 AP_PAGE = {"p": None}
+JS_AP_BIG = r"""(() => {
+  if (window.__nbBig) return; window.__nbBig = 1;
+  const s0 = XMLHttpRequest.prototype.send, o0 = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function (m, u) { this.__nbU = String(u || ''); return o0.apply(this, arguments); };
+  XMLHttpRequest.prototype.send = function (b) {
+    if (this.__nbU.indexOf('eap105A04') >= 0 && typeof b === 'string') b = b.replace(/"pageSize":"\d+"/, '"pageSize":"1000"');
+    return s0.call(this, b);
+  };
+})()"""
 JS_AP_TOGGLE = """() => {
   const leaf = t => [...document.querySelectorAll('*')].find(e => !e.children.length && e.textContent.trim() === t && e.offsetParent);
-  const a = leaf('수신상신문서'), b = leaf('상신문서');
+  const a = leaf('수신문서'), b = leaf('수신참조문서');
   if (!a || !b) return false;
-  a.click(); setTimeout(() => b.click(), 250); return true;
+  a.click(); setTimeout(() => b.click(), 300); return true;
 }"""
 
 
@@ -1297,12 +1323,16 @@ def run_approvals(p):
 
     def hook(resp):
         try:
-            if "/eap/eap107A04" in resp.url:
+            if AP_API in resp.url and "UBA2040" in (resp.request.post_data or ""):   # 수신참조문서 목록만 (수신문서 등 다른 함은 제외)
                 d = resp.json().get("resultData") or {}
+                d = d.get("map") if isinstance(d.get("map"), dict) else d
                 lst = d.get("list")
                 lst = lst.get("list") if isinstance(lst, dict) else lst
-                if isinstance(lst, list):
-                    got["list"] = lst
+                if isinstance(lst, list) and (lst or not got.get("empty")):
+                    if lst:
+                        got["list"] = lst
+                    else:
+                        got["empty"] = time.time()
         except Exception:
             pass
     pg2 = AP_PAGE["p"]
@@ -1311,6 +1341,7 @@ def run_approvals(p):
         fresh = pg2 is None or pg2.is_closed()
         if fresh:
             pg2 = B.ctx.new_page()
+            pg2.add_init_script(JS_AP_BIG)
             AP_PAGE["p"] = pg2
         pg2.on("response", hook)
         t0 = time.time()
@@ -1328,6 +1359,9 @@ def run_approvals(p):
         limit = t0 + 25
         while time.time() < limit and "list" not in got:
             pg2.wait_for_timeout(150)
+            if got.get("empty") and time.time() - got["empty"] > 3:
+                got["list"] = []
+                break
             if time.time() - t0 > 2:
                 try:
                     if pg2.evaluate(pw_box):
@@ -1347,12 +1381,14 @@ def run_approvals(p):
                 except Exception:
                     pass
         if "list" not in got:
-            raise RuntimeError("상신문서함이 응답하지 않습니다. 새로고침을 누르면 다시 받습니다.")
-        APPROVALS.update({"at": time.time(), "list": [{k: x.get(k) for k in AP_KEEP} for x in got["list"]], "err": "", "login": False})
-        log("상신문서 %d건을 받았습니다 (%.1f초)." % (len(got["list"]), time.time() - t0))
+            raise RuntimeError("전자결재가 응답하지 않습니다. 새로고침을 누르면 다시 받습니다.")
+        dept = str(p.get("dept") or APPROVALS.get("dept") or AP_DEPT)
+        rows = [{k: x.get(k) for k in AP_KEEP} for x in got["list"] if str(x.get("DEPT_NM") or "") == dept]
+        APPROVALS.update({"at": time.time(), "list": rows, "err": "", "login": False, "dept": dept, "all": len(got["list"])})
+        log("결재 문서 %d건 중 %s %d건을 받았습니다 (%.1f초)." % (len(got["list"]), dept, len(rows), time.time() - t0))
     except Exception as e:
         APPROVALS["err"] = str(e)[:200]
-        log("상신문서 목록 실패: %s" % str(e)[:160])
+        log("결재 문서 목록 실패: %s" % str(e)[:160])
         if not APPROVALS["login"]:   # 로그인 화면이면 그 탭에서 바로 로그인하도록 열어 둠
             try:
                 if pg2 and not pg2.is_closed():
@@ -1401,7 +1437,7 @@ def worker():
         if item is None:
             pump_input()
             if B.alive():
-                B.pump(120)   # 쉬는 동안에도 영상 프레임을 계속 받음
+                B.pump(40)   # 쉬는 동안에도 영상 프레임을 계속 받음
             continue
         kind, payload = item
         if kind == "noop":
@@ -1566,9 +1602,12 @@ class H(BaseHTTPRequestHandler):
             threading.Timer(0.3, go).start()
             return self._send(200, {"ok": True})
         if u.path == "/approvals":   # 결재상신 목록 · refresh=1이면 새로 받음 (작업 중이면 끝난 뒤)
+            dq = (q.get("dept") or [""])[0].strip()
+            if dq and dq != APPROVALS.get("dept"):
+                APPROVALS["dept"] = dq
             if (q.get("refresh") or ["0"])[0] == "1":
                 ap_queue()
-            return self._send(200, {"ok": True, "at": APPROVALS["at"], "now": time.time(), "list": APPROVALS["list"], "err": APPROVALS["err"], "busy": APPROVALS["busy"], "jobBusy": bool(STATE["busy"]), "login": APPROVALS["login"], "loginMsg": STATE.get("loginMsg") or ""})
+            return self._send(200, {"ok": True, "at": APPROVALS["at"], "now": time.time(), "list": APPROVALS["list"], "err": APPROVALS["err"], "busy": APPROVALS["busy"], "jobBusy": bool(STATE["busy"]), "login": APPROVALS["login"], "loginMsg": STATE.get("loginMsg") or "", "dept": APPROVALS.get("dept") or AP_DEPT, "box": "수신참조문서"})
         if u.path == "/quit":
             threading.Timer(0.3, lambda: os._exit(0)).start()   # 새 버전으로 바꿀 때 · 전용 브라우저 창은 그대로 둠
             return self._send(200, {"ok": True})
@@ -1598,7 +1637,7 @@ class H(BaseHTTPRequestHandler):
             if n0:
                 INPUT.put({"t": "done", "ev": done})
                 JOBS.put(("noop", None))   # 쉬고 있는 작업 스레드를 바로 깨움
-                done.wait(2.5)             # 넣고 화면을 다시 찍을 때까지 기다렸다가 답함 → 앱이 바로 새 화면을 받음
+                done.wait(0.03 if body.get("fast") else 2.5)   # 휠은 기다리지 않음 (줄줄이 오면 작업 스레드에서 합침)             # 넣고 화면을 다시 찍을 때까지 기다렸다가 답함 → 앱이 바로 새 화면을 받음
             return self._send(200, {"ok": True, "shotAt": SHOT["at"]})
         if u.path == "/aplogin":   # 결재상신 화면에서 넣은 전자결재 아이디 · 비밀번호 → 목록 탭에서 로그인 (저장하지 않음 · 기록에 안 남김)
             uid, pw = str(body.get("id") or "").strip(), str(body.get("pw") or "")
