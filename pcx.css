@@ -3555,43 +3555,43 @@ html.pcx[data-pct="light"] #pcotm .wst{background:#E6E8EC}
 .xpo b{flex:none;white-space:nowrap}
 .xpo span{flex:1 1 auto;min-width:0;text-align:right}
 /* 🤝 2026-12-14 나인벨 지원 탭 (PC) — 왼쪽 기록 추가(늘 열림) · 오른쪽 업체×월 · 기록 표 */
-html.pcx #helpt{--hpbg:var(--pcpane);--hpink:var(--pcink);--hpsub:var(--pcsub);--hpline:var(--pcline);--hpacc:var(--pcacc);--hpbad:var(--pcbad);--hpsoft:var(--pcsoft);--hpsh:none;--hpr:14px;max-width:none!important;margin:0;padding:22px 26px 110px!important;align-content:start}
-html.pcx.pchm #helpt{display:none!important}
-html.pcx #helpt .hpt2{gap:16px;max-width:1480px}
-html.pcx #helpt .hptop{padding:0}
-html.pcx #helpt h2{font-size:22px}
-html.pcx #helpt .hpk{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-html.pcx #helpt .hpk>div,html.pcx #helpt .hps2,html.pcx #helpt .hpf{border:1px solid var(--pcline);box-shadow:none}
-html.pcx #helpt .hpk>div{border-radius:14px;padding:14px 16px 13px}
-html.pcx #helpt .hpk b{font-size:30px}
-html.pcx #helpt .hpk .tv b{font-size:22px;line-height:1.55}
-html.pcx #helpt .hpbody{grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
-html.pcx #helpt .hpleft{position:sticky;top:76px}
-html.pcx #helpt .hps2,html.pcx #helpt .hpf{padding:16px 18px}
-html.pcx #helpt .hpf input{height:40px;font-size:14px;border-radius:9px}
-html.pcx #helpt .hpf textarea{font-size:14px;border-radius:9px}
-html.pcx #helpt .hpqd{height:40px;font-size:13px;border-radius:9px;padding:0 12px}
-html.pcx #helpt .hpbar button{height:40px;border-radius:9px;font-size:14px}
-html.pcx #helpt .hpo{border-radius:9px;padding:9px 11px}
-html.pcx #helpt .hpsel{border-radius:10px}
-html.pcx #helpt .hpsw{margin:0;padding:0;overflow-y:hidden}
-html.pcx #helpt .hptb{width:100%;margin:0}
-html.pcx #helpt .hptb td{min-width:38px}
-html.pcx #helpt .hpseg button{height:30px}
-html.pcx #helpt .hpltw{overflow-x:auto;overflow-y:hidden}
-html.pcx #helpt .hplt{width:100%;border-collapse:collapse;font-size:13px}
-html.pcx #helpt .hplt th{text-align:left;font-size:12px;font-weight:700;color:var(--pcsub);padding:8px 10px;border-bottom:1px solid var(--pcline);white-space:nowrap}
-html.pcx #helpt .hplt td{padding:10px 8px;border-bottom:1px solid var(--pcline2);vertical-align:baseline;white-space:nowrap}
-html.pcx #helpt .hplt th{padding:8px}
-html.pcx #helpt .hplt tr.gm td{padding:14px 10px 6px;font-size:12px;font-weight:800;color:var(--pcsub);border-bottom:0}
-html.pcx #helpt .hplt td.d{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-html.pcx #helpt .hplt td.mu{color:var(--pcsub);white-space:nowrap}
-html.pcx #helpt .hplt td.memo{white-space:normal;min-width:160px;width:100%;line-height:1.5;word-break:keep-all}
-html.pcx #helpt .hplt td.x{text-align:right;white-space:nowrap}
-html.pcx #helpt .hplt .hpn{font-size:13.5px;white-space:nowrap}
-html.pcx #helpt .hplt tbody tr:not(.gm):hover td{background:var(--pchl)}
-html.pcx #helpt .hplt th.c,html.pcx #helpt .hplt td.c{text-align:center}
-@media (max-width:1180px){html.pcx #helpt .hpbody{grid-template-columns:minmax(0,1fr)}html.pcx #helpt .hpleft{position:static}html.pcx #helpt .hpf{max-width:560px}}
+html.pcx :is(#helpt,#ncrt){--hpbg:var(--pcpane);--hpink:var(--pcink);--hpsub:var(--pcsub);--hpline:var(--pcline);--hpacc:var(--pcacc);--hpbad:var(--pcbad);--hpsoft:var(--pcsoft);--hpsh:none;--hpr:14px;max-width:none!important;margin:0;padding:22px 26px 110px!important;align-content:start}
+html.pcx.pchm :is(#helpt,#ncrt){display:none!important}
+html.pcx :is(#helpt,#ncrt) .hpt2{gap:16px;max-width:1480px}
+html.pcx :is(#helpt,#ncrt) .hptop{padding:0}
+html.pcx :is(#helpt,#ncrt) h2{font-size:22px}
+html.pcx :is(#helpt,#ncrt) .hpk{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+html.pcx :is(#helpt,#ncrt) .hpk>div,html.pcx :is(#helpt,#ncrt) .hps2,html.pcx :is(#helpt,#ncrt) .hpf{border:1px solid var(--pcline);box-shadow:none}
+html.pcx :is(#helpt,#ncrt) .hpk>div{border-radius:14px;padding:14px 16px 13px}
+html.pcx :is(#helpt,#ncrt) .hpk b{font-size:30px}
+html.pcx :is(#helpt,#ncrt) .hpk .tv b{font-size:22px;line-height:1.55}
+html.pcx :is(#helpt,#ncrt) .hpbody{grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+html.pcx :is(#helpt,#ncrt) .hpleft{position:sticky;top:76px}
+html.pcx :is(#helpt,#ncrt) .hps2,html.pcx :is(#helpt,#ncrt) .hpf{padding:16px 18px}
+html.pcx :is(#helpt,#ncrt) .hpf input{height:40px;font-size:14px;border-radius:9px}
+html.pcx :is(#helpt,#ncrt) .hpf textarea{font-size:14px;border-radius:9px}
+html.pcx :is(#helpt,#ncrt) .hpqd{height:40px;font-size:13px;border-radius:9px;padding:0 12px}
+html.pcx :is(#helpt,#ncrt) .hpbar button{height:40px;border-radius:9px;font-size:14px}
+html.pcx :is(#helpt,#ncrt) .hpo{border-radius:9px;padding:9px 11px}
+html.pcx :is(#helpt,#ncrt) .hpsel{border-radius:10px}
+html.pcx :is(#helpt,#ncrt) .hpsw{margin:0;padding:0;overflow-y:hidden}
+html.pcx :is(#helpt,#ncrt) .hptb{width:100%;margin:0}
+html.pcx :is(#helpt,#ncrt) .hptb td{min-width:38px}
+html.pcx :is(#helpt,#ncrt) .hpseg button{height:30px}
+html.pcx :is(#helpt,#ncrt) .hpltw{overflow-x:auto;overflow-y:hidden}
+html.pcx :is(#helpt,#ncrt) .hplt{width:100%;border-collapse:collapse;font-size:13px}
+html.pcx :is(#helpt,#ncrt) .hplt th{text-align:left;font-size:12px;font-weight:700;color:var(--pcsub);padding:8px 10px;border-bottom:1px solid var(--pcline);white-space:nowrap}
+html.pcx :is(#helpt,#ncrt) .hplt td{padding:10px 8px;border-bottom:1px solid var(--pcline2);vertical-align:baseline;white-space:nowrap}
+html.pcx :is(#helpt,#ncrt) .hplt th{padding:8px}
+html.pcx :is(#helpt,#ncrt) .hplt tr.gm td{padding:14px 10px 6px;font-size:12px;font-weight:800;color:var(--pcsub);border-bottom:0}
+html.pcx :is(#helpt,#ncrt) .hplt td.d{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+html.pcx :is(#helpt,#ncrt) .hplt td.mu{color:var(--pcsub);white-space:nowrap}
+html.pcx :is(#helpt,#ncrt) .hplt td.memo{white-space:normal;min-width:160px;width:100%;line-height:1.5;word-break:keep-all}
+html.pcx :is(#helpt,#ncrt) .hplt td.x{text-align:right;white-space:nowrap}
+html.pcx :is(#helpt,#ncrt) .hplt .hpn{font-size:13.5px;white-space:nowrap}
+html.pcx :is(#helpt,#ncrt) .hplt tbody tr:not(.gm):hover td{background:var(--pchl)}
+html.pcx :is(#helpt,#ncrt) .hplt th.c,html.pcx :is(#helpt,#ncrt) .hplt td.c{text-align:center}
+@media (max-width:1180px){html.pcx :is(#helpt,#ncrt) .hpbody{grid-template-columns:minmax(0,1fr)}html.pcx :is(#helpt,#ncrt) .hpleft{position:static}html.pcx :is(#helpt,#ncrt) .hpf{max-width:560px}}
 
 /* 2026-12-14 바탕 점무늬 없앰 (깔끔하게) */
 html.pcx body,html.pcx[data-pct="light"] body{background-image:none!important}
@@ -3658,3 +3658,19 @@ html.pcx #ncrov .box{max-width:560px}
 #pcbelld{position:absolute;top:-6px;right:-7px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font-size:10px;font-weight:800;line-height:16px;text-align:center;font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--pcbg,#0b1220)}
 #pcbelld[hidden]{display:none}
 html.pcx #app header #ncrbtn{display:none!important}
+
+/* 📊 2026-12-16 재발방지 대책서 현황 */
+html.pcx #ncrt .nsg{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
+html.pcx #ncrt .nsvt td{vertical-align:middle}
+html.pcx #ncrt .nsvt td.nsn b{font-weight:800;font-variant-numeric:tabular-nums}
+html.pcx #ncrt .nsvt td.nsn.z b{color:var(--pcsub);opacity:.5;font-weight:600}
+html.pcx #ncrt .nsvt td.nsn{position:relative;min-width:54px}
+html.pcx #ncrt .nsbar{display:block;height:3px;border-radius:2px;background:var(--pcline2);margin:0 auto 5px;width:46px;overflow:hidden}
+html.pcx #ncrt .nsbar i{display:block;height:100%;background:var(--pcacc);border-radius:2px}
+html.pcx #ncrt .nsvt tr.sel td{background:var(--pchl)}
+html.pcx #ncrt .nsvt tr.tot td{font-weight:850;border-top:1px solid var(--pcline);border-bottom:0}
+html.pcx #ncrt .hplt td.nsf{max-width:min(340px,20vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--pcsub);font-size:12.5px}
+html.pcx #ncrt .hplt td.ok{color:var(--pcok,#16a34a);font-weight:750}
+html.pcx #ncrt .nsre{height:34px;border-radius:9px;border-color:var(--pcline)}
+html.pcx #ncrt .nsre:hover{border-color:var(--pcacc);color:var(--pcacc)}
+@media (max-width:1180px){html.pcx #ncrt .nsg{grid-template-columns:minmax(0,1fr)}}

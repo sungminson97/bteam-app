@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-15-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-16-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -1735,7 +1735,7 @@ body.kb #tabbar{transform:translateY(110%)}
 /* 📱 아래 탭: 떠 있는 둥근 바 (금일 · 명일 · 업로드 · 근무시간 · 더보기) */
 #tabbar.tabs{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,1fr);gap:4px;padding:7px;border:0;border-radius:30px;background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--line) 70%,transparent),0 16px 36px -12px rgba(16,32,64,.32);-webkit-backdrop-filter:saturate(1.8) blur(22px);backdrop-filter:saturate(1.8) blur(22px)}
 @media (prefers-color-scheme:dark){#tabbar.tabs{box-shadow:0 0 0 1px rgba(255,255,255,.07),0 16px 36px -12px rgba(0,0,0,.9)}}
-#tabbar #t6,#tabbar #t5,#tabbar #t4,#tabbar #t7,#tabbar #t8,#tabbar #t9,#tabbar #t10,#tabbar #t11,#tabbar #t12,#tabbar #t13,#tabbar #t14{display:none}
+#tabbar #t6,#tabbar #t5,#tabbar #t4,#tabbar #t7,#tabbar #t8,#tabbar #t9,#tabbar #t10,#tabbar #t11,#tabbar #t12,#tabbar #t13,#tabbar #t14,#tabbar #t15{display:none}
 /* 📊 대시보드 (폰 2칸 · PC 3칸) */
 #dash{display:none;gap:12px;padding:12px 16px calc(120px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
 #dash .dg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -4392,114 +4392,123 @@ html.rev #main .r2 .own small.ovn{margin:0}html.rev #main .r2 .own small.ovn::be
 /* REV_END */
 
 /* 🤝 2026-12-14 나인벨 지원 탭 — 폰 기준 · PC는 pcx.css에서 넓은 화면 배치 + 색 */
-#helpt{display:none;grid-template-columns:minmax(0,1fr);padding:12px 16px calc(120px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;align-content:start;--hpbg:var(--card);--hpink:var(--text);--hpsub:var(--sub);--hpline:var(--line);--hpacc:var(--accent);--hpbad:var(--warn);--hpsoft:color-mix(in srgb,var(--line) 55%,transparent);--hpsh:var(--csh,0 1px 2px rgba(16,32,64,.04),0 12px 28px -22px rgba(16,32,64,.38));--hpr:20px;color:var(--hpink)}
-#helpt .hpt2{display:grid;gap:14px;min-width:0}
-#helpt .hptop{display:flex;align-items:flex-end;gap:12px;padding:6px 2px 2px}
-#helpt .hptop>div{flex:1;min-width:0}
-#helpt h2{margin:0;font-size:24px;font-weight:850;letter-spacing:-.025em}
-#helpt .hptop p{margin:6px 0 0;font-size:13px;color:var(--hpsub);line-height:1.55;word-break:keep-all;max-width:46em}
-#helpt .hpadd{flex:none;border:0;background:var(--hpacc);color:var(--hpbg);font:inherit;font-size:14px;font-weight:800;height:44px;padding:0 18px;border-radius:14px;cursor:pointer}
-#helpt .hpadd:active,#helpt .hpsv:active{transform:scale(.97)}
-#helpt .hpk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#helpt .hpk>div{background:var(--hpbg);border-radius:18px;padding:14px 14px 12px;box-shadow:var(--hpsh);display:grid;align-content:start;gap:3px;min-width:0}
-#helpt .hpk span{font-size:12px;font-weight:700;color:var(--hpsub)}
-#helpt .hpk b{font-size:28px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#helpt .hpk .tv b{font-size:21px;line-height:1.5}
-#helpt .hpk small{font-size:13px;font-weight:700;color:var(--hpsub);margin-left:3px;letter-spacing:0}
-#helpt .hpk em{font-style:normal;font-size:12px;color:var(--hpsub);font-variant-numeric:tabular-nums;line-height:1.45;word-break:keep-all}
-#helpt .hpbody{display:grid;gap:14px;min-width:0}
-#helpt .hpleft,#helpt .hpright{display:grid;gap:14px;align-content:start;min-width:0}
-#helpt .hps2,#helpt .hpf{background:var(--hpbg);border-radius:var(--hpr);padding:16px;box-shadow:var(--hpsh);display:grid;gap:10px;min-width:0}
-#helpt .hpsh{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
-#helpt .hpsh>span{font-size:12px;color:var(--hpsub)}
-#helpt h3{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.01em;margin-right:auto}
-#helpt .hpe{margin:0;font-size:13px;color:var(--hpsub);line-height:1.55;word-break:keep-all}
+:is(#helpt,#ncrt){display:none;grid-template-columns:minmax(0,1fr);padding:12px 16px calc(120px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;align-content:start;--hpbg:var(--card);--hpink:var(--text);--hpsub:var(--sub);--hpline:var(--line);--hpacc:var(--accent);--hpbad:var(--warn);--hpsoft:color-mix(in srgb,var(--line) 55%,transparent);--hpsh:var(--csh,0 1px 2px rgba(16,32,64,.04),0 12px 28px -22px rgba(16,32,64,.38));--hpr:20px;color:var(--hpink)}
+:is(#helpt,#ncrt) .hpt2{display:grid;gap:14px;min-width:0}
+:is(#helpt,#ncrt) .hptop{display:flex;align-items:flex-end;gap:12px;padding:6px 2px 2px}
+:is(#helpt,#ncrt) .hptop>div{flex:1;min-width:0}
+:is(#helpt,#ncrt) h2{margin:0;font-size:24px;font-weight:850;letter-spacing:-.025em}
+:is(#helpt,#ncrt) .hptop p{margin:6px 0 0;font-size:13px;color:var(--hpsub);line-height:1.55;word-break:keep-all;max-width:46em}
+:is(#helpt,#ncrt) .hpadd{flex:none;border:0;background:var(--hpacc);color:var(--hpbg);font:inherit;font-size:14px;font-weight:800;height:44px;padding:0 18px;border-radius:14px;cursor:pointer}
+:is(#helpt,#ncrt) .hpadd:active,:is(#helpt,#ncrt) .hpsv:active{transform:scale(.97)}
+:is(#helpt,#ncrt) .hpk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+:is(#helpt,#ncrt) .hpk>div{background:var(--hpbg);border-radius:18px;padding:14px 14px 12px;box-shadow:var(--hpsh);display:grid;align-content:start;gap:3px;min-width:0}
+:is(#helpt,#ncrt) .hpk span{font-size:12px;font-weight:700;color:var(--hpsub)}
+:is(#helpt,#ncrt) .hpk b{font-size:28px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#helpt,#ncrt) .hpk .tv b{font-size:21px;line-height:1.5}
+:is(#helpt,#ncrt) .hpk small{font-size:13px;font-weight:700;color:var(--hpsub);margin-left:3px;letter-spacing:0}
+:is(#helpt,#ncrt) .hpk em{font-style:normal;font-size:12px;color:var(--hpsub);font-variant-numeric:tabular-nums;line-height:1.45;word-break:keep-all}
+:is(#helpt,#ncrt) .hpbody{display:grid;gap:14px;min-width:0}
+:is(#helpt,#ncrt) .hpleft,:is(#helpt,#ncrt) .hpright{display:grid;gap:14px;align-content:start;min-width:0}
+:is(#helpt,#ncrt) .hps2,:is(#helpt,#ncrt) .hpf{background:var(--hpbg);border-radius:var(--hpr);padding:16px;box-shadow:var(--hpsh);display:grid;gap:10px;min-width:0}
+:is(#helpt,#ncrt) .hpsh{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
+:is(#helpt,#ncrt) .hpsh>span{font-size:12px;color:var(--hpsub)}
+:is(#helpt,#ncrt) h3{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.01em;margin-right:auto}
+:is(#helpt,#ncrt) .hpe{margin:0;font-size:13px;color:var(--hpsub);line-height:1.55;word-break:keep-all}
 /* 업체 × 월 */
-#helpt .hpsw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px}
-#helpt .hptb{border-collapse:separate;border-spacing:3px;width:100%;font-size:13px;font-variant-numeric:tabular-nums;margin:-3px}
-#helpt .hptb th,#helpt .hptb td{padding:8px 6px;text-align:center;white-space:nowrap;border-radius:8px}
-#helpt .hptb thead th{font-size:12px;font-weight:750;color:var(--hpsub);padding-bottom:4px}
-#helpt .hptb thead th.now{color:var(--hpacc);font-weight:850}
-#helpt .hptb th.v{text-align:left;position:sticky;left:0;background:var(--hpbg);padding-left:0;min-width:88px;z-index:1}
-#helpt .hptb tbody th.v{font-weight:750}
-#helpt .hpvb{all:unset;cursor:pointer;font-weight:750;border-bottom:1px solid transparent}
-#helpt .hpvb.on{color:var(--hpacc);border-bottom-color:currentColor}
-#helpt .hpvb:focus-visible{outline:2px solid var(--hpacc);outline-offset:2px}
-#helpt .hptb td.z{color:var(--hpsub);opacity:.45}
-#helpt .hptb td.h{background:color-mix(in srgb,var(--hpacc) var(--a,20%),transparent);font-weight:800}
-#helpt .hptb tbody tr:not(.tot) td.now:not(.h){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hpacc) 30%,transparent)}
-#helpt .hptb .hs{font-weight:850}
-#helpt .hptb tr.tot th,#helpt .hptb tr.tot td{font-weight:850;box-shadow:inset 0 1px 0 var(--hpline);border-radius:0}
+:is(#helpt,#ncrt) .hpsw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -16px;padding:0 16px}
+:is(#helpt,#ncrt) .hptb{border-collapse:separate;border-spacing:3px;width:100%;font-size:13px;font-variant-numeric:tabular-nums;margin:-3px}
+:is(#helpt,#ncrt) .hptb th,:is(#helpt,#ncrt) .hptb td{padding:8px 6px;text-align:center;white-space:nowrap;border-radius:8px}
+:is(#helpt,#ncrt) .hptb thead th{font-size:12px;font-weight:750;color:var(--hpsub);padding-bottom:4px}
+:is(#helpt,#ncrt) .hptb thead th.now{color:var(--hpacc);font-weight:850}
+:is(#helpt,#ncrt) .hptb th.v{text-align:left;position:sticky;left:0;background:var(--hpbg);padding-left:0;min-width:88px;z-index:1}
+:is(#helpt,#ncrt) .hptb tbody th.v{font-weight:750}
+:is(#helpt,#ncrt) .hpvb{all:unset;cursor:pointer;font-weight:750;border-bottom:1px solid transparent}
+:is(#helpt,#ncrt) .hpvb.on{color:var(--hpacc);border-bottom-color:currentColor}
+:is(#helpt,#ncrt) .hpvb:focus-visible{outline:2px solid var(--hpacc);outline-offset:2px}
+:is(#helpt,#ncrt) .hptb td.z{color:var(--hpsub);opacity:.45}
+:is(#helpt,#ncrt) .hptb td.h{background:color-mix(in srgb,var(--hpacc) var(--a,20%),transparent);font-weight:800}
+:is(#helpt,#ncrt) .hptb tbody tr:not(.tot) td.now:not(.h){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hpacc) 30%,transparent)}
+:is(#helpt,#ncrt) .hptb .hs{font-weight:850}
+:is(#helpt,#ncrt) .hptb tr.tot th,:is(#helpt,#ncrt) .hptb tr.tot td{font-weight:850;box-shadow:inset 0 1px 0 var(--hpline);border-radius:0}
 /* 거르기 */
-#helpt .hpseg{display:flex;flex-wrap:wrap;gap:6px}
-#helpt .hpseg button{border:1px solid var(--hpline);background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;height:32px;padding:0 12px;border-radius:999px;cursor:pointer;font-variant-numeric:tabular-nums}
-#helpt .hpseg button.on{background:var(--hpink);border-color:var(--hpink);color:var(--hpbg)}
+:is(#helpt,#ncrt) .hpseg{display:flex;flex-wrap:wrap;gap:6px}
+:is(#helpt,#ncrt) .hpseg button{border:1px solid var(--hpline);background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;height:32px;padding:0 12px;border-radius:999px;cursor:pointer;font-variant-numeric:tabular-nums}
+:is(#helpt,#ncrt) .hpseg button.on{background:var(--hpink);border-color:var(--hpink);color:var(--hpbg)}
 /* 폰 목록 */
-#helpt .hpmh{font-size:12.5px;font-weight:800;color:var(--hpsub);padding-top:8px}
-#helpt .hpl{list-style:none;margin:0;padding:0}
-#helpt .hpl li{position:relative;display:grid;grid-template-columns:62px minmax(0,1fr);align-items:baseline;gap:3px 10px;padding:12px 84px 12px 0;border-top:1px solid var(--hpsoft)}
-#helpt .hpl li:first-child{border-top:0}
-#helpt .hpdt{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;grid-row:span 4}
-#helpt .hpn{all:unset;cursor:pointer;font-size:15px;font-weight:800;color:var(--hpink);word-break:break-all}
-#helpt .hpn:hover{color:var(--hpacc)}
-#helpt .hpn:focus-visible{outline:2px solid var(--hpacc);outline-offset:2px;border-radius:4px}
-#helpt .hpsub,#helpt .hpby,#helpt .hpmemo{grid-column:2}
-#helpt .hpsub{font-size:12.5px;color:var(--hpsub)}
-#helpt .hpmemo{margin:3px 0 1px;font-size:13.5px;line-height:1.5;word-break:keep-all}
-#helpt .hpby{font-size:11.5px;color:var(--hpsub)}
-#helpt .hpx{border:0;background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;padding:6px 2px;cursor:pointer;min-height:32px;line-height:1.25}
-#helpt .hpl .hpx{position:absolute;right:0;top:8px;max-width:80px;text-align:right}
+:is(#helpt,#ncrt) .hpmh{font-size:12.5px;font-weight:800;color:var(--hpsub);padding-top:8px}
+:is(#helpt,#ncrt) .hpl{list-style:none;margin:0;padding:0}
+:is(#helpt,#ncrt) .hpl li{position:relative;display:grid;grid-template-columns:62px minmax(0,1fr);align-items:baseline;gap:3px 10px;padding:12px 84px 12px 0;border-top:1px solid var(--hpsoft)}
+:is(#helpt,#ncrt) .hpl li:first-child{border-top:0}
+:is(#helpt,#ncrt) .hpdt{font-size:13.5px;font-weight:800;font-variant-numeric:tabular-nums;grid-row:span 4}
+:is(#helpt,#ncrt) .hpn{all:unset;cursor:pointer;font-size:15px;font-weight:800;color:var(--hpink);word-break:break-all}
+:is(#helpt,#ncrt) .hpn:hover{color:var(--hpacc)}
+:is(#helpt,#ncrt) .hpn:focus-visible{outline:2px solid var(--hpacc);outline-offset:2px;border-radius:4px}
+:is(#helpt,#ncrt) .hpsub,:is(#helpt,#ncrt) .hpby,:is(#helpt,#ncrt) .hpmemo{grid-column:2}
+:is(#helpt,#ncrt) .hpsub{font-size:12.5px;color:var(--hpsub)}
+:is(#helpt,#ncrt) .hpmemo{margin:3px 0 1px;font-size:13.5px;line-height:1.5;word-break:keep-all}
+:is(#helpt,#ncrt) .hpby{font-size:11.5px;color:var(--hpsub)}
+:is(#helpt,#ncrt) .hpx{border:0;background:transparent;color:var(--hpsub);font:inherit;font-size:12.5px;font-weight:700;padding:6px 2px;cursor:pointer;min-height:32px;line-height:1.25}
+:is(#helpt,#ncrt) .hpl .hpx{position:absolute;right:0;top:8px;max-width:80px;text-align:right}
 /* 📱 12/15 폰 기록 줄: 날짜 칸(62px) + 오른쪽 지우기 자리(84px) 때문에 날짜가 '12/11( / 금)'으로 끊기고 작업 내용이 좁게 눌리던 것
    → 위 줄에 날짜 · 지우기, 그 아래 장비명 · 정보 · 작업 내용을 폭 전체로 */
-#helpt .hpl li{grid-template-columns:minmax(0,1fr) auto;padding:14px 0;gap:4px 12px;align-items:center}
-#helpt .hpl .hpdt{grid-row:1;grid-column:1;font-size:12.5px;font-weight:750;color:var(--hpsub);white-space:nowrap}
-#helpt .hpl .hpx{position:static;grid-row:1;grid-column:2;max-width:none;min-height:28px;padding:2px 0 2px 10px}
-#helpt .hpl .hpn{grid-column:1/-1;font-size:16px;word-break:keep-all;overflow-wrap:anywhere}
-#helpt .hpl .hpsub,#helpt .hpl .hpby,#helpt .hpl .hpmemo{grid-column:1/-1}
-#helpt .hpl .hpmemo{margin:4px 0 2px;padding:10px 12px;border-radius:12px;background:var(--hpsoft);font-size:14px;line-height:1.55}
-#helpt .hpx.on{color:var(--hpbad)}
-#helpt .hpx.pend{display:inline-block;color:var(--hpacc);cursor:default}
-#helpt .hpx:hover{color:var(--hpbad)}
+:is(#helpt,#ncrt) .hpl li{grid-template-columns:minmax(0,1fr) auto;padding:14px 0;gap:4px 12px;align-items:center}
+:is(#helpt,#ncrt) .hpl .hpdt{grid-row:1;grid-column:1;font-size:12.5px;font-weight:750;color:var(--hpsub);white-space:nowrap}
+:is(#helpt,#ncrt) .hpl .hpx{position:static;grid-row:1;grid-column:2;max-width:none;min-height:28px;padding:2px 0 2px 10px}
+:is(#helpt,#ncrt) .hpl .hpn{grid-column:1/-1;font-size:16px;word-break:keep-all;overflow-wrap:anywhere}
+:is(#helpt,#ncrt) .hpl .hpsub,:is(#helpt,#ncrt) .hpl .hpby,:is(#helpt,#ncrt) .hpl .hpmemo{grid-column:1/-1}
+:is(#helpt,#ncrt) .hpl .hpmemo{margin:4px 0 2px;padding:10px 12px;border-radius:12px;background:var(--hpsoft);font-size:14px;line-height:1.55}
+:is(#helpt,#ncrt) .hpx.on{color:var(--hpbad)}
+:is(#helpt,#ncrt) .hpx.pend{display:inline-block;color:var(--hpacc);cursor:default}
+:is(#helpt,#ncrt) .hpx:hover{color:var(--hpbad)}
 /* 기록 추가 */
-#helpt .hpf{gap:8px}
-#helpt .hpfh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
-#helpt .hpfh span{font-size:12px;font-weight:700;color:var(--hpsub)}
-#helpt .hpfl{display:flex;align-items:baseline;gap:6px;margin-top:6px}
-#helpt .hpfl>span{font-size:12.5px;font-weight:750;color:var(--hpsub)}
-#helpt .hpfl>i{font-style:normal;font-size:11.5px;color:var(--hpsub);opacity:.75}
-#helpt .hpf input,#helpt .hpf textarea{width:100%;box-sizing:border-box;min-width:0;border:1px solid var(--hpline);border-radius:12px;background:var(--hpbg);color:var(--hpink);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
-#helpt .hpf input{height:46px;padding:0 12px}
-#helpt .hpf textarea{padding:11px 12px;line-height:1.5;resize:vertical;min-height:70px}
-#helpt .hpf input:focus,#helpt .hpf textarea:focus{outline:2px solid color-mix(in srgb,var(--hpacc) 55%,transparent);outline-offset:1px;border-color:transparent}
-#helpt .hpsug{display:grid;gap:4px}
-#helpt .hpsug:empty{display:none}
-#helpt .hpo{display:grid;gap:2px;text-align:left;border:0;background:var(--hpsoft);color:var(--hpink);font:inherit;padding:10px 12px;border-radius:12px;cursor:pointer}
-#helpt .hpo b{font-size:14.5px;font-weight:800}
-#helpt .hpo span{font-size:12.5px;color:var(--hpsub)}
-#helpt .hpo:hover,#helpt .hpo:focus-visible{outline:2px solid color-mix(in srgb,var(--hpacc) 45%,transparent)}
-#helpt .hpsel{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--hpacc) 9%,transparent)}
-#helpt .hpsel:empty{display:none}
-#helpt .hpsel .t{display:flex;align-items:baseline;gap:8px}
-#helpt .hpsel .t b{font-size:16px;font-weight:850;margin-right:auto;color:var(--hpink)}
-#helpt .hpclr{border:0;background:transparent;color:var(--hpacc);font:inherit;font-size:12.5px;font-weight:750;cursor:pointer;padding:4px 0}
-#helpt .hpsel dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:0}
-#helpt .hpsel dl>div{min-width:0}
-#helpt .hpsel dt{font-size:11.5px;color:var(--hpsub);font-weight:700}
-#helpt .hpsel dd{margin:1px 0 0;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#helpt .hpprev{margin:0;font-size:12px;color:var(--hpsub)}
-#helpt .hpdr{display:flex;gap:6px;align-items:center}
-#helpt .hpqd{flex:none;height:46px;padding:0 14px;border:1px solid var(--hpline);border-radius:12px;background:transparent;color:var(--hpink);font:inherit;font-size:14px;font-weight:750;cursor:pointer}
-#helpt .hpqd.on{background:var(--hpink);border-color:var(--hpink);color:var(--hpbg)}
-#helpt .hpdr input{flex:1}
-#helpt .hpcnt{justify-self:end;font-size:11px;color:var(--hpsub);font-variant-numeric:tabular-nums;margin-top:-2px}
-#helpt .hpmsg{margin:0;font-size:12.5px;font-weight:700;color:var(--hpbad)}
-#helpt .hpmsg:empty{display:none}
-#helpt .hpbar{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
-#helpt .hpbar button{font:inherit;font-size:14.5px;font-weight:800;height:46px;padding:0 18px;border-radius:12px;cursor:pointer}
-#helpt .hpcn{border:1px solid var(--hpline);background:transparent;color:var(--hpink)}
-#helpt .hpsv{border:0;background:var(--hpacc);color:var(--hpbg);flex:1}
-#helpt button:disabled{opacity:.55;cursor:default}
-@media (max-width:360px){#helpt .hpk b{font-size:24px}#helpt .hpqd{padding:0 10px}}
+:is(#helpt,#ncrt) .hpf{gap:8px}
+:is(#helpt,#ncrt) .hpfh{display:flex;align-items:baseline;gap:8px;margin-bottom:4px}
+:is(#helpt,#ncrt) .hpfh span{font-size:12px;font-weight:700;color:var(--hpsub)}
+:is(#helpt,#ncrt) .hpfl{display:flex;align-items:baseline;gap:6px;margin-top:6px}
+:is(#helpt,#ncrt) .hpfl>span{font-size:12.5px;font-weight:750;color:var(--hpsub)}
+:is(#helpt,#ncrt) .hpfl>i{font-style:normal;font-size:11.5px;color:var(--hpsub);opacity:.75}
+:is(#helpt,#ncrt) .hpf input,:is(#helpt,#ncrt) .hpf textarea{width:100%;box-sizing:border-box;min-width:0;border:1px solid var(--hpline);border-radius:12px;background:var(--hpbg);color:var(--hpink);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+:is(#helpt,#ncrt) .hpf input{height:46px;padding:0 12px}
+:is(#helpt,#ncrt) .hpf textarea{padding:11px 12px;line-height:1.5;resize:vertical;min-height:70px}
+:is(#helpt,#ncrt) .hpf input:focus,:is(#helpt,#ncrt) .hpf textarea:focus{outline:2px solid color-mix(in srgb,var(--hpacc) 55%,transparent);outline-offset:1px;border-color:transparent}
+:is(#helpt,#ncrt) .hpsug{display:grid;gap:4px}
+:is(#helpt,#ncrt) .hpsug:empty{display:none}
+:is(#helpt,#ncrt) .hpo{display:grid;gap:2px;text-align:left;border:0;background:var(--hpsoft);color:var(--hpink);font:inherit;padding:10px 12px;border-radius:12px;cursor:pointer}
+:is(#helpt,#ncrt) .hpo b{font-size:14.5px;font-weight:800}
+:is(#helpt,#ncrt) .hpo span{font-size:12.5px;color:var(--hpsub)}
+:is(#helpt,#ncrt) .hpo:hover,:is(#helpt,#ncrt) .hpo:focus-visible{outline:2px solid color-mix(in srgb,var(--hpacc) 45%,transparent)}
+:is(#helpt,#ncrt) .hpsel{display:grid;gap:8px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,var(--hpacc) 9%,transparent)}
+:is(#helpt,#ncrt) .hpsel:empty{display:none}
+:is(#helpt,#ncrt) .hpsel .t{display:flex;align-items:baseline;gap:8px}
+:is(#helpt,#ncrt) .hpsel .t b{font-size:16px;font-weight:850;margin-right:auto;color:var(--hpink)}
+:is(#helpt,#ncrt) .hpclr{border:0;background:transparent;color:var(--hpacc);font:inherit;font-size:12.5px;font-weight:750;cursor:pointer;padding:4px 0}
+:is(#helpt,#ncrt) .hpsel dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px;margin:0}
+:is(#helpt,#ncrt) .hpsel dl>div{min-width:0}
+:is(#helpt,#ncrt) .hpsel dt{font-size:11.5px;color:var(--hpsub);font-weight:700}
+:is(#helpt,#ncrt) .hpsel dd{margin:1px 0 0;font-size:13px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#helpt,#ncrt) .hpprev{margin:0;font-size:12px;color:var(--hpsub)}
+:is(#helpt,#ncrt) .hpdr{display:flex;gap:6px;align-items:center}
+:is(#helpt,#ncrt) .hpqd{flex:none;height:46px;padding:0 14px;border:1px solid var(--hpline);border-radius:12px;background:transparent;color:var(--hpink);font:inherit;font-size:14px;font-weight:750;cursor:pointer}
+:is(#helpt,#ncrt) .hpqd.on{background:var(--hpink);border-color:var(--hpink);color:var(--hpbg)}
+:is(#helpt,#ncrt) .hpdr input{flex:1}
+:is(#helpt,#ncrt) .hpcnt{justify-self:end;font-size:11px;color:var(--hpsub);font-variant-numeric:tabular-nums;margin-top:-2px}
+:is(#helpt,#ncrt) .hpmsg{margin:0;font-size:12.5px;font-weight:700;color:var(--hpbad)}
+:is(#helpt,#ncrt) .hpmsg:empty{display:none}
+:is(#helpt,#ncrt) .hpbar{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+:is(#helpt,#ncrt) .hpbar button{font:inherit;font-size:14.5px;font-weight:800;height:46px;padding:0 18px;border-radius:12px;cursor:pointer}
+:is(#helpt,#ncrt) .hpcn{border:1px solid var(--hpline);background:transparent;color:var(--hpink)}
+:is(#helpt,#ncrt) .hpsv{border:0;background:var(--hpacc);color:var(--hpbg);flex:1}
+:is(#helpt,#ncrt) button:disabled{opacity:.55;cursor:default}
+#ncrt .hptop{align-items:center}
+#ncrt .nsre{flex:none;border:1px solid var(--hpline);background:transparent;color:var(--hpink);font:inherit;font-size:13px;font-weight:750;height:36px;padding:0 14px;border-radius:10px;cursor:pointer}
+#ncrt .nsre:disabled{opacity:.55;cursor:default}
+#ncrt .nsg{display:grid;gap:14px;min-width:0}
+#ncrt .nsmsg{font-size:14px;color:var(--hpsub)}
+#ncrt .nserr{color:var(--hpbad)}
+#ncrt .hptb th small.nsw{display:block;font-size:10.5px;font-weight:650;color:var(--hpsub);margin-top:1px}
+#ncrt .hptb thead th.now small.nsw{color:var(--hpacc)}
+#ncrt .nsrp{display:inline-block;margin-left:6px;font-size:11px;font-weight:750;color:var(--hpbad);background:color-mix(in srgb,var(--hpbad) 12%,transparent);padding:2px 7px;border-radius:999px;vertical-align:1px;white-space:nowrap}
+@media (max-width:360px){:is(#helpt,#ncrt) .hpk b{font-size:24px}:is(#helpt,#ncrt) .hpqd{padding:0 10px}}
 </style>
 </head>
 <body>
@@ -5063,6 +5072,7 @@ if (!window.REV_ON) SPX.start();
   <div class="tab" id="t12"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11"/><path d="M12 4l3 3-3 3"/><path d="M20 17H9"/><path d="M12 14l-3 3 3 3"/><circle cx="19" cy="7" r="1.6"/><circle cx="5" cy="17" r="1.6"/></svg><em>PJ 전환</em><span></span></div>
   <div class="tab" id="t13"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></svg><em>FT</em><span></span></div>
   <div class="tab" id="t14"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><em>나인벨 지원</em><span></span></div>
+  <div class="tab" id="t15"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></svg><em>대책서 현황</em><span></span></div>
 </nav>
 <main id="main"><div class="msg">불러오는 중…</div></main>
 
@@ -5147,6 +5157,7 @@ if (!window.REV_ON) SPX.start();
 <section id="pj"></section>
 <section id="ft"></section>
 <section id="helpt"></section>
+<section id="ncrt"></section>
 
 <!-- 업로드 완료 확인창 -->
 <div class="ov" id="cfov">
@@ -11026,7 +11037,7 @@ function setTab(n) {
   if (SR.open) closeSearch(true);
   if (n !== 12 && typeof PJ === "object" && PJ) PJ.back = null;   // PJ 탭을 떠나면 '장비로 돌아가기'는 지움
   cur = n;
-  for (var i = 0; i < 15; i++) $("t" + i).className = "tab" + (n === i ? " on" : "");
+  for (var i = 0; i < 16; i++) $("t" + i).className = "tab" + (n === i ? " on" : "");
   $("main").style.display = n < 2 ? "grid" : "none";
   $("upload").style.display = n === 2 ? "grid" : "none";
   $("hours").style.display = n === 3 ? "grid" : "none";
@@ -11041,6 +11052,7 @@ function setTab(n) {
   $("pj").style.display = n === 12 ? "grid" : "none";
   $("ft").style.display = n === 13 ? "grid" : "none";
   $("helpt").style.display = n === 14 ? "grid" : "none";
+  $("ncrt").style.display = n === 15 ? "grid" : "none";
   if (n < 2) render();
   else if (n === 7) { renderInsp(); if (!IN.loaded) loadInsp(false); }
   else if (n === 8) { renderNc(); if (!NC.loaded) loadNc(false); }
@@ -11048,6 +11060,7 @@ function setTab(n) {
   else if (n === 10) { renderDash(); dashLoad(false); }
   else if (n === 12) { try { sset("pjUsed", "1"); } catch (eU) {} renderPj(); if (!PJ.ld && (!PJ.data || +(sget("pjAt") || 0) < Date.now() - 5 * 60000)) loadPj(false); }   // 받아 둔 걸 바로 보여 주고 · 5분 지났으면 뒤에서 새로 받음
   else if (n === 14) { renderHelp(); helpPull(); loadEquipIndex(false).then(function () { if (cur === 14 && !SR.open) renderHelp(); }); }   // 🤝 나인벨 지원 (기록은 대시보드 요청에 같이 옴 · 장비 목록은 받아 둔 것)
+  else if (n === 15) { renderNcrT(); if (!NS.rows || Date.now() - NS.last > 60000) ncrStatPull(false); loadEquipIndex(false).then(function () { if (cur === 15 && !SR.open) renderNcrT(); }); }   // 📊 재발방지 대책서 현황 (받아 둔 것 먼저 · 1분 지났으면 새로)
   else if (n === 13) { renderFt(); if (!FT.ld && (!FT.data || Date.now() - FT.at > 5000)) loadFt(false); }   // 🧪 FT: 받아 둔 기록을 바로 보여 주고 대시보드 서버에서 바로 새로 받음 (0.1초 안)
   else if (n === 11) { LAYNX = false; renderLay(); loadEquipIndex(false).then(function () { if (cur === 11 && !SR.open) renderLay(); }); }
   else if (n === 6) renderSched();
@@ -11193,7 +11206,7 @@ if (window.visualViewport) window.visualViewport.addEventListener("resize", func
  * → 글자를 칠 때마다 폰 안에서 바로 찾음 (서버 요청 없음, 평소 화면 속도 영향 없음)
  */
 var SR = { open: false, idx: null, loading: false, at: 0, sel: -1, err: "", ven: null, venBack: null };   // ven: 🏭 업체 현황 ("" = 업체 목록)
-var SECTIONS = ["main", "upload", "hours", "leave", "stats", "sched", "insp", "nc", "mat", "dash", "lay", "pj", "ft", "helpt"];
+var SECTIONS = ["main", "upload", "hours", "leave", "stats", "sched", "insp", "nc", "mat", "dash", "lay", "pj", "ft", "helpt", "ncrt"];
 
 /* ⏳ 2026-12-07 오래 걸리는 저장 · 처리 단계 표시 (버튼 안)
  *  1.5초까지는 그대로 → "저장 중 · N초" → 5초부터 "서버 응답 기다리는 중 · N초" → 12초부터 "조금 더 걸립니다 · N초"
@@ -12383,6 +12396,139 @@ function renderHelp() {
   box.appendChild(w);
   if (y) window.scrollTo(0, y);
   if (keepId) { var k2 = document.getElementById(keepId); if (k2) try { k2.focus({ preventScroll: true }); } catch (e) {} }
+}
+/* 📊 2026-12-16 재발방지 대책서 현황 (PC 왼쪽 메뉴 · 보기 전용도 봄)
+ *  니아에서 업체가 부적합 재발방지 대책서를 올린 기록 (알림 보낸 기록 기준) → 업체별 · 주별 건수 · 기록 표
+ *  서버: getNcrStat (캐시만 읽음 · 자동 실행이 15분마다 받아 둠) · 이 PC에 받아 둔 값을 먼저 보여 줌 */
+var NS = { rows: null, at: "", busy: false, ven: "", err: "", last: 0 };
+(function () { try { var h = localStorage.getItem("ncrStat1"); if (h) { var o = JSON.parse(h); if (o && o.rows) { NS.rows = o.rows; NS.at = o.at || ""; } } } catch (e) {} })();
+function nsYmd(ms) { var d = new Date(ms); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function nsHm(ms) { var d = new Date(ms); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+function nsAdd(ymd, n) { var p = ymd.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+function nsMon(ymd) { var p = ymd.split("-"), w = new Date(+p[0], +p[1] - 1, +p[2]).getDay(); return nsAdd(ymd, -((w + 6) % 7)); }   // 그 주 월요일 (달력처럼 월~일)
+function nsMd(ymd) { return +ymd.slice(5, 7) + "/" + +ymd.slice(8, 10); }
+function ncrStatPull(force) {
+  if (NS.busy) return Promise.resolve();
+  NS.busy = true; NS.last = Date.now();
+  return call("getNcrStat", [!!force]).then(function (r) {
+    NS.busy = false;
+    if (r && r.rows) { NS.rows = r.rows; NS.at = r.at || ""; NS.err = ""; try { localStorage.setItem("ncrStat1", JSON.stringify({ rows: r.rows, at: NS.at })); } catch (e) {} }
+    else NS.err = (r && r.error) || "대책서 현황을 아직 받지 못했습니다. 잠시 후 다시 엽니다.";
+    if (cur === 15 && !SR.open) renderNcrT();
+  }).catch(function (e) { NS.busy = false; NS.err = "대책서 현황을 받지 못했습니다 (" + errText(e) + ")"; if (cur === 15 && !SR.open) renderNcrT(); });
+}
+function renderNcrT() {
+  var box = $("ncrt"); if (!box) return;
+  box.innerHTML = "";
+  var PC = helpIsPc(), T = ymdLocal(), Y0 = T.slice(0, 4), M = T.slice(0, 7), mm0 = +T.slice(5, 7);
+  var w = el("div", "hpt2 nst" + (PC ? " pc" : ""));
+  var hd = el("div", "hptop"), ht = el("div");
+  ht.appendChild(el("h2", null, "재발방지 대책서 현황"));
+  ht.appendChild(el("p", null, "업체가 니아에서 부적합 재발방지 대책서를 올린 기록입니다. 올릴 때마다 제조1-B에 가는 알림을 기준으로 셉니다." + (NS.at ? " " + NS.at + " 기준입니다." : "")));
+  hd.appendChild(ht);
+  var rb = el("button", "nsre", NS.busy ? "받는 중" : "새로 받기"); rb.type = "button"; rb.disabled = NS.busy; rb.onclick = function () { ncrStatPull(true); renderNcrT(); }; hd.appendChild(rb);
+  w.appendChild(hd);
+  if (!NS.rows) { w.appendChild(el("div", "hps2 nsmsg", NS.err || "대책서 기록을 받는 중입니다.")); box.appendChild(w); return; }
+  if (NS.err) w.appendChild(el("p", "hpe nserr", NS.err + " · 받아 둔 기록을 보여 드립니다."));
+  // 행 → { t, d, hm, v, prj, file, sv }
+  var L = NS.rows.map(function (x) { return { t: x[0], d: nsYmd(x[0]), hm: nsHm(x[0]), v: x[1] || "업체 미확인", prj: x[2], file: x[3] || "", sv: x[4] }; }).sort(function (a, b) { return b.t - a.t; });
+  var first = L.length ? L[L.length - 1].d : T;
+  var wk0 = nsMon(T), wkE = nsAdd(wk0, 6), pw0 = nsAdd(wk0, -7), pm = mm0 === 1 ? (+Y0 - 1) + "-12" : Y0 + "-" + ("0" + (mm0 - 1)).slice(-2);
+  var inW = function (x, a) { return x.d >= a && x.d <= nsAdd(a, 6); };
+  var nW = L.filter(function (x) { return inW(x, wk0); }).length, nPW = L.filter(function (x) { return inW(x, pw0); }).length;
+  var nM = L.filter(function (x) { return x.d.slice(0, 7) === M; }).length, nP = L.filter(function (x) { return x.d.slice(0, 7) === pm; }).length;
+  var LY = L.filter(function (x) { return x.d.slice(0, 4) === Y0; });
+  var vc = {}, eqs = {}; LY.forEach(function (x) { vc[x.v] = (vc[x.v] || 0) + 1; eqs[normQ(x.prj)] = x.prj; });
+  var nEq = Object.keys(eqs).length, ef = 0, pr = 0; Object.keys(eqs).forEach(function (k) { var e0 = helpEq(eqs[k]), ty = String((e0 && e0[1]) || "") + " " + eqs[k]; if (/EFEM/i.test(ty)) ef++; else if (/PROCESS/i.test(ty)) pr++; });
+  var vs = Object.keys(vc).sort(function (a, b) { return vc[b] - vc[a] || (a < b ? -1 : 1); }), topV = vs[0];
+  var dif = function (a, b, u) { return a > b ? " · " + (a - b) + u + " 많음" : a < b ? " · " + (b - a) + u + " 적음" : " · 같음"; };
+  // 숫자 4개
+  var kp = el("div", "hpk");
+  var kc = function (lab, val, unit, sub, cls) { var c = el("div", cls || ""); c.appendChild(el("span", null, lab)); var b = el("b", null, String(val)); if (unit) b.appendChild(el("small", null, unit)); c.appendChild(b); if (sub) c.appendChild(el("em", null, sub)); kp.appendChild(c); };
+  kc("이번 주 작성", nW, "건", nsMd(wk0) + " ~ " + nsMd(wkE) + " · 지난주 " + nPW + "건" + dif(nW, nPW, "건"));
+  kc(mm0 + "월 작성", nM, "건", "지난달 " + nP + "건" + dif(nM, nP, "건"));
+  kc(Y0 + "년 작성한 장비", nEq, "대", nEq ? "EFEM " + ef + " · PROCESS " + pr + (nEq - ef - pr ? " · SET " + (nEq - ef - pr) : "") + " · 모두 " + LY.length + "건" : "아직 기록이 없습니다");
+  kc("가장 많이 작성한 업체", topV || "-", "", topV ? "올해 " + vc[topV] + "건 · 전체의 " + Math.round(vc[topV] / LY.length * 100) + "%" : "아직 기록이 없습니다", "tv");
+  w.appendChild(kp);
+  var grid = el("div", "nsg");
+  // ① 업체별 (이번 주 · 이번 달 · 지난달 · 올해 · 장비 · 마지막 작성)
+  var s1 = el("section", "hps2"), h1 = el("div", "hpsh"); h1.appendChild(el("h3", null, "업체별 작성 건수")); h1.appendChild(el("span", null, "업체 이름을 누르면 아래 기록이 그 업체만 남습니다")); s1.appendChild(h1);
+  var VA = {}; L.forEach(function (x) { VA[x.v] = VA[x.v] || { all: [], eq: {} }; VA[x.v].all.push(x); VA[x.v].eq[normQ(x.prj)] = 1; });
+  var vAll = Object.keys(VA).sort(function (a, b) { return VA[b].all.length - VA[a].all.length || (a < b ? -1 : 1); });
+  if (!vAll.length) s1.appendChild(el("p", "hpe", "업체가 대책서를 올리면 업체마다 몇 건인지 여기에 보입니다."));
+  else {
+    var t1 = el("table", "hplt nsvt"), th1 = el("thead"), hr1 = el("tr");
+    [["업체", ""], ["이번 주", "c"], [mm0 + "월", "c"], ["지난달", "c"], [Y0 + "년", "c"], ["장비", "c"], ["마지막 작성", "c"]].forEach(function (h) { hr1.appendChild(el("th", h[1] || null, h[0])); }); th1.appendChild(hr1); t1.appendChild(th1);
+    var tb1 = el("tbody"), sum = [0, 0, 0, 0], mxY = 1; vAll.forEach(function (v) { mxY = Math.max(mxY, VA[v].all.filter(function (x) { return x.d.slice(0, 4) === Y0; }).length); });
+    vAll.forEach(function (v) {
+      var a = VA[v].all, c = [a.filter(function (x) { return inW(x, wk0); }).length, a.filter(function (x) { return x.d.slice(0, 7) === M; }).length, a.filter(function (x) { return x.d.slice(0, 7) === pm; }).length, a.filter(function (x) { return x.d.slice(0, 4) === Y0; }).length];
+      c.forEach(function (n, i) { sum[i] += n; });
+      var r = el("tr", NS.ven === v ? "sel" : ""), tv = el("td"), vb = el("button", "hpvb" + (NS.ven === v ? " on" : ""), v); vb.type = "button"; vb.title = v + " 기록만 보기"; vb.onclick = function () { NS.ven = NS.ven === v ? "" : v; renderNcrT(); }; tv.appendChild(vb); r.appendChild(tv);
+      c.forEach(function (n, i) { var td = el("td", "c nsn" + (n ? "" : " z")); if (i === 3 && n) { var bw = el("span", "nsbar"), bf = el("i"); bf.style.width = Math.max(8, Math.round(n / mxY * 100)) + "%"; bw.appendChild(bf); td.appendChild(bw); } td.appendChild(el("b", null, n ? String(n) : "-")); r.appendChild(td); });
+      r.appendChild(el("td", "c mu", Object.keys(VA[v].eq).length + "대"));
+      var lt = a[0]; r.appendChild(el("td", "c mu", (lt.d === T ? "오늘 " : "") + nsMd(lt.d) + " " + lt.hm));
+      tb1.appendChild(r);
+    });
+    var rt = el("tr", "tot"); rt.appendChild(el("td", null, "합계")); sum.forEach(function (n) { rt.appendChild(el("td", "c nsn", n ? String(n) : "-")); });
+    var allEq = {}; L.forEach(function (x) { allEq[normQ(x.prj)] = 1; }); rt.appendChild(el("td", "c", Object.keys(allEq).length + "대")); rt.appendChild(el("td", "c mu", L.length ? nsMd(L[0].d) + " " + L[0].hm : "-")); tb1.appendChild(rt);
+    t1.appendChild(tb1); var tw1 = el("div", "hpltw"); tw1.appendChild(t1); s1.appendChild(tw1);
+  }
+  grid.appendChild(s1);
+  // ② 업체별 · 주별 (단색 진하기 · 표 전체 기준)
+  var s2 = el("section", "hps2"), h2 = el("div", "hpsh"); h2.appendChild(el("h3", null, "업체별 · 주별")); h2.appendChild(el("span", null, "주 = 월~일 · 칸 색이 진할수록 건수가 많습니다 (표 전체 기준)")); s2.appendChild(h2);
+  var W = [], a0 = nsMon(first); for (var k = 0; k < 10; k++) { var wd = nsAdd(wk0, -7 * k); if (wd < a0) break; W.unshift(wd); }
+  if (!vAll.length) s2.appendChild(el("p", "hpe", "기록이 생기면 업체마다 주별로 몇 건인지 보입니다."));
+  else {
+    var by = {}, mx = 1; vAll.forEach(function (v) { by[v] = W.map(function (wd) { return VA[v].all.filter(function (x) { return inW(x, wd); }).length; }); by[v].forEach(function (n) { mx = Math.max(mx, n); }); });
+    var sw = el("div", "hpsw"), tb = el("table", "hptb"), th = el("thead"), tr = el("tr");
+    tr.appendChild(el("th", "v", "업체")); W.forEach(function (wd) { var c = el("th", wd === wk0 ? "now" : ""); c.appendChild(document.createTextNode(nsMd(wd))); c.appendChild(el("small", "nsw", wd === wk0 ? "이번 주" : "~" + nsMd(nsAdd(wd, 6)))); tr.appendChild(c); }); tr.appendChild(el("th", "hs", "합계")); th.appendChild(tr); tb.appendChild(th);
+    var tbd = el("tbody"), col = W.map(function () { return 0; });
+    vAll.forEach(function (v) {
+      var r = el("tr"), s = 0, vb = el("th", "v"); var vbtn = el("button", "hpvb" + (NS.ven === v ? " on" : ""), v); vbtn.type = "button"; vbtn.onclick = function () { NS.ven = NS.ven === v ? "" : v; renderNcrT(); }; vb.appendChild(vbtn); r.appendChild(vb);
+      by[v].forEach(function (n, i) { s += n; col[i] += n; var td = el("td", (W[i] === wk0 ? "now" : "") + (n ? " h" : " z"), n ? String(n) : "-"); if (n) td.style.setProperty("--a", Math.round(10 + n / mx * 38) + "%"); r.appendChild(td); });
+      r.appendChild(el("td", "hs", String(s))); tbd.appendChild(r);
+    });
+    var tf = el("tr", "tot"), ts = 0; tf.appendChild(el("th", "v", "합계")); col.forEach(function (n, i) { ts += n; tf.appendChild(el("td", (W[i] === wk0 ? "now" : "") + (n ? "" : " z"), n ? String(n) : "-")); }); tf.appendChild(el("td", "hs", String(ts))); tbd.appendChild(tf);
+    tb.appendChild(tbd); sw.appendChild(tb); s2.appendChild(sw);
+    s2.appendChild(el("p", "hpe", nsMd(first) + "부터 기록이 있습니다."));
+  }
+  grid.appendChild(s2);
+  w.appendChild(grid);
+  // ③ 기록 (업체로 거르기 · 월별 묶음)
+  var LV = NS.ven ? L.filter(function (x) { return x.v === NS.ven; }) : L;
+  var s3 = el("section", "hps2"), h3 = el("div", "hpsh"); h3.appendChild(el("h3", null, "작성 기록 " + LV.length + "건" + (NS.ven ? " · " + NS.ven : "")));
+  if (L.length) {
+    var seg = el("div", "hpseg");
+    [["", "전체", L.length]].concat(vAll.map(function (v) { return [v, v, VA[v].all.length]; })).forEach(function (o) { var b = el("button", NS.ven === o[0] ? "on" : "", o[1] + " " + o[2]); b.type = "button"; b.setAttribute("aria-pressed", NS.ven === o[0] ? "true" : "false"); b.onclick = function () { NS.ven = o[0]; renderNcrT(); }; seg.appendChild(b); });
+    h3.appendChild(seg);
+  }
+  s3.appendChild(h3);
+  if (!LV.length) s3.appendChild(el("p", "hpe", "업체가 니아에서 대책서를 올리면 여기에 쌓입니다."));
+  else {
+    var cnt = {}; LV.forEach(function (x) { var k2 = x.v + "|" + normQ(x.prj); cnt[k2] = (cnt[k2] || 0) + 1; });
+    var t3 = el("table", "hplt"), th3 = el("thead"), hr3 = el("tr");
+    [["올린 날", "c"], ["시각", "c"], ["업체", "c"], ["PROJECT NO.", "c"], ["TYPE", "c"], ["지금 공정 · 출하", "c"], ["파일", ""], ["회사 서버", "c"]].forEach(function (h) { hr3.appendChild(el("th", h[1] || null, h[0])); }); th3.appendChild(hr3); t3.appendChild(th3);
+    var b3 = el("tbody"), lastM = "";
+    LV.forEach(function (x) {
+      var mk = x.d.slice(0, 7); if (mk !== lastM) { lastM = mk; var gr = el("tr", "gm"), gt = el("td", null, (mk.slice(0, 4) !== Y0 ? mk.slice(0, 4) + "년 " : "") + (+mk.slice(5)) + "월 · " + LV.filter(function (z) { return z.d.slice(0, 7) === mk; }).length + "건"); gt.colSpan = 8; gr.appendChild(gt); b3.appendChild(gr); }
+      var eq = helpEq(x.prj), c = eq ? helpCtx(eq) : null, row = el("tr");
+      row.appendChild(el("td", "d c", mdw(x.d)));
+      row.appendChild(el("td", "mu c", x.hm));
+      row.appendChild(el("td", "c", x.v));
+      var tn = el("td", "c"), nb = el("button", "hpn", x.prj); nb.type = "button"; nb.title = "장비 일정 보기"; nb.onclick = function () { try { openEquip(x.prj); } catch (e) {} }; tn.appendChild(nb);
+      var rp = cnt[x.v + "|" + normQ(x.prj)]; if (rp > 1) tn.appendChild(el("span", "nsrp", "이 장비 " + rp + "건"));
+      row.appendChild(tn);
+      row.appendChild(el("td", "mu c", (eq && eq[1]) || "-"));
+      row.appendChild(el("td", "mu c", c ? (c.now ? c.now + " · " : "") + helpShipTxt(c) : "Backlog에 없음"));
+      var tf2 = el("td", "memo nsf", x.file || "-"); if (x.file) tf2.title = x.file; row.appendChild(tf2);
+      row.appendChild(el("td", "mu c" + (x.sv === 1 ? " ok" : ""), x.sv === 1 ? "저장됨" : x.sv === 0 ? "저장 중" : "-"));
+      b3.appendChild(row);
+    });
+    t3.appendChild(b3); var tw = el("div", "hpltw"); tw.appendChild(t3); s3.appendChild(tw);
+    s3.appendChild(el("p", "hpe", "파일 이름과 회사 서버 저장 여부는 올린 뒤 30일 동안만 남습니다."));
+  }
+  w.appendChild(s3);
+  box.appendChild(w);
 }
 function helpOpen(T) { HP.form = true; HP.q = ""; HP.pick = null; HP.d = T; HP.msg = ""; HP.memo = ""; renderHelp(); setTimeout(function () { var i = $("hpq"); if (i) i.focus(); }, 30); }
 function helpForm(T, PC) {
@@ -14063,10 +14209,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-15-5";
+var APP_VER = "2026-12-16-1";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-16-1", ["PC 왼쪽 자재 묶음에 재발방지 대책서 메뉴를 넣었습니다 · 업체가 니아에서 올린 재발방지 대책서를 업체별 · 주별로 몇 건인지 한눈에 봅니다", "이번 주 · 이번 달 작성 건수와 지난주 · 지난달 비교, 작성한 장비 대수, 가장 많이 작성한 업체를 위에 보여 드립니다", "아래 작성 기록에서 올린 날 · 업체 · 장비 · 지금 공정과 파일 이름 · 회사 서버 저장 여부를 보고, 업체를 눌러 그 업체 기록만 봅니다"]],
   ["2026-12-15-5", ["배치도의 지금 공정을 바로잡았습니다 · 공정 날짜는 그 공정이 끝나는 날이라, 날짜가 지난 공정은 완료로 보고 다음 공정이 지금 진행 중으로 보입니다 (예: 1차 검수 12/14 · 오늘 12/15 → 지금 공정 제조완료)"]],
   ["2026-12-15-4", ["PC 위 줄 이름 오른쪽에 재발방지 대책서 알림 종을 넣었습니다 · 누르면 알림 기록을 봅니다"]],
   ["2026-12-15-3", ["입고 불출: 장비를 열면 받아 둔 자재 목록을 바로 보여 주고, 최신 내용은 뒤에서 받아 바꿉니다"]],
