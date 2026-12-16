@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.4.0 (2026-12-16)"
+VER = "1.4.1 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -247,7 +247,7 @@ class Browser:
             raise RuntimeError("오페라와 크롬을 찾지 못했습니다. 둘 중 하나를 설치합니다.")
         args = [exe, "--remote-debugging-port=%d" % CDP_PORT, "--remote-debugging-address=127.0.0.1",
                 "--user-data-dir=" + str(PROFILE), "--no-first-run", "--no-default-browser-check",
-                "--window-size=1600,1000", "about:blank"]
+                "--window-size=1280,800", "about:blank"]   # 16:10 · 1.5배라 영상은 1920x1200
         if HIDDEN_MODE:   # 2026-12-16 창 없이 켬 (화면 밖 위치는 윈도우가 다시 화면 안으로 끌어와서 창이 보였음) · 보고 누르는 건 제조1-B 화면에서
             args[1:1] = ["--headless=new", "--user-agent=" + UA, "--force-device-scale-factor=1.5", "--hide-scrollbars"]
         try:

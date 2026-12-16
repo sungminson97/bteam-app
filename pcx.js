@@ -2602,7 +2602,7 @@
     var tot = {}, all = 0, d = +today.slice(8, 10), inN = 0, mon = g.m || +today.slice(5, 7);
     names.forEach(function (n) { var v = g.rows[n].v || [], t = 0; v.forEach(function (x) { if (/^\d+(\.\d+)?$/.test(String(x).trim())) t += +x; }); tot[n] = t; all += t; var tv = String(v[d - 1] || "").trim(); if (tv && !/^(토|일)$/.test(tv)) inN++; });
     var w = m.week, over = 0; if (w && w.rows) w.rows.forEach(function (r) { (r.h || []).forEach(function (h, i) { if (i < w.cur && +h > (w.limit || 52)) over++; }); });
-    var hd = D.getElementById("pchh"), hsig = mon + ":" + names.length; if (hd && hd._s !== hsig) { hd._s = hsig; hd.innerHTML = ""; hd.appendChild(pgHead("근무시간", mon + "월 · " + names.length + "명 · 내 줄 칸을 누르고 숫자를 넣은 뒤 Enter로 저장합니다 · 다른 사람 줄은 보기만 합니다", null)); }
+    var hd = D.getElementById("pchh"), hsig = mon + ":" + names.length; if (hd && hd._s !== hsig) { hd._s = hsig; hd.innerHTML = ""; hd.appendChild(pgHead("근무시간", mon + "월 · " + names.length + "명 · 내 줄 칸을 누르고 숫자를 넣은 뒤 Enter로 저장합니다 · 다른 사람 줄은 보기만 합니다", null)); }   // 결재상신 탭은 상신함 목록(표)을 붙인 뒤 엶 (apBtn)
     try { hrsChips(); } catch (eHc) {}
     var me = myName(), sig = JSON.stringify(tot) + inN + over + (HG.sel ? HG.sel[0] : "") + "|" + (function () { try { return wkMine(me) + ":" + wkLeftDays(me).length; } catch (e) { return ""; } })(); if (sum._sig === sig && sum.childNodes.length) return; sum._sig = sig;
     sum.innerHTML = "";
@@ -3454,11 +3454,35 @@
     if (j.state === "done" && test) m.cancel = m.cancel || true;
     return m;
   }
-  function agOpen() {
+  // 근무시간 화면의 '결재상신' — 누르면 결재상신할 목록(연차 · 주말 근무 · 법인카드)과 최근 결재상신 기록
+  function apBtn() { var b = E("button", "ibtn p apbtn", "결재상신"); b.type = "button"; b.onclick = function (e) { e.stopPropagation(); apPick(b); }; return b; }
+  function apPick(anchor) {
+    var old = D.getElementById("pcap"); if (old) { old.parentNode.removeChild(old); return; }
+    var pop = E("div"); pop.id = "pcap"; pop.setAttribute("role", "menu");
+    pop.appendChild(E("h4", null, "결재상신"));
+    pop.appendChild(E("p", null, "고르면 ERP 자동화가 열리고, 에이전트가 신청서를 채웁니다. 마지막 상신만 직접 누릅니다."));
+    [["leave", "연차 신청", "연차 · 반차 · 반반차 · 공가 · ERP 근태신청부터 결재 양식까지"], ["ot", "주말 근무 신청", "연장근로 신청서(토/일/휴일) · 제목 · 본문 · 수신 및 참조까지"], ["card", "법인카드", "준비 중입니다"]].forEach(function (x) {
+      var it = E("button", "apit" + (x[0] === "card" ? " off" : "")); it.type = "button"; it.appendChild(E("b", null, x[1])); it.appendChild(E("span", null, x[2]));
+      it.onclick = function () { close0(); if (x[0] === "card") { agOpen("card"); return; } agOpen(x[0]); }; pop.appendChild(it);
+    });
+    var lg = (AG.log || []).slice(0, 5);
+    if (lg.length) {
+      pop.appendChild(E("h5", null, "최근 결재상신 · 이 PC"));
+      lg.forEach(function (x) { var d = new Date(x.at), r = E("div", "aph"); r.appendChild(E("span", null, (d.getMonth() + 1) + "/" + d.getDate())); r.appendChild(E("b", null, x.title)); r.appendChild(E("em", x.state === "done" ? "g" : x.state === "running" ? "b" : "r", x.state === "done" ? (/^\[시험\]/.test(x.title) ? "시험 완료" : "상신 대기") : x.state === "running" ? "진행 중" : "멈춤")); pop.appendChild(r); });
+    }
+    D.body.appendChild(pop);
+    var rc = anchor.getBoundingClientRect(); pop.style.top = Math.round(rc.bottom + 8) + "px"; pop.style.left = Math.round(Math.max(12, Math.min(rc.right - pop.offsetWidth, innerWidth - pop.offsetWidth - 12))) + "px";
+    requestAnimationFrame(function () { pop.classList.add("on"); });
+    function close0() { D.removeEventListener("mousedown", out, true); D.removeEventListener("keydown", esc, true); if (pop.parentNode) pop.parentNode.removeChild(pop); }
+    function out(e) { if (!pop.contains(e.target) && e.target !== anchor) close0(); }
+    function esc(e) { if (e.key === "Escape") { e.stopPropagation(); close0(); } }
+    setTimeout(function () { D.addEventListener("mousedown", out, true); D.addEventListener("keydown", esc, true); }, 0);
+  }
+  function agOpen(job0) {   // job0: "leave" · "ot" · "card" (근무시간 결재상신 목록에서 바로 열 때)
     var me = myName(); if (!me) { toast("이름을 먼저 골라야 합니다", true); return; }
     var old = D.getElementById("pcotm"); if (old) old.parentNode.removeChild(old);
     var S = { t: "연차", a: agNextWork(), b: "", why: "", title: "", tEdit: false, test: false, tab: 0, mode: 0, job: "leave" };
-    try { var jb = localStorage.getItem("agJob"); if (jb === "card" || jb === "ot") S.job = jb; } catch (eJ) {}
+    try { var jb = job0 || localStorage.getItem("agJob"); if (jb === "card" || jb === "ot" || jb === "leave") S.job = jb; if (job0) localStorage.setItem("agJob", job0); } catch (eJ) {}
     var lead = LEADERS.indexOf(me) >= 0, line = (lead ? [me] : [me, "고현우"]).concat(["천래경", "최동원"]);
     var ov = E("div", "agp"); ov.id = "pcotm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "에이전트 연차 신청"); ov.appendChild(bx);
     bx.setAttribute("aria-label", "에이전트 ERP 자동화");
@@ -3731,6 +3755,7 @@
       strip.style.display = ""; strip.className = "agstrip " + (run ? "" : fin ? (notes.length && !test ? "w" : "g") : "r");
       var st0 = E("div"), bal = j.result && j.result.balance, info = [];
       if (bal && bal.left != null) info.push("ERP 잔여 연차 " + fnumA(bal.left) + "일"); if (j.result && j.result.days != null) info.push("일수산정 " + fnumA(j.result.days) + "일");
+      if (run) { var el0 = Math.max(0, Math.round(Date.now() / 1000 - j.t0)); st0.appendChild(E("em", "aglive", "실시간 · 경과 " + ("0" + Math.floor(el0 / 60)).slice(-2) + ":" + ("0" + el0 % 60).slice(-2))); }
       st0.appendChild(E("b", null, run ? (j.sub || j.steps[j.i]) : fin ? (test ? "시험을 마쳤습니다" : s && s.remote ? "아래 화면에서 결재 양식을 확인하고 상신을 직접 누릅니다" : "결재 양식 창에서 확인 후 상신을 직접 누릅니다") : (j.msg || "멈췄습니다")));
       if (!run && j.msg && (fin || notes.length)) st0.appendChild(E("span", null, (fin ? j.msg : "") + (info.length ? " · " + info.join(" · ") : "")));
       else if (info.length) st0.appendChild(E("span", null, info.join(" · ")));
@@ -3744,6 +3769,9 @@
       if (notes.length && !test) notes.forEach(function (n) { strip.appendChild(E("p", "agn", n + ".")); });
       if (SV.parentNode !== view) { view.innerHTML = ""; view.className = "agview shot"; view.appendChild(SV); }
       SV.classList.toggle("rc", !!(s && s.remote)); shotImg = SI;
+      SO.innerHTML = ""; SO.className = "agov";   // 화면 위 안내: 멈췄을 때 '다시 실행' · 처음 화면이 오기 전 '여는 중'
+      if (!run && !fin) { SO.classList.add("on", "bad"); SO.appendChild(E("b", null, j.state === "stopped" ? "작업을 중지했습니다" : "실행이 멈췄습니다")); SO.appendChild(E("p", null, "같은 내용으로 새로 실행할 수 있습니다. 화면은 그대로 눌러 볼 수 있습니다.")); var rb0 = E("button", "pcbtn pri", "다시 실행"); rb0.type = "button"; rb0.onclick = function () { AG.live = null; S.tab = 0; flowDraw(); start(false); }; SO.appendChild(rb0); var cl0 = E("button", "pcbtn", "닫고 화면 보기"); cl0.type = "button"; cl0.onclick = function () { SO.className = "agov"; }; SO.appendChild(cl0); }
+      else if (run && !SI.naturalWidth) { SO.classList.add("on"); SO.appendChild(E("b", null, "화면을 여는 중입니다")); SO.appendChild(E("p", null, "잠시 뒤 이 자리에 ERP 화면이 실시간으로 나옵니다.")); }
       if (s && s.stream) { if (SI.dataset.live !== AG.tok) { SI.dataset.live = AG.tok; SI.src = agUrl("/stream.mjpg") + "&t=" + Date.now(); } }   // 실시간 영상 (연결 하나로 계속 받음)
       else shot(true);
     }
@@ -3756,7 +3784,7 @@
       if (tabs.children.length !== 3) { tabs.innerHTML = ""; names.forEach(function (t, i) { var b = E("button"); b.type = "button"; b.onclick = function () { S.tab = i; flowDraw(); }; tabs.appendChild(b); }); }
       qa("button", tabs).forEach(function (b, i) { b.textContent = names[i]; b.classList.toggle("on", i === S.tab); });
       var all = 0; CG.forEach(function (g) { all += g[1].length; });
-      pgL.textContent = "준비 중 — " + CG.length + "단계 계획"; pgR.textContent = "0/" + all + " · 0%"; trkI.style.width = "0%"; prog.className = "agprog"; pgS.textContent = "Smart PM 법인카드 흐름 기준 · ERP 결의서입력 화면을 확인한 뒤 열립니다";
+      pgL.textContent = "준비 중 — " + CG.length + "단계 계획"; pgR.textContent = "0/" + all + " · 0%"; trkI.style.width = "0%"; prog.className = "agprog"; pgS.textContent = "ERP 결의서입력 화면을 확인한 뒤 열립니다";
       pane.innerHTML = "";
       if (S.tab === 0) {
         var cf = E("div", "agform"), sc = E("section", "ots"); sc.appendChild(E("h4", null, "법인카드 사용 내역 등록"));
@@ -3773,7 +3801,7 @@
       view.innerHTML = ""; view.className = "agview idle"; strip.innerHTML = ""; strip.style.display = "none"; shotImg = null;
       wurl.textContent = "erp.ninebell.co.kr · 전사공통(회계) 결의서입력"; wst.textContent = "준비 중"; wst.className = "agws";
       var w = E("div", "agidle"); w.appendChild(E("h4", null, "법인카드 자동화를 준비하고 있습니다"));
-      w.appendChild(E("p", null, "Smart PM 법인카드와 같은 흐름으로 만듭니다. 결의서입력 화면에서 승인내역을 불러와 건별로 넣고 저장까지 하며, 상신만 직접 누릅니다."));
+      w.appendChild(E("p", null, "ERP 결의서입력 화면에서 승인내역을 불러와 건별로 넣고 저장까지 하며, 상신만 직접 누릅니다."));
       w.appendChild(E("small", null, "ERP 결의서입력 화면을 확인한 뒤 실행 버튼이 열립니다"));
       var gb = E("button", "pcbtn pri agrun", "준비 중"); gb.type = "button"; gb.disabled = true; w.appendChild(gb);
       view.appendChild(w);
@@ -3829,7 +3857,9 @@
     // 실시간 화면 직접 조작 (창 없이 켠 에이전트 브라우저) — 누르기 · 두 번 누르기 · 스크롤 · 글자(한글 포함) · Enter/Backspace/Tab 등
     var SV = E("div", "agsv"), SI = E("img"), SK = E("textarea", "agkb"), SH = E("span", "agsh", "화면을 눌러 직접 조작합니다 · 누른 뒤 바로 글자를 칠 수 있습니다"), rcT = 0, rcQ = [], rcTm = 0;
     SI.alt = "에이전트 작업 화면"; SI.draggable = false; SK.setAttribute("aria-label", "에이전트 화면에 글자 입력"); SK.autocomplete = "off"; SK.spellcheck = false;
-    SV.appendChild(SI); SV.appendChild(SK); SV.appendChild(SH);
+    var SO = E("div", "agov");
+    SV.appendChild(SI); SV.appendChild(SK); SV.appendChild(SH); SV.appendChild(SO);
+    SI.addEventListener("load", function () { if (SO.classList.contains("on") && !SO.classList.contains("bad")) SO.className = "agov"; });
     function rcPos(e) {   // 이미지가 칸 안에서 비율 맞춰 줄어든 경우까지 계산
       var r = SI.getBoundingClientRect(), nw = SI.naturalWidth || 1, nh = SI.naturalHeight || 1, k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k, ox = r.left + (r.width - w) / 2, oy = r.top;
       var x = (e.clientX - ox) / w, y = (e.clientY - oy) / h; return x < 0 || y < 0 || x > 1 || y > 1 ? null : { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };

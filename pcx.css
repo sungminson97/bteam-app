@@ -3854,3 +3854,16 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp .agdc h4{word-break:keep-all}
 #pcotm.agp .agdf .pcbtn:only-child{flex:1}
 #pcotm.agp .agidle .agwhy{margin-top:10px;color:var(--pcwarn);font-weight:700}
+/* 작업 화면 16:10 고정 · 위에 뜨는 안내 · 실시간 경과 */
+#pcotm.agp .agview.shot{align-items:center;justify-content:center;padding:14px;box-sizing:border-box}
+#pcotm.agp .agsv{width:100%;height:auto;max-height:100%;aspect-ratio:16/10;max-width:calc((100vh - 260px) * 1.6);border-radius:10px;overflow:hidden;background:var(--pcpane);border:1px solid var(--pcline2);box-shadow:0 8px 28px rgba(0,0,0,.08)}
+#pcotm.agp .agsv img{object-position:center}
+#pcotm.agp .agov{display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;background:color-mix(in srgb,var(--pcpane) 78%,transparent);backdrop-filter:blur(2px)}
+#pcotm.agp .agov.on{display:flex}
+#pcotm.agp .agov b{font-size:18px;font-weight:850}
+#pcotm.agp .agov p{margin:0 0 6px;font-size:13px;color:var(--pcsub)}
+#pcotm.agp .agov .pcbtn{min-width:160px;height:42px}
+#pcotm.agp .agov.bad b{color:var(--pcbad)}
+#pcotm.agp .aglive{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:11.5px;font-weight:700;color:var(--pcacc);font-variant-numeric:tabular-nums}
+#pcotm.agp .aglive::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pcacc);animation:agblink 1.2s ease-in-out infinite}
+@keyframes agblink{50%{opacity:.25}}
