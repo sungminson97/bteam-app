@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.6.0 (2026-12-16)"
+VER = "1.6.1 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1316,10 +1316,25 @@ JS_AP_TOGGLE = """() => {
 }"""
 
 
+def ap_stage(k):   # 앱에 보여 줄 진행 단계 (ready 브라우저 준비 · login 로그인 · open 전자결재 열기 · fetch 문서 받기 · filter 팀 문서 고르기)
+    APPROVALS["stage"] = k
+    APPROVALS.setdefault("marks", {})[k] = round(time.time() - APPROVALS["t0"], 2)
+
+
 def run_approvals(p):
     APPROVALS["busy"] = True
     APPROVALS["t0"] = time.time()
+    APPROVALS["marks"] = {}
+    APPROVALS["withLogin"] = bool(p.get("id"))
+    ap_stage("ready")
     got = {}
+
+    def req_hook(rq):
+        try:
+            if AP_API in rq.url and "UBA2040" in (rq.post_data or ""):
+                ap_stage("fetch")
+        except Exception:
+            pass
 
     def hook(resp):
         try:
@@ -1344,6 +1359,8 @@ def run_approvals(p):
             pg2.add_init_script(JS_AP_BIG)
             AP_PAGE["p"] = pg2
         pg2.on("response", hook)
+        pg2.on("request", req_hook)
+        ap_stage("login" if p.get("id") else "open")
         t0 = time.time()
         pw_box = "() => !!document.querySelector('input[type=password]')"
         cred = p.get("id") and p.get("pw")
@@ -1353,6 +1370,7 @@ def run_approvals(p):
             pg2.wait_for_timeout(1500)
             if pg2.evaluate(pw_box):
                 raise RuntimeError("로그인되지 않았습니다. " + ((STATE.get("loginMsg") or "").replace("ERP: ", "") or "아이디 · 비밀번호를 다시 확인합니다"))
+            ap_stage("open")
             pg2.goto(GW_LIST, wait_until="domcontentloaded", timeout=30000)
         elif fresh or not pg2.evaluate(JS_AP_TOGGLE):
             pg2.goto(GW_LIST, wait_until="domcontentloaded", timeout=30000)
@@ -1366,11 +1384,13 @@ def run_approvals(p):
                 try:
                     if pg2.evaluate(pw_box):
                         if cred and p:
+                            ap_stage("login")
                             erp_login(pg2, {"id": p["id"], "pw": p["pw"]})
                             p = {}
                             pg2.wait_for_timeout(1500)
                             if pg2.evaluate(pw_box):
                                 raise RuntimeError("로그인되지 않았습니다. " + ((STATE.get("loginMsg") or "").replace("ERP: ", "") or "아이디 · 비밀번호를 다시 확인합니다"))
+                            ap_stage("open")
                             pg2.goto(GW_LIST, wait_until="domcontentloaded", timeout=30000)
                             limit = time.time() + 25
                             continue
@@ -1382,6 +1402,7 @@ def run_approvals(p):
                     pass
         if "list" not in got:
             raise RuntimeError("전자결재가 응답하지 않습니다. 새로고침을 누르면 다시 받습니다.")
+        ap_stage("filter")
         dept = str(p.get("dept") or APPROVALS.get("dept") or AP_DEPT)
         rows = [{k: x.get(k) for k in AP_KEEP} for x in got["list"] if str(x.get("DEPT_NM") or "") == dept]
         APPROVALS.update({"at": time.time(), "list": rows, "err": "", "login": False, "dept": dept, "all": len(got["list"])})
@@ -1400,6 +1421,7 @@ def run_approvals(p):
         try:
             if AP_PAGE["p"]:
                 AP_PAGE["p"].remove_listener("response", hook)
+                AP_PAGE["p"].remove_listener("request", req_hook)
         except Exception:
             pass
         APPROVALS["busy"] = False
@@ -1410,6 +1432,9 @@ def ap_queue(p=None):
         return False
     APPROVALS["busy"] = True
     APPROVALS["t0"] = time.time()
+    APPROVALS["stage"] = "wait"   # 작업 스레드가 받기 시작하기 전 (연차 신청 등 다른 작업이 돌면 그 뒤)
+    APPROVALS["marks"] = {}
+    APPROVALS["withLogin"] = bool((p or {}).get("id"))
     JOBS.put(("approvals", p or {}))
     return True
 
@@ -1607,7 +1632,7 @@ class H(BaseHTTPRequestHandler):
                 APPROVALS["dept"] = dq
             if (q.get("refresh") or ["0"])[0] == "1":
                 ap_queue()
-            return self._send(200, {"ok": True, "at": APPROVALS["at"], "now": time.time(), "list": APPROVALS["list"], "err": APPROVALS["err"], "busy": APPROVALS["busy"], "jobBusy": bool(STATE["busy"]), "login": APPROVALS["login"], "loginMsg": STATE.get("loginMsg") or "", "dept": APPROVALS.get("dept") or AP_DEPT, "box": "수신참조문서"})
+            return self._send(200, {"ok": True, "at": APPROVALS["at"], "now": time.time(), "list": APPROVALS["list"], "err": APPROVALS["err"], "busy": APPROVALS["busy"], "jobBusy": bool(STATE["busy"]), "login": APPROVALS["login"], "loginMsg": STATE.get("loginMsg") or "", "dept": APPROVALS.get("dept") or AP_DEPT, "box": "수신참조문서", "stage": APPROVALS.get("stage") or "", "marks": APPROVALS.get("marks") or {}, "withLogin": APPROVALS.get("withLogin", False), "el": round(time.time() - APPROVALS["t0"], 1) if APPROVALS["busy"] and APPROVALS["t0"] else 0})
         if u.path == "/quit":
             threading.Timer(0.3, lambda: os._exit(0)).start()   # 새 버전으로 바꿀 때 · 전용 브라우저 창은 그대로 둠
             return self._send(200, {"ok": True})

@@ -3400,7 +3400,7 @@
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
-    "1.6.0": ["근무시간 화면의 결재상신에 제조1-B팀 결재 문서(연차 · 주말 근무 · 구매요청 등)를 상신자와 함께 보여 줍니다 · 두 번째부터는 1초 안에 나옵니다", "결재상신 화면에서 새 버전으로 바꾸기와 전자결재 로그인을 바로 합니다"],
+    "1.6.1": ["근무시간 화면의 결재상신에 제조1-B팀 결재 문서(연차 · 주말 근무 · 구매요청 등)를 상신자와 함께 보여 줍니다 · 두 번째부터는 1초 안에 나옵니다", "결재상신 화면에서 새 버전으로 바꾸기와 전자결재 로그인을 바로 합니다", "불러오는 동안 로그인 · 전자결재 열기 · 문서 받기 단계와 걸린 시간을 보여 줍니다"],
     "1.4.0": ["작업 화면이 실시간 영상으로 바뀌어 끊김 없이 부드럽게 보입니다", "연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
     "1.3.0": ["연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
     "1.2.1": ["작업 화면이 1.5배 선명해졌습니다", "화면을 누르면 바로 반응합니다 · 누른 결과가 곧바로 보입니다"],
@@ -3470,7 +3470,7 @@
     var acts = E("div", "apacts"), bL = E("button", "pcbtn", "연차 신청"), bO = E("button", "pcbtn pri", "주말 근무 신청"), bR = E("button", "pcbtn", "새로고침"), xb = E("button", "fx", "닫기");
     [bL, bO, bR].forEach(function (b) { b.type = "button"; acts.appendChild(b); }); xb.type = "button"; hd.appendChild(acts); hd.appendChild(xb); bx.appendChild(hd);
     var body = E("div", "apb"), top = E("div", "aptop"), fl = E("div", "apfl"), meta = E("span", "apmeta"), pf = E("div", "apfl appf"); top.appendChild(fl); top.appendChild(meta); body.appendChild(top); body.appendChild(pf);
-    var tw = E("div", "aptw"); body.appendChild(tw); bx.appendChild(body);
+    var sb0 = E("div", "apsb"), tw = E("div", "aptw"); body.appendChild(sb0); body.appendChild(tw); bx.appendChild(body);
     function draw() {
       var L = AP.list || [], LP = P0 ? L.filter(function (x) { return x.USER_NM === P0; }) : L, cnt = { "전체": LP.length, "연차": 0, "주말 근무": 0, "구매요청": 0, "기타": 0 }; LP.forEach(function (x) { cnt[apKind(x)]++; });
       fl.innerHTML = ""; AP_KINDS.forEach(function (k) { var b = E("button", k === F0 ? "on" : ""); b.type = "button"; b.appendChild(D.createTextNode(k)); b.appendChild(E("small", null, String(cnt[k]))); b.onclick = function () { F0 = k; draw(); }; fl.appendChild(b); });
@@ -3482,15 +3482,17 @@
       [""].concat(ppl).forEach(function (n) { var b = E("button", n === P0 ? "on" : ""); b.type = "button"; b.appendChild(D.createTextNode(n || "팀 전체")); b.appendChild(E("small", null, String(n ? pc[n] : L.length))); b.onclick = function () { P0 = n; draw(); }; pf.appendChild(b); });
       pf.style.display = L.length ? "" : "none";
       var d = AP.at ? new Date(AP.at * 1000) : null;
-      meta.textContent = (AP.busy ? (AP.jobBusy ? "진행 중인 작업이 끝나면 받습니다 · " : "새로 받는 중입니다 · ") : "") + (AP.err && L.length && !AP.login ? AP.err : d ? (AP.dept || "제조1-B팀") + " · 전자결재 최근 3개월 · " + (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + " 기준" : "");
+      meta.textContent = (AP.err && L.length && !AP.login ? AP.err : d ? (AP.dept || "제조1-B팀") + " · 전자결재 최근 3개월 · " + (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + " 기준" : "");
       meta.className = "apmeta" + (AP.err && L.length && !AP.login ? " r" : "");
-      tw.innerHTML = "";
+      tw.innerHTML = ""; sb0.innerHTML = "";
       if (AG.ok === false) { var em = E("div", "apempty"); em.appendChild(E("b", null, "이 PC의 에이전트와 연결되어 있지 않습니다")); em.appendChild(E("p", null, "결재상신 목록은 에이전트가 이 PC에서 전자결재를 읽어 옵니다. ERP 자동화에서 에이전트를 켜거나 설치합니다.")); var gb = E("button", "pcbtn pri", "ERP 자동화 열기"); gb.type = "button"; gb.onclick = function () { close(); agOpen(); }; em.appendChild(gb); tw.appendChild(em); return; }
       if (AP.up) { tw.appendChild(upPanel()); return; }
+      if (AP.busy && (!L.length || AP.withLogin)) { tw.appendChild(progPanel()); return; }
       if (AP.login && !L.length) { tw.appendChild(loginPanel()); return; }
       if (AP.err && !L.length && !AP.busy) { var em4 = E("div", "apempty"); em4.appendChild(E("b", null, "결재 문서를 받지 못했습니다")); em4.appendChild(E("p", null, AP.err)); var rb = E("button", "pcbtn pri", "다시 받기"); rb.type = "button"; rb.onclick = function () { bR.onclick(); }; em4.appendChild(rb); tw.appendChild(em4); return; }
+      if (AP.busy) sb0.appendChild(progStrip());
       if (AP.login) tw.appendChild(loginPanel(true));
-      if (AP.old) { var em3 = E("div", "apempty"); em3.appendChild(E("b", null, "에이전트를 새 버전으로 바꿔야 합니다")); em3.appendChild(E("p", null, "결재상신 목록은 에이전트 1.6.0부터 읽어 옵니다. ERP 자동화를 열면 새 버전으로 바로 바꿉니다.")); var ub = E("button", "pcbtn pri", "ERP 자동화 열기"); ub.type = "button"; ub.onclick = function () { close(); agOpen(); }; em3.appendChild(ub); tw.appendChild(em3); return; }
+      if (AP.old) { var em3 = E("div", "apempty"); em3.appendChild(E("b", null, "에이전트를 새 버전으로 바꿔야 합니다")); em3.appendChild(E("p", null, "결재상신 목록은 에이전트 1.6.1부터 읽어 옵니다. ERP 자동화를 열면 새 버전으로 바로 바꿉니다.")); var ub = E("button", "pcbtn pri", "ERP 자동화 열기"); ub.type = "button"; ub.onclick = function () { close(); agOpen(); }; em3.appendChild(ub); tw.appendChild(em3); return; }
       if (!L.length) { var em2 = E("div", "apempty"); em2.appendChild(E("b", null, AP.busy || !AP.at ? "결재 문서를 받는 중입니다" : "최근 3개월 결재 문서가 없습니다")); em2.appendChild(E("p", null, AP.busy || !AP.at ? "처음 한 번은 5초쯤 걸리고 그다음부터는 바로 나옵니다." : "연차 신청 · 주말 근무 신청으로 결재를 올리면 여기에 나옵니다.")); tw.appendChild(em2); return; }
       var t = E("table", "aptb"), th = E("thead"), hr = E("tr");
       ["상신일", "상신자", "종류", "제목", "결재상태", "결재자", "종결일", "문서번호"].forEach(function (h) { hr.appendChild(E("th", null, h)); }); th.appendChild(hr); t.appendChild(th);
@@ -3556,7 +3558,7 @@
         LG.onsubmit = function (e) {
           e.preventDefault(); var id = idI.value.trim(), pw = pwI.value; if (!id || !pw) { ms.textContent = "아이디와 비밀번호를 넣습니다."; return; }
           try { localStorage.setItem("agErpId", id); } catch (eS) {}
-          sb.disabled = true; ms.textContent = "로그인하는 중입니다";
+          sb.disabled = true; ms.textContent = "로그인하는 중입니다"; AP.busy = true; AP.withLogin = true; AP.stage = "wait"; AP.marks = {}; AP.el = 0; draw();
           agFetch("/aplogin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: id, pw: pw }) }).then(function (r) {
             pwI.value = ""; sb.disabled = false; if (!r.ok) { ms.textContent = r.error || "로그인하지 못했습니다."; return; }
             AP.busy = true; clearTimeout(polT0); polT0 = setTimeout(function () { load(false); }, 800);
@@ -3570,6 +3572,34 @@
       em.appendChild(E("p", null, "에이전트는 크롬과 따로 쓰는 전용 브라우저라서 전자결재 로그인을 한 번 해야 합니다. 비밀번호는 저장하지 않고, 에이전트가 켜져 있는 동안 5분마다 목록을 받아 로그인이 유지됩니다."));
       em.appendChild(LG); em.appendChild(LG._m); return em;
     }
+    // 받는 과정 표시 — 누가 열어도 지금 어디까지 왔는지 보이게 (로그인 → 전자결재 열기 → 문서 받기 → 팀 문서 고르기)
+    function apSteps() {
+      var st = [["ready", "에이전트 준비"], ["open", "전자결재 열기"], ["fetch", "결재 문서 받기"], ["filter", (AP.dept || "제조1-B팀") + " 문서 고르기"]];
+      if (AP.withLogin) st.splice(1, 0, ["login", "전자결재 로그인"]);
+      var cur = AP.stage === "wait" ? -1 : st.map(function (x) { return x[0]; }).indexOf(AP.stage);
+      return { list: st, cur: cur };
+    }
+    function apSec(v) { return (Math.round((+v || 0) * 10) / 10).toFixed(1) + "초"; }
+    function progPanel() {
+      var S = apSteps(), em = E("div", "apempty approg");
+      em.appendChild(E("span", "apcap", AP.withLogin ? "로그인하고 불러오는 중" : "불러오는 중"));
+      em.appendChild(E("b", null, AP.stage === "wait" ? "진행 중인 작업이 끝나면 바로 불러옵니다" : "전자결재에서 " + (AP.dept || "제조1-B팀") + " 결재 문서를 불러오고 있습니다"));
+      var ol = E("ol", "apsteps");
+      S.list.forEach(function (x, i) {
+        var li = E("li", i < S.cur ? "dn" : i === S.cur ? "on" : ""); li.appendChild(E("i", null, String(i + 1))); li.appendChild(E("span", null, x[1]));
+        var m = AP.marks && AP.marks[S.list[i + 1] && S.list[i + 1][0]];
+        li.appendChild(E("em", null, i < S.cur ? (m != null ? apSec(m - (AP.marks[x[0]] || 0)) : "완료") : i === S.cur ? "진행 중" : "대기"));
+        ol.appendChild(li);
+      });
+      em.appendChild(ol);
+      em.appendChild(E("p", null, "경과 " + apSec(AP.el) + " · 처음 한 번은 5초쯤, 그다음부터는 1초 안에 끝납니다."));
+      return em;
+    }
+    function progStrip() {
+      var S = apSteps(), d = E("div", "apstrip"), cur = S.cur >= 0 ? S.list[S.cur][1] : "다른 작업이 끝나기를 기다리는 중";
+      d.appendChild(E("span", "apbarx")); d.appendChild(E("b", null, "새로 불러오는 중입니다")); d.appendChild(E("span", null, cur + " · " + apSec(AP.el)));
+      return d;
+    }
     function load(refresh) {
       clearTimeout(polT0); if (closed0 || AP.up) return;
       agStatus().then(function () {
@@ -3577,9 +3607,9 @@
         if (!AG.ok) { draw(); polT0 = setTimeout(function () { load(false); }, 5000); return; }
         return agFetch("/approvals" + (refresh ? "?refresh=1" : "")).then(function (r) {
           if (!r || !("list" in r)) { AP.old = true; AP.busy = false; upCheck(true); return; }   // 예전 에이전트(1.5 전)는 목록을 못 받음 → 새 버전 안내
-          AP.old = false; AP.dept = r.dept || AP.dept; AP.busy = r.busy; AP.jobBusy = r.jobBusy; AP.err = r.err || ""; AP.login = !!r.login; AP.lmsg = r.loginMsg || "";
+          AP.old = false; AP.dept = r.dept || AP.dept; AP.stage = r.stage || ""; AP.marks = r.marks || {}; AP.withLogin = !!r.withLogin; AP.el = r.el || 0; AP.busy = r.busy; AP.jobBusy = r.jobBusy; AP.err = r.err || ""; AP.login = !!r.login; AP.lmsg = r.loginMsg || "";
           if (r.at && r.at !== AP.at) { AP.list = r.list || []; AP.at = r.at; try { localStorage.setItem("agApList", JSON.stringify({ list: AP.list, at: AP.at })); } catch (eS) {} }
-          draw(); polT0 = setTimeout(function () { load(!r.busy); }, r.busy ? 700 : 60000);   // 받는 중이면 0.7초마다 확인 · 다 받으면 열려 있는 동안 1분마다 새로 받음
+          draw(); polT0 = setTimeout(function () { load(!r.busy); }, r.busy ? 400 : 60000);   // 받는 중이면 0.7초마다 확인 · 다 받으면 열려 있는 동안 1분마다 새로 받음
         });
       }).catch(function () { draw(); });
     }
