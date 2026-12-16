@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.1.2 (2026-12-16)"
+VER = "1.1.3 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1180,6 +1180,53 @@ def already_running():
     return m.group(1) if m else "?"
 
 
+def self_maint():
+    """pythonw 런처로 켰을 때: 런처 · 아이콘을 새 것으로 맞추고, 바로가기 아이콘을 제조1-B 아이콘으로 바꿈 (한 번만)"""
+    launcher = os.environ.get("NB_LAUNCHER", "")
+    if os.name != "nt" or not launcher.lower().endswith(".pyw"):
+        return
+    import hashlib
+    import urllib.request
+    site = UPDATE_URL.rsplit("/", 1)[0] + "/"
+    try:
+        with urllib.request.urlopen(UPDATE_URL + "?t=%d" % time.time(), timeout=15) as r:
+            files = json.loads(r.read().decode("utf-8")).get("files", {})
+        for name, dest in (("launcher.pyw", Path(launcher)), ("agent.ico", BASE / "agent.ico")):
+            want = files.get(name)
+            if not want:
+                continue
+            try:
+                if dest.exists() and hashlib.sha256(dest.read_bytes()).hexdigest() == want:
+                    continue
+            except Exception:
+                pass
+            with urllib.request.urlopen(site + name + "?h=" + want[:12], timeout=20) as r:
+                b = r.read()
+            if hashlib.sha256(b).hexdigest() == want:
+                dest.write_bytes(b)
+                log("%s 새로 받음" % name)
+    except Exception as e:
+        log("런처 · 아이콘 확인 실패: %s" % e)
+    ico = BASE / "agent.ico"
+    flag = BASE / "icon_set.txt"
+    if not ico.exists() or (flag.exists() and flag.read_text("utf-8").strip() == str(ico)):
+        return
+    startup = Path(os.environ.get("APPDATA") or "") / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup" / "제조1-B 에이전트.lnk"
+    ps = ("$w=New-Object -ComObject WScript.Shell;$d=[Environment]::GetFolderPath('Desktop');"
+          "foreach($p in @('%s',(Join-Path $d '제조1-B 에이전트.lnk'))){if(Test-Path $p){$s=$w.CreateShortcut($p);$s.IconLocation='%s,0';$s.Save()}}"
+          % (str(startup).replace("'", "''"), str(ico).replace("'", "''")))
+    try:
+        r = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps], capture_output=True, text=True,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=60)
+        if r.returncode == 0:
+            flag.write_text(str(ico), "utf-8")
+            log("바로가기 아이콘을 제조1-B 아이콘으로 바꿨습니다.")
+        else:
+            log("바로가기 아이콘 바꾸기 실패: %s" % (r.stderr or r.stdout)[:300])
+    except Exception as e:
+        log("바로가기 아이콘 바꾸기 실패: %s" % e)
+
+
 def popup(text, title="제조1-B 에이전트", err=False, wait=False):
     """창이 따로 없는 프로그램이라 켜짐 · 오류를 윈도우 알림 창으로 보여 줌 (wait=False면 뒤에서 띄움)"""
     def show():
@@ -1223,6 +1270,7 @@ def main():
         return
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
+    threading.Thread(target=self_maint, daemon=True).start()
     log("제조1-B ERP 에이전트 %s 시작 (127.0.0.1:%d)" % (VER, PORT))
     (BASE / "console_link.txt").write_text(console_url(), "utf-8")
     if not quiet:   # 기본 브라우저(엣지 등)가 막힌 PC가 있어 브라우저 대신 윈도우 알림 창으로 알림
