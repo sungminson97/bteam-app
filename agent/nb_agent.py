@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.1.7 (2026-12-16)"
+VER = "1.1.8 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1190,8 +1190,10 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         if u.path == "/update":   # 앱의 '지금 새 버전으로' 버튼: 런처를 다시 켜서 새 코드로 바꿈 (작업 중이면 안 함)
             launcher = os.environ.get("NB_LAUNCHER", "")
-            if STATE["busy"]:
+            if STATE["busy"] and not STATE.get("needLogin"):   # 로그인만 기다리는 중이면 멈추고 바꿈 (ERP에 넣은 것이 없음)
                 return self._send(200, {"ok": False, "error": "작업 중에는 바꾸지 않습니다. 작업이 끝난 뒤 다시 누르면 됩니다."})
+            if STATE["busy"]:
+                STOP.set()
             if not launcher:
                 return self._send(200, {"ok": False, "error": "예전 방식으로 설치되어 자동으로 바꿀 수 없습니다. 설치 파일을 한 번 다시 실행하면 됩니다."})
             cmd = [sys.executable, launcher, "--quiet"] if launcher.lower().endswith((".pyw", ".py")) else [launcher, "--quiet"]
@@ -1402,7 +1404,7 @@ def main():
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
     threading.Thread(target=self_maint, daemon=True).start()
-    log("제조1-B ERP 에이전트 %s 시작 (127.0.0.1:%d)" % (VER, PORT))
+    log("1-B ERP 에이전트 %s 시작 (127.0.0.1:%d)" % (VER, PORT))
     (BASE / "console_link.txt").write_text(console_url(), "utf-8")
     if not quiet:   # 기본 브라우저(엣지 등)가 막힌 PC가 있어 브라우저 대신 윈도우 알림 창으로 알림
         popup("1-B ERP 에이전트가 켜졌습니다. (v%s)\n\n"

@@ -3529,7 +3529,7 @@
         vt.appendChild(E("b", oldV ? "w" : "g", oldV ? "새 버전(v" + vNew + ")이 있습니다" : vNew ? "최신 버전" : "버전 확인 중"));
         if (s && s.login != null) vt.appendChild(D.createTextNode(s.login ? " · ERP 로그인됨" : " · ERP 로그인 필요"));
       } else vt.textContent = AG.ok === false ? (AG.perm === "prompt" ? "에이전트 연결 전" : AG.perm === "denied" ? "크롬에서 연결이 막혀 있습니다" : "에이전트가 꺼져 있습니다") : AG.perm === "prompt" ? "에이전트 연결 전" : "에이전트 연결 확인 중입니다";
-      upb.style.display = oldV && !(s && s.busy) ? "" : "none";
+      upb.style.display = oldV && !(s && s.busy && !s.needLogin) ? "" : "none";   // 로그인만 기다리는 중이면 바꿀 수 있음
     }
     function tabsDraw(j) {
       var n = ((AG.st && AG.st.logs) || []).length, names = ["신청", "워크플로우", "기록 " + n];
