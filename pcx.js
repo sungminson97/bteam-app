@@ -3364,7 +3364,7 @@
    *  이 PC에 켜 둔 '제조1-B 에이전트'(127.0.0.1:47615)가 전용 크롬에서 ERP를 직접 처리
    *  ERP 근태신청 → 휴가신청서 입력 → 일수산정 · 잔여 연차 확인 → ERP 결재상신(자동) → 결재 양식 제목 · 결재선 · 수신및참조 → 마지막 상신은 직접
    *  서버(구글) 요청 없음 · ERP 화면은 이 PC 안에서만 오감 · 에이전트가 꺼져 있으면 설치 · 실행 안내 */
-  var AG_PORT = 47615, AG_EXE = "https://github.com/sungminson97/bteam-app/releases/download/agent-latest/NB_Agent.exe";
+  var AG_PORT = 47615, AG_EXE = "https://sungminson97.github.io/bteam-app/agent/NB_Agent_Setup.zip";
   var AG_TYPES = [["연차", 1, "연차"], ["오전반차", .5, "오전반차"], ["오후반차", .5, "오후반차"], ["오전반반차", .25, "오전반반차"], ["오후반반차", .25, "오후반반차"], ["공가", 1, "공가"]];
   var AG_WHO = ["손성민"];   // 지금은 개발자만 메뉴가 보임 — 팀에 펼칠 때 여기에 이름을 더하거나 모두로 바꿈
   function agOk() { return AG_WHO.indexOf(String(myName() || "").replace(/\s+/g, "")) >= 0; }
@@ -3506,8 +3506,8 @@
       if (AG.ok === false) {   // 에이전트 없음 · 꺼짐
         wst.textContent = "연결 안 됨"; wst.className = "agws r"; view.classList.add("idle");
         view.appendChild(E("h4", null, "에이전트를 켜야 합니다"));
-        view.appendChild(E("p", null, "ERP 입력은 이 PC에서 돌아가는 제조1-B 에이전트가 합니다. 처음 한 번 설치 파일을 실행하면 다음부터는 PC를 켤 때 자동으로 켜집니다."));
-        view.appendChild(E("small", null, "이미 설치했으면 바탕화면의 제조1-B 에이전트를 실행합니다 · 크롬이 로컬 네트워크 접근을 물으면 허용합니다"));
+        view.appendChild(E("p", null, "ERP 입력은 이 PC에서 돌아가는 제조1-B 에이전트가 합니다. 설치 파일을 받아 압축을 풀고 '제조1-B 에이전트 설치'를 한 번 실행하면 다음부터는 PC를 켤 때 자동으로 켜집니다."));
+        view.appendChild(E("small", null, "이미 설치했으면 바탕화면의 제조1-B 에이전트를 실행합니다 · 설치는 처음 한 번만 합니다"));
         var bw = E("div", "agbtns"), a1 = E("a", "pcbtn pri agrun", "설치 파일 받기"); a1.href = AG_EXE; a1.target = "_blank"; a1.rel = "noopener"; bw.appendChild(a1);
         var rc = E("button", "pcbtn agrun2", "다시 연결"); rc.type = "button"; rc.onclick = function () { AG.ok = null; flowDraw(); poll(); }; bw.appendChild(rc); view.appendChild(bw);
         histDraw(); return;

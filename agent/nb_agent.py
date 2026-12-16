@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.1.1 (2026-12-16)"
+VER = "1.1.2 (2026-12-16)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1132,7 +1132,7 @@ class H(BaseHTTPRequestHandler):
 
 
 def update_loop():
-    """exe(런처)로 켰을 때만: 3시간마다 새 버전 확인 → 작업이 없을 때 런처를 다시 켜서 새 코드로 바꿈"""
+    """런처(pythonw · exe)로 켰을 때만: 3시간마다 새 버전 확인 → 작업이 없을 때 런처를 다시 켜서 새 코드로 바꿈"""
     launcher = os.environ.get("NB_LAUNCHER")
     if not launcher:
         return
@@ -1144,7 +1144,8 @@ def update_loop():
                 v = json.loads(r.read().decode("utf-8")).get("ver")
             if v and v != VER and not STATE["busy"]:
                 log("새 버전 %s으로 바꿉니다." % v)
-                subprocess.Popen([launcher, "--quiet"], creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+                cmd = [sys.executable, launcher, "--quiet"] if launcher.lower().endswith((".pyw", ".py")) else [launcher, "--quiet"]   # pythonw 런처 · exe 런처 둘 다
+                subprocess.Popen(cmd, creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
                 time.sleep(1)
                 os._exit(0)
         except Exception:
