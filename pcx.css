@@ -3689,3 +3689,16 @@ html.pcx #ncrt .hpk>div.nsk:hover,html.pcx #ncrt .hpk>div.nsk:focus-visible{bord
 html.pcx #ncrt .hptb td.nsc:hover,html.pcx #ncrt .hptb td.nsc:focus-visible{outline:2px solid var(--pcacc);outline-offset:-2px}
 html.pcx #ncrt .nsvt tr.nsrow:hover td,html.pcx #ncrt .nsvt tr.nsrow:focus-visible td{background:var(--pchl);outline:none}
 html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
+/* 에이전트 연차 신청 (2026-12-16 · PC 에이전트 방식): 실시간 화면 · 시험 체크 · 진행 기록 2칸 */
+#pcotm .agscr{margin:0 0 10px;border-radius:12px;overflow:hidden;border:1px solid var(--pcline2);background:#0f172a;min-height:120px}
+#pcotm .agscr img{display:block;width:100%;height:auto}
+#pcotm .agscr img:not([src]){display:none}
+#pcotm .agtest{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12px;color:var(--pcsub);cursor:pointer}
+#pcotm .agtest input{width:15px;height:15px;accent-color:var(--pcacc);margin:0}
+#pcotm a.agrun{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;padding:0 18px;box-sizing:border-box}
+#pcotm .aglog>div{grid-template-columns:62px 1fr}
+#pcotm .aglog>div p{margin:0;color:var(--pcink)}
+#pcotm .fmf a.otext{text-decoration:none}
+#pcotm .agbtns{display:flex;gap:8px;justify-content:center;align-items:center;margin-top:4px}
+#pcotm .agbtns .agrun{margin:0}
+#pcotm .agbtns .agrun2{height:42px;padding:0 18px;flex:none}

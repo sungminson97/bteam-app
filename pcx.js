@@ -391,7 +391,7 @@
   /* ───────── 4) 앱 틀: 왼쪽 메뉴 · 위 줄 ───────── */
   var NAV = [["오늘 작업", [["home", "대시보드"], [0, "금일"], [1, "명일"], [2, "업로드"]]], ["근태", [[3, "근무시간"], [4, "연차 현황"]]],
     ["장비", [[5, "장비통계"], [11, "배치도"], [12, "PJ 전환"], [6, "입출하 일정"], [13, "FT"], ["ven", "업체 현황"], [14, "나인벨 지원"]]],
-    ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"], [15, "재발방지 대책서"]]], ["Ai_Sheet", [["nia", "NIA(니아)"]]], ["에이전트", [["wr", "주간 업무 보고"]]]];   // 2026-12-08 연차 신청 빼고 주간 업무 보고 (팀장님 · 손성민만 보임)   // 2026-12-05 Ai_Sheet · 니아: 새 창으로 엶   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
+    ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"], [15, "재발방지 대책서"]]], ["Ai_Sheet", [["nia", "NIA(니아)"]]], ["에이전트", [["wr", "주간 업무 보고"], ["agl", "연차 신청"]]]];   // 2026-12-16 연차 신청: PC 에이전트 방식으로 다시 넣음 (지금은 개발자만 보임 · AG_WHO)   // 2026-12-08 연차 신청 빼고 주간 업무 보고 (팀장님 · 손성민만 보임)   // 2026-12-05 Ai_Sheet · 니아: 새 창으로 엶   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
   var NAME = {}; NAV.forEach(function (g) { g[1].forEach(function (x) { NAME[x[0]] = x[1]; }); });
   var rail = E("nav"); rail.id = "pcrail"; rail.setAttribute("aria-label", "메뉴");
   var br = E("div", "br"); br.innerHTML = '<img src="logo_dark.png" alt="NINEBELL"><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span>'; rail.appendChild(br);
@@ -448,7 +448,8 @@
     var t = $("ttlbtn"); if (t) { var sm = q("small", t); t.firstChild.nodeValue = (vn ? "업체 현황" : srch ? "장비 검색" : (NAME[k] || "제조1-B")); if (sm) t.appendChild(sm); }
     if (HM.on && window.store && bS(store[0]) && !bS(store[0]).error) { try { $("upd").textContent = updTxt(bS(store[0]), "dash"); } catch (e) {} }
     try { var hOn = helpOk(); qa('.nv[data-k="14"]', rail).forEach(function (b) { b.style.display = hOn ? "" : "none"; }); } catch (eH) {}   // 🤝 나인벨 지원: B팀만
-    try { var wOn = wrOk(); qa('.nv[data-k="wr"]', rail).forEach(function (b) { b.style.display = wOn ? "" : "none"; var gp = b.previousElementSibling; if (gp && gp.classList.contains("gp") && !b.classList.contains("fv")) gp.style.display = wOn ? "" : "none"; }); } catch (eW) {}   // 📝 주간 업무 보고: 팀장님 · 손성민만
+    try { var wOn = wrOk(); qa('.nv[data-k="wr"]', rail).forEach(function (b) { b.style.display = wOn ? "" : "none"; var gp = b.previousElementSibling; if (gp && gp.classList.contains("gp") && !b.classList.contains("fv")) gp.style.display = wOn ? "" : "none"; }); } catch (eW) {}
+    try { var aOn = agOk(); qa('.nv[data-k="agl"]', rail).forEach(function (b) { b.style.display = aOn ? "" : "none"; }); } catch (eA) {}   // 연차 신청 에이전트: AG_WHO만   // 📝 주간 업무 보고: 팀장님 · 손성민만
     var nm = myName(); D.getElementById("pcme").textContent = nm ? pnm(nm) : "이름 미선택";
     var lv = ""; try { lv = adminOn() ? "관리자 모드" : sget("editPin") ? "편집 권한" : "보기"; } catch (e) {}
     D.getElementById("pcmesub").textContent = lv + " · " + (keep() ? "이 PC 기억" : "창을 닫으면 로그아웃");
@@ -3359,38 +3360,51 @@
     xb.onclick = function () { close(); }; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
   }
 
-  /* ───────── 에이전트 · 연차 신청 (2026-12-02) ─────────
-   *  앱에서 휴가 종류 · 기간 · 사유만 정함 → ERP 근태신청에서 즐겨찾기 버튼 한 번: 휴가신청서 입력 · 일수산정
-   *  → [직접] 결재상신 → 결재 양식에서 즐겨찾기 한 번: 제목 · 결재선 · 수신및참조 → [직접] 상신
-   *  진행 단계는 ERP · 결재 양식 창에서 이 창으로 실시간으로 알려 옴 · 서버 요청 없음 (연차 현황은 폰에 있는 자료) */
-  var AG_URL = "https://erp.ninebell.co.kr/HR/PAMAAH00100";
+  /* ───────── 에이전트 · 연차 신청 (2026-12-16 · PC 대기 프로그램 방식) ─────────
+   *  이 PC에 켜 둔 '제조1-B 에이전트'(127.0.0.1:47615)가 전용 크롬에서 ERP를 직접 처리
+   *  ERP 근태신청 → 휴가신청서 입력 → 일수산정 · 잔여 연차 확인 → ERP 결재상신(자동) → 결재 양식 제목 · 결재선 · 수신및참조 → 마지막 상신은 직접
+   *  서버(구글) 요청 없음 · ERP 화면은 이 PC 안에서만 오감 · 에이전트가 꺼져 있으면 설치 · 실행 안내 */
+  var AG_PORT = 47615, AG_EXE = "https://github.com/sungminson97/bteam-app/releases/download/agent-latest/NB_Agent.exe";
   var AG_TYPES = [["연차", 1, "연차"], ["오전반차", .5, "오전반차"], ["오후반차", .5, "오후반차"], ["오전반반차", .25, "오전반반차"], ["오후반반차", .25, "오후반반차"], ["공가", 1, "공가"]];
-  var AG_STEPS = [["접속", "ERP 근태신청 화면 확인", "에이전트"], ["신청서 열기", "휴가신청서 신청", "에이전트"], ["입력", "휴가 종류 · 기간 · 사유", "에이전트"], ["일수 확인 · 결재상신", "일수산정 · 잔여 연차 비교 후 결재상신", "에이전트"], ["결재 양식", "양식 창에서 즐겨찾기 → 제목 · 결재선 · 수신및참조", "즐겨찾기"], ["확인 · 상신", "본문 · 결재선 확인 후 상신", "직접"]];
-  var AG = { log: [], live: null };
-  try { AG.log = JSON.parse(localStorage.getItem("agLeaveLog") || "[]") || []; } catch (e) {}
-  function agSave() { try { localStorage.setItem("agLeaveLog", JSON.stringify(AG.log.slice(0, 20))); } catch (e) {} }
+  var AG_WHO = ["손성민"];   // 지금은 개발자만 메뉴가 보임 — 팀에 펼칠 때 여기에 이름을 더하거나 모두로 바꿈
+  function agOk() { return AG_WHO.indexOf(String(myName() || "").replace(/\s+/g, "")) >= 0; }
+  var AG = { log: [], live: null, tok: "", ok: null, st: null, ver: "" };
+  try { AG.log = JSON.parse(localStorage.getItem("agLeaveLog2") || "[]") || []; } catch (e) {}
+  try { AG.tok = localStorage.getItem("agTok") || ""; } catch (e) {}
+  function agSave() { try { localStorage.setItem("agLeaveLog2", JSON.stringify(AG.log.slice(0, 20))); } catch (e) {} }
   function agDot(k) { return k.slice(0, 4) + "." + k.slice(5, 7) + "." + k.slice(8, 10); }
   function agWork(a, b) { var n = 0, k = a; for (var i = 0; i < 60 && k <= b; i++) { if (!otOff(k)) n++; k = addY(k, 1); } return n; }
   function agTitle(t, a, b) { var full = t === "연차" || t === "공가"; return "[연차신청서] " + agDot(a) + (full && b && b !== a ? " ~ " + agDot(b) : "") + " " + (t === "공가" ? "연차" : t) + "를 신청 합니다" + (t === "공가" ? " (공가)" : ""); }
   function agMine() { try { var d = window.LV && LV.data, me = myName(); return d && d.people ? d.people.filter(function (p) { return p.name === me; })[0] || null : null; } catch (e) { return null; } }
   function agMates(a, b) { var out = {}; try { var m = lvcDays(LV.data || {}), me = myName(), k = a; for (var i = 0; i < 60 && k <= b; i++) { (m[k] || []).forEach(function (x) { if (x.n !== me) (out[x.n] = out[x.n] || []).push(md(k)); }); k = addY(k, 1); } } catch (e) {} return out; }
   function agNextWork() { var k = addY(todayY(), 1); for (var i = 0; i < 14 && otOff(k); i++) k = addY(k, 1); return k; }
-  window.addEventListener("message", function (e) {   // ERP · 결재 양식 창에서 오는 진행 소식
-    if (!/^https:\/\/(uc|erp)\.ninebell\.co\.kr$/.test(e.origin) || !e.data || e.data.nb !== "prog") return;
-    var r = AG.log.filter(function (x) { return x.id === e.data.id; })[0]; if (!r) return;
-    r.ev = r.ev || []; var lst = r.ev[r.ev.length - 1];
-    if (!lst || lst.step !== e.data.step || lst.st !== e.data.st || (e.data.note && lst.note !== e.data.note)) r.ev.push({ t: Date.now(), step: e.data.step, st: e.data.st, note: e.data.note || AG_STEPS[e.data.step][1] }); if (r.ev.length > 30) r.ev = r.ev.slice(-30);
-    r.step = e.data.step; r.st = e.data.st; r.note = e.data.note || (e.data.st === "run" ? AG_STEPS[e.data.step][1] + " 중입니다." : r.note || ""); if (e.data.days != null) r.days = e.data.days; if (e.data.left != null) r.left = e.data.left; r.up = Date.now();
-    agSave(); if (AG.draw) AG.draw();
-  });
+  function agUrl(p) { return "http://127.0.0.1:" + AG_PORT + p + (p.indexOf("?") < 0 ? "?" : "&") + "k=" + encodeURIComponent(AG.tok); }
+  function agFetch(p, opt) { return fetch(agUrl(p), Object.assign({ cache: "no-store" }, opt || {})).then(function (r) { if (r.status === 401) { AG.tok = ""; throw new Error("tok"); } return r.json(); }); }
+  function agPair() {   // 이 PC의 에이전트에서 연결 열쇠 받기 (제조1-B 주소에서만 받을 수 있음)
+    return fetch("http://127.0.0.1:" + AG_PORT + "/pair", { cache: "no-store" }).then(function (r) { return r.json(); })
+      .then(function (j) { if (!j || !j.token) throw new Error("x"); AG.tok = j.token; AG.ver = j.ver || ""; try { localStorage.setItem("agTok", AG.tok); } catch (e) {} return true; });
+  }
+  function agStatus() {
+    var go = AG.tok ? agFetch("/status") : agPair().then(function () { return agFetch("/status"); });
+    return go.catch(function (e) { if (String(e && e.message) === "tok") return agPair().then(function () { return agFetch("/status"); }); throw e; })
+      .then(function (s) { AG.ok = true; AG.st = s; AG.ver = s.ver || AG.ver; agTrack(s); return s; })
+      .catch(function () { AG.ok = false; AG.st = null; return null; });
+  }
+  function agTrack(s) {   // 최근 실행 기록 (이 PC에만)
+    var j = s && s.job; if (!j || j.kind !== "leave") return;
+    var r = AG.log.filter(function (x) { return x.id === j.id; })[0];
+    if (!r) { r = { id: j.id, at: j.id, title: j.title }; AG.log.unshift(r); }
+    var ch = r.state !== j.state || r.i !== j.i; r.state = j.state; r.i = j.i; r.n = j.steps.length; r.msg = j.msg || ""; r.title = j.title;
+    if (ch) agSave();
+  }
   function agOpen() {
     var me = myName(); if (!me) { toast("이름을 먼저 골라야 합니다", true); return; }
     var old = D.getElementById("pcotm"); if (old) old.parentNode.removeChild(old);
-    var S = { t: "연차", a: agNextWork(), b: "", why: "", title: "", tEdit: false };
+    var S = { t: "연차", a: agNextWork(), b: "", why: "", title: "", tEdit: false, test: false };
     var lead = LEADERS.indexOf(me) >= 0, line = (lead ? [me] : [me, "고현우"]).concat(["천래경", "최동원"]);
     var ov = E("div", "ag"); ov.id = "pcotm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "에이전트 연차 신청"); ov.appendChild(bx);
     var hd = E("div", "fmh"), ht = E("div"); ht.appendChild(E("span", "cap", "에이전트")); ht.appendChild(E("h3", null, "연차 신청"));
-    ht.appendChild(E("p", null, "휴가 종류와 기간만 정하면 ERP 근태신청 입력부터 결재상신, 결재 양식까지 순서대로 채웁니다. 상신만 직접 확인한 뒤 누릅니다.")); hd.appendChild(ht);
+    ht.appendChild(E("p", null, "휴가 종류와 기간만 정하면 이 PC의 에이전트가 ERP 근태신청부터 결재상신, 결재 양식까지 채웁니다. 마지막 상신만 직접 확인한 뒤 누릅니다.")); hd.appendChild(ht);
     var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
     var body = E("div", "otb"), L = E("div", "otl"), R = E("div", "otr agr"); body.appendChild(L); body.appendChild(R); bx.appendChild(body);
     // 1) 휴가 종류
@@ -3406,25 +3420,27 @@
     var s3 = E("section", "ots"); s3.appendChild(E("h4", null, "잔여 연차 · 같은 날 연차")); var kp = E("div", "agk"), mates = E("div", "agm"); s3.appendChild(kp); s3.appendChild(mates); L.appendChild(s3);
     // 4) 사유 · 제목
     var s4 = E("section", "ots"); s4.appendChild(E("h4", null, "신청 사유"));
-    var win = E("input", "otin wide"); win.type = "text"; win.maxLength = 60; win.placeholder = "개인 사유"; s4.appendChild(win);
+    var win = E("input", "otin wide"); win.type = "text"; win.maxLength = 60; win.placeholder = "개인사유"; s4.appendChild(win);
     s4.appendChild(E("h4", "agh2", "결재 제목")); var tin = E("input", "otin wide"); tin.type = "text"; tin.maxLength = 80; s4.appendChild(tin);
     s4.appendChild(E("p", "otnote", "제목은 지난 신청서와 같은 형식으로 만듭니다. 직접 고칠 수 있습니다.")); L.appendChild(s4);
     // 5) 결재선
     var s5 = E("section", "ots"); s5.appendChild(E("h4", null, "결재선"));
     var lw = E("div", "otln"); line.forEach(function (n, i) { lw.appendChild(E("span", i === 0 ? "me" : "", pnm(n))); }); s5.appendChild(lw);
-    var dl = E("dl", "otdl"); [["수신 및 참조", "양식 기본값 + 인사/기획팀 · 제조본부"]].forEach(function (x) { dl.appendChild(E("dt", null, x[0])); dl.appendChild(E("dd", null, x[1])); }); s5.appendChild(dl);
-    s5.appendChild(E("p", "otnote", "결재 양식에서 결재선 순서를 이대로 맞추고 수신 및 참조를 더합니다.")); L.appendChild(s5);
-    // 오른쪽: 진행 순서 · 내역
-    //   진행 화면: 브라우저 창 모양 (주소줄 · 상태) 안에 ERP · 결재 양식에서 일어나는 일을 단계마다 실시간으로 보여 줌
+    var dl = E("dl", "otdl"); [["합의", "없음"], ["수신 및 참조", "남희곤 · 황정하 (양식 기본값) + 제조본부"]].forEach(function (x) { dl.appendChild(E("dt", null, x[0])); dl.appendChild(E("dd", null, x[1])); }); s5.appendChild(dl);
+    s5.appendChild(E("p", "otnote", "결재 양식에서 결재선을 이 순서로 맞추고 제조본부를 수신 및 참조에 더합니다.")); L.appendChild(s5);
+    // 오른쪽: 실시간 화면 · 진행 단계 · 최근 실행
     var rh = E("div", "otrh"); rh.appendChild(E("span", null, "신청 제목")); var rt = E("b", "ottl"); rh.appendChild(rt); R.appendChild(rh);
     var rb = E("div", "agrb"), win2 = E("div", "agw"), wbar = E("div", "agwb"), wurl = E("span", "agwu"), wst = E("em", "agws"), view = E("div", "agwv");
     wbar.appendChild(wurl); wbar.appendChild(wst); win2.appendChild(wbar); win2.appendChild(view); rb.appendChild(win2);
     var hist = E("div", "agh"); rb.appendChild(hist); R.appendChild(rb);
     var go = E("button", "pcbtn pri otgo agrun", "실행"); go.type = "button";
+    var tst = E("label", "agtest"), tcb = E("input"); tcb.type = "checkbox"; tst.appendChild(tcb); tst.appendChild(E("span", null, "시험만 해 보기 · 일수산정까지 하고 취소로 닫습니다 (저장 안 함)"));
+    tcb.onchange = function () { S.test = tcb.checked; go.textContent = S.test ? "시험 실행" : "실행"; };
     // 아래
     var ft = E("div", "fmf ot"), tip = E("p", "agtip"); ft.appendChild(tip); ft.appendChild(E("span", "sp"));
-    var bm = E("button", "otext", otBmOk() ? "자동 입력 버튼 다시 만들기" : "자동 입력 버튼 만들기 (처음 한 번만)"); bm.type = "button"; bm.onclick = function () { otBmGuide(); }; ft.appendChild(bm); bx.appendChild(ft);
+    var dl2 = E("a", "otext", "에이전트 설치 파일 받기"); dl2.href = AG_EXE; dl2.target = "_blank"; dl2.rel = "noopener"; ft.appendChild(dl2); bx.appendChild(ft);
     function half() { return AG_TYPES.filter(function (o) { return o[0] === S.t; })[0][1] < 1; }
+    var shotT = 0, shotImg = null, polT = 0, closed = false;
     function draw() {
       if (half()) S.b = S.a; if (!S.b || S.b < S.a) S.b = S.a;
       da.value = S.a; db.value = S.b; db.disabled = half(); db.classList.toggle("off", half()); dsh.style.opacity = half() ? ".35" : "";
@@ -3434,94 +3450,120 @@
       var off = otOff(S.a) || otOff(S.b);
       dtag.textContent = days === 0 ? "쉬는 날입니다" : (S.a === S.b ? otDw(S.a) + "요일 · " : "평일 ") + fnumA(days) + "일" + (off && days ? " · 주말 · 휴일 빼고 셈" : "");
       dtag.className = "ottag " + (days === 0 ? "r" : "g");
-      // 잔여
       var p = agMine(), rem = p && p.remain != null && p.remain !== "" ? +p.remain : null; kp.innerHTML = "";
       var c1 = E("div"); c1.appendChild(E("span", null, "지금 잔여")); c1.appendChild(E("b", null, rem == null ? "-" : fnumA(rem))); c1.appendChild(E("small", null, rem == null ? "연차 현황을 연 뒤 보입니다" : "일 · 앱 연차 현황 기준")); kp.appendChild(c1);
       var c2 = E("div", rem != null && rem - cut < 0 ? "r" : ""); c2.appendChild(E("span", null, "이번 신청")); c2.appendChild(E("b", null, fnumA(cut))); c2.appendChild(E("small", null, S.t === "공가" ? "일 · 공가는 차감 없음" : "일 차감")); kp.appendChild(c2);
-      var c3 = E("div", rem != null && rem - cut < 0 ? "r" : "g"); c3.appendChild(E("span", null, "신청 후")); c3.appendChild(E("b", null, rem == null ? "-" : fnumA(Math.round((rem - cut) * 100) / 100))); c3.appendChild(E("small", null, rem != null && rem - cut < 0 ? "일 · 잔여보다 많습니다" : "일 · ERP에서 다시 확인")); kp.appendChild(c3);
+      var c3 = E("div", rem != null && rem - cut < 0 ? "r" : "g"); c3.appendChild(E("span", null, "신청 후")); c3.appendChild(E("b", null, rem == null ? "-" : fnumA(Math.round((rem - cut) * 100) / 100))); c3.appendChild(E("small", null, rem != null && rem - cut < 0 ? "일 · 잔여보다 많습니다" : "일 · ERP 잔여로 다시 확인")); kp.appendChild(c3);
       var mt = agMates(S.a, S.b), mk = Object.keys(mt); mates.innerHTML = "";
       if (!mk.length) mates.appendChild(E("p", "otnote", "같은 날 연차를 쓰는 팀원이 없습니다."));
       else mk.forEach(function (n) { var c = E("span"); c.appendChild(E("b", null, pnm(n))); c.appendChild(D.createTextNode(" " + mt[n].join(", "))); mates.appendChild(c); });
       if (!S.tEdit) { S.title = agTitle(S.t, S.a, S.b); tin.value = S.title; }
       rt.textContent = S.title;
-      go.disabled = days === 0; go.title = days === 0 ? "쉬는 날은 신청하지 않습니다" : "";
-      tip.textContent = otBmOk() ? "ERP에서 즐겨찾기의 제조1-B 자동 입력을 바로 눌러도 에이전트 화면이 열립니다. 상신은 직접 누릅니다." : "처음 한 번은 자동 입력 버튼을 즐겨찾기에 만들어 둡니다.";
+      go.disabled = days === 0 || !AG.ok || !!(AG.st && AG.st.busy); go.title = days === 0 ? "쉬는 날은 신청하지 않습니다" : "";
       flowDraw();
     }
     function hm(t) { var d = new Date(t); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2); }
-    var TAG = { done: "완료", run: "진행 중", wait: "확인 필요", bad: "멈춤" };
+    var TAG = { done: "완료", running: "진행 중", error: "멈춤", stopped: "중지" };
     function flowDraw() {
-      var lv = AG.live ? AG.log.filter(function (x) { return x.id === AG.live; })[0] : null;
-      view.innerHTML = ""; view.className = "agwv";
-      var stp = lv && lv.step != null ? lv.step : -1, st = lv ? lv.st || "" : "";
-      wurl.textContent = stp >= 4 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
-      var fin = lv && stp >= 5 && st !== "bad";
-      wst.textContent = !lv ? "대기" : fin ? "상신 대기" : st === "bad" ? "멈춤" : st === "wait" ? "확인 필요" : "진행 중";
-      wst.className = "agws " + (!lv ? "" : fin ? "g" : st === "bad" ? "r" : st === "wait" ? "w" : "b");
-      if (!lv) {   // 실행 전
+      var s = AG.st, j = s && s.job && s.job.kind === "leave" && (!AG.live || s.job.id === AG.live) ? s.job : null;
+      if (j && !AG.live && j.state !== "running") j = null;   // 창을 새로 열면 지난 작업 대신 실행 화면부터
+      view.innerHTML = ""; view.className = "agwv"; shotImg = null;
+      var gwOn = j && j.i >= 5;
+      wurl.textContent = gwOn ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
+      tip.textContent = AG.ok ? "에이전트 연결됨 · v" + String(AG.ver).split(" ")[0] + (s && s.login === false ? " · 에이전트 크롬 창에서 ERP 로그인이 필요합니다" : s && s.login ? " · ERP 로그인됨" : "") : AG.ok === false ? "이 PC에서 에이전트가 켜져 있지 않습니다." : "에이전트 연결 확인 중입니다.";
+      if (AG.ok === false) {   // 에이전트 없음 · 꺼짐
+        wst.textContent = "연결 안 됨"; wst.className = "agws r"; view.classList.add("idle");
+        view.appendChild(E("h4", null, "에이전트를 켜야 합니다"));
+        view.appendChild(E("p", null, "ERP 입력은 이 PC에서 돌아가는 제조1-B 에이전트가 합니다. 처음 한 번 설치 파일을 실행하면 다음부터는 PC를 켤 때 자동으로 켜집니다."));
+        view.appendChild(E("small", null, "이미 설치했으면 바탕화면의 제조1-B 에이전트를 실행합니다 · 크롬이 로컬 네트워크 접근을 물으면 허용합니다"));
+        var bw = E("div", "agbtns"), a1 = E("a", "pcbtn pri agrun", "설치 파일 받기"); a1.href = AG_EXE; a1.target = "_blank"; a1.rel = "noopener"; bw.appendChild(a1);
+        var rc = E("button", "pcbtn agrun2", "다시 연결"); rc.type = "button"; rc.onclick = function () { AG.ok = null; flowDraw(); poll(); }; bw.appendChild(rc); view.appendChild(bw);
+        histDraw(); return;
+      }
+      if (!j) {   // 실행 전
+        wst.textContent = AG.ok ? (s && s.busy ? "다른 작업 중" : "대기") : "확인 중"; wst.className = "agws" + (AG.ok ? "" : "");
         view.classList.add("idle");
         view.appendChild(E("h4", null, "에이전트 실행"));
-        view.appendChild(E("p", null, "ERP 근태신청을 새 탭으로 열고 휴가신청서 입력부터 결재 양식까지 단계별로 진행합니다."));
-        view.appendChild(E("small", null, "약 1분 · 직접 누르는 곳은 즐겨찾기 2번(ERP · 결재 양식)과 마지막 상신입니다"));
-        view.appendChild(go); return;
+        view.appendChild(E("p", null, "에이전트가 ERP 근태신청에서 휴가신청서를 채우고 일수산정 · 잔여 연차를 확인한 뒤 결재상신까지 누릅니다. 결재 양식에는 제목 · 결재선 · 제조본부를 넣어 둡니다."));
+        view.appendChild(E("small", null, "약 30초 · 마지막 상신만 결재 양식 창에서 직접 누릅니다"));
+        view.appendChild(go); view.appendChild(tst); histDraw(); return;
       }
-      // 지금 단계
-      var cur = AG_STEPS[Math.max(0, stp)], hd = E("div", "agcur " + (fin ? "g" : st));
-      hd.appendChild(E("span", null, (Math.max(0, stp) + 1) + " / " + AG_STEPS.length + " · " + (fin ? "에이전트 할 일 끝" : TAG[st] || "진행 중")));
-      hd.appendChild(E("b", null, fin ? "상신만 남았습니다" : cur[0]));
-      hd.appendChild(E("p", null, lv.note || ""));
+      var run = j.state === "running", fin = j.state === "done";
+      wst.textContent = run ? "진행 중" : fin ? (/^\[시험\]/.test(j.title) ? "시험 완료" : "상신 대기") : TAG[j.state] || j.state;
+      wst.className = "agws " + (run ? "b" : fin ? "g" : "r");
+      var notes = (j.result && j.result.notes) || [];
+      var cur = E("div", "agcur " + (run ? "" : fin ? (notes.length ? "wait" : "g") : "bad"));
+      cur.appendChild(E("span", null, (Math.min(j.i, j.steps.length - 1) + 1) + " / " + j.steps.length + " · " + (TAG[j.state] || "")));
+      cur.appendChild(E("b", null, run ? j.steps[j.i] : fin ? (/^\[시험\]/.test(j.title) ? "시험을 마쳤습니다" : "상신만 남았습니다") : "멈췄습니다"));
+      var bal = j.result && j.result.balance, info = [];
+      if (bal && bal.left != null) info.push("ERP 잔여 연차 " + fnumA(bal.left) + "일");
+      if (j.result && j.result.days != null) info.push("일수산정 " + fnumA(j.result.days) + "일");
+      cur.appendChild(E("p", null, (run ? (j.sub || "") : j.msg || "") + (info.length ? (run && !j.sub ? "" : " · ") + info.join(" · ") : "")));
       var acts = E("div", "agact");
-      if (stp <= 0 && st !== "done") { var re = E("button", "pcbtn", "ERP 탭 다시 열기"); re.type = "button"; re.onclick = function () { var p0 = otPay && otPay.id === lv.id ? otPay : null; if (!p0) { toast("새로 실행해야 합니다", true); return; } try { window.open(AG_URL, "NBP1" + JSON.stringify(p0)); } catch (eW) {} }; acts.appendChild(re); }
-      var nw = E("button", "pcbtn", "새로 실행"); nw.type = "button"; nw.onclick = function () { AG.live = null; flowDraw(); }; acts.appendChild(nw);
-      hd.appendChild(acts); view.appendChild(hd);
-      // 단계 줄
+      if (run) { var sb = E("button", "pcbtn", "작업 중지"); sb.type = "button"; sb.onclick = function () { agFetch("/stop").then(poll).catch(function () {}); }; acts.appendChild(sb); }
+      var wb = E("button", "pcbtn", "에이전트 크롬 창 앞으로"); wb.type = "button"; wb.onclick = function () { agFetch("/window?show=1").catch(function () {}); }; acts.appendChild(wb);
+      if (!run) { var nw = E("button", "pcbtn", "새로 실행"); nw.type = "button"; nw.onclick = function () { AG.live = null; flowDraw(); }; acts.appendChild(nw); }
+      cur.appendChild(acts); view.appendChild(cur);
+      // 실시간 화면 (이 PC 안에서만)
+      var sc = E("div", "agscr"); shotImg = E("img"); shotImg.alt = "에이전트 작업 화면"; sc.appendChild(shotImg); view.appendChild(sc); shot(true);
+      // 단계
       var ol = E("ol", "agf");
-      AG_STEPS.forEach(function (s0, i) {
-        var stt = i < stp ? "done" : i === stp ? st || "run" : "";
+      j.steps.forEach(function (s0, i) {
+        var stt = fin || i < j.i ? "done" : i === j.i ? (run ? "run" : "bad") : "";
         var li = E("li", stt); li.appendChild(E("i", null, String(i + 1)));
-        var t = E("div"); t.appendChild(E("b", null, s0[0])); t.appendChild(E("span", null, s0[1])); li.appendChild(t);
-        li.appendChild(E("em", s0[2] !== "에이전트" && !stt ? "me" : "", TAG[stt] || s0[2])); ol.appendChild(li);
+        var t = E("div"); t.appendChild(E("b", null, s0)); if (stt === "run" && j.sub) t.appendChild(E("span", null, j.sub)); li.appendChild(t);
+        li.appendChild(E("em", /직접/.test(s0) && !stt ? "me" : "", stt === "done" ? (j.times[i] != null ? j.times[i] + "초" : "완료") : stt === "run" ? "진행 중" : stt === "bad" ? "멈춤" : /직접/.test(s0) ? "직접" : "에이전트")); ol.appendChild(li);
       });
       view.appendChild(ol);
-      // 진행 기록
+      if (notes.length) notes.forEach(function (n) { view.appendChild(E("div", "agn w", n + ".")); });
       var lg = E("div", "aglog"); lg.appendChild(E("h5", null, "진행 기록"));
-      (lv.ev || []).slice().reverse().forEach(function (v) { var r = E("div", v.st || ""); r.appendChild(E("time", null, hm(v.t))); r.appendChild(E("span", null, AG_STEPS[v.step] ? AG_STEPS[v.step][0] + " · " + (TAG[v.st] || "") : "")); r.appendChild(E("p", null, v.note || "")); lg.appendChild(r); });
+      ((s && s.logs) || []).slice(-8).reverse().forEach(function (v) { var r = E("div"); r.appendChild(E("time", null, v[0])); r.appendChild(E("p", null, v[1])); lg.appendChild(r); });
       view.appendChild(lg);
       histDraw();
     }
+    function shot(force) {   // 에이전트 화면 캡처 (0.8초마다 · 이 창이 열려 있고 작업 중일 때만)
+      if (!shotImg || !AG.ok) return;
+      var s = AG.st; if (!force && !(s && s.busy)) return;
+      if (s && s.shotAt && s.shotAt === shotT && !force) return;
+      shotT = s ? s.shotAt : 0;
+      var im = new Image(); im.onload = function () { if (shotImg) shotImg.src = im.src; }; im.src = agUrl("/screen.jpg") + "&t=" + Date.now();
+    }
     function histDraw() {
-      hist.innerHTML = ""; if (!AG.log.length) return; hist.appendChild(E("h5", null, "최근 실행"));
+      hist.innerHTML = ""; if (!AG.log.length) return; hist.appendChild(E("h5", null, "최근 실행 · 이 PC"));
       AG.log.slice(0, 6).forEach(function (x) {
         var r = E("button", "agi" + (x.id === AG.live ? " on" : "")); r.type = "button";
         var a = E("div"); a.appendChild(E("b", null, x.title)); a.appendChild(E("span", null, (function (d) { return (d.getMonth() + 1) + "/" + d.getDate() + " " + ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); })(new Date(x.at)) + " 실행")); r.appendChild(a);
-        var f2 = x.step >= 5 && x.st !== "bad"; r.appendChild(E("em", f2 ? "g" : x.st === "bad" ? "r" : x.st === "wait" ? "w" : "", f2 ? "상신 대기" : x.step == null ? "시작 전" : AG_STEPS[x.step][0] + " · " + (TAG[x.st] || "진행 중")));
-        r.onclick = function () { AG.live = x.id; flowDraw(); }; hist.appendChild(r);
+        r.appendChild(E("em", x.state === "done" ? "g" : x.state === "running" ? "" : "r", x.state === "done" ? (/^\[시험\]/.test(x.title) ? "시험 완료" : "상신 대기") : x.state === "running" ? "진행 중" : TAG[x.state] || "멈춤"));
+        r.onclick = function () { if (AG.st && AG.st.job && AG.st.job.id === x.id) { AG.live = x.id; flowDraw(); } else toast(x.msg || "지난 실행입니다", false); }; hist.appendChild(r);
       });
     }
-    AG.draw = flowDraw;
+    function poll() {
+      clearTimeout(polT); if (closed) return;
+      agStatus().then(function () {
+        if (closed) return;
+        draw();
+        var busy = AG.st && AG.st.busy; if (busy) shot(false);
+        polT = setTimeout(poll, busy ? 900 : AG.ok ? 3000 : 5000);
+      });
+    }
     da.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(da.value)) { S.a = da.value; if (S.b < S.a) S.b = S.a; draw(); } };
     db.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(db.value)) { S.b = db.value < S.a ? S.a : db.value; draw(); } };
     win.oninput = function () { S.why = win.value.trim(); };
     tin.oninput = function () { S.title = tin.value; S.tEdit = !!tin.value.trim(); if (!S.tEdit) { S.title = agTitle(S.t, S.a, S.b); } rt.textContent = S.title; };
     go.onclick = function () {
-      if (!otBmOk()) { otBmGuide(run); return; }
-      run();
+      var title = (S.title || agTitle(S.t, S.a, S.b)).trim();
+      if (!S.test && !confirm(title + "\n\nERP에 휴가신청서를 실제로 만들고 결재상신까지 누릅니다. 결재 양식의 마지막 상신은 직접 누릅니다. 진행합니다.")) return;
+      go.disabled = true;
+      agFetch("/leave", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: S.t, from: S.a, to: S.b, reason: S.why || "개인사유", title: title, lead: lead, test: S.test }) })
+        .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; return; } AG.live = null; setTimeout(function () { agStatus().then(function (s) { if (s && s.job) AG.live = s.job.id; draw(); }); }, 400); toast(S.test ? "시험을 시작했습니다" : "에이전트가 신청을 시작했습니다"); })
+        .catch(function () { toast("에이전트에 연결하지 못했습니다", true); go.disabled = false; AG.ok = false; flowDraw(); });
     };
-    function run() {
-      var p = { kind: "leave", id: "L" + Date.now().toString(36), at: Date.now(), url: AG_URL, type: S.t, from: S.a, to: S.b, reason: S.why || "개인 사유", title: (S.title || agTitle(S.t, S.a, S.b)).trim(), line: line,
-        refs: [{ q: "인사", id: "ERP10_1000_D2006", label: "인사/기획팀" }, { q: "제조본부", id: "ERP10_1000_D2500", label: "제조본부" }] };
-      otPay = p; try { sessionStorage.setItem("otPay", JSON.stringify(p)); } catch (e) {}
-      AG.log = AG.log.filter(function (x) { return !(x.title === p.title && (x.step == null || (x.step === 0 && x.st === "wait"))); });   // 시작도 안 한 같은 신청은 한 줄로
-      var n0 = "새 탭의 ERP 근태신청 화면에서 즐겨찾기의 제조1-B 자동 입력을 누릅니다. ERP 안에 에이전트 화면이 열리고 실제 ERP 화면이 채워지는 모습을 보며 진행합니다.";
-      AG.log.unshift({ id: p.id, at: p.at, title: p.title, step: 0, st: "wait", note: n0, ev: [{ t: p.at, step: 0, st: "wait", note: "ERP 근태신청 화면을 새 탭으로 열었습니다." }] }); AG.live = p.id; agSave();
-      otCopyText("NBP1" + JSON.stringify(p));   // ERP 창이 이 창을 못 찾을 때 붙여 넣기용
-      try { window.open(AG_URL, "NBP1" + JSON.stringify(p)); } catch (e2) {}
-      flowDraw();
-    }
     D.body.appendChild(ov); draw(); requestAnimationFrame(function () { ov.classList.add("on"); });
+    if (AG.st && AG.st.job && AG.st.job.state === "running") AG.live = AG.st.job.id;
+    poll();
     var nv = q('.nv[data-k="agl"]', rail); qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b === nv); });
     function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } }
-    function close() { AG.draw = null; D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
+    function close() { closed = true; clearTimeout(polT); D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
     xb.onclick = function () { close(); }; ov.onmousedown = function (e) { if (e.target === ov) close(); }; D.addEventListener("keydown", key, true);
   }
   function fnumA(n) { n = Math.round(+n * 100) / 100; return String(n); }
@@ -4743,7 +4785,7 @@
   function cusRail() {   // 메뉴: 숨긴 화면 빼기 · '자주 쓰는 화면' 묶음을 맨 위에
     qa("#pcrail .nv").forEach(function (b) { if (!b.classList.contains("fv")) b.classList.toggle("cushide", CUS.hide.indexOf(b.dataset.k) >= 0); });
     var old = D.getElementById("pcfav"); if (old) old.parentNode.removeChild(old);
-    var fav = CUS.fav.filter(function (k) { return (NAME[k] || NAME[+k]) && (k !== "wr" || wrOk()); }); if (!fav.length) return;
+    var fav = CUS.fav.filter(function (k) { return (NAME[k] || NAME[+k]) && (k !== "wr" || wrOk()) && (k !== "agl" || agOk()); }); if (!fav.length) return;
     var w = E("div"); w.id = "pcfav"; w.appendChild(E("div", "gp", "자주 쓰는 화면"));
     fav.forEach(function (k) { var kk = /^\d+$/.test(k) ? +k : k, b = E("button", "nv fv"); b.type = "button"; b.dataset.k = String(k); b.appendChild(E("sup", null, "")); b.appendChild(E("span", null, NAME[kk])); b.appendChild(E("em")); b.onclick = function () { pcGo(kk); }; w.appendChild(b); });
     var hr = q("#pcrail > hr"); if (hr) hr.parentNode.insertBefore(w, hr.nextSibling);
@@ -4759,7 +4801,7 @@
     function seg(opts, val, fn) { var w = E("div", "cseg"); opts.forEach(function (o) { var b = E("button", o[0] === val ? "on" : "", o[1]); b.type = "button"; b.onclick = function () { qa("button", w).forEach(function (x) { x.classList.toggle("on", x === b); }); fn(o[0]); }; w.appendChild(b); }); return w; }
     function tog(lab, on, fn) { var r = E("label", "ctg"); var i = E("input"); i.type = "checkbox"; i.checked = !!on; i.onchange = function () { fn(i.checked); }; r.appendChild(i); r.appendChild(E("i")); r.appendChild(E("span", null, lab)); return r; }
     function set(k, v) { CUS[k] = v; cusSave(); cusApply(true); }
-    var ALL = []; NAV.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === "wr" && !wrOk()) return; ALL.push([String(x[0]), x[1], g[0]]); }); });
+    var ALL = []; NAV.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === "wr" && !wrOk()) return; if (x[0] === "agl" && !agOk()) return; ALL.push([String(x[0]), x[1], g[0]]); }); });
     // 1) 자주 쓰는 화면
     var s1 = sec("자주 쓰는 화면", "메뉴 맨 위에 따로 모읍니다 · 최대 6개 · 끌어서 순서를 바꿉니다");
     var favL = E("div", "cfl"); s1.appendChild(favL);
