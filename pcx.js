@@ -3400,6 +3400,7 @@
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
+    "1.7.1": ["법인카드: ERP 결의서입력(결의구분 카드) 기준으로 바꿨습니다 · 회계일 · 결의내역 · 증빙 법인카드 · 승인내역 조회까지 자동으로 합니다"],
     "1.7.0": ["법인카드: 지출결의서(법인카드)를 열어 회계일자 · 지급요청일을 넣고 카드사용내역을 불러옵니다 · 나머지는 화면에서 직접 이어서 합니다"],
     "1.6.2": ["실행을 누르면 ERP · 전자결재 화면이 다 열리기 전부터 실시간 화면이 바로 나옵니다 · ERP 자동화를 열 때 미리 준비해 둡니다"],
     "1.6.1": ["근무시간 화면의 결재상신에 제조1-B팀 결재 문서(연차 · 주말 근무 · 구매요청 등)를 상신자와 함께 보여 줍니다 · 두 번째부터는 1초 안에 나옵니다", "결재상신 화면에서 새 버전으로 바꾸기와 전자결재 로그인을 바로 합니다", "불러오는 동안 로그인 · 전자결재 열기 · 문서 받기 단계와 걸린 시간을 보여 줍니다"],
@@ -3761,9 +3762,9 @@
     }
     otSetDate(O.date);
     // ── 법인카드 지출결의서 (회계팀 SOP · 더존 그룹웨어 사용 매뉴얼-회계) — 에이전트가 양식 열기 · 날짜 · 카드사용내역 검색 · 내역 읽기까지 하고, 나머지는 화면에서 직접 ──
-    var CARD_G = [["접속", [["login", "로그인 확인"]]], ["양식 열기", [["form", "결의서-카드(가로)"], ["screen", "지출결의서(법인카드)"]]],
-      ["날짜", [["acc", "회계일자"], ["pay", "지급요청일"]]], ["카드사용내역", [["popup", "창 열기"], ["period", "기간"], ["search", "검색"], ["read", "내역 읽기"]]],
-      ["직접 이어서", [["final", "체크 · 표준적요 · 저장 · 반영 · 자금과목 · 결재상신"]], 1]];
+    var CARD_G = [["접속", [["login", "결의서입력 · 로그인 확인"]]], ["결의서 추가", [["form", "결의구분 카드 · 추가"], ["acc", "회계일 · 결의내역"]]],
+      ["법인카드 승인내역", [["popup", "증빙 법인카드"], ["cards", "카드 선택"], ["period", "승인일 기간"], ["search", "조회"], ["read", "내역 읽기"]]],
+      ["직접 이어서", [["final", "체크 · 예산계정 · 프로젝트 · 적요 · 적용 · 자금과목 · 저장 · 상신"]], 1]];
     function cdPrevBiz(k) { for (var i = 0; i < 10; i++) { var w = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)).getDay(); if (w !== 0 && w !== 6 && !otHoli(k)) return k; k = addY(k, -1); } return k; }
     function cdLast(y, m) { return ymdOf(new Date(y, m, 0)); }   // m: 1~12
     function cdYm(k) { return [+k.slice(0, 4), +k.slice(5, 7)]; }
@@ -3794,7 +3795,7 @@
     CF.appendChild(c1);
     var c2 = E("section", "ots"); c2.appendChild(E("h4", null, "날짜 (작성일 기준 자동)"));
     var cdl2 = E("div", "cdd"), cacc = E("input", "otin"), cpay = E("input", "otin"); cacc.type = cpay.type = "date";
-    [["회계일자", cacc, "카드 쓴 달 · 1~20일 작성은 마지막 사용일~당월 24일, 21일~말일 작성은 당월 26일~말일 · 지난달 내역은 그 달 말일"], ["지급요청일", cpay, "1~20일 작성은 이번 달 25일, 21일~말일 작성은 다음 달 25일 · 공휴일 · 주말이면 전날"]].forEach(function (x) {
+    [["회계일", cacc, "카드 쓴 달 · 1~20일 작성은 마지막 사용일~당월 24일, 21일~말일 작성은 당월 26일~말일 · 지난달 내역은 그 달 말일"], ["자금예정일", cpay, "지급요청일 · 1~20일 작성은 이번 달 25일, 21일~말일 작성은 다음 달 25일 · 공휴일 · 주말이면 전날"]].forEach(function (x) {
       var r = E("label", "cdr"); r.appendChild(E("span", null, x[0])); r.appendChild(x[1]); r.appendChild(E("small", null, x[2])); cdl2.appendChild(r);
     });
     c2.appendChild(cdl2); CF.appendChild(c2);
@@ -3807,7 +3808,7 @@
     c3.appendChild(ct);
     var cdl3 = E("dl", "otdl");
     [["증빙유형", "[4] 카드매입(법인) · 업무추진비 · 우체국등기 · 접대비 · 해외출장 · 차량 관련(유류 · 통행 · 주차)은 [7] 카드매입불공(법인)"], ["적요", "표준적요와 같게"], ["프로젝트", "구분이 명확하면 해당 프로젝트 · 야근 식대 · 회식처럼 불명확하면 [500] 제조원가"],
-     ["자금과목", "분개 대변 줄의 관리항목 자금과목을 2310 일반경비로 바꿉니다 · 직접재료비 성격은 2120 원재료비"], ["사용자", "카드 주인이 아닌 실제 사용자가 다르면 사용자를 바꿔 반영합니다"],
+     ["자금과목", "아래 관리항목 자금과목을 일반경비로 둡니다 (새 ERP 기본값 5310 일반경비) · 직접재료비 성격은 원재료비"], ["사용자", "카드 주인이 아닌 실제 사용자가 다르면 사용자를 바꿔 반영합니다"],
      ["결재라인", "10만 원 이하 기안자 → 팀장 → 본부장 · 10만 원 초과 COO 포함 · 100만 원 초과 CEO까지"], ["합의 · 수신참조 · 시행자", "합의 정원호 프로 · 수신참조 회계팀 · 시행자 회계팀 실무담당자"],
      ["상세내역 · 첨부", "상세내역은 필수 · 접대비는 접대비명세서, 유류비는 차량운행일지, 출장 · 외근은 신청서를 참조문서나 파일로 붙입니다"],
      ["한도", "복리후생비 규정을 넘긴 금액은 정산되지 않습니다 (예: 저녁 한도 1만 원 → 넘는 금액은 개인카드로 따로 결제)"]].forEach(function (x) { cdl3.appendChild(E("dt", null, x[0])); cdl3.appendChild(E("dd", null, x[1])); });
@@ -3828,22 +3829,22 @@
       if (key === cdLastId) return; cdLastId = key; cres.innerHTML = "";
       if (!j || !rs || j.state !== "done") { cres.style.display = "none"; return; }
       cres.style.display = "";
-      var ok = rs.filter(function (r) { return !r.cancel; }), tot = ok.reduce(function (a0, r) { return a0 + (+r.amt || 0); }, 0);
+      var ok = rs.filter(function (r) { return !r.cancel && !r.used; }), tot = ok.reduce(function (a0, r) { return a0 + (+r.amt || 0); }, 0);
       var hh = E("h4", null, "불러온 카드 내역"); hh.appendChild(E("small", null, rs.length + "건 · 합계 " + cdN(tot) + "원")); cres.appendChild(hh);
-      if (!rs.length) { cres.appendChild(E("p", "otnote", "이 기간 카드 사용 내역이 없거나 목록을 읽지 못했습니다. 아래 화면의 카드사용내역 창에서 직접 확인합니다.")); return; }
+      if (!rs.length) { cres.appendChild(E("p", "otnote", "이 기간 카드 승인내역이 없거나 목록을 읽지 못했습니다. 아래 화면의 법인카드 창에서 직접 확인합니다.")); return; }
       var tb = E("table", "cdt"), hr = E("tr"); ["승인일시", "가맹점", "금액"].forEach(function (h) { hr.appendChild(E("th", null, h)); }); tb.appendChild(hr);
-      rs.forEach(function (r) { var tr = E("tr", r.cancel ? "x" : ""); tr.appendChild(E("td", "dt", (r.dt || "").slice(5).replace("-", "/") + (r.tm ? " " + r.tm.slice(0, 5) : ""))); tr.appendChild(E("td", null, (r.mer || "") + (r.cancel ? " (취소)" : ""))); tr.appendChild(E("td", "am", r.amt == null ? "-" : cdN(r.amt))); tb.appendChild(tr); });
+      rs.forEach(function (r) { var tr = E("tr", r.cancel || r.used ? "x" : ""); tr.appendChild(E("td", "dt", (r.dt || "").slice(5).replace("-", "/") + (r.tm ? " " + r.tm.slice(0, 5) : ""))); tr.appendChild(E("td", null, (r.mer || "") + (r.cancel ? " (취소)" : r.used ? " (처리됨)" : ""))); tr.appendChild(E("td", "am", r.amt == null ? "-" : cdN(r.amt))); tb.appendChild(tr); });
       cres.appendChild(tb);
       var dl = E("dl", "otdl"); [["결재라인", cdLine(tot)], ["제목", cdTitle()]].forEach(function (x) { dl.appendChild(E("dt", null, x[0])); dl.appendChild(E("dd", null, x[1])); }); cres.appendChild(dl);
     }
     function cdStart() {
       cdCalc();
       if (!C.a || !C.b || C.b < C.a) { toast("카드 사용 기간을 다시 골라야 합니다", true); return; }
-      agDlg({ cap: "법인카드 지출결의서", title: cdTitle(), text: "지출결의서(법인카드)를 열어 회계일자 · 지급요청일을 넣고, 카드사용내역을 검색해 내역을 불러옵니다. 그다음은 아래 화면에서 회계팀 기준대로 직접 이어서 합니다.",
-        rows: [["카드 사용 기간", agDot(C.a) + " ~ " + agDot(C.b)], ["회계일자", agDot(C.acc)], ["지급요청일", agDot(C.pay)], ["저장 · 반영 · 상신", "직접 누릅니다", "acc"]],
+      agDlg({ cap: "법인카드 지출결의서", title: cdTitle(), text: "ERP 결의서입력에서 결의구분 카드로 새 결의서를 추가하고 회계일 · 결의내역을 넣은 뒤, 증빙 법인카드 창에서 승인내역을 조회해 불러옵니다. 그다음은 아래 화면에서 회계팀 기준대로 직접 이어서 합니다.",
+        rows: [["승인일 기간", agDot(C.a) + " ~ " + agDot(C.b)], ["회계일", agDot(C.acc)], ["자금예정일", agDot(C.pay) + " (직접)"], ["적용 · 저장 · 상신", "직접 누릅니다", "acc"]],
         buttons: [{ t: "취소" }, { t: "진행", pri: 1, fn: function () {
           go.disabled = true;
-          agFetch("/card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: C.a, to: C.b, acc: C.acc, pay: C.pay }) })
+          agFetch("/card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: C.a, to: C.b, acc: C.acc, pay: C.pay, memo: cdTitle() }) })
             .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; return; } AG.live = null; S.tab = 1; setTimeout(function () { agStatus().then(function (s0) { if (s0 && s0.job) AG.live = s0.job.id; draw(); poll(); }); }, 400); toast("에이전트가 법인카드 지출결의서를 열기 시작했습니다"); })
             .catch(function () { toast("에이전트에 연결하지 못했습니다", true); go.disabled = false; AG.ok = false; flowDraw(); });
         } }] });
@@ -3907,8 +3908,8 @@
       pgL.textContent = !j ? "대기 — " + G.length + "단계 계획" : run ? "진행 중 — " + (G[nowG] ? G[nowG][0] : "") : fin ? (test ? "시험 완료" : isCd ? "직접 이어서 할 차례입니다" : "상신만 남았습니다") : (TAG[j.state] || "멈춤") + " — " + (G[nowG] ? G[nowG][0] : "");
       pgR.textContent = dn + "/" + all + " · " + Math.round(all ? dn / all * 100 : 0) + "%";
       trkI.style.width = (all ? dn / all * 100 : 0) + "%"; prog.className = "agprog" + (j && !run && !fin ? " bad" : fin ? " fin" : "");
-      var est = isOt ? 20 : isCd ? 25 : test ? 18 : 30, el = j ? Math.max(0, Date.now() / 1000 - j.t0) : 0;
-      pgS.textContent = !j ? "예상 약 " + est + "초" + (test ? " · 저장하지 않습니다" : isCd ? " · 저장 · 반영 · 상신은 직접 누릅니다" : " · 마지막 상신만 직접 누릅니다") : run ? "지난 시간 " + Math.round(el) + "초 · 남은 시간 약 " + Math.max(3, Math.round(est - el)) + "초" : "걸린 시간 " + (j.times && j.times.length ? Math.round(j.times.reduce(function (a, b) { return a + b; }, 0)) : Math.round(el)) + "초";
+      var est = isOt ? 20 : isCd ? 15 : test ? 18 : 30, el = j ? Math.max(0, Date.now() / 1000 - j.t0) : 0;
+      pgS.textContent = !j ? "예상 약 " + est + "초" + (test ? " · 저장하지 않습니다" : isCd ? " · 적용 · 저장 · 상신은 직접 누릅니다" : " · 마지막 상신만 직접 누릅니다") : run ? "지난 시간 " + Math.round(el) + "초 · 남은 시간 약 " + Math.max(3, Math.round(est - el)) + "초" : "걸린 시간 " + (j.times && j.times.length ? Math.round(j.times.reduce(function (a, b) { return a + b; }, 0)) : Math.round(el)) + "초";
       // 워크플로우 목록
       WF.innerHTML = ""; var prevT = 0;
       G.forEach(function (g, i) {
@@ -3962,7 +3963,7 @@
       }
       if (!j) { view.innerHTML = ""; view.className = "agview"; shotImg = null; }   // 작업 화면(직접 조작)은 그대로 두어 입력 중 포커스가 안 풀리게 함
       strip.innerHTML = ""; strip.style.display = "none";
-      wurl.textContent = S.job === "ot" ? "uc.ninebell.co.kr · 전자결재 연장근로 신청서(토/일/휴일)" : S.job === "card" ? "erp.ninebell.co.kr · 지출결의서(법인카드)" : j && j.i >= 5 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
+      wurl.textContent = S.job === "ot" ? "uc.ninebell.co.kr · 전자결재 연장근로 신청서(토/일/휴일)" : S.job === "card" ? "erp.ninebell.co.kr/FI/GLDDOC00300 · 결의서입력" : j && j.i >= 5 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
       function idle(h, p, sm) { view.classList.add("idle"); var w = E("div", "agidle"); w.appendChild(E("h4", null, h)); if (p) w.appendChild(E("p", null, p)); if (sm) w.appendChild(E("small", null, sm)); view.appendChild(w); return w; }
       function pill(t, c) { wst.textContent = t; wst.className = "agws" + (c ? " " + c : ""); }
       if (AG.perm === "prompt" && !AG.ok) {
@@ -3995,7 +3996,7 @@
       if (!j) {
         pill(AG.ok ? (s && s.busy ? "다른 작업 중" : "대기") : "확인 중");
         var w3 = S.job === "card"
-          ? idle("에이전트 실행", "오른쪽 신청에서 카드 사용 기간을 확인하고 실행을 누릅니다. 에이전트가 지출결의서(법인카드)를 열어 회계일자 · 지급요청일을 넣고, 카드사용내역을 검색해 내역을 불러옵니다. 그다음 체크 · 표준적요 · 저장 · 상신은 아래 화면에서 회계팀 기준대로 직접 이어서 합니다.", "약 25초 · 에이전트는 저장 · 반영 · 상신을 누르지 않습니다")
+          ? idle("에이전트 실행", "오른쪽 신청에서 카드 사용 기간을 확인하고 실행을 누릅니다. 에이전트가 ERP 결의서입력에서 카드 결의서를 추가하고 회계일 · 결의내역을 넣은 뒤, 법인카드 승인내역을 조회해 불러옵니다. 그다음 체크 · 예산계정 · 프로젝트 · 적요 · 적용 · 저장 · 상신은 아래 화면에서 회계팀 기준대로 직접 이어서 합니다. ERP 소속은 전사공통(회계)여야 합니다.", "약 15초 · 에이전트는 적용 · 저장 · 상신을 누르지 않습니다")
           : S.job === "ot"
           ? idle("에이전트 실행", "오른쪽 신청에서 근무일 · 시간 · 사유를 넣고 실행을 누릅니다. 에이전트가 전자결재 연장근로 신청서(토/일/휴일)를 열고 제목 · 본문 · 수신 및 참조까지 채우며, 마지막 상신만 직접 누릅니다.", "약 20초 · 결재선은 양식에 미리 들어가 있습니다")
           : idle("에이전트 실행", "오른쪽 신청에서 휴가 종류와 기간을 고른 뒤 실행을 누릅니다. 에이전트가 ERP 근태신청부터 결재 양식까지 채우고, 마지막 상신만 직접 누릅니다.", "약 30초 · 시험은 약 18초이고 저장하지 않습니다");
@@ -4010,7 +4011,7 @@
       var st0 = E("div"), bal = j.result && j.result.balance, info = [];
       if (bal && bal.left != null) info.push("ERP 잔여 연차 " + fnumA(bal.left) + "일"); if (j.result && j.result.days != null) info.push("일수산정 " + fnumA(j.result.days) + "일");
       if (run) { var el0 = Math.max(0, Math.round(Date.now() / 1000 - j.t0)); st0.appendChild(E("em", "aglive", "실시간 · 경과 " + ("0" + Math.floor(el0 / 60)).slice(-2) + ":" + ("0" + el0 % 60).slice(-2))); }
-      st0.appendChild(E("b", null, run ? (j.sub || j.steps[j.i]) : fin ? (test ? "시험을 마쳤습니다" : j.kind === "card" ? "아래 화면에서 내역 체크부터 결재상신까지 회계팀 기준대로 직접 이어서 합니다" : s && s.remote ? "아래 화면에서 결재 양식을 확인하고 상신을 직접 누릅니다" : "결재 양식 창에서 확인 후 상신을 직접 누릅니다") : (j.msg || "멈췄습니다")));
+      st0.appendChild(E("b", null, run ? (j.sub || j.steps[j.i]) : fin ? (test ? "시험을 마쳤습니다" : j.kind === "card" ? "아래 법인카드 창에서 내역 체크부터 적용 · 저장 · 상신까지 회계팀 기준대로 직접 이어서 합니다" : s && s.remote ? "아래 화면에서 결재 양식을 확인하고 상신을 직접 누릅니다" : "결재 양식 창에서 확인 후 상신을 직접 누릅니다") : (j.msg || "멈췄습니다")));
       if (!run && j.msg && (fin || notes.length)) st0.appendChild(E("span", null, (fin ? j.msg : "") + (info.length ? " · " + info.join(" · ") : "")));
       else if (info.length) st0.appendChild(E("span", null, info.join(" · ")));
       strip.appendChild(st0);
