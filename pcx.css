@@ -3555,43 +3555,43 @@ html.pcx[data-pct="light"] #pcotm .wst{background:#E6E8EC}
 .xpo b{flex:none;white-space:nowrap}
 .xpo span{flex:1 1 auto;min-width:0;text-align:right}
 /* 🤝 2026-12-14 나인벨 지원 탭 (PC) — 왼쪽 기록 추가(늘 열림) · 오른쪽 업체×월 · 기록 표 */
-html.pcx :is(#helpt,#ncrt){--hpbg:var(--pcpane);--hpink:var(--pcink);--hpsub:var(--pcsub);--hpline:var(--pcline);--hpacc:var(--pcacc);--hpbad:var(--pcbad);--hpsoft:var(--pcsoft);--hpsh:none;--hpr:14px;max-width:none!important;margin:0;padding:22px 26px 110px!important;align-content:start}
-html.pcx.pchm :is(#helpt,#ncrt){display:none!important}
-html.pcx :is(#helpt,#ncrt) .hpt2{gap:16px;max-width:1480px}
-html.pcx :is(#helpt,#ncrt) .hptop{padding:0}
-html.pcx :is(#helpt,#ncrt) h2{font-size:22px}
-html.pcx :is(#helpt,#ncrt) .hpk{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-html.pcx :is(#helpt,#ncrt) .hpk>div,html.pcx :is(#helpt,#ncrt) .hps2,html.pcx :is(#helpt,#ncrt) .hpf{border:1px solid var(--pcline);box-shadow:none}
-html.pcx :is(#helpt,#ncrt) .hpk>div{border-radius:14px;padding:14px 16px 13px}
-html.pcx :is(#helpt,#ncrt) .hpk b{font-size:30px}
-html.pcx :is(#helpt,#ncrt) .hpk .tv b{font-size:22px;line-height:1.55}
-html.pcx :is(#helpt,#ncrt) .hpbody{grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
-html.pcx :is(#helpt,#ncrt) .hpleft{position:sticky;top:76px}
-html.pcx :is(#helpt,#ncrt) .hps2,html.pcx :is(#helpt,#ncrt) .hpf{padding:16px 18px}
-html.pcx :is(#helpt,#ncrt) .hpf input{height:40px;font-size:14px;border-radius:9px}
-html.pcx :is(#helpt,#ncrt) .hpf textarea{font-size:14px;border-radius:9px}
-html.pcx :is(#helpt,#ncrt) .hpqd{height:40px;font-size:13px;border-radius:9px;padding:0 12px}
-html.pcx :is(#helpt,#ncrt) .hpbar button{height:40px;border-radius:9px;font-size:14px}
-html.pcx :is(#helpt,#ncrt) .hpo{border-radius:9px;padding:9px 11px}
-html.pcx :is(#helpt,#ncrt) .hpsel{border-radius:10px}
-html.pcx :is(#helpt,#ncrt) .hpsw{margin:0;padding:0;overflow-y:hidden}
-html.pcx :is(#helpt,#ncrt) .hptb{width:100%;margin:0}
-html.pcx :is(#helpt,#ncrt) .hptb td{min-width:38px}
-html.pcx :is(#helpt,#ncrt) .hpseg button{height:30px}
-html.pcx :is(#helpt,#ncrt) .hpltw{overflow-x:auto;overflow-y:hidden}
-html.pcx :is(#helpt,#ncrt) .hplt{width:100%;border-collapse:collapse;font-size:13px}
-html.pcx :is(#helpt,#ncrt) .hplt th{text-align:left;font-size:12px;font-weight:700;color:var(--pcsub);padding:8px 10px;border-bottom:1px solid var(--pcline);white-space:nowrap}
-html.pcx :is(#helpt,#ncrt) .hplt td{padding:10px 8px;border-bottom:1px solid var(--pcline2);vertical-align:baseline;white-space:nowrap}
-html.pcx :is(#helpt,#ncrt) .hplt th{padding:8px}
-html.pcx :is(#helpt,#ncrt) .hplt tr.gm td{padding:14px 10px 6px;font-size:12px;font-weight:800;color:var(--pcsub);border-bottom:0}
-html.pcx :is(#helpt,#ncrt) .hplt td.d{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-html.pcx :is(#helpt,#ncrt) .hplt td.mu{color:var(--pcsub);white-space:nowrap}
-html.pcx :is(#helpt,#ncrt) .hplt td.memo{white-space:normal;min-width:160px;width:100%;line-height:1.5;word-break:keep-all}
-html.pcx :is(#helpt,#ncrt) .hplt td.x{text-align:right;white-space:nowrap}
-html.pcx :is(#helpt,#ncrt) .hplt .hpn{font-size:13.5px;white-space:nowrap}
-html.pcx :is(#helpt,#ncrt) .hplt tbody tr:not(.gm):hover td{background:var(--pchl)}
-html.pcx :is(#helpt,#ncrt) .hplt th.c,html.pcx :is(#helpt,#ncrt) .hplt td.c{text-align:center}
-@media (max-width:1180px){html.pcx :is(#helpt,#ncrt) .hpbody{grid-template-columns:minmax(0,1fr)}html.pcx :is(#helpt,#ncrt) .hpleft{position:static}html.pcx :is(#helpt,#ncrt) .hpf{max-width:560px}}
+html.pcx :is(#helpt,#ncrt,#asgt){--hpbg:var(--pcpane);--hpink:var(--pcink);--hpsub:var(--pcsub);--hpline:var(--pcline);--hpacc:var(--pcacc);--hpbad:var(--pcbad);--hpsoft:var(--pcsoft);--hpsh:none;--hpr:14px;max-width:none!important;margin:0;padding:22px 26px 110px!important;align-content:start}
+html.pcx.pchm :is(#helpt,#ncrt,#asgt){display:none!important}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpt2{gap:16px;max-width:1480px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hptop{padding:0}
+html.pcx :is(#helpt,#ncrt,#asgt) h2{font-size:22px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpk{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpk>div,html.pcx :is(#helpt,#ncrt,#asgt) .hps2,html.pcx :is(#helpt,#ncrt,#asgt) .hpf{border:1px solid var(--pcline);box-shadow:none}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpk>div{border-radius:14px;padding:14px 16px 13px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpk b{font-size:30px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpk .tv b{font-size:22px;line-height:1.55}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpbody{grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpleft{position:sticky;top:76px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hps2,html.pcx :is(#helpt,#ncrt,#asgt) .hpf{padding:16px 18px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpf input{height:40px;font-size:14px;border-radius:9px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpf textarea{font-size:14px;border-radius:9px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpqd{height:40px;font-size:13px;border-radius:9px;padding:0 12px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpbar button{height:40px;border-radius:9px;font-size:14px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpo{border-radius:9px;padding:9px 11px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpsel{border-radius:10px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpsw{margin:0;padding:0;overflow-y:hidden}
+html.pcx :is(#helpt,#ncrt,#asgt) .hptb{width:100%;margin:0}
+html.pcx :is(#helpt,#ncrt,#asgt) .hptb td{min-width:38px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpseg button{height:30px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hpltw{overflow-x:auto;overflow-y:hidden}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt{width:100%;border-collapse:collapse;font-size:13px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt th{text-align:left;font-size:12px;font-weight:700;color:var(--pcsub);padding:8px 10px;border-bottom:1px solid var(--pcline);white-space:nowrap}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt td{padding:10px 8px;border-bottom:1px solid var(--pcline2);vertical-align:baseline;white-space:nowrap}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt th{padding:8px}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt tr.gm td{padding:14px 10px 6px;font-size:12px;font-weight:800;color:var(--pcsub);border-bottom:0}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt td.d{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt td.mu{color:var(--pcsub);white-space:nowrap}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt td.memo{white-space:normal;min-width:160px;width:100%;line-height:1.5;word-break:keep-all}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt td.x{text-align:right;white-space:nowrap}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt .hpn{font-size:13.5px;white-space:nowrap}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt tbody tr:not(.gm):hover td{background:var(--pchl)}
+html.pcx :is(#helpt,#ncrt,#asgt) .hplt th.c,html.pcx :is(#helpt,#ncrt,#asgt) .hplt td.c{text-align:center}
+@media (max-width:1180px){html.pcx :is(#helpt,#ncrt,#asgt) .hpbody{grid-template-columns:minmax(0,1fr)}html.pcx :is(#helpt,#ncrt,#asgt) .hpleft{position:static}html.pcx :is(#helpt,#ncrt,#asgt) .hpf{max-width:560px}}
 
 /* 2026-12-14 바탕 점무늬 없앰 (깔끔하게) */
 html.pcx body,html.pcx[data-pct="light"] body{background-image:none!important}
@@ -3956,3 +3956,33 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp .aglg>div.cddiag{display:flex;grid-template-columns:none;align-items:center;gap:12px;padding:10px 0 14px}
 #pcotm.agp .aglg>div.cddiag p{padding:0;color:var(--pcsub);font-size:12px}
 #pcotm.agp .agov .pcbtn,#pcotm.agp .agov button{flex:none;height:42px;max-height:42px;align-self:center}
+
+/* 🧑‍🔧 2026-12-18 장비 배정 (PC) — 표 한 줄에 Backlog 일정까지 · 넓은 화면 */
+html.pcx #asgt .asld{margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:0;overflow:visible;background:var(--pcpane);border:1px solid var(--pcline);border-radius:12px}
+html.pcx #asgt .asld button{border:0;border-left:1px solid var(--pcline2);border-radius:0;justify-items:start;padding:12px 16px;min-width:0;background:transparent}
+html.pcx #asgt .asld button:first-child{border-left:0}
+html.pcx #asgt .asld button b{font-size:24px}
+html.pcx #asgt .asld button.on{box-shadow:inset 0 -2px 0 var(--pcink)}
+html.pcx #asgt .astb{padding:16px 18px 8px}
+html.pcx #asgt .astab{font-size:13px}
+html.pcx #asgt .astab th{background:var(--pcsoft);border-bottom:1px solid var(--pcline);padding:9px 8px}
+html.pcx #asgt .astab td{padding:9px 8px;white-space:nowrap}
+html.pcx #asgt .astab tbody tr:hover td{background:var(--pcsoft)}
+html.pcx #asgt .astab tbody tr.un:hover td{background:color-mix(in srgb,var(--pcbad) 10%,transparent)}
+html.pcx #asgt .astab td.mu{color:var(--pcsub)}
+html.pcx #asgt .astab td.dd b{display:block}
+html.pcx #asgt .astab td.dd small{margin-top:1px}
+html.pcx #asgt .astab th.sd,html.pcx #asgt .astab td.sd{font-size:12px;padding-left:5px;padding-right:5px;color:var(--pcsub);min-width:52px}
+html.pcx #asgt .astab th.sd{border-left:1px solid var(--pcline)}
+html.pcx #asgt .astab th.sd~th.sd{border-left:0}
+html.pcx #asgt .astab td.sd.past{opacity:.45}
+html.pcx #asgt .astab td.sd.td{color:var(--pcacc);font-weight:800}
+html.pcx #asgt .astab th.dn,html.pcx #asgt .astab td.sd.dn{color:var(--pcink);font-weight:800;background:color-mix(in srgb,var(--pcacc) 7%,transparent)}
+html.pcx #asgt .astab.mx th.p{min-width:66px}
+html.pcx #asgt .astab.mx td.m{width:66px}
+html.pcx #asgt .astab.mx td.m .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--pcink)}
+html.pcx #asgt .astab.mx td.m.un .dot{background:var(--pcbad)}
+html.pcx #asgt .astab.mx tr.tot td{font-weight:850;background:var(--pcsoft);cursor:default}
+html.pcx #asgt .astab.mx tr.tot td.z{color:var(--pcmute)}
+html.pcx #asgt .astab.mx tr.tot td.r{color:var(--pcbad)}
+html.pcx.pchm #asgt{display:none!important}
