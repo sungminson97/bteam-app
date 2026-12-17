@@ -3400,6 +3400,7 @@
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
+    "1.6.2": ["실행을 누르면 ERP · 전자결재 화면이 다 열리기 전부터 실시간 화면이 바로 나옵니다 · ERP 자동화를 열 때 미리 준비해 둡니다"],
     "1.6.1": ["근무시간 화면의 결재상신에 제조1-B팀 결재 문서(연차 · 주말 근무 · 구매요청 등)를 상신자와 함께 보여 줍니다 · 두 번째부터는 1초 안에 나옵니다", "결재상신 화면에서 새 버전으로 바꾸기와 전자결재 로그인을 바로 합니다", "불러오는 동안 로그인 · 전자결재 열기 · 문서 받기 단계와 걸린 시간을 보여 줍니다"],
     "1.4.0": ["작업 화면이 실시간 영상으로 바뀌어 끊김 없이 부드럽게 보입니다", "연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
     "1.3.0": ["연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
@@ -3626,6 +3627,7 @@
   function agOpen(job0) {   // job0: "leave" · "ot" · "card" (근무시간 결재상신 목록에서 바로 열 때)
     var me = myName(); if (!me) { toast("이름을 먼저 골라야 합니다", true); return; }
     var old = D.getElementById("pcotm"); if (old) old.parentNode.removeChild(old);
+    agStatus().then(function () { if (AG.ok) agFetch("/warm").catch(function () {}); }).catch(function () {});   // 2026-12-17 화면을 여는 동안 전용 브라우저를 미리 켜 둠 → 실행을 누르면 바로 화면이 나옴
     var S = { t: "연차", a: agNextWork(), b: "", why: "", title: "", tEdit: false, test: false, tab: 0, mode: 0, job: "leave" };
     try { var jb = job0 || localStorage.getItem("agJob"); if (jb === "card" || jb === "ot" || jb === "leave") S.job = jb; if (job0) localStorage.setItem("agJob", job0); } catch (eJ) {}
     var lead = LEADERS.indexOf(me) >= 0, line = (lead ? [me] : [me, "고현우"]).concat(["천래경", "최동원"]);

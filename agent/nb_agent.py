@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.6.1 (2026-12-16)"
+VER = "1.6.2 (2026-12-17)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -358,6 +358,22 @@ class Browser:
             log("실시간 화면 시작 실패: %s" % str(e)[:100])
             self.sc, self.sc_page = None, None
             return False
+
+    def go(self, pg, url):
+        """2026-12-17 화면 빨리 띄우기: 영상을 먼저 켜고, 주소만 넘어가면 바로 돌아옴(commit) → 페이지가 그려지는 동안에도 앱에 화면이 실시간으로 나옴
+        (예전에는 페이지를 다 받을 때까지 막혀서 10초 넘게 '화면을 여는 중'만 보였음 · 다 열렸는지는 뒤의 B.wait가 확인)"""
+        self.front = pg
+        self.cast()
+        pg.goto(url, wait_until="commit", timeout=60000)
+        self.cast()
+
+    def warm(self):
+        """앱에서 ERP 자동화를 열면 미리 전용 브라우저를 켜 둠 → 실행을 누르면 바로 시작"""
+        t0 = time.time()
+        self.ensure()
+        self.cast()
+        if time.time() - t0 > 0.5:
+            log("전용 브라우저를 미리 켰습니다 (%.1f초)." % (time.time() - t0))
 
     def pump(self, ms=100):
         """Playwright가 크롬에서 오는 프레임 · 알림을 처리할 틈을 줌 (time.sleep 대신)"""
@@ -801,7 +817,7 @@ def run_leave(p):
     B.ensure()
     pg = B.page
     B.front = pg
-    pg.goto(ERP_LEAVE, wait_until="domcontentloaded", timeout=60000)
+    B.go(pg, ERP_LEAVE)
     st = B.wait(lambda: (lambda s: s if (s["vaca"] or s["login"]) else None)(ev(pg, JS_STATE)), 40, what="ERP 화면이 열리지 않았습니다.")
     if st["login"]:
         with LOCK:
@@ -819,7 +835,7 @@ def run_leave(p):
             if s["vaca"]:
                 return True
             if not s["login"] and "PAMAAH00100" not in s["url"]:
-                pg.goto(ERP_LEAVE, wait_until="domcontentloaded", timeout=60000)
+                B.go(pg, ERP_LEAVE)
             return False
         try:
             B.wait(logged, 600, every=1, what="10분 안에 로그인하지 않아 멈췄습니다.")
@@ -1156,7 +1172,7 @@ def run_login(p):
     B.ensure()
     pg = B.page
     B.front = pg
-    pg.goto(ERP_LEAVE, wait_until="domcontentloaded", timeout=60000)
+    B.go(pg, ERP_LEAVE)
     job.step(1)
     st = B.wait(lambda: (lambda s: s if (s["vaca"] or s["login"]) else None)(ev(pg, JS_STATE)), 40, what="ERP 화면이 열리지 않았습니다.")
     if st["login"]:
@@ -1170,7 +1186,7 @@ def run_login(p):
             if s["vaca"]:
                 return True
             if not s["login"] and "PAMAAH00100" not in s["url"]:
-                pg.goto(ERP_LEAVE, wait_until="domcontentloaded", timeout=60000)
+                B.go(pg, ERP_LEAVE)
             return False
         B.wait(logged, 600, every=2, what="10분 안에 로그인하지 않아 멈췄습니다.")
     with LOCK:
@@ -1219,7 +1235,7 @@ def run_overtime(p):
     B.ensure()
     pg = B.page
     B.front = pg
-    pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+    B.go(pg, url)
     st = B.wait(lambda: (lambda s: s if (s["ready"] or s["login"] or s["title"] is not None) else None)(ev(pg, JS_OT_STATE)), 40, what="전자결재 화면이 열리지 않았습니다.")
     if st["login"]:
         with LOCK:
@@ -1236,7 +1252,7 @@ def run_overtime(p):
             if s["title"] is not None or s["ready"]:
                 return True
             if not s["login"] and "formId=1036" not in s["url"] and not os.environ.get("NB_OT_URL"):
-                pg.goto(url, wait_until="domcontentloaded", timeout=60000)
+                B.go(pg, url)
             return False
         try:
             B.wait(logged, 600, every=1, what="10분 안에 로그인하지 않아 멈췄습니다.")
@@ -1293,6 +1309,7 @@ def run_overtime(p):
 # 팀 문서(연차 · 연장근로 · 구매요청 등)는 제조본부 참조로 들어오므로 '수신참조문서'(최근 3개월)를 받아 상신 부서로 거름.
 # 화면은 30건씩 보여 주지만 목록을 부를 때 한 번에 1000건까지 받게 바꿈 (요청 1번 · 0.5초 · 보기만)
 # 화면 탭 하나를 뒤에 열어 두고 다시 받을 때는 메뉴만 바꿔 눌러 목록을 새로 부르게 함 · 아무것도 저장 · 상신하지 않음
+WARM = {"q": False}
 APPROVALS = {"at": 0, "list": [], "err": "", "busy": False, "t0": 0, "login": False, "dept": ""}
 GW_LIST = os.environ.get("NB_GW_HOME") or "https://uc.ninebell.co.kr/#/UB/UB/UBA0000?specialLnb=Y&moduleCode=UB&menuCode=UBA&pageCode=UBA2040"
 AP_API = "/eap/eap105A04"
@@ -1468,6 +1485,13 @@ def worker():
         if kind == "noop":
             pump_input()
             continue
+        if kind == "warm":
+            WARM["q"] = False
+            try:
+                B.warm()
+            except Exception as e:
+                log("전용 브라우저 미리 켜기 실패: %s" % str(e)[:120])
+            continue
         if kind == "approvals":   # 목록 받기는 작업 화면 · 진행 상태를 건드리지 않음
             run_approvals(payload)
             continue
@@ -1626,6 +1650,11 @@ class H(BaseHTTPRequestHandler):
                 os._exit(0)
             threading.Timer(0.3, go).start()
             return self._send(200, {"ok": True})
+        if u.path == "/warm":   # ERP 자동화 화면을 열 때 앱이 부름 · 작업 중이거나 이미 켜져 있으면 아무것도 안 함
+            if not STATE["busy"] and not B.alive() and not WARM["q"]:
+                WARM["q"] = True
+                JOBS.put(("warm", None))
+            return self._send(200, {"ok": True, "browser": B.alive()})
         if u.path == "/approvals":   # 결재상신 목록 · refresh=1이면 새로 받음 (작업 중이면 끝난 뒤)
             dq = (q.get("dept") or [""])[0].strip()
             if dq and dq != APPROVALS.get("dept"):
