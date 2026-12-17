@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-18-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-18-6";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4539,6 +4539,20 @@ html.pcx .asbox{border-radius:18px;max-width:460px;transform:translateY(8px)}
 #asgt .asgr.un .asgh2 b{color:var(--hpbad)}
 #asgt .asgr.z .asgh2{opacity:.55}
 #asgt .asmore{border:1px dashed var(--hpline);background:transparent;color:var(--hpacc);font:inherit;font-size:13px;font-weight:750;padding:10px;border-radius:12px;cursor:pointer}
+/* 🧑‍🔧 2026-12-18-6 장비 배정 폰 다듬기: 한 줄 요약 · 묶음 머리 두 줄 · 사람별 숫자는 사람별 탭에 */
+html:not(.pcx) #asgt .assum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--hpline);border-bottom:1px solid var(--hpline)}
+html:not(.pcx) #asgt .assum>div{display:grid;gap:2px;padding:10px 0 10px 12px;border-left:1px solid var(--hpline)}
+html:not(.pcx) #asgt .assum>div:first-child{border-left:0;padding-left:2px}
+html:not(.pcx) #asgt .assum span{font-size:11.5px;font-weight:700;color:var(--hpsub);white-space:nowrap}
+html:not(.pcx) #asgt .assum b{font-size:21px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+html:not(.pcx) #asgt .assum .r b{color:var(--hpbad)}
+html:not(.pcx) #asgt .asgb{flex-wrap:wrap;row-gap:2px}
+html:not(.pcx) #asgt .asgb b{order:1;white-space:nowrap}
+html:not(.pcx) #asgt .asgb .ct{order:2;margin-left:auto}
+html:not(.pcx) #asgt .asgb .tg{order:3}
+html:not(.pcx) #asgt .asgb .sb{order:4;flex-basis:100%}
+html:not(.pcx) #asgt .astb{padding:14px 14px 4px}
+html:not(.pcx) #asgt .hptop p{font-size:13px}
 /* 🤝 2026-12-14 나인벨 지원 탭 — 폰 기준 · PC는 pcx.css에서 넓은 화면 배치 + 색 */
 :is(#helpt,#ncrt,#asgt){display:none;grid-template-columns:minmax(0,1fr);padding:12px 16px calc(120px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto;align-content:start;--hpbg:var(--card);--hpink:var(--text);--hpsub:var(--sub);--hpline:var(--line);--hpacc:var(--accent);--hpbad:var(--warn);--hpsoft:color-mix(in srgb,var(--line) 55%,transparent);--hpsh:var(--csh,0 1px 2px rgba(16,32,64,.04),0 12px 28px -22px rgba(16,32,64,.38));--hpr:20px;color:var(--hpink)}
 :is(#helpt,#ncrt,#asgt) .hpt2{display:grid;gap:14px;min-width:0}
@@ -12564,7 +12578,7 @@ function renderAsg() {
   var w = el("div", "hpt2 as" + (PC ? " pc" : ""));
   var hd = el("div", "hptop"), ht = el("div");
   ht.appendChild(el("h2", null, "장비 배정"));
-  ht.appendChild(el("p", null, "제조완료 공정을 누가 맡는지 봅니다. 장비 한 대에 한 명이며, 팀장님이 정합니다." + (can ? " 담당 칸을 눌러 정하고 바꿉니다." : "")));
+  ht.appendChild(el("p", null, PC ? "제조완료 공정을 누가 맡는지 봅니다. 장비 한 대에 한 명이며, 팀장님이 정합니다." + (can ? " 담당 칸을 눌러 정하고 바꿉니다." : "") : "제조완료 담당을 봅니다. 장비 한 대에 한 명이며, 팀장님이 정합니다."));
   hd.appendChild(ht); w.appendChild(hd);
   if (!L) { w.appendChild(el("div", "hps2", "장비 일정을 받는 중입니다.")); box.appendChild(w); return; }
   var ppl = asgPpl(), cnt = {}, un = 0, unW = 0, wk2 = ymdAdd(asgYmd(asgMon(T)), 13);
@@ -12574,12 +12588,12 @@ function renderAsg() {
   var ld = el("div", "asld");
   ppl.forEach(function (n) { var b = el("button", (AS.who === n ? "on" : "") + (cnt[n] ? "" : " z")); b.type = "button"; b.appendChild(el("span", null, n)); var bb = el("b", null, String(cnt[n] || 0)); bb.appendChild(el("small", null, "대")); b.appendChild(bb); b.onclick = function () { AS.who = AS.who === n ? "" : n; AS.view = "eq"; renderAsg(); }; ld.appendChild(b); });
   var ub = el("button", "un" + (AS.who === "-" ? " on" : "") + (un ? "" : " z")); ub.type = "button"; ub.appendChild(el("span", null, "아직 안 정함")); var ubb = el("b", null, String(un)); ubb.appendChild(el("small", null, "대")); ub.appendChild(ubb); if (un) ub.appendChild(el("em", null, "2주 안 " + unW + "대")); ub.onclick = function () { AS.who = AS.who === "-" ? "" : "-"; AS.view = "eq"; renderAsg(); }; ld.appendChild(ub);
-  if (PC) {   // PC: 숫자 상자 대신 한 줄 요약 (사람별 숫자는 아래 배정 보드 줄 머리에)
+  {   // 숫자 상자 대신 한 줄 요약 (PC · 폰 같음 · 2026-12-18 폰도) · 사람별 숫자는 PC 배정 보드 · 폰 사람별 탭에
     var sm = el("div", "assum");
-    [["동탄 제조완료 예정", L.length + "대", ""], ["정한 장비", (L.length - un) + "대", ""], ["아직 안 정함", un + "대", un ? "r" : ""], ["그중 2주 안", unW + "대", unW ? "r" : ""]].forEach(function (k) { var d = el("div", k[2]); d.appendChild(el("span", null, k[0])); d.appendChild(el("b", null, k[1])); sm.appendChild(d); });
+    [[PC ? "동탄 제조완료 예정" : "제조완료 예정", L.length + "대", ""], ["정한 장비", (L.length - un) + "대", ""], ["아직 안 정함", un + "대", un ? "r" : ""], ["그중 2주 안", unW + "대", unW ? "r" : ""]].forEach(function (k) { var d = el("div", k[2]); d.appendChild(el("span", null, k[0])); d.appendChild(el("b", null, k[1])); sm.appendChild(d); });
     w.appendChild(sm);
-    AS.view = AS.pv || "eq";
-  } else w.appendChild(ld);
+    if (PC) AS.view = AS.pv || "eq";
+  }
   var sg = el("div", "hpseg asseg");
   (PC ? [["eq", "장비별 일정 " + L.length], ["bd", "배정 보드"], ["log", "바뀐 기록"]] : [["eq", "장비별 " + L.length], ["pp", "사람별 한눈에"], ["log", "바뀐 기록"]]).forEach(function (v) { var b = el("button", AS.view === v[0] ? "on" : "", v[1]); b.type = "button"; b.onclick = function () { if (PC) AS.pv = v[0]; else AS.view = v[0]; renderAsg(); }; sg.appendChild(b); });
   if (AS.who && AS.view !== "bd") { var fx = el("button", "asfx", (AS.who === "-" ? "아직 안 정함" : AS.who) + "만 보는 중 · 모두 보기"); fx.type = "button"; fx.onclick = function () { AS.who = ""; renderAsg(); }; sg.appendChild(fx); }
@@ -14762,10 +14776,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-18-5";
+var APP_VER = "2026-12-18-6";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-18-6", ["휴대폰 장비 배정 화면을 다듬었습니다 · 위 숫자를 한 줄로 줄이고, 주 묶음 이름이 세로로 깨지던 것을 고쳤습니다 · 사람마다 맡은 대수는 사람별 탭에서 봅니다"]],
   ["2026-12-18-5", ["PC 장비 배정을 새로 설계했습니다 · 위에 제조완료 예정 · 정한 장비 · 아직 안 정함 · 2주 안 미정을 한 줄로 봅니다", "장비별 일정 표의 Backlog 일정 칸을 한 덩어리로 묶고, 주 · 달 묶음 머리의 대수와 접기를 오른쪽 끝에 맞췄습니다", "배정 보드를 넣었습니다 · 사람 줄 × 이번 주 · 다음 주 · 다다음 주 · 그 뒤 칸으로 누가 어느 주에 어떤 장비를 맡는지 봅니다"]],
   ["2026-12-18-4", ["장비 배정에서 장비 이름이 길면 잘리지 않고 줄을 바꿔 전부 보여 줍니다"]],
   ["2026-12-18-3", ["장비 배정 화면을 다듬었습니다 · 좌우로 밀지 않고 한 화면에 보입니다", "이번 주 · 다음 주 · 다다음 주는 주 단위로, 그 뒤는 달 단위로 묶었습니다 · 묶음 머리를 누르면 접고 폅니다", "일정 칸은 FRAME 입고 · 1차 검수 · 제조완료 · QC · PACKING · 출하만 보여 줍니다 (전체 일정은 장비를 누르면 열립니다)", "아직 안 정한 장비 중 2주 안에 제조완료인 대수를 같이 보여 줍니다"]],
