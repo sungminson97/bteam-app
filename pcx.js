@@ -3733,7 +3733,14 @@
     function otCum() { var cum = 0; qa(".otd", owk).forEach(function (c, i) { var v = O.week[i], sm = q("small", c); if (v === "" || v == null || isNaN(+v)) sm.textContent = ""; else { cum += +v; sm.textContent = "누적 " + otNum(cum); } c.classList.toggle("over", cum > 52 && v !== "" && v != null); }); }
     odin.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(odin.value)) otSetDate(odin.value); };
     ost.onchange = oen.onchange = function () { O.otOver = null; otDraw(); };
-    owin.oninput = function () { O.why = owin.value.trim(); qa(".ottr input:not(.nt):not(.tm)", otbx).forEach(function (x) { x.placeholder = O.why || "사유와 같습니다"; }); if (S.job === "ot" && SV) flowDraw(); };
+    owin.oninput = function () {   // 2026-12-17 글자마다 화면을 다시 그려서 입력 칸이 풀리던 것 → 왼쪽 신청 내용만 바로 고침
+      var had = !!O.why; O.why = owin.value.trim(); qa(".ottr input:not(.nt):not(.tm)", otbx).forEach(function (x) { x.placeholder = O.why || "사유와 같습니다"; });
+      if (!(S.job === "ot" && SV)) return;
+      if (had !== !!O.why) {   // 비었다 ↔ 채워졌다가 바뀔 때만 다시 그림 · 입력 칸과 글자 위치는 그대로
+        var a0 = owin.selectionStart, a1 = owin.selectionEnd; flowDraw();
+        if (document.activeElement !== owin) { try { owin.focus(); owin.setSelectionRange(a0, a1); } catch (eF) {} }
+      } else { var ab = document.querySelector(".agsel b"); if (ab) ab.textContent = otTitle(O); }
+    };
     function otStart() {
       O.why = owin.value.trim();
       if (!O.why) { S.tab = 0; flowDraw(); try { owin.focus(); } catch (eF) {} toast("연장 근무 사유를 넣어야 합니다", true); return; }
@@ -3794,7 +3801,7 @@
       var n = ((AG.st && AG.st.logs) || []).length, names = ["신청", "워크플로우", "기록 " + n];
       if (tabs.children.length !== 3) { tabs.innerHTML = ""; names.forEach(function (t, i) { var b = E("button"); b.type = "button"; b.onclick = function () { S.tab = i; flowDraw(); }; tabs.appendChild(b); }); }
       qa("button", tabs).forEach(function (b, i) { b.textContent = names[i]; b.classList.toggle("on", i === S.tab); });
-      pane.innerHTML = ""; pane.appendChild([S.job === "ot" ? OF : F, WF, LG][S.tab]);
+      var pnd = [S.job === "ot" ? OF : F, WF, LG][S.tab]; if (pane.firstChild !== pnd || pane.childNodes.length !== 1) { pane.innerHTML = ""; pane.appendChild(pnd); }   /* 같은 화면이면 다시 붙이지 않음 → 입력 중인 칸이 안 풀림 (2026-12-17) */
     }
     function flowDraw() {
       if (S.job === "card") { cardDraw(); return; }
