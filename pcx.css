@@ -3957,108 +3957,56 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp .aglg>div.cddiag p{padding:0;color:var(--pcsub);font-size:12px}
 #pcotm.agp .agov .pcbtn,#pcotm.agp .agov button{flex:none;height:42px;max-height:42px;align-self:center}
 
-/* 🧑‍🔧 2026-12-18 장비 배정 (PC) — 표 한 줄에 Backlog 일정까지 · 넓은 화면 */
-html.pcx #asgt .asld{margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:0;overflow:visible;background:var(--pcpane);border:1px solid var(--pcline);border-radius:12px}
-html.pcx #asgt .asld button{border:0;border-left:1px solid var(--pcline2);border-radius:0;justify-items:start;padding:12px 16px;min-width:0;background:transparent}
-html.pcx #asgt .asld button:first-child{border-left:0}
-html.pcx #asgt .asld button b{font-size:24px}
-html.pcx #asgt .asld button.on{box-shadow:inset 0 -2px 0 var(--pcink)}
-html.pcx #asgt .astb{padding:16px 18px 8px}
-html.pcx #asgt .astab{font-size:13px}
-html.pcx #asgt .astab th{background:var(--pcsoft);border-bottom:1px solid var(--pcline);padding:9px 8px}
-html.pcx #asgt .astab td{padding:9px 8px;white-space:nowrap}
-html.pcx #asgt .astab tbody tr:hover td{background:var(--pcsoft)}
-html.pcx #asgt .astab tbody tr.un:hover td{background:color-mix(in srgb,var(--pcbad) 10%,transparent)}
-html.pcx #asgt .astab td.mu{color:var(--pcsub)}
-html.pcx #asgt .astab td.dd b{display:block}
-html.pcx #asgt .astab td.dd small{margin-top:1px}
-html.pcx #asgt .astab th.sd,html.pcx #asgt .astab td.sd{font-size:12px;padding-left:5px;padding-right:5px;color:var(--pcsub);min-width:52px}
-html.pcx #asgt .astab th.sd{border-left:1px solid var(--pcline)}
-html.pcx #asgt .astab th.sd~th.sd{border-left:0}
-html.pcx #asgt .astab td.sd.past{opacity:.45}
-html.pcx #asgt .astab td.sd.td{color:var(--pcacc);font-weight:800}
-html.pcx #asgt .astab th.dn,html.pcx #asgt .astab td.sd.dn{color:var(--pcink);font-weight:800;background:color-mix(in srgb,var(--pcacc) 7%,transparent)}
-html.pcx #asgt .astab.mx th.p{min-width:66px}
-html.pcx #asgt .astab.mx td.m{width:66px}
-html.pcx #asgt .astab.mx td.m .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--pcink)}
-html.pcx #asgt .astab.mx td.m.un .dot{background:var(--pcbad)}
-html.pcx #asgt .astab.mx tr.tot td{font-weight:850;background:var(--pcsoft);cursor:default}
-html.pcx #asgt .astab.mx tr.tot td.z{color:var(--pcmute)}
-html.pcx #asgt .astab.mx tr.tot td.r{color:var(--pcbad)}
-html.pcx.pchm #asgt{display:none!important}
-
-/* 🧑‍🔧 2026-12-18-3 장비 배정 PC 다듬기 (좌우 스크롤 없음) */
+/* 🧑‍🔧 2026-12-18-7 장비 배정 · 제조 계획 (PC) — 한 줄 요약 · 계획에 넣기 한 줄 · 장비별 계획 표 (좌우 스크롤 없음) */
 html.pcx #asgt .hpt2{max-width:1480px}
-html.pcx #asgt .asld{grid-template-columns:repeat(8,minmax(0,1fr)) minmax(0,1.35fr)}
-html.pcx #asgt .asld button.un{background:color-mix(in srgb,var(--pcbad) 6%,transparent)}
-html.pcx #asgt .asld button.un em{margin-top:1px}
-html.pcx #asgt .astab{font-size:13px}
-html.pcx #asgt .astab th{background:transparent;border-bottom:1px solid var(--pcline);padding:6px 8px 9px}
-html.pcx #asgt .astab td{padding:8px 8px}
-html.pcx #asgt .astab tbody tr.r:hover td{background:var(--pcsoft)}
-html.pcx #asgt .astab tr.asgh td{padding:20px 8px 7px;border-bottom:1.5px solid var(--pcink)}
-html.pcx #asgt .astab tr.asgh:not(.op) td{border-bottom:1px solid var(--pcline)}
-html.pcx #asgt .astab tbody tr.asgh:first-child td{padding-top:8px}
-html.pcx #asgt .astab th.sd,html.pcx #asgt .astab td.sd{min-width:0;font-size:12.5px;padding-left:4px;padding-right:4px;border-left:0}
-html.pcx #asgt .astab th.s0,html.pcx #asgt .astab td.s0{border-left:1px solid var(--pcline2);padding-left:10px}
-html.pcx #asgt .astab th.dn,html.pcx #asgt .astab td.sd.dn{background:transparent;color:var(--pcink);font-weight:850}
-html.pcx #asgt .astab td.sd.td{color:var(--pcacc);font-weight:850}
-html.pcx #asgt .astab td.sd.past{opacity:.4}
-html.pcx #asgt .aspk{min-height:30px;padding:0 10px;font-size:13px;border-radius:8px}
-html.pcx #asgt .astab.mx td.m{width:auto}
-html.pcx #asgt .astab.mx th.p{min-width:0}
-html.pcx #asgt .astab.mx td.m.u .dot{background:var(--pcbad)}
-html.pcx #asgt .astab.mx th.u{color:var(--pcbad)}
-html.pcx #asgt .astab.mx tbody tr.r:hover td.m{background:var(--pcsoft)}
-
-/* 🧑‍🔧 2026-12-18-5 장비 배정 다시 설계 (PC) — 한 줄 요약 · 배정 보드(사람 × 주) · 장비별 일정 표 · 화면 폭 끝까지 */
-html.pcx #asgt .hpt2{max-width:none}
-html.pcx #asgt .hptop p{max-width:none}
-html.pcx #asgt .assum{display:flex;flex-wrap:wrap;gap:0;border-top:1px solid var(--pcline);border-bottom:1px solid var(--pcline)}
-html.pcx #asgt .assum>div{display:flex;align-items:baseline;gap:10px;padding:12px 28px 12px 0;margin-right:28px;border-right:1px solid var(--pcline2)}
+html.pcx #asgt .assum{display:flex;grid-template-columns:none;border-top:1px solid var(--pcline);border-bottom:1px solid var(--pcline)}
+html.pcx #asgt .assum>div{display:flex;align-items:baseline;gap:10px;padding:12px 28px 12px 0;margin-right:28px;border-left:0;border-right:1px solid var(--pcline2)}
+html.pcx #asgt .assum>div:first-child{padding-left:0}
 html.pcx #asgt .assum>div:last-child{border-right:0}
-html.pcx #asgt .assum span{font-size:12.5px;font-weight:700;color:var(--pcsub)}
-html.pcx #asgt .assum b{font-size:22px;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+html.pcx #asgt .assum span{font-size:12.5px;color:var(--pcsub)}
+html.pcx #asgt .assum b{font-size:22px}
 html.pcx #asgt .assum .r b{color:var(--pcbad)}
-html.pcx #asgt .astb{padding:18px 20px 10px}
-/* 배정 보드 */
-html.pcx #asgt .asbd{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr)) minmax(0,.8fr);font-size:13px}
-html.pcx #asgt .asbd>div{display:contents}
-html.pcx #asgt .asbd .c,html.pcx #asgt .asbd .c0{padding:10px 12px;border-bottom:1px solid var(--pcline2);min-width:0}
-html.pcx #asgt .asbd .c{border-left:1px solid var(--pcline2);display:flex;flex-direction:column;gap:2px;align-items:stretch}
-html.pcx #asgt .asbd .c.now{background:color-mix(in srgb,var(--pcacc) 4%,transparent)}
-html.pcx #asgt .asbd .bh .c,html.pcx #asgt .asbd .bh .c0{padding:8px 12px 10px;border-bottom:1.5px solid var(--pcink);gap:1px}
-html.pcx #asgt .asbd .bh .c0{font-size:12px;font-weight:750;color:var(--pcsub);align-self:end}
-html.pcx #asgt .asbd .bh b{font-size:14px;font-weight:850}
-html.pcx #asgt .asbd .bh .c.now b{color:var(--pcacc)}
-html.pcx #asgt .asbd .bh span{font-size:11.5px;color:var(--pcsub);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html.pcx #asgt .asbd button.c0{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;justify-content:center;gap:1px;padding:10px 12px;border-bottom:1px solid var(--pcline2)}
-html.pcx #asgt .asbd button.c0 b{font-size:14px;font-weight:850}
-html.pcx #asgt .asbd button.c0 span{font-size:12px;font-weight:700;color:var(--pcsub);font-variant-numeric:tabular-nums}
-html.pcx #asgt .asbd button.c0:hover b{color:var(--pcacc)}
-html.pcx #asgt .asbd button.c0:focus-visible{outline:2px solid var(--pcacc);outline-offset:-2px}
-html.pcx #asgt .asbd .br.un button.c0 b{color:var(--pcbad)}
-html.pcx #asgt .asbd .br.un>.c,html.pcx #asgt .asbd .br.un>.c0{background:color-mix(in srgb,var(--pcbad) 4%,transparent);border-bottom:1.5px solid var(--pcline)}
-html.pcx #asgt .asbd .br.z button.c0 b{color:var(--pcsub);font-weight:750}
-html.pcx #asgt .asbd .bi{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:baseline;padding:4px 6px;margin:0 -6px;border-radius:6px}
-html.pcx #asgt .asbd .bi:hover{background:var(--pcsoft)}
-html.pcx #asgt .asbd .bi:focus-visible{outline:2px solid var(--pcacc)}
-html.pcx #asgt .asbd .bi .d{font-size:12px;color:var(--pcsub);font-variant-numeric:tabular-nums;white-space:nowrap}
-html.pcx #asgt .asbd .bi b{font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-html.pcx #asgt .asbd .bi.r .d{color:var(--pcbad);font-weight:800}
-html.pcx #asgt .asbd .bi.o .d{color:var(--pcwarn);font-weight:800}
-html.pcx #asgt .asbd .bi.sv b{opacity:.55}
-html.pcx #asgt .asbd .bm{all:unset;cursor:pointer;font-size:12px;font-weight:750;color:var(--pcacc);padding:3px 0 0}
-html.pcx #asgt .asbd .dash{color:var(--pcmute)}
-html.pcx #asgt .asbd .bl{all:unset;cursor:pointer;display:grid;gap:2px}
-html.pcx #asgt .asbd .bl b{font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}
-html.pcx #asgt .asbd .bl span{font-size:12px;color:var(--pcsub);line-height:1.45;font-variant-numeric:tabular-nums}
-html.pcx #asgt .asbd .bl:hover b{color:var(--pcacc)}
-/* 장비별 일정 표: 머리 두 줄 · 묶음 머리 · 일정 칸 한 덩어리 */
-html.pcx #asgt .astab thead tr.tg th{padding:0 0 6px;border-bottom:0;font-size:11.5px}
-html.pcx #asgt .astab thead tr.tg th.g1{color:var(--pcsub);text-align:left;padding-left:12px;border-left:1px solid var(--pcline2);font-weight:750}
-html.pcx #asgt .astab th.s0,html.pcx #asgt .astab td.s0{border-left:1px solid var(--pcline2)}
-html.pcx #asgt .astab tr.asgh td{background:transparent!important}
-html.pcx #asgt .astab tr.asgh .asgb{display:flex!important;width:100%!important;text-align:left}
-html.pcx #asgt .astab tr.asgh .asgb .ct{margin-left:auto}
-html.pcx #asgt .astab td.l .nm{font-size:13.5px}
+html.pcx #asgt .apadd{grid-template-columns:minmax(0,2.2fr) 160px 170px 200px 120px;align-items:end}
+html.pcx #asgt .apadd .f.q,html.pcx #asgt .apadd .gof{grid-column:auto}
+html.pcx #asgt .apadd .gof>span{display:block}
+html.pcx #asgt .apadd input,html.pcx #asgt .apadd .in{height:42px;font-size:14px;border-radius:10px;border-color:var(--pcline);background:var(--pcpane,var(--hpbg))}
+html.pcx #asgt .apadd .go{height:42px;border-radius:10px;font-size:14px;background:var(--pcink);color:var(--pcpane,#fff)}
+html.pcx #asgt .apdd{right:auto;width:min(560px,100%)}
+html.pcx #asgt .appv{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;background:color-mix(in srgb,var(--pcacc) 6%,transparent)}
+html.pcx #asgt .apsec{padding:16px 20px 8px}
+html.pcx #asgt .aptab{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}
+html.pcx #asgt .aptab th{font-size:11.5px;font-weight:750;color:var(--pcsub);padding:6px 6px 9px;border-bottom:1px solid var(--pcline);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.pcx #asgt .aptab tr.tg th{border-bottom:0;padding:0 6px 4px;text-align:left;color:var(--pcacc);font-size:11.5px}
+html.pcx #asgt .aptab th.l,html.pcx #asgt .aptab td.l{text-align:left}
+html.pcx #asgt .aptab .s{border-left:1px solid var(--pcline2)}
+html.pcx #asgt .aptab td{padding:9px 6px;border-bottom:1px solid var(--pcline2);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+html.pcx #asgt .aptab tr.r{cursor:pointer}
+html.pcx #asgt .aptab tr.r:hover td,html.pcx #asgt .aptab tr.op td{background:var(--pcsoft)}
+html.pcx #asgt .aptab td .nm{display:block;font-weight:800;font-size:13.5px;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3}
+html.pcx #asgt .aptab td small{display:block;color:var(--pcsub);font-size:11.5px;margin-top:1px;overflow:hidden;text-overflow:ellipsis}
+html.pcx #asgt .aptab td small.qa{color:var(--pcacc);font-weight:700}
+html.pcx #asgt .aptab td.bk{color:var(--pcsub);font-size:12px}
+html.pcx #asgt .aptab td.pl{font-weight:800}
+html.pcx #asgt .aptab th.dn,html.pcx #asgt .aptab td.dn{color:var(--pcacc)}
+html.pcx #asgt .aptab td.late{color:var(--pcbad)}
+html.pcx #asgt .aptab td.df{font-weight:800;color:var(--pcsub)}
+html.pcx #asgt .aptab td.df.r{color:var(--pcbad)}
+html.pcx #asgt .aptab td.df.g{color:#1f9d55}
+html.pcx #asgt .aptab td.x{padding:0 4px;overflow:visible}
+html.pcx #asgt .aptab .apx{opacity:0;margin:0;padding:6px 4px}
+html.pcx #asgt .aptab tr.r:hover .apx,html.pcx #asgt .aptab .apx:focus-visible{opacity:1}
+html.pcx #asgt .aptab .apx:hover{color:var(--pcbad)}
+html.pcx #asgt .aptab tr.wk td{padding:18px 6px 7px;border-bottom:1.5px solid var(--pcink);text-align:left;cursor:default;background:transparent}
+html.pcx #asgt .aptab tbody tr.wk:first-child td{padding-top:8px}
+html.pcx #asgt .aptab tr.wk b{font-size:14px;font-weight:850}
+html.pcx #asgt .aptab tr.wk span{font-size:12px;color:var(--pcsub);margin-left:8px}
+html.pcx #asgt .aptab tr.wk em{float:right;font-style:normal;font-size:12px;color:var(--pcsub);font-weight:700}
+html.pcx #asgt .aptab tr.cmp td{background:var(--pcsoft);padding:2px 6px 12px;white-space:normal;cursor:default}
+html.pcx #asgt .aptab .apcw{margin-top:0}
+html.pcx #asgt .apcg{grid-template-columns:200px repeat(6,minmax(0,1fr));font-size:12px;background:var(--pcpane,var(--hpbg));border-color:var(--pcline)}
+html.pcx #asgt .apcg>div{padding:7px 10px;border-color:var(--pcline2)}
+html.pcx #asgt .apwho{height:30px;padding:0 10px;border-radius:8px;border-color:var(--pcline);font-size:13px}
+html.pcx #asgt .apns{border-color:var(--pcline);border-radius:8px;padding:2px}
+html.pcx #asgt .apns button{width:24px;height:24px;font-size:13px;border-radius:6px}
+html.pcx #asgt .apns b{min-width:30px;font-size:13.5px}
+html.pcx.pchm #asgt{display:none!important}
