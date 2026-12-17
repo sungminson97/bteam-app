@@ -1,7 +1,7 @@
 {
- "ver": "1.6.2 (2026-12-17)",
+ "ver": "1.7.0 (2026-12-17)",
  "files": {
-  "nb_agent.py": "44a1c352d5990fb393ccdaad9365bf90868b0d209421f4ef2798cc78d94d0dc0",
+  "nb_agent.py": "87c7cb8e4a56b2b4c6748fc8fe51d3c77dd245934d93d2b43c330e5beecd7aaa",
   "console.html": "7ca15449e9c530c9c982230c664030476b99b173ba038a05d06c26bffe5bea31",
   "launcher.pyw": "7c00e8eaa53197f22c7a3761c905576c2c09e8b35d96f97bab748223654fd5ff",
   "erp_agent.ico": "f5ee579bca0365b02765559e2dc60e7584085427472bec896790293fb8b0430e"

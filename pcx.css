@@ -3938,3 +3938,20 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp.apv .apstrip b{color:var(--pcacc);font-weight:750}
 #pcotm.agp.apv .apstrip .apbarx{position:absolute;left:0;bottom:0;height:2px;width:30%;background:var(--pcacc);animation:apbx 1.1s ease-in-out infinite}
 @keyframes apbx{0%{left:-30%}100%{left:100%}}
+/* 2026-12-17 법인카드 지출결의서 (회계팀 SOP) */
+#pcotm.agp .cdform .cdd{display:flex;flex-direction:column;gap:10px}
+#pcotm.agp .cdform .cdr{display:grid;grid-template-columns:76px minmax(0,190px);align-items:center;column-gap:10px;row-gap:4px}
+#pcotm.agp .cdform .cdr span{font-size:12.5px;font-weight:700;color:var(--pcsub)}
+#pcotm.agp .cdform .cdr small{grid-column:1 / -1;font-size:11.5px;line-height:1.55;color:var(--pcmute);word-break:keep-all}
+#pcotm.agp .cdform .cdt{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px}
+#pcotm.agp .cdform .cdt th{text-align:left;font-size:11.5px;font-weight:700;color:var(--pcsub);padding:7px 8px;border-bottom:1px solid var(--pcline)}
+#pcotm.agp .cdform .cdt td{padding:7px 8px;border-bottom:1px solid var(--pcline2);vertical-align:top;word-break:keep-all}
+#pcotm.agp .cdform .cdt td.dt{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--pcsub)}
+#pcotm.agp .cdform .cdt td.am{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+#pcotm.agp .cdform .cdt tr.x td{color:var(--pcmute);text-decoration:line-through}
+#pcotm.agp .cdform .cdres h4 small{margin-left:8px;font-size:12px;font-weight:700;color:var(--pcacc)}
+#pcotm.agp .cddiag{display:flex;align-items:center;gap:12px;padding:10px 0 14px;border-bottom:1px solid var(--pcline);margin-bottom:8px}
+#pcotm.agp .cddiag p{margin:0;flex:1;word-break:keep-all}
+#pcotm.agp .cddiag .pcbtn{flex:none;height:32px;padding:0 14px;white-space:nowrap}
+#pcotm.agp .aglg>div.cddiag{display:flex;grid-template-columns:none;align-items:center;gap:12px;padding:10px 0 14px}
+#pcotm.agp .aglg>div.cddiag p{padding:0;color:var(--pcsub);font-size:12px}

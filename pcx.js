@@ -3392,7 +3392,7 @@
       .catch(function () { AG.ok = false; AG.st = null; return null; });
   }
   function agTrack(s) {   // 최근 실행 기록 (이 PC에만)
-    var j = s && s.job; if (!j || (j.kind !== "leave" && j.kind !== "overtime")) return;
+    var j = s && s.job; if (!j || (j.kind !== "leave" && j.kind !== "overtime" && j.kind !== "card")) return;
     var r = AG.log.filter(function (x) { return x.id === j.id; })[0];
     if (!r) { r = { id: j.id, at: j.id, title: j.title }; AG.log.unshift(r); }
     var ch = r.state !== j.state || r.i !== j.i; r.state = j.state; r.i = j.i; r.n = j.steps.length; r.msg = j.msg || ""; r.title = j.title;
@@ -3400,6 +3400,7 @@
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
+    "1.7.0": ["법인카드: 지출결의서(법인카드)를 열어 회계일자 · 지급요청일을 넣고 카드사용내역을 불러옵니다 · 나머지는 화면에서 직접 이어서 합니다"],
     "1.6.2": ["실행을 누르면 ERP · 전자결재 화면이 다 열리기 전부터 실시간 화면이 바로 나옵니다 · ERP 자동화를 열 때 미리 준비해 둡니다"],
     "1.6.1": ["근무시간 화면의 결재상신에 제조1-B팀 결재 문서(연차 · 주말 근무 · 구매요청 등)를 상신자와 함께 보여 줍니다 · 두 번째부터는 1초 안에 나옵니다", "결재상신 화면에서 새 버전으로 바꾸기와 전자결재 로그인을 바로 합니다", "불러오는 동안 로그인 · 전자결재 열기 · 문서 받기 단계와 걸린 시간을 보여 줍니다"],
     "1.4.0": ["작업 화면이 실시간 영상으로 바뀌어 끊김 없이 부드럽게 보입니다", "연장근로 신청서(토/일/휴일)도 에이전트가 채웁니다"],
@@ -3635,7 +3636,7 @@
     bx.setAttribute("aria-label", "에이전트 ERP 자동화");
     // 위 줄: ERP 자동화 · 작업(연차 신청 · 법인카드) · 실행/내역
     var hd = E("div", "agph"), ht = E("div", "agpt"); ht.appendChild(E("span", "cap", "에이전트")); var h3 = E("h3", null, "ERP 자동화"); ht.appendChild(h3);
-    var jobs = E("div", "agjobs"); [["leave", "연차 신청"], ["ot", "연장근로"], ["card", "법인카드"]].forEach(function (x) { var b = E("button"); b.type = "button"; b.dataset.k = x[0]; b.appendChild(E("b", null, x[1])); if (x[0] === "card") b.appendChild(E("small", null, "준비 중")); b.onclick = function () { if (S.job === x[0]) return; S.job = x[0]; S.tab = 0; S.mode = 0; try { localStorage.setItem("agJob", S.job); } catch (eJ) {} layout(); flowDraw(); }; jobs.appendChild(b); }); ht.appendChild(jobs);
+    var jobs = E("div", "agjobs"); [["leave", "연차 신청"], ["ot", "연장근로"], ["card", "법인카드"]].forEach(function (x) { var b = E("button"); b.type = "button"; b.dataset.k = x[0]; b.appendChild(E("b", null, x[1])); b.onclick = function () { if (S.job === x[0]) return; S.job = x[0]; S.tab = 0; S.mode = 0; try { localStorage.setItem("agJob", S.job); } catch (eJ) {} layout(); flowDraw(); }; jobs.appendChild(b); }); ht.appendChild(jobs);
     var seg = E("div", "agseg"); ["실행", "내역"].forEach(function (t, i) { var b = E("button", null, t); b.type = "button"; b.onclick = function () { S.mode = i; layout(); }; seg.appendChild(b); }); ht.appendChild(seg); hd.appendChild(ht);
     var vr = E("div", "agver"), vt = E("span"), upb = E("button", "otext", "지금 새 버전으로 바꾸기"); upb.type = "button"; upb.style.display = "none"; vr.appendChild(vt); vr.appendChild(upb); hd.appendChild(vr);
     var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
@@ -3759,9 +3760,98 @@
         } }] });
     }
     otSetDate(O.date);
+    // ── 법인카드 지출결의서 (회계팀 SOP · 더존 그룹웨어 사용 매뉴얼-회계) — 에이전트가 양식 열기 · 날짜 · 카드사용내역 검색 · 내역 읽기까지 하고, 나머지는 화면에서 직접 ──
+    var CARD_G = [["접속", [["login", "로그인 확인"]]], ["양식 열기", [["form", "결의서-카드(가로)"], ["screen", "지출결의서(법인카드)"]]],
+      ["날짜", [["acc", "회계일자"], ["pay", "지급요청일"]]], ["카드사용내역", [["popup", "창 열기"], ["period", "기간"], ["search", "검색"], ["read", "내역 읽기"]]],
+      ["직접 이어서", [["final", "체크 · 표준적요 · 저장 · 반영 · 자금과목 · 결재상신"]], 1]];
+    function cdPrevBiz(k) { for (var i = 0; i < 10; i++) { var w = new Date(+k.slice(0, 4), +k.slice(5, 7) - 1, +k.slice(8, 10)).getDay(); if (w !== 0 && w !== 6 && !otHoli(k)) return k; k = addY(k, -1); } return k; }
+    function cdLast(y, m) { return ymdOf(new Date(y, m, 0)); }   // m: 1~12
+    function cdYm(k) { return [+k.slice(0, 4), +k.slice(5, 7)]; }
+    var C = (function () {
+      var t = todayY(), y = +t.slice(0, 4), m = +t.slice(5, 7), d = +t.slice(8, 10), a, b;
+      if (d <= 10) { var pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y; a = py + "-" + ("0" + pm).slice(-2) + "-01"; b = cdLast(py, pm); }   // 매월 초: 지난달 사용분 (회계팀 공지 · 영업일 5일 안 상신)
+      else { a = t.slice(0, 8) + "01"; b = t; }
+      return { a: a, b: b, acc: "", pay: "", accEd: false, payEd: false };
+    })();
+    function cdCalc() {   // 회계일자 · 지급요청일 (SOP 6쪽 · FAQ: 작성일 기준)
+      var t = todayY(), d = +t.slice(8, 10), ty = cdYm(t), eY = cdYm(C.b || t);
+      var acc;
+      if (eY[0] * 12 + eY[1] < ty[0] * 12 + ty[1]) acc = cdLast(eY[0], eY[1]);   // 지난달 내역 → 회계일자는 그 달 말일
+      else if (d <= 20) acc = t;   // 작성일 1~20일: 마지막 사용일 ~ 당월 24일
+      else acc = d < 26 ? t.slice(0, 8) + "26" : t;   // 작성일 21일~말일: 당월 26일 ~ 말일
+      var pm = d <= 20 ? ty[1] : ty[1] + 1, py = ty[0]; if (pm > 12) { pm = 1; py++; }
+      var pay = cdPrevBiz(py + "-" + ("0" + pm).slice(-2) + "-25");   // 1~20일 작성: 이번 달 25일 · 21일~: 다음 달 25일 · 공휴일이면 전날
+      if (!C.accEd) C.acc = acc; if (!C.payEd) C.pay = pay;
+    }
+    function cdN(n) { return Math.round(+n || 0).toLocaleString("ko-KR"); }
+    function cdTitle() { return (+(C.b || todayY()).slice(5, 7)) + "월 법인카드 지출결의서(" + me + ")"; }
+    function cdLine(tot) { var b0 = lead ? "기안자(팀장) → 본부장" : "기안자 → 팀장 → 본부장"; return tot > 1000000 ? b0 + " → COO → CEO" : tot > 100000 ? b0 + " → COO" : b0; }   // 팀장이 쓰면 팀장 칸이 기안자
+    var CF = E("div", "agform cdform");
+    var c1 = E("section", "ots"); c1.appendChild(E("h4", null, "카드 사용 기간"));
+    var cr1 = E("div", "otrow"), ca = E("input", "otin"), cb = E("input", "otin"); ca.type = cb.type = "date"; cr1.appendChild(ca); cr1.appendChild(E("span", "otdash", "~")); cr1.appendChild(cb); c1.appendChild(cr1);
+    var cq = E("div", "otq"); c1.appendChild(cq);
+    c1.appendChild(E("p", "otnote", "결의서는 카드를 쓴 달 기준으로 한 장씩 씁니다. 매월 초(영업일 5일 안)에 지난달 사용분을 상신합니다."));
+    CF.appendChild(c1);
+    var c2 = E("section", "ots"); c2.appendChild(E("h4", null, "날짜 (작성일 기준 자동)"));
+    var cdl2 = E("div", "cdd"), cacc = E("input", "otin"), cpay = E("input", "otin"); cacc.type = cpay.type = "date";
+    [["회계일자", cacc, "카드 쓴 달 · 1~20일 작성은 마지막 사용일~당월 24일, 21일~말일 작성은 당월 26일~말일 · 지난달 내역은 그 달 말일"], ["지급요청일", cpay, "1~20일 작성은 이번 달 25일, 21일~말일 작성은 다음 달 25일 · 공휴일 · 주말이면 전날"]].forEach(function (x) {
+      var r = E("label", "cdr"); r.appendChild(E("span", null, x[0])); r.appendChild(x[1]); r.appendChild(E("small", null, x[2])); cdl2.appendChild(r);
+    });
+    c2.appendChild(cdl2); CF.appendChild(c2);
+    var cres = E("section", "ots cdres"); CF.appendChild(cres);
+    var c3 = E("section", "ots"); c3.appendChild(E("h4", null, "입력 기준 (회계팀)"));
+    var ct = E("table", "cdt"), cth = E("tr"); ["용도", "표준적요 (제조본부 · 제품)"].forEach(function (h) { cth.appendChild(E("th", null, h)); }); ct.appendChild(cth);
+    [["야근 식대", "직원 야근식대(법인카드)-제품"], ["휴일 식대", "직원 휴일식대(법인카드)-제품"], ["외근 식대", "외근식대(법인카드)-제품"], ["회식", "직원 회식비(법인카드)-제품"], ["대리운전", "대리운전비(법인카드)-제품"],
+     ["국내출장 식대 · 주차 · 교통 · 숙박", "국내출장 식대 · 주차료 · 교통비 · 숙박비-제품"], ["통행료", "통행료(법인카드)-제품"], ["해외출장", "해외출장 경비 · 숙박비 · 교통비(법인카드)-제품"]].forEach(function (x) {
+      var tr = E("tr"); tr.appendChild(E("td", null, x[0])); tr.appendChild(E("td", null, x[1])); ct.appendChild(tr); });
+    c3.appendChild(ct);
+    var cdl3 = E("dl", "otdl");
+    [["증빙유형", "[4] 카드매입(법인) · 업무추진비 · 우체국등기 · 접대비 · 해외출장 · 차량 관련(유류 · 통행 · 주차)은 [7] 카드매입불공(법인)"], ["적요", "표준적요와 같게"], ["프로젝트", "구분이 명확하면 해당 프로젝트 · 야근 식대 · 회식처럼 불명확하면 [500] 제조원가"],
+     ["자금과목", "분개 대변 줄의 관리항목 자금과목을 2310 일반경비로 바꿉니다 · 직접재료비 성격은 2120 원재료비"], ["사용자", "카드 주인이 아닌 실제 사용자가 다르면 사용자를 바꿔 반영합니다"],
+     ["결재라인", "10만 원 이하 기안자 → 팀장 → 본부장 · 10만 원 초과 COO 포함 · 100만 원 초과 CEO까지"], ["합의 · 수신참조 · 시행자", "합의 정원호 프로 · 수신참조 회계팀 · 시행자 회계팀 실무담당자"],
+     ["상세내역 · 첨부", "상세내역은 필수 · 접대비는 접대비명세서, 유류비는 차량운행일지, 출장 · 외근은 신청서를 참조문서나 파일로 붙입니다"],
+     ["한도", "복리후생비 규정을 넘긴 금액은 정산되지 않습니다 (예: 저녁 한도 1만 원 → 넘는 금액은 개인카드로 따로 결제)"]].forEach(function (x) { cdl3.appendChild(E("dt", null, x[0])); cdl3.appendChild(E("dd", null, x[1])); });
+    c3.appendChild(cdl3); CF.appendChild(c3);
+    function cdDraw() {
+      cdCalc(); ca.value = C.a; cb.value = C.b; cacc.value = C.acc; cpay.value = C.pay;
+      cq.innerHTML = "";
+      var t = todayY(), y = +t.slice(0, 4), m = +t.slice(5, 7), pm = m === 1 ? 12 : m - 1, py = m === 1 ? y - 1 : y;
+      [["지난달 " + pm + "월", py + "-" + ("0" + pm).slice(-2) + "-01", cdLast(py, pm)], ["이번 달 " + m + "월 (오늘까지)", t.slice(0, 8) + "01", t]].forEach(function (x) {
+        var b = E("button", C.a === x[1] && C.b === x[2] ? "on" : "", x[0]); b.type = "button"; b.onclick = function () { C.a = x[1]; C.b = x[2]; C.accEd = C.payEd = false; cdDraw(); if (SV) flowDraw(); }; cq.appendChild(b); });
+    }
+    ca.onchange = cb.onchange = function () { if (ca.value) C.a = ca.value; if (cb.value) C.b = cb.value; C.accEd = C.payEd = false; cdDraw(); if (SV) flowDraw(); };
+    cacc.onchange = function () { if (cacc.value) { C.acc = cacc.value; C.accEd = true; } };
+    cpay.onchange = function () { if (cpay.value) { C.pay = cpay.value; C.payEd = true; } };
+    var cdLastId = null;
+    function cdResult(j) {   // 불러온 카드 내역 · 합계 · 결재라인 · 제목 (신청 탭 위쪽)
+      var rs = j && j.result && j.result.rows, key = j ? j.id + ":" + j.state + ":" + (rs ? rs.length : -1) : "";
+      if (key === cdLastId) return; cdLastId = key; cres.innerHTML = "";
+      if (!j || !rs || j.state !== "done") { cres.style.display = "none"; return; }
+      cres.style.display = "";
+      var ok = rs.filter(function (r) { return !r.cancel; }), tot = ok.reduce(function (a0, r) { return a0 + (+r.amt || 0); }, 0);
+      var hh = E("h4", null, "불러온 카드 내역"); hh.appendChild(E("small", null, rs.length + "건 · 합계 " + cdN(tot) + "원")); cres.appendChild(hh);
+      if (!rs.length) { cres.appendChild(E("p", "otnote", "이 기간 카드 사용 내역이 없거나 목록을 읽지 못했습니다. 아래 화면의 카드사용내역 창에서 직접 확인합니다.")); return; }
+      var tb = E("table", "cdt"), hr = E("tr"); ["승인일시", "가맹점", "금액"].forEach(function (h) { hr.appendChild(E("th", null, h)); }); tb.appendChild(hr);
+      rs.forEach(function (r) { var tr = E("tr", r.cancel ? "x" : ""); tr.appendChild(E("td", "dt", (r.dt || "").slice(5).replace("-", "/") + (r.tm ? " " + r.tm.slice(0, 5) : ""))); tr.appendChild(E("td", null, (r.mer || "") + (r.cancel ? " (취소)" : ""))); tr.appendChild(E("td", "am", r.amt == null ? "-" : cdN(r.amt))); tb.appendChild(tr); });
+      cres.appendChild(tb);
+      var dl = E("dl", "otdl"); [["결재라인", cdLine(tot)], ["제목", cdTitle()]].forEach(function (x) { dl.appendChild(E("dt", null, x[0])); dl.appendChild(E("dd", null, x[1])); }); cres.appendChild(dl);
+    }
+    function cdStart() {
+      cdCalc();
+      if (!C.a || !C.b || C.b < C.a) { toast("카드 사용 기간을 다시 골라야 합니다", true); return; }
+      agDlg({ cap: "법인카드 지출결의서", title: cdTitle(), text: "지출결의서(법인카드)를 열어 회계일자 · 지급요청일을 넣고, 카드사용내역을 검색해 내역을 불러옵니다. 그다음은 아래 화면에서 회계팀 기준대로 직접 이어서 합니다.",
+        rows: [["카드 사용 기간", agDot(C.a) + " ~ " + agDot(C.b)], ["회계일자", agDot(C.acc)], ["지급요청일", agDot(C.pay)], ["저장 · 반영 · 상신", "직접 누릅니다", "acc"]],
+        buttons: [{ t: "취소" }, { t: "진행", pri: 1, fn: function () {
+          go.disabled = true;
+          agFetch("/card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: C.a, to: C.b, acc: C.acc, pay: C.pay }) })
+            .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; return; } AG.live = null; S.tab = 1; setTimeout(function () { agStatus().then(function (s0) { if (s0 && s0.job) AG.live = s0.job.id; draw(); poll(); }); }, 400); toast("에이전트가 법인카드 지출결의서를 열기 시작했습니다"); })
+            .catch(function () { toast("에이전트에 연결하지 못했습니다", true); go.disabled = false; AG.ok = false; flowDraw(); });
+        } }] });
+    }
+    cdDraw();
     function half() { return AG_TYPES.filter(function (o) { return o[0] === S.t; })[0][1] < 1; }
     var shotT = 0, shotImg = null, polT = 0, closed = false, lastKey = "";
-    function curJob() { var s = AG.st, kd = S.job === "ot" ? "overtime" : "leave", j = s && s.job && s.job.kind === kd && (!AG.live || s.job.id === AG.live) ? s.job : null; if (j && !AG.live && j.state !== "running") j = null; return j; }
+    function curJob() { var s = AG.st, kd = S.job === "ot" ? "overtime" : S.job === "card" ? "card" : "leave", j = s && s.job && s.job.kind === kd && (!AG.live || s.job.id === AG.live) ? s.job : null; if (j && !AG.live && j.state !== "running") j = null; return j; }
     function layout() {
       qa("button", jobs).forEach(function (b) { b.classList.toggle("on", b.dataset.k === S.job); });
       qa("button", seg).forEach(function (b, i) { b.classList.toggle("on", i === S.mode); });
@@ -3803,22 +3893,22 @@
       var n = ((AG.st && AG.st.logs) || []).length, names = ["신청", "워크플로우", "기록 " + n];
       if (tabs.children.length !== 3) { tabs.innerHTML = ""; names.forEach(function (t, i) { var b = E("button"); b.type = "button"; b.onclick = function () { S.tab = i; flowDraw(); }; tabs.appendChild(b); }); }
       qa("button", tabs).forEach(function (b, i) { b.textContent = names[i]; b.classList.toggle("on", i === S.tab); });
-      var pnd = [S.job === "ot" ? OF : F, WF, LG][S.tab]; if (pane.firstChild !== pnd || pane.childNodes.length !== 1) { pane.innerHTML = ""; pane.appendChild(pnd); }   /* 같은 화면이면 다시 붙이지 않음 → 입력 중인 칸이 안 풀림 (2026-12-17) */
+      var pnd = [S.job === "ot" ? OF : S.job === "card" ? CF : F, WF, LG][S.tab]; if (pane.firstChild !== pnd || pane.childNodes.length !== 1) { pane.innerHTML = ""; pane.appendChild(pnd); }   /* 같은 화면이면 다시 붙이지 않음 → 입력 중인 칸이 안 풀림 (2026-12-17) */
     }
     function flowDraw() {
-      if (S.job === "card") { cardDraw(); return; }
-      var s = AG.st, j = curJob(), isOt = S.job === "ot", test = isOt ? false : j ? /^\[시험\]/.test(j.title) : S.test, G = isOt ? OT_G : agGroups(test, lead), M = agMarks(j);
+      var s = AG.st, j = curJob(), isOt = S.job === "ot", isCd = S.job === "card", test = isOt || isCd ? false : j ? /^\[시험\]/.test(j.title) : S.test, G = isOt ? OT_G : isCd ? CARD_G : agGroups(test, lead), M = agMarks(j);
+      if (isCd) cdResult(j);
       var key = (j ? j.id + ":" + j.state : "") ; if (j && key !== lastKey && j.state === "running") S.tab = 1; lastKey = key;
       verDraw(); tabsDraw(j);
       // 진행 막대
       var all = 0, dn = 0; G.forEach(function (g) { g[1].forEach(function (c) { all++; if (M[c[0]] != null) dn++; }); });
       var run = j && j.state === "running", fin = j && j.state === "done", nowG = -1;
       for (var gi = 0; gi < G.length; gi++) { if (G[gi][1].some(function (c) { return M[c[0]] == null; })) { nowG = gi; break; } }
-      pgL.textContent = !j ? "대기 — " + G.length + "단계 계획" : run ? "진행 중 — " + (G[nowG] ? G[nowG][0] : "") : fin ? (test ? "시험 완료" : "상신만 남았습니다") : (TAG[j.state] || "멈춤") + " — " + (G[nowG] ? G[nowG][0] : "");
+      pgL.textContent = !j ? "대기 — " + G.length + "단계 계획" : run ? "진행 중 — " + (G[nowG] ? G[nowG][0] : "") : fin ? (test ? "시험 완료" : isCd ? "직접 이어서 할 차례입니다" : "상신만 남았습니다") : (TAG[j.state] || "멈춤") + " — " + (G[nowG] ? G[nowG][0] : "");
       pgR.textContent = dn + "/" + all + " · " + Math.round(all ? dn / all * 100 : 0) + "%";
       trkI.style.width = (all ? dn / all * 100 : 0) + "%"; prog.className = "agprog" + (j && !run && !fin ? " bad" : fin ? " fin" : "");
-      var est = isOt ? 20 : test ? 18 : 30, el = j ? Math.max(0, Date.now() / 1000 - j.t0) : 0;
-      pgS.textContent = !j ? "예상 약 " + est + "초" + (test ? " · 저장하지 않습니다" : " · 마지막 상신만 직접 누릅니다") : run ? "지난 시간 " + Math.round(el) + "초 · 남은 시간 약 " + Math.max(3, Math.round(est - el)) + "초" : "걸린 시간 " + (j.times && j.times.length ? Math.round(j.times.reduce(function (a, b) { return a + b; }, 0)) : Math.round(el)) + "초";
+      var est = isOt ? 20 : isCd ? 25 : test ? 18 : 30, el = j ? Math.max(0, Date.now() / 1000 - j.t0) : 0;
+      pgS.textContent = !j ? "예상 약 " + est + "초" + (test ? " · 저장하지 않습니다" : isCd ? " · 저장 · 반영 · 상신은 직접 누릅니다" : " · 마지막 상신만 직접 누릅니다") : run ? "지난 시간 " + Math.round(el) + "초 · 남은 시간 약 " + Math.max(3, Math.round(est - el)) + "초" : "걸린 시간 " + (j.times && j.times.length ? Math.round(j.times.reduce(function (a, b) { return a + b; }, 0)) : Math.round(el)) + "초";
       // 워크플로우 목록
       WF.innerHTML = ""; var prevT = 0;
       G.forEach(function (g, i) {
@@ -3838,6 +3928,14 @@
       LG.innerHTML = ""; var lgs = ((s && s.logs) || []).slice().reverse();
       if (!lgs.length) LG.appendChild(E("p", "otnote", "아직 기록이 없습니다. 실행하면 에이전트가 하는 일이 한 줄씩 남습니다."));
       lgs.forEach(function (v) { var r = E("div"); r.appendChild(E("time", null, v[0].slice(-8))); r.appendChild(E("p", null, v[1])); LG.appendChild(r); });
+      if (isCd) {   // 법인카드: 화면 구조 · 직접 누른 곳 기록을 복사해 손성민 프로에게 보내면 다음 버전에서 나머지도 자동으로 붙임
+        var dg = E("div", "cddiag"), db = E("button", "pcbtn", "진단 기록 복사"); db.type = "button";
+        dg.appendChild(E("p", "otnote", "법인카드는 처음 쓰는 동안 화면 구조와 직접 누른 곳을 기록합니다. 막히거나 끝나면 진단 기록을 복사해 손성민 프로에게 붙여 넣어 보냅니다. 카드번호는 가려서 기록합니다."));
+        db.onclick = function () { agFetch("/diag").then(function (r) { var t = JSON.stringify(r); var done = function () { toast("진단 기록을 복사했습니다 (" + Math.max(1, Math.round(t.length / 1024)) + "KB)"); };
+          var old = function () { var ta = E("textarea"); ta.value = t; ta.style.cssText = "position:fixed;left:-9999px;top:0"; D.body.appendChild(ta); ta.select(); var ok = false; try { ok = D.execCommand("copy"); } catch (eX) {} D.body.removeChild(ta); if (ok) done(); else toast("복사하지 못했습니다", true); };
+          try { navigator.clipboard.writeText(t).then(done, old); } catch (eC) { old(); } }).catch(function () { toast("에이전트에서 기록을 받지 못했습니다", true); }); };
+        dg.appendChild(db); LG.insertBefore(dg, LG.firstChild);
+      }
       leftDraw(j, test, fin, run);
     }
     // ERP 로그인 (제조1-B 화면에서 바로 · 크롬 창을 띄우지 않음) — 한 번 만든 칸을 계속 써서 입력 중에 지워지지 않게 함
@@ -3864,7 +3962,7 @@
       }
       if (!j) { view.innerHTML = ""; view.className = "agview"; shotImg = null; }   // 작업 화면(직접 조작)은 그대로 두어 입력 중 포커스가 안 풀리게 함
       strip.innerHTML = ""; strip.style.display = "none";
-      wurl.textContent = S.job === "ot" ? "uc.ninebell.co.kr · 전자결재 연장근로 신청서(토/일/휴일)" : j && j.i >= 5 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
+      wurl.textContent = S.job === "ot" ? "uc.ninebell.co.kr · 전자결재 연장근로 신청서(토/일/휴일)" : S.job === "card" ? "erp.ninebell.co.kr · 지출결의서(법인카드)" : j && j.i >= 5 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
       function idle(h, p, sm) { view.classList.add("idle"); var w = E("div", "agidle"); w.appendChild(E("h4", null, h)); if (p) w.appendChild(E("p", null, p)); if (sm) w.appendChild(E("small", null, sm)); view.appendChild(w); return w; }
       function pill(t, c) { wst.textContent = t; wst.className = "agws" + (c ? " " + c : ""); }
       if (AG.perm === "prompt" && !AG.ok) {
@@ -3896,21 +3994,23 @@
       }
       if (!j) {
         pill(AG.ok ? (s && s.busy ? "다른 작업 중" : "대기") : "확인 중");
-        var w3 = S.job === "ot"
+        var w3 = S.job === "card"
+          ? idle("에이전트 실행", "오른쪽 신청에서 카드 사용 기간을 확인하고 실행을 누릅니다. 에이전트가 지출결의서(법인카드)를 열어 회계일자 · 지급요청일을 넣고, 카드사용내역을 검색해 내역을 불러옵니다. 그다음 체크 · 표준적요 · 저장 · 상신은 아래 화면에서 회계팀 기준대로 직접 이어서 합니다.", "약 25초 · 에이전트는 저장 · 반영 · 상신을 누르지 않습니다")
+          : S.job === "ot"
           ? idle("에이전트 실행", "오른쪽 신청에서 근무일 · 시간 · 사유를 넣고 실행을 누릅니다. 에이전트가 전자결재 연장근로 신청서(토/일/휴일)를 열고 제목 · 본문 · 수신 및 참조까지 채우며, 마지막 상신만 직접 누릅니다.", "약 20초 · 결재선은 양식에 미리 들어가 있습니다")
           : idle("에이전트 실행", "오른쪽 신청에서 휴가 종류와 기간을 고른 뒤 실행을 누릅니다. 에이전트가 ERP 근태신청부터 결재 양식까지 채우고, 마지막 상신만 직접 누릅니다.", "약 30초 · 시험은 약 18초이고 저장하지 않습니다");
-        var sel = E("div", "agsel"); sel.appendChild(E("span", null, "신청 내용")); sel.appendChild(E("b", null, S.job === "ot" ? otTitle(O) : S.title || agTitle(S.t, S.a, S.b))); w3.appendChild(sel);
-        go.disabled = S.job === "ot" ? (!AG.ok || !!(s && s.busy) || !O.rows.length) : go.disabled;
-        w3.appendChild(go); if (S.job !== "ot") w3.appendChild(tst); else if (!O.why) w3.appendChild(E("small", "agwhy", "연장 근무 사유를 넣어야 실행할 수 있습니다"));
+        var sel = E("div", "agsel"); sel.appendChild(E("span", null, "신청 내용")); sel.appendChild(E("b", null, S.job === "ot" ? otTitle(O) : S.job === "card" ? cdTitle() : S.title || agTitle(S.t, S.a, S.b))); w3.appendChild(sel);
+        go.disabled = S.job === "ot" ? (!AG.ok || !!(s && s.busy) || !O.rows.length) : S.job === "card" ? (!AG.ok || !!(s && s.busy) || !C.a || !C.b || C.b < C.a) : go.disabled;
+        w3.appendChild(go); if (S.job === "leave") w3.appendChild(tst); else if (S.job === "ot" && !O.why) w3.appendChild(E("small", "agwhy", "연장 근무 사유를 넣어야 실행할 수 있습니다"));
         return;
       }
       var notes = (j.result && j.result.notes) || [];
-      pill(run ? "진행 중" : fin ? (test ? "시험 완료" : "상신 대기") : TAG[j.state] || j.state, run ? "b" : fin ? (notes.length && !test ? "w" : "g") : "r");
+      pill(run ? "진행 중" : fin ? (test ? "시험 완료" : j.kind === "card" ? "직접 차례" : "상신 대기") : TAG[j.state] || j.state, run ? "b" : fin ? (notes.length && !test ? "w" : "g") : "r");
       strip.style.display = ""; strip.className = "agstrip " + (run ? "" : fin ? (notes.length && !test ? "w" : "g") : "r");
       var st0 = E("div"), bal = j.result && j.result.balance, info = [];
       if (bal && bal.left != null) info.push("ERP 잔여 연차 " + fnumA(bal.left) + "일"); if (j.result && j.result.days != null) info.push("일수산정 " + fnumA(j.result.days) + "일");
       if (run) { var el0 = Math.max(0, Math.round(Date.now() / 1000 - j.t0)); st0.appendChild(E("em", "aglive", "실시간 · 경과 " + ("0" + Math.floor(el0 / 60)).slice(-2) + ":" + ("0" + el0 % 60).slice(-2))); }
-      st0.appendChild(E("b", null, run ? (j.sub || j.steps[j.i]) : fin ? (test ? "시험을 마쳤습니다" : s && s.remote ? "아래 화면에서 결재 양식을 확인하고 상신을 직접 누릅니다" : "결재 양식 창에서 확인 후 상신을 직접 누릅니다") : (j.msg || "멈췄습니다")));
+      st0.appendChild(E("b", null, run ? (j.sub || j.steps[j.i]) : fin ? (test ? "시험을 마쳤습니다" : j.kind === "card" ? "아래 화면에서 내역 체크부터 결재상신까지 회계팀 기준대로 직접 이어서 합니다" : s && s.remote ? "아래 화면에서 결재 양식을 확인하고 상신을 직접 누릅니다" : "결재 양식 창에서 확인 후 상신을 직접 누릅니다") : (j.msg || "멈췄습니다")));
       if (!run && j.msg && (fin || notes.length)) st0.appendChild(E("span", null, (fin ? j.msg : "") + (info.length ? " · " + info.join(" · ") : "")));
       else if (info.length) st0.appendChild(E("span", null, info.join(" · ")));
       strip.appendChild(st0);
@@ -3928,37 +4028,6 @@
       else if (run && !SI.naturalWidth) { SO.classList.add("on"); SO.appendChild(E("b", null, "화면을 여는 중입니다")); SO.appendChild(E("p", null, "잠시 뒤 이 자리에 ERP 화면이 실시간으로 나옵니다.")); }
       if (s && s.stream) { if (SI.dataset.live !== AG.tok) { SI.dataset.live = AG.tok; SI.src = agUrl("/stream.mjpg") + "&t=" + Date.now(); } }   // 실시간 영상 (연결 하나로 계속 받음)
       else shot(true);
-    }
-    function cardDraw() {   // 법인카드: Smart PM 결의서입력 흐름 기준 6단계 18항목 · ERP 결의서입력 화면을 확인한 뒤 열림
-      var CG = [["접속", ["로그인", "회계 사용자 확인", "결의서입력 이동"]], ["결의서 준비", ["결의구분 카드", "상세행 추가", "회계일 월말", "증빙유형 법인카드", "승인내역 창 열기"]],
-        ["승인내역 조회", ["카드번호 전체 선택", "승인일 기간", "승인내역 읽기"]], ["건별 입력", ["가맹점별 추천", "예산계정 · 프로젝트 · 적요 확인", "입력값 반영"], 1],
-        ["문서 반영", ["과세분 반영", "불공분 전환", "행 맞추기"]], ["저장", ["저장 · 상신은 직접"]]];
-      verDraw();
-      var n = ((AG.st && AG.st.logs) || []).length, names = ["신청", "워크플로우", "기록 " + n];
-      if (tabs.children.length !== 3) { tabs.innerHTML = ""; names.forEach(function (t, i) { var b = E("button"); b.type = "button"; b.onclick = function () { S.tab = i; flowDraw(); }; tabs.appendChild(b); }); }
-      qa("button", tabs).forEach(function (b, i) { b.textContent = names[i]; b.classList.toggle("on", i === S.tab); });
-      var all = 0; CG.forEach(function (g) { all += g[1].length; });
-      pgL.textContent = "준비 중 — " + CG.length + "단계 계획"; pgR.textContent = "0/" + all + " · 0%"; trkI.style.width = "0%"; prog.className = "agprog"; pgS.textContent = "ERP 결의서입력 화면을 확인한 뒤 열립니다";
-      pane.innerHTML = "";
-      if (S.tab === 0) {
-        var cf = E("div", "agform"), sc = E("section", "ots"); sc.appendChild(E("h4", null, "법인카드 사용 내역 등록"));
-        sc.appendChild(E("p", "otnote", "ERP 결의서입력에서 법인카드 승인내역을 불러와 건별로 예산계정 · 프로젝트 · 적요를 넣고 저장까지 합니다. 상신은 결재 화면에서 직접 누릅니다."));
-        var dlc = E("dl", "otdl"); [["가져오는 내역", "선택한 기간의 법인카드 승인내역"], ["건별 입력", "가맹점마다 지난번 입력을 기억해 추천합니다 · 확인 후 반영"], ["불공제", "불공 건은 증빙유형을 법인카드(불공)로 바꿔 따로 반영합니다"], ["마지막", "저장까지 · 상신은 직접"]].forEach(function (x) { dlc.appendChild(E("dt", null, x[0])); dlc.appendChild(E("dd", null, x[1])); });
-        sc.appendChild(dlc); cf.appendChild(sc);
-        var sc2 = E("section", "ots"); sc2.appendChild(E("h4", null, "지금 상태")); sc2.appendChild(E("p", "otnote", "ERP 결의서입력 화면 구조를 확인하는 중입니다. 확인이 끝나면 이 탭에서 기간을 고르고 실행합니다.")); cf.appendChild(sc2);
-        pane.appendChild(cf);
-      } else if (S.tab === 1) {
-        var wf = E("ol", "agwf");
-        CG.forEach(function (g, i) { var li = E("li"); li.appendChild(E("i", null, String(i + 1))); var t = E("div"), tb = E("b", null, g[0]); if (g[2]) tb.appendChild(E("em", "me", "확인")); t.appendChild(tb); var cp = E("p"); g[1].forEach(function (c) { cp.appendChild(E("span", null, c)); }); t.appendChild(cp); li.appendChild(t); li.appendChild(E("small", null, "0/" + g[1].length)); wf.appendChild(li); });
-        pane.appendChild(wf);
-      } else pane.appendChild(LG);
-      view.innerHTML = ""; view.className = "agview idle"; strip.innerHTML = ""; strip.style.display = "none"; shotImg = null;
-      wurl.textContent = "erp.ninebell.co.kr · 전사공통(회계) 결의서입력"; wst.textContent = "준비 중"; wst.className = "agws";
-      var w = E("div", "agidle"); w.appendChild(E("h4", null, "법인카드 자동화를 준비하고 있습니다"));
-      w.appendChild(E("p", null, "ERP 결의서입력 화면에서 승인내역을 불러와 건별로 넣고 저장까지 하며, 상신만 직접 누릅니다."));
-      w.appendChild(E("small", null, "ERP 결의서입력 화면을 확인한 뒤 실행 버튼이 열립니다"));
-      var gb = E("button", "pcbtn pri agrun", "준비 중"); gb.type = "button"; gb.disabled = true; w.appendChild(gb);
-      view.appendChild(w);
     }
     function agDlg(o) {   // 이 화면 안에서 띄우는 안내 · 확인 창 (브라우저 기본 확인 창 대신)
       var old0 = q(".agdlg", bx); if (old0) old0.parentNode.removeChild(old0);
@@ -4081,6 +4150,7 @@
       var title = (S.title || agTitle(S.t, S.a, S.b)).trim();
       if (!skipVer && agOld()) { verDlg(start); return; }   // 새 버전이 있으면 먼저 바꾸라고 안내
       if (S.job === "ot") { otStart(); return; }
+      if (S.job === "card") { cdStart(); return; }
       if (!S.test && !S.ok1) {   // 실제 신청 확인 (브라우저 기본 확인 창 대신 이 화면 안의 창)
         agDlg({ cap: "실제 신청", title: title, text: "ERP에 휴가신청서를 실제로 만들고 결재상신까지 누릅니다. 결재 양식의 마지막 상신은 직접 누릅니다.",
           rows: [["휴가", S.t + " · " + (S.a === S.b ? agDot(S.a) : agDot(S.a) + " ~ " + agDot(S.b))], ["사유", S.why || "개인사유"], ["결재선", line.map(pnm).join(" → ")], ["마지막 상신", "직접 누릅니다", "acc"]],

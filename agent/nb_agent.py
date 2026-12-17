@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.6.2 (2026-12-17)"
+VER = "1.7.0 (2026-12-17)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -287,6 +287,14 @@ class Browser:
             p.on("dialog", self._on_dialog)
         except Exception:
             pass
+        if STATE.get("follow"):   # 법인카드 직접 단계: 결재상신 등으로 새 창이 뜨면 실시간 화면도 그 창으로 따라감 (학습 기록도 이어서)
+            self.front = p
+            try:
+                p.expose_binding("nbRec", lambda src, ev0: (DIAG["learn"].append(ev0) if len(DIAG["learn"]) < LEARN_MAX else None))
+                p.add_init_script(JS_REC)
+            except Exception:
+                pass
+            log("새 창으로 실시간 화면을 옮겼습니다.")
 
     def _on_dialog(self, d):
         # 페이지가 띄우는 알림창: 결재 · 상신 진행을 묻는 것만 확인, 나머지는 내용만 기록하고 닫음
@@ -1305,6 +1313,380 @@ def run_overtime(p):
     job.end("done", "연장근로 신청서를 채웠습니다. " + (" · ".join(notes) + ". " if notes else "") + "확인 후 상신을 직접 누릅니다.")
 
 
+# ───────────────────────── 법인카드 지출결의서 (회계팀 SOP · 더존 그룹웨어 사용 매뉴얼-회계 2025.11.26) ─────────────────────────
+# 1단계(지금): ERP 첫 화면 결재양식 '결의서-카드(가로)' → 지출결의서(법인카드) 창 → 회계일자 · 지급요청일 → 카드사용내역(취소분 포함) → 기간 검색 → 내역 읽기
+#             여기까지 자동, 그 뒤(내역 체크 · 표준적요 · 저장 · 반영 · 자금과목 2310 · 결재상신)는 실시간 화면에서 직접 하고, 에이전트는 화면 구조 · 누른 곳을 기록(학습)함
+#             → 기록을 보고 다음 버전에서 나머지도 자동으로 붙임. 저장 · 반영 · 상신은 에이전트가 누르지 않음.
+ERP_HOME = os.environ.get("NB_ERP_HOME") or "https://erp.ninebell.co.kr/"
+CARD_FORM = "결의서-카드(가로)"
+CARD_STEPS = ["ERP 접속 · 로그인 확인", "지출결의서(법인카드) 열기", "회계일자 · 지급요청일", "카드사용내역 검색", "내역 읽기", "선택 · 표준적요 · 저장 · 상신 (직접)"]
+DIAG = {"card": {}, "learn": []}
+LEARN_MAX = 600
+
+JS_CARD_PORTAL = r"""() => {
+  const t = document.body ? document.body.innerText : '';
+  const pw = [...document.querySelectorAll('input[type=password]')].some(e => e.getClientRects().length);
+  return { login: pw && /LOG\s*IN|로그인/.test(t), ready: t.indexOf('결재양식') >= 0 || t.indexOf('결의서-카드') >= 0, url: location.href };
+}"""
+
+# 글자로 찾아 표시(data-nbk) → Playwright가 실제 키 · 클릭으로 다룸 (더존 화면 칸 id를 몰라도 되게)
+JS_MARK_BTN = r"""(a) => {
+  const norm = s => (s || '').replace(/\s+/g, '');
+  const want = norm(a.t);
+  const vis = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const all = [...document.querySelectorAll('button, a, [role=button], span, div, li, td')].filter(vis);
+  let hit = all.find(e => e.tagName === 'BUTTON' && norm(e.innerText) === want)
+        || all.find(e => norm(e.innerText) === want && e.children.length <= 2)
+        || (a.prefix ? all.find(e => norm(e.innerText).startsWith(want) && e.children.length <= 2 && norm(e.innerText).length < want.length + 12) : null);
+  if (!hit) return false;
+  document.querySelectorAll('[data-nbk="' + a.k + '"]').forEach(e => e.removeAttribute('data-nbk'));
+  hit.setAttribute('data-nbk', a.k); return true;
+}"""
+
+JS_MARK_INPUT = r"""(a) => {
+  const norm = s => (s || '').replace(/\s+/g, '');
+  const want = norm(a.label);
+  const vis = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const labs = [...document.querySelectorAll('th, td, label, span, div, dt')].filter(e => vis(e) && norm(e.innerText) === want);
+  for (const L of labs) {
+    let box = L.closest('tr') || L.parentElement;
+    for (let up = 0; up < 3 && box; up++) {
+      const ins = [...box.querySelectorAll('input')].filter(i => vis(i) && i.type !== 'hidden' && i.type !== 'checkbox' && i.type !== 'radio'
+        && (L.compareDocumentPosition(i) & Node.DOCUMENT_POSITION_FOLLOWING));
+      if (ins.length > (a.n || 0)) {
+        document.querySelectorAll('[data-nbk="' + a.k + '"]').forEach(e => e.removeAttribute('data-nbk'));
+        ins[a.n || 0].setAttribute('data-nbk', a.k);
+        return { ok: true, v: ins[a.n || 0].value, ro: ins[a.n || 0].readOnly || ins[a.n || 0].disabled };
+      }
+      box = box.parentElement;
+    }
+  }
+  return { ok: false };
+}"""
+
+# 화면 구조 요약 (실패 · 학습용 · 값은 짧게, 카드번호는 가림)
+JS_DIAG = r"""() => {
+  const vis = e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+  const mask = s => String(s || '').replace(/\d{4}-\d{4}-\d{4}-(\d{4})/g, '****-****-****-$1').replace(/\b\d{12,16}\b/g, m => '****' + m.slice(-4));
+  const txt = e => mask((e.innerText || e.value || '').replace(/\s+/g, ' ').trim()).slice(0, 40);
+  const btns = [...document.querySelectorAll('button, [role=button], a')].filter(vis).map(txt).filter(Boolean);
+  const ins = [...document.querySelectorAll('input, select, textarea')].filter(vis).slice(0, 80).map(e => ({ tag: e.tagName, type: e.type, id: e.id, name: e.name, cls: String(e.className).slice(0, 60), ph: e.placeholder || '', v: mask(e.value).slice(0, 30) }));
+  const heads = [...document.querySelectorAll('th')].filter(vis).map(txt).filter(Boolean).slice(0, 80);
+  const grids = [...document.querySelectorAll('canvas, [class*="grid" i], [class*="Grid"]')].filter(vis).slice(0, 20).map(e => e.tagName + '#' + e.id + '.' + String(e.className).slice(0, 60));
+  const wins = [...document.querySelectorAll('.k-window, [class*="dialog" i], [class*="popup" i], [role=dialog]')].filter(vis).slice(0, 8).map(e => txt(e));
+  return { url: location.href, title: document.title, btns: [...new Set(btns)].slice(0, 80), ins, heads, grids, wins,
+           frames: [...document.querySelectorAll('iframe')].map(f => f.id + ' ' + (f.src || '').slice(0, 100)),
+           text: mask(document.body ? document.body.innerText : '').replace(/\n{2,}/g, '\n').slice(0, 2500),
+           globals: Object.keys(window).filter(k => /dews|grid|RealGrid|obt|dz/i.test(k)).slice(0, 30) };
+}"""
+
+# 학습: 사람이 누른 곳을 기록 (글자 · 칸 · 가까운 라벨 · 값은 기록하지 않음)
+JS_REC = r"""() => {
+  if (window.__nbRec) return true; window.__nbRec = 1;
+  const d = e => { const t = (e.innerText || e.value || e.title || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+    const row = e.closest('tr'); const lab = row ? (row.querySelector('th') || {}).innerText : '';
+    return { tag: e.tagName, id: e.id, cls: String(e.className).slice(0, 60), t: /\d{4}-\d{4}-\d{4}-\d{4}/.test(t) ? '(카드번호)' : t, lab: (lab || '').replace(/\s+/g, ' ').trim().slice(0, 20) }; };
+  const send = (k, e) => { try { window.nbRec && window.nbRec({ k: k, el: d(e.target), x: e.clientX, y: e.clientY, at: Date.now() }); } catch (x) {} };
+  document.addEventListener('click', e => send('click', e), true);
+  document.addEventListener('dblclick', e => send('dbl', e), true);
+  document.addEventListener('change', e => send('change', e), true);
+  return true;
+}"""
+
+
+def card_frames(pg):
+    try:
+        return [pg.main_frame] + [f for f in pg.frames if f is not pg.main_frame]
+    except Exception:
+        return [pg.main_frame]
+
+
+def card_find(pg, text):
+    """글자가 보이는 프레임을 찾음 (지출결의서 창이 iframe 안에 있을 수 있음)"""
+    for f in card_frames(pg):
+        try:
+            if f.evaluate("(t) => !!document.body && document.body.innerText.indexOf(t) >= 0", text):
+                return f
+        except Exception:
+            pass
+    return None
+
+
+def card_click(fr, text, prefix=False, dbl=False):
+    k = "b" + str(int(time.time() * 1000) % 100000)
+    if not fr.evaluate(JS_MARK_BTN, {"t": text, "k": k, "prefix": prefix}):
+        return False
+    el = fr.locator('[data-nbk="%s"]' % k).first
+    if dbl:
+        el.dblclick(timeout=5000)
+    else:
+        el.click(timeout=5000)
+    return True
+
+
+def card_fill(fr, label, value, n=0):
+    k = "i" + str(int(time.time() * 1000) % 100000) + str(n)
+    r = fr.evaluate(JS_MARK_INPUT, {"label": label, "k": k, "n": n})
+    if not r.get("ok"):
+        return {"ok": False, "err": "'%s' 칸을 찾지 못했습니다" % label}
+    el = fr.locator('[data-nbk="%s"]' % k).first
+    try:
+        el.click(timeout=3000)
+        el.fill("", timeout=3000)
+        el.type(value.replace("-", ""), delay=20)   # 더존 날짜칸은 숫자만 쳐도 됨
+        el.press("Enter")
+    except Exception:
+        try:
+            el.fill(value, timeout=3000)
+            el.press("Enter")
+        except Exception as e:
+            return {"ok": False, "err": "'%s' 칸에 넣지 못했습니다 (%s)" % (label, str(e)[:60])}
+    time.sleep(0.4)
+    v = el.input_value() if el.count() else ""
+    ok = re.sub(r"\D", "", v) == re.sub(r"\D", "", value)
+    return {"ok": ok, "v": v}
+
+
+def card_rows_from_json(items):
+    """검색 때 받은 데이터 중 카드 승인 목록처럼 보이는 것을 골라 앱에 보일 칸으로 바꿈 (금액 · 승인일시 · 가맹점)"""
+    best = None
+    for url, data in items:
+        stack = [data]
+        while stack:
+            x = stack.pop()
+            if isinstance(x, dict):
+                stack.extend(x.values())
+            elif isinstance(x, list) and x and all(isinstance(o, dict) for o in x[:5]):
+                o = x[0]
+                ks = " ".join(o.keys()).upper()
+                score = sum(1 for w in ("AMT", "APPR", "MERC", "CARD", "DT", "DATE", "AMOUNT", "STORE") if w in ks)
+                if score >= 2 and (best is None or score > best[0] or (score == best[0] and len(x) > len(best[2]))):
+                    best = (score, url, x)
+                stack.extend(x[:3])
+    if not best:
+        return [], None
+    _, url, arr = best
+
+    def pick(o, pats, num=False):
+        for k, v in o.items():
+            K = k.upper()
+            if any(pt in K for pt in pats) and v not in (None, ""):
+                if num:
+                    try:
+                        return float(str(v).replace(",", ""))
+                    except Exception:
+                        continue
+                return str(v)
+        return None
+    rows = []
+    for o in arr[:300]:
+        dtv = pick(o, ("APPR_DT", "APPRDT", "APPR_DATE", "USE_DT", "DT", "DATE")) or ""
+        tm = pick(o, ("APPR_TM", "TIME", "TM")) or ""
+        amt = pick(o, ("TOT_AMT", "APPR_AMT", "AMT", "AMOUNT"), num=True)
+        mer = pick(o, ("MERC_NM", "MERCH", "STORE", "SHOP", "TR_NM", "PARTNER", "NM")) or ""
+        cancel = any(str(v) in ("취소", "Y") for k, v in o.items() if "CANCEL" in k.upper() or "CNCL" in k.upper())
+        rows.append({"dt": dtv[:10], "tm": tm[:8], "mer": mer[:40], "amt": amt, "cancel": cancel})
+    keys = list(arr[0].keys())[:60]
+    return rows, {"url": url[:160], "keys": keys, "n": len(arr)}
+
+
+def run_card(p):
+    a = (p.get("from") or "").strip()
+    b = (p.get("to") or a).strip()
+    acc = (p.get("acc") or "").strip()      # 회계일자 (앱이 SOP 규칙으로 계산)
+    pay = (p.get("pay") or "").strip()      # 지급요청일 (앱이 SOP 규칙 · 공휴일 전날로 계산)
+    for x in (a, b, acc, pay):
+        if x:
+            dt.date.fromisoformat(x)
+    job = Job("card", "법인카드 지출결의서 " + (a[5:].replace("-", "/") + " ~ " + b[5:].replace("-", "/") if a else ""), CARD_STEPS)
+    job.d["result"] = {"from": a, "to": b, "acc": acc, "pay": pay, "rows": [], "notes": []}
+    DIAG["card"] = {"at": now()}
+    DIAG["learn"] = []
+    notes = job.d["result"]["notes"]
+
+    # 1) ERP 접속 · 로그인
+    job.step(0)
+    B.ensure()
+    pg = B.page
+    B.go(pg, ERP_HOME)
+    st = B.wait(lambda: (lambda s: s if (s["ready"] or s["login"]) else None)(ev(pg, JS_CARD_PORTAL)), 40, what="ERP 첫 화면이 열리지 않았습니다.")
+    if st["login"] and not st["ready"]:
+        with LOCK:
+            STATE["needLogin"] = True
+            STATE["loginMsg"] = ""
+        job.sub("제조1-B 화면에서 ERP 아이디 · 비밀번호를 넣고 로그인합니다 (처음 한 번)")
+        log("ERP 로그인이 필요합니다. 제조1-B 화면에서 로그인합니다.")
+
+        def logged():
+            req = LOGIN_REQ.pop("r", None)
+            if req:
+                erp_login(pg, req)
+            return ev(pg, JS_CARD_PORTAL)["ready"]
+        try:
+            B.wait(logged, 600, every=1, what="10분 안에 로그인하지 않아 멈췄습니다.")
+        finally:
+            with LOCK:
+                STATE["needLogin"] = False
+    with LOCK:
+        STATE["login"] = True
+        STATE["loginMsg"] = ""
+    job.mark("login")
+    time.sleep(1.0)
+    for _ in range(3):
+        if ev(pg, JS_CLOSE_POPUPS):
+            log("ERP 공지 창을 닫았습니다.")
+            time.sleep(0.5)
+
+    # 2) 결재양식 '결의서-카드(가로)' → 지출결의서(법인카드) 창 (새 창으로 열림)
+    job.step(1)
+    pop = None
+
+    def open_form():
+        nonlocal pop
+        ev(pg, JS_CLOSE_POPUPS)
+        if not ev(pg, JS_MARK_BTN, {"t": CARD_FORM, "k": "cardform"}):
+            return False
+        try:
+            with B.ctx.expect_page(timeout=15000) as pi:
+                pg.locator('[data-nbk="cardform"]').first.click(timeout=5000)
+            pop = pi.value
+        except Exception:
+            pop = None
+            # 새 창 대신 같은 화면 안에서 열리는 경우
+            if card_find(pg, "카드사용내역"):
+                pop = pg
+        return pop is not None
+    B.wait(open_form, 30, every=2, what="ERP 첫 화면 결재양식에서 '%s'를 찾지 못했습니다." % CARD_FORM)
+    job.mark("form")
+    B.front = pop
+    try:
+        pop.on("dialog", B._on_dialog)
+    except Exception:
+        pass
+    try:
+        pop.expose_binding("nbRec", lambda src, ev0: (DIAG["learn"].append(ev0) if len(DIAG["learn"]) < LEARN_MAX else None))
+    except Exception:
+        pass
+    fr = None
+
+    def card_ready():
+        nonlocal fr
+        fr = card_find(pop, "카드사용내역")
+        return fr
+    try:
+        B.wait(card_ready, 40, every=1, what="지출결의서(법인카드) 화면에 '카드사용내역' 버튼이 나오지 않았습니다.")
+    except TimeoutError:
+        try:
+            DIAG["card"]["form"] = pop.evaluate(JS_DIAG)
+        except Exception:
+            pass
+        raise TimeoutError("지출결의서(법인카드) 화면이 나오지 않았습니다. ERP 오른쪽 위 사진 → 소속을 '전사공통(회계)'로 바꾸고 변경적용한 뒤 다시 실행합니다.")
+    job.mark("screen")
+    try:
+        DIAG["card"]["form"] = fr.evaluate(JS_DIAG)
+    except Exception:
+        pass
+    for f in card_frames(pop):
+        try:
+            f.evaluate(JS_REC)
+        except Exception:
+            pass
+
+    # 3) 회계일자 · 지급요청일 (SOP: 회계일자 먼저 넣어야 오류가 안 남)
+    job.step(2)
+    for lab, v, mk in (("회계일자", acc, "acc"), ("지급요청일", pay, "pay")):
+        if not v:
+            continue
+        r = card_fill(fr, lab, v)
+        if r.get("ok"):
+            job.mark(mk)
+            log("%s %s 넣었습니다." % (lab, v))
+        else:
+            notes.append("%s %s 는 직접 넣습니다" % (lab, v))
+            log("%s 넣기 실패: %s" % (lab, r.get("err") or r.get("v")))
+        time.sleep(0.6)
+
+    # 4) 카드사용내역(취소분 포함) → 기간 → 검색
+    job.step(3)
+    if not card_click(fr, "카드사용내역(취소분포함)") and not card_click(fr, "카드사용내역", prefix=True):
+        raise RuntimeError("'카드사용내역(취소분 포함)' 버튼을 누르지 못했습니다.")
+    job.mark("popup")
+    md = None
+
+    def modal():
+        nonlocal md
+        for f in card_frames(pop):
+            try:
+                if f.evaluate("() => { const t = document.body ? document.body.innerText : ''; return t.indexOf('승인정보') >= 0 || (t.indexOf('카드정보') >= 0 && t.indexOf('검색') >= 0); }"):
+                    md = f
+                    return True
+            except Exception:
+                pass
+        return False
+    B.wait(modal, 20, every=0.5, what="카드사용내역 창이 열리지 않았습니다.")
+    try:
+        DIAG["card"]["modal"] = md.evaluate(JS_DIAG)
+    except Exception:
+        pass
+    if a:
+        r1 = card_fill(md, "기간", a, 0)
+        r2 = card_fill(md, "기간", b, 1)
+        if r1.get("ok") and r2.get("ok"):
+            job.mark("period")
+        else:
+            notes.append("카드 사용 기간 %s ~ %s 는 직접 넣습니다" % (a, b))
+            log("기간 넣기: %s / %s" % (r1, r2))
+    got = []
+
+    def hook(resp):
+        try:
+            if "json" in (resp.headers.get("content-type") or "") and len(got) < 30:
+                got.append((resp.url, resp.json()))
+        except Exception:
+            pass
+    pop.on("response", hook)
+    try:
+        if not card_click(md, "검색"):
+            raise RuntimeError("카드사용내역 창의 '검색' 버튼을 누르지 못했습니다.")
+        job.mark("search")
+        t_end = time.time() + 8
+        while time.time() < t_end:
+            B.pump(200)
+            if got and time.time() > t_end - 5:
+                break
+        B.pump(800)
+    finally:
+        try:
+            pop.remove_listener("response", hook)
+        except Exception:
+            pass
+
+    # 5) 내역 읽기
+    job.step(4)
+    rows, src = card_rows_from_json(got)
+    DIAG["card"]["search"] = {"responses": [u[:160] for u, _ in got][:20], "src": src}
+    if not rows:
+        try:
+            txt = md.evaluate("() => document.body.innerText")
+            for m in re.finditer(r"(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})\s*\n?([^\n]{1,40})[\s\S]{0,120}?\n\s*([\d,]{3,})\s*\n", txt or ""):
+                rows.append({"dt": m.group(1), "tm": m.group(2), "mer": m.group(3).strip()[:40], "amt": float(m.group(4).replace(",", "")), "cancel": False})
+        except Exception:
+            pass
+    job.d["result"]["rows"] = rows[:300]
+    job.mark("read")
+    tot = sum((r["amt"] or 0) for r in rows if not r.get("cancel"))
+    log("카드 사용 내역 %d건 · 합계 %s원을 읽었습니다." % (len(rows), format(int(tot), ",")))
+    if not rows:
+        notes.append("이 기간 카드 사용 내역이 없거나 목록을 읽지 못했습니다 — 아래 화면에서 확인합니다")
+
+    # 6) 여기부터 직접 (학습 기록 켜 둠)
+    job.step(5, "아래 화면에서 회계팀 기준대로 내역 체크 → 표준적요 · 증빙유형 · 적요 · 프로젝트 → 저장 → 반영 → 자금과목 2310 → 결재상신을 직접 합니다")
+    with LOCK:
+        STATE["follow"] = True
+    B.shot()
+    job.end("done", "카드 사용 내역 %d건을 불러왔습니다. %s아래 화면에서 회계팀 기준대로 이어서 직접 합니다." % (len(rows), (" · ".join(notes) + ". ") if notes else ""))
+
+
 # ───────────────────────── 결재상신 목록 (전자결재 수신참조문서 · 보기만) ─────────────────────────
 # 팀 문서(연차 · 연장근로 · 구매요청 등)는 제조본부 참조로 들어오므로 '수신참조문서'(최근 3개월)를 받아 상신 부서로 거름.
 # 화면은 30건씩 보여 주지만 목록을 부를 때 한 번에 1000건까지 받게 바꿈 (요청 1번 · 0.5초 · 보기만)
@@ -1467,7 +1849,7 @@ def ap_loop():
             pass
 
 
-RUNNERS = {"leave": run_leave, "login": run_login, "overtime": run_overtime}
+RUNNERS = {"leave": run_leave, "login": run_login, "overtime": run_overtime, "card": run_card}
 
 
 def worker():
@@ -1503,6 +1885,7 @@ def worker():
         STOP.clear()
         with LOCK:
             STATE["busy"] = True
+            STATE["follow"] = False
         try:
             RUNNERS[kind](payload)
         except Stopped:
@@ -1510,6 +1893,11 @@ def worker():
             if j and j.d.get("state") == "running":
                 j.end("stopped", "작업을 중지했습니다. 이미 ERP에 저장된 것은 그대로입니다.")
         except Exception as e:
+            if kind == "card" and "fail" not in DIAG["card"]:   # 실패한 화면 구조를 남김 (진단 기록 복사로 받음)
+                try:
+                    DIAG["card"]["fail"] = {"err": str(e)[:300], "screen": (B.front or B.page).evaluate(JS_DIAG)}
+                except Exception:
+                    pass
             j = CUR["job"]
             msg = str(e) or e.__class__.__name__
             if "Target page, context or browser has been closed" in msg or "Browser closed" in msg or "has been closed" in msg:
@@ -1650,6 +2038,8 @@ class H(BaseHTTPRequestHandler):
                 os._exit(0)
             threading.Timer(0.3, go).start()
             return self._send(200, {"ok": True})
+        if u.path == "/diag":   # 법인카드 화면 구조 · 직접 누른 곳 기록 (앱 기록 탭 '진단 기록 복사')
+            return self._send(200, {"ok": True, "ver": VER, "card": DIAG["card"], "learn": DIAG["learn"][-LEARN_MAX:], "logs": list(LOGS)[-80:]})
         if u.path == "/warm":   # ERP 자동화 화면을 열 때 앱이 부름 · 작업 중이거나 이미 켜져 있으면 아무것도 안 함
             if not STATE["busy"] and not B.alive() and not WARM["q"]:
                 WARM["q"] = True
@@ -1711,6 +2101,11 @@ class H(BaseHTTPRequestHandler):
             LOGIN_REQ["r"] = {"id": uid, "pw": pw}
             with LOCK:
                 STATE["loginMsg"] = "로그인하는 중입니다"
+            return self._send(200, {"ok": True})
+        if u.path == "/card":
+            if STATE["busy"]:
+                return self._send(200, {"ok": False, "error": "다른 작업이 진행 중입니다"})
+            JOBS.put(("card", body))
             return self._send(200, {"ok": True})
         if u.path == "/overtime":
             if STATE["busy"]:
