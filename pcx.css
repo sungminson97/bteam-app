@@ -3986,3 +3986,27 @@ html.pcx #asgt .astab.mx tr.tot td{font-weight:850;background:var(--pcsoft);curs
 html.pcx #asgt .astab.mx tr.tot td.z{color:var(--pcmute)}
 html.pcx #asgt .astab.mx tr.tot td.r{color:var(--pcbad)}
 html.pcx.pchm #asgt{display:none!important}
+
+/* 🧑‍🔧 2026-12-18-3 장비 배정 PC 다듬기 (좌우 스크롤 없음) */
+html.pcx #asgt .hpt2{max-width:1480px}
+html.pcx #asgt .asld{grid-template-columns:repeat(8,minmax(0,1fr)) minmax(0,1.35fr)}
+html.pcx #asgt .asld button.un{background:color-mix(in srgb,var(--pcbad) 6%,transparent)}
+html.pcx #asgt .asld button.un em{margin-top:1px}
+html.pcx #asgt .astab{font-size:13px}
+html.pcx #asgt .astab th{background:transparent;border-bottom:1px solid var(--pcline);padding:6px 8px 9px}
+html.pcx #asgt .astab td{padding:8px 8px}
+html.pcx #asgt .astab tbody tr.r:hover td{background:var(--pcsoft)}
+html.pcx #asgt .astab tr.asgh td{padding:20px 8px 7px;border-bottom:1.5px solid var(--pcink)}
+html.pcx #asgt .astab tr.asgh:not(.op) td{border-bottom:1px solid var(--pcline)}
+html.pcx #asgt .astab tbody tr.asgh:first-child td{padding-top:8px}
+html.pcx #asgt .astab th.sd,html.pcx #asgt .astab td.sd{min-width:0;font-size:12.5px;padding-left:4px;padding-right:4px;border-left:0}
+html.pcx #asgt .astab th.s0,html.pcx #asgt .astab td.s0{border-left:1px solid var(--pcline2);padding-left:10px}
+html.pcx #asgt .astab th.dn,html.pcx #asgt .astab td.sd.dn{background:transparent;color:var(--pcink);font-weight:850}
+html.pcx #asgt .astab td.sd.td{color:var(--pcacc);font-weight:850}
+html.pcx #asgt .astab td.sd.past{opacity:.4}
+html.pcx #asgt .aspk{min-height:30px;padding:0 10px;font-size:13px;border-radius:8px}
+html.pcx #asgt .astab.mx td.m{width:auto}
+html.pcx #asgt .astab.mx th.p{min-width:0}
+html.pcx #asgt .astab.mx td.m.u .dot{background:var(--pcbad)}
+html.pcx #asgt .astab.mx th.u{color:var(--pcbad)}
+html.pcx #asgt .astab.mx tbody tr.r:hover td.m{background:var(--pcsoft)}
