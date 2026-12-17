@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-18-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-18-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4511,7 +4511,8 @@ html.pcx .asbox{border-radius:18px;max-width:460px;transform:translateY(8px)}
 #asgt .astab{table-layout:fixed}
 #asgt .astab tbody tr.un td{background:transparent}
 #asgt .astab td{overflow:hidden;text-overflow:ellipsis}
-#asgt .astab td.l .nm,#asgt .astab td.l .sl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#asgt .astab td.l .sl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#asgt .astab td.l .nm{display:block;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3}
 #asgt .astab td.l small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #asgt .astab th.wh,#asgt .astab td.wh{width:auto}
 #asgt .astab:not(.pcw):not(.mx) col{width:auto}
@@ -14706,10 +14707,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-18-3";
+var APP_VER = "2026-12-18-4";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-18-4", ["장비 배정에서 장비 이름이 길면 잘리지 않고 줄을 바꿔 전부 보여 줍니다"]],
   ["2026-12-18-3", ["장비 배정 화면을 다듬었습니다 · 좌우로 밀지 않고 한 화면에 보입니다", "이번 주 · 다음 주 · 다다음 주는 주 단위로, 그 뒤는 달 단위로 묶었습니다 · 묶음 머리를 누르면 접고 폅니다", "일정 칸은 FRAME 입고 · 1차 검수 · 제조완료 · QC · PACKING · 출하만 보여 줍니다 (전체 일정은 장비를 누르면 열립니다)", "아직 안 정한 장비 중 2주 안에 제조완료인 대수를 같이 보여 줍니다"]],
   ["2026-12-18-2", ["장비 배정을 PC는 왼쪽 메뉴 오늘 작업의 업로드 아래로 · 폰은 더보기 맨 앞으로 옮겼습니다"]],
   ["2026-12-18-1", ["장비 배정 화면을 새로 만들었습니다 (PC는 왼쪽 메뉴 장비 묶음 · 폰은 더보기) · 제조완료 공정을 누가 맡는지 장비마다 봅니다", "사람마다 몇 대 맡았는지와 장비 × 사람 표를 한눈에 봅니다 · 일정은 Backlog 기준입니다", "담당이 정해지면 맡은 사람에게 알림이 갑니다 · 바뀐 기록도 남습니다"]],
