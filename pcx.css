@@ -3955,3 +3955,4 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp .cddiag .pcbtn{flex:none;height:32px;padding:0 14px;white-space:nowrap}
 #pcotm.agp .aglg>div.cddiag{display:flex;grid-template-columns:none;align-items:center;gap:12px;padding:10px 0 14px}
 #pcotm.agp .aglg>div.cddiag p{padding:0;color:var(--pcsub);font-size:12px}
+#pcotm.agp .agov .pcbtn,#pcotm.agp .agov button{flex:none;height:42px;max-height:42px;align-self:center}
