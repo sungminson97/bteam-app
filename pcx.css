@@ -3972,7 +3972,7 @@ html.pcx #asgt .apadd .gof>span{display:block}
 html.pcx #asgt .apadd input,html.pcx #asgt .apadd .in{height:42px;font-size:14px;border-radius:10px;border-color:var(--pcline);background:var(--pcpane,var(--hpbg))}
 html.pcx #asgt .apadd .go{height:42px;border-radius:10px;font-size:14px;background:var(--pcink);color:var(--pcpane,#fff)}
 html.pcx #asgt .apdd{right:auto;width:min(560px,100%)}
-html.pcx #asgt .appv{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;background:color-mix(in srgb,var(--pcacc) 6%,transparent)}
+html.pcx #asgt .appv{grid-column:1/-1;max-width:880px}
 html.pcx #asgt .apsec{padding:16px 20px 8px}
 html.pcx #asgt .aptab{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;font-variant-numeric:tabular-nums}
 html.pcx #asgt .aptab th{font-size:11.5px;font-weight:750;color:var(--pcsub);padding:6px 6px 9px;border-bottom:1px solid var(--pcline);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
