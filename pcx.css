@@ -4090,3 +4090,10 @@ html.pcx.pchm #asgt{display:none!important}
 #pcotm.agp .cdpl button.on,#pcotm.agp .cdpl button:hover{background:var(--pcaccS)}
 #pcotm.agp .cdpl button.on b{color:var(--pcacc)}
 #pcotm.agp .cdpe{margin:10px 6px;font-size:12px;color:var(--pcmute)}
+
+/* 🚚 2026-12-18 장비 배정 출하 완료 줄 (흐리게 · 오른쪽에 출하 완료 날짜) */
+html.pcx #asgt .aptab tr.shp td{color:var(--pcsub)}
+html.pcx #asgt .aptab tr.shp td .nm,html.pcx #asgt .aptab tr.shp td.pl,html.pcx #asgt .aptab tr.shp td.dn{color:var(--pcsub);font-weight:700}
+html.pcx #asgt .aptab td.df.ok{color:#1f9d55}
+html.pcx #asgt .aptab td .apsm{display:flex;margin:3px auto 0;font-size:11.5px;color:var(--pcsub)}
+html.pcx #asgt .aptab td .apsm.on{color:var(--pcacc)}
