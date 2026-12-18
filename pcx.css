@@ -4097,3 +4097,14 @@ html.pcx #asgt .aptab tr.shp td .nm,html.pcx #asgt .aptab tr.shp td.pl,html.pcx 
 html.pcx #asgt .aptab td.df.ok{color:#1f9d55}
 html.pcx #asgt .aptab td .apsm{display:flex;margin:3px auto 0;font-size:11.5px;color:var(--pcsub)}
 html.pcx #asgt .aptab td .apsm.on{color:var(--pcacc)}
+
+/* ✏️ 2026-12-18 장비 배정 수정 칸 (PC) */
+html.pcx #asgt .aptab tr.ed td{background:var(--pcsoft)}
+html.pcx #asgt .aptab tr.edt td{background:var(--pcsoft);padding:0 16px 14px;white-space:normal;cursor:default;text-align:left;border-bottom:1px solid var(--pcline)}
+html.pcx #asgt .aptab td.x{padding:0 6px}
+html.pcx #asgt .aptab .apeb{margin:0 auto;display:block;border-color:var(--pcline)}
+html.pcx #asgt .aped{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:28px;align-items:start}
+html.pcx #asgt .aped .elf{grid-column:1}
+html.pcx #asgt .aped .epv{grid-column:2}
+html.pcx #asgt .aped .ef{grid-column:1 / -1;padding-top:4px;border-top:1px solid var(--pcline2)}
+html.pcx #asgt .aped .ech button:not(.on),html.pcx #asgt .aped .apns,html.pcx #asgt .aped .ecn{background:var(--pcpane)}
