@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.7.1 (2026-12-17)"
+VER = "1.8.0 (2026-12-18)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1319,7 +1319,6 @@ def run_overtime(p):
 #             → 기록을 보고 다음 버전에서 나머지도 자동으로 붙임. 저장 · 반영 · 상신은 에이전트가 누르지 않음.
 ERP_HOME = os.environ.get("NB_ERP_HOME") or "https://erp.ninebell.co.kr/"
 CARD_FORM = "결의서-카드(가로)"
-CARD_STEPS = ["결의서입력 접속 · 로그인 확인", "결의구분 카드 · 추가 · 회계일", "증빙 법인카드 · 승인내역 창", "카드 · 승인일 기간 · 조회", "승인내역 읽기", "예산계정 · 프로젝트 · 적요 · 적용 · 저장 · 상신 (직접)"]
 DIAG = {"card": {}, "learn": []}
 LEARN_MAX = 600
 
@@ -1492,6 +1491,9 @@ def card_rows_from_json(items):
 
 ERP_CARD = os.environ.get("NB_ERP_CARD") or "https://erp.ninebell.co.kr/FI/GLDDOC00300"   # 재무회계 > 총괄관리 > 전표관리 > 결의서입력 (전사공통(회계) 소속)
 
+# 2026-12-18 Smart PM 법인카드 에이전트와 같은 흐름 (6묶음 18단계) · 저장(F7)까지 하고 상신은 직접
+#   접속(로그인 · 회계 사용자 · 결의서입력) → 결의서 준비(결의구분 카드 · F3 · 회계일 · 증빙 · 법인카드) → 승인내역 조회(카드 전체 · 기간 · 조회)
+#   → 건별 입력(예산단위 · 프로젝트 목록 준비 → 제조1-B 화면에서 행마다 고르고 '입력 완료' → 행별 반영) → 문서 반영(과세 적용 → F3 · 불공 → 재조회 · 반영 · 적용) → 저장(F7)
 JS_GL_STATE = r"""() => {
   const t = document.body ? document.body.innerText : '';
   const pw = [...document.querySelectorAll('input[type=password]')].some(e => e.getClientRects().length);
@@ -1499,82 +1501,411 @@ JS_GL_STATE = r"""() => {
   return { login: pw && /LOG\s*IN/.test(t), ready, url: location.href, noAuth: /권한이 없|접근 권한/.test(t) };
 }"""
 
-# 결의구분 '카드'로 바꾸고 추가(F3) → 새 결의서 행 · 회계일 · 결의내역
-JS_GL_NEW = r"""(a) => {
+# 결의구분 '카드'
+JS_GL_GUBUN = r"""() => {
   const C = id => $('#' + id).data('dewsControl');
   try { const n = document.getElementById('notice-dialog-close'); if (n && n.getClientRects().length) n.click(); } catch (e) {}
   const fg = C('s_abdocu_fg_cd'); fg.value('52'); try { fg.trigger && fg.trigger('change'); } catch (e) {}
-  const g = C('grid'); const before = g.dataItems().length;
-  dews.ui.mainbuttons.add.click();
-  return { before };
+  return fg.value() === '52';
 }"""
+JS_GL_ADD = r"""() => { const g = $('#grid').data('dewsControl'); const before = g.dataItems().length; dews.ui.mainbuttons.add.click(); return before; }"""
 JS_GL_HDR = r"""(a) => {
   const g = $('#grid').data('dewsControl'); const rows = g.dataItems(); const i = g.select();
   if (i == null || i < 0 || !rows[i]) return { ok: false, n: rows.length };
-  const r = rows[i];
   if (a.acc) { const [y, m, d] = a.acc.split('-').map(Number); try { g.setCellValue(i, 'ACTG_DT', new Date(y, m - 1, d)); } catch (e) {} }
   if (a.memo) { try { g.setCellValue(i, 'CNSUL_DC', a.memo); } catch (e) {} }
   const r2 = g.dataItems()[i]; const dt = r2.ACTG_DT instanceof Date ? r2.ACTG_DT : null;
-  return { ok: r2.ABDOCU_FG_CD === '52', fg: r2.ABDOCU_FG_CD, acc: dt ? dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0') : String(r2.ACTG_DT), memo: r2.CNSUL_DC || '', idx: i };
+  return { ok: r2.ABDOCU_FG_CD === '52', fg: r2.ABDOCU_FG_CD, acc: dt ? dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0') : String(r2.ACTG_DT), memo: r2.CNSUL_DC || '', idx: i, no: r2.ABDOCU_NO || '' };
 }"""
-# 상세 첫 행 '증빙' 칸 위치 (돋보기 누를 자리)
-JS_GL_EVDN_POS = r"""() => {
-  const gd = $('#gridDetail').data('dewsControl'); gd.setFocus(); gd.select(0, 'EVDN_TP_NM');
-  const b = gd._grid.getCellBounds(0, 'EVDN_TP_NM', true);
-  return b ? { x: b.x + b.width - 6, y: b.y + b.height / 2, tx: b.x + b.width / 2 } : null;
+# 상세 n번째 행 '증빙' 칸 위치 (돋보기 누를 자리) · n이 없으면 마지막 행
+JS_GL_SAVED = r"""(a) => { const g = $('#grid').data('dewsControl'); const D = d => d instanceof Date ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : String(d || '').slice(0, 10);
+  return g.dataItems().filter(x => x.ABDOCU_NO && (x.CNSUL_DC || '') === a.memo && (!a.acc || D(x.ACTG_DT) === a.acc)).map(x => x.ABDOCU_NO); }"""
+JS_GL_EVDN_POS = r"""(n) => {
+  const gd = $('#gridDetail').data('dewsControl'); const L = gd.dataItems().length; const r = n == null || n < 0 ? L - 1 : n; if (r < 0) return null;
+  gd.setFocus(); gd.select(r, 'EVDN_TP_NM');
+  const b = gd._grid.getCellBounds(r, 'EVDN_TP_NM', true);
+  return b ? { x: b.x + b.width - 6, y: b.y + b.height / 2, tx: b.x + b.width / 2, r, L } : null;
 }"""
-JS_GL_DET = r"""() => { const gd = $('#gridDetail').data('dewsControl'); return gd.dataItems().map(x => ({ ev: x.EVDN_TP_NM, tp: x.TP_CD, amt: x.TOTAL_AMT, card: x.CARD_APRVL_DT })); }"""
+JS_GL_DET = r"""() => { const gd = $('#gridDetail').data('dewsControl'); return gd.dataItems().map(x => ({ ev: x.EVDN_TP_NM || '', cd: x.EVDN_TP_CD || '', amt: +x.TOTAL_AMT || +x.SUPPLY_AMT || 0, card: x.CARD_APRVL_DT || '' })); }"""
 # 떠 있는 창(k-window) 목록: 제목 · 그리드 · 버튼
 JS_GL_WINS = r"""() => [...document.querySelectorAll('.k-window')].filter(w => w.getClientRects().length).map(w => ({
   t: ((w.querySelector('.k-window-title') || {}).innerText || '').trim(), text: (w.innerText || '').replace(/\s+/g, ' ').slice(0, 160),
   grids: [...w.querySelectorAll('.dews-ui-grid')].map(g => g.id), btns: [...w.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => (b.innerText || '').trim()).filter(Boolean) }))"""
-# 창 제목으로 찾아 그 안의 코드 그리드에서 글자가 딱 맞는 행을 골라 '적용'
+# 창 제목으로 찾아 그 안의 코드 그리드에서 행을 골라 '적용'
+#   code: [필드, 값] 딱 맞는 행 · text: 값이 글자와 같은 행 · match: {필드: 값} 모두 같은 행 · names: 행 값들에 이 글자들이 모두 그대로 있는 행 · all: 전체 체크
 JS_GL_PICK = r"""(a) => {
   const w = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length).find(x => ((x.querySelector('.k-window-title') || {}).innerText || '').trim() === a.title);
   if (!w) return { ok: false, err: 'nowin' };
   const ge = w.querySelector('.dews-ui-grid'); const g = ge && $(ge).data('dewsControl'); if (!g) return { ok: false, err: 'nogrid' };
   const rows = g.dataItems(); let idx = -1;
   const close = () => { const c = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === '닫기'); if (c) c.click(); };
+  const S = v => String(v == null ? '' : v).trim();
   if (a.all) { if (!rows.length) { close(); return { ok: false, err: 'empty', n: 0 }; } try { g._grid._gv.checkAll(true); } catch (e) { try { g.select(0); } catch (e2) {} } }
-  else { idx = a.code ? rows.findIndex(r => r[a.code[0]] === a.code[1]) : -1; if (idx < 0) idx = rows.findIndex(r => Object.values(r).some(v => String(v).trim() === a.text)); if (idx < 0) return { ok: false, err: 'norow', n: rows.length, sample: rows.slice(0, 3).map(r => Object.values(r).slice(0, 6).join('|')) }; g.select(idx); try { g._grid._gv.checkItem(idx, true); } catch (e) {} }
+  else {
+    if (a.match) idx = rows.findIndex(r => Object.keys(a.match).every(k => S(r[k]) === S(a.match[k])));
+    if (idx < 0 && a.code) idx = rows.findIndex(r => S(r[a.code[0]]) === a.code[1]);
+    if (idx < 0 && a.names) idx = rows.findIndex(r => { const vs = Object.values(r).map(S); return a.names.filter(Boolean).every(n => vs.includes(S(n))); });
+    if (idx < 0 && a.text) idx = rows.findIndex(r => Object.values(r).some(v => S(v) === a.text));
+    if (idx < 0) return { ok: false, err: 'norow', n: rows.length, sample: rows.slice(0, 3).map(r => Object.values(r).slice(0, 6).join('|')) };
+    g.select(idx); try { g._grid._gv.checkItem(idx, true); } catch (e) {}
+  }
   const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === '적용'); if (!b) return { ok: false, err: 'nobtn' };
   b.click(); return { ok: true, n: rows.length, idx };
 }"""
+# 창 제목으로 찾아 버튼 누르기 (닫기 · 조회 · 일괄적용 · 적용)
+JS_WIN_BTN = r"""(a) => {
+  const w = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length).find(x => ((x.querySelector('.k-window-title') || {}).innerText || '').trim() === a.title);
+  if (!w) return false; const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === a.btn); if (!b) return false; b.click(); return true;
+}"""
+# 창 안의 그리드 읽기: 머리글 글자 → 필드 이름, 행 값 (코드 도움창 · 승인내역)
+JS_WIN_GRID = r"""(a) => {
+  const w = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length).find(x => ((x.querySelector('.k-window-title') || {}).innerText || '').trim() === a.title);
+  if (!w) return null; const ge = a.id ? w.querySelector('#' + a.id) : w.querySelector('.dews-ui-grid'); const g = ge && $(ge).data('dewsControl'); if (!g) return null;
+  const heads = {}; const walk = cs => (cs || []).forEach(c => { if (c.columns) walk(c.columns); const f = c.fieldName || c.name; const h = c.header ? (typeof c.header === 'string' ? c.header : c.header.text) : ''; if (f && h) heads[String(h).replace(/\s+/g, '')] = f; });
+  try { const gv = g._grid._gv || g._grid; walk(gv.getColumns ? gv.getColumns() : []); } catch (e) {}
+  try { (g.columns || g.options && g.options.columns || []).forEach(c => { if (c.field && c.title) heads[String(c.title).replace(/\s+/g, '')] = c.field; }); } catch (e) {}
+  const rows = g.dataItems(); const out = [];
+  for (const r of rows.slice(0, a.max || 5000)) { const o = {}; for (const k in r) { const v = r[k]; if (v == null || typeof v === 'object' && !(v instanceof Date)) continue; o[k] = v instanceof Date ? v.toISOString().slice(0, 10) : v; } out.push(o); }
+  return { heads, rows: out, n: rows.length };
+}"""
+# 창 안에서 이름표(예산단위 · 프로젝트 · 적요 · 검색어)가 붙은 입력 칸 찾기 → 위치 · 글자 넣기
+JS_WIN_FIELD = r"""(a) => {
+  const w = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length).find(x => ((x.querySelector('.k-window-title') || {}).innerText || '').trim() === a.title);
+  if (!w) return null;
+  const labs = [...w.querySelectorAll('th, label, span, div, dt, td')].filter(e => e.getClientRects().length && e.children.length <= 1 && (e.innerText || '').replace(/[\s*]/g, '') === a.label);
+  for (const lb of labs) {
+    if (lb.closest('.dews-ui-grid')) continue;
+    const lr = lb.getBoundingClientRect();
+    const ins = [...w.querySelectorAll('input')].filter(i => i.type !== 'hidden' && i.type !== 'checkbox' && i.getClientRects().length && !i.closest('.dews-ui-grid')).map(i => ({ i, r: i.getBoundingClientRect() }))
+      .filter(o => Math.abs((o.r.top + o.r.bottom) / 2 - (lr.top + lr.bottom) / 2) < 12 && o.r.left >= lr.right - 4).sort((p, q) => p.r.left - q.r.left);
+    if (!ins.length) continue;
+    const inp = ins[0].i; const box = inp.closest('.dews-ui-codepicker, .dews-ui-multicodepicker, .dews-ui-textbox, .dews-ui-datepicker, .dews-ui-dropdownlist, span.k-widget, .k-widget') || inp.parentElement;
+    const br = box.getBoundingClientRect();
+    if (a.set != null) {
+      let done = false; const id = (box.querySelector('[id]') || inp).id || inp.id;
+      try { const c = $('#' + id).data('dewsControl'); if (c && c.value) { c.value(a.set); done = true; } } catch (e) {}
+      const st = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; st.call(inp, a.set);
+      inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+      if (a.enter) { inp.focus(); inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, which: 13, bubbles: true })); inp.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', keyCode: 13, which: 13, bubbles: true })); }
+      try { inp.blur(); } catch (e) {}
+    }
+    let trig = false; if (a.dlg) { try { const id = inp.id || (box.querySelector('[id]') || {}).id; const c = id && $('#' + id).data('dewsControl'); if (c && c._triggerCodeDialog) { c._triggerCodeDialog(); trig = true; } } catch (e) {} }
+    return { x: br.right - 11, y: br.top + br.height / 2, val: inp.value || '', trig };
+  }
+  return null;
+}"""
 # 확인 창(예/아니요)에서 글자가 맞으면 '예'
 JS_GL_YES = r"""(re) => {
-  const ws = [...document.querySelectorAll('.k-window, [class*="dews-ui-dialog"], [class*="confirm"]')].filter(x => x.getClientRects().length);
-  for (const w of ws) { if (!new RegExp(re).test(w.innerText || '')) continue; const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && /^(예|확인|Yes)$/.test((x.innerText || '').trim())); if (b) { b.click(); return true; } }
+  const ws = [...document.querySelectorAll('.k-window, [class*="dews-ui-dialog"], [class*="confirm"], [class*="alert"], [role="dialog"]')].filter(x => x.getClientRects().length);
+  for (const w of ws) { if (!new RegExp(re).test(w.innerText || '')) continue; const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && /^(예|확인|Yes|OK)$/.test((x.innerText || '').trim())); if (b) { b.click(); return (w.innerText || '').replace(/\s+/g, ' ').slice(0, 120) || true; } }
   return false;
 }"""
-# 법인카드 창: 카드 전체 선택 (카드번호 도움창 열기) · 승인일 기간 · 조회 · 읽기
+# 화면에 떠 있는 알림 · 확인 창 글자 (제목이 있는 창 빼고)
+JS_GL_ALERTS = r"""(skip) => [...document.querySelectorAll('.k-window, [class*="dews-ui-dialog"], [class*="confirm"], [class*="alert"], [role="dialog"], [class*="toast"]')].filter(x => x.getClientRects().length)
+  .filter(w => !skip.includes(((w.querySelector('.k-window-title') || {}).innerText || '').trim())).map(w => (w.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 160)).filter(Boolean)"""
+# 법인카드 창: 카드 · 승인일 기간 · 조회 · 체크
 JS_CC_STATE = r"""() => { const C = id => { try { return $('#' + id).data('dewsControl'); } catch (e) { return null; } };
-  const cg = C('creditGrid'), fp = C('finproduct_cd'), pd = C('period');
+  const cg = C('creditGrid'), fp = C('finproduct_cd'), pd = C('period'); const vis = !!(cg && document.getElementById('creditGrid') && document.getElementById('creditGrid').getClientRects().length);
   let codes = []; try { codes = fp ? (fp.codes() || []) : []; } catch (e) {}
-  return { open: !!cg, cards: codes.length, s: pd ? pd.getStartDate() : '', e: pd ? pd.getEndDate() : '', n: cg ? cg.dataItems().length : 0 }; }"""
+  return { open: vis, cards: codes.length, s: pd ? pd.getStartDate() : '', e: pd ? pd.getEndDate() : '', n: cg && vis ? cg.dataItems().length : 0 }; }"""
 JS_CC_CARDDLG = r"""() => { const fp = $('#finproduct_cd').data('dewsControl'); try { fp._triggerCodeDialog(); return true; } catch (e) {}
   const w = $('#finproduct_cd').closest('.dews-ui-multicodepicker, .dews-multicodepicker, span, div')[0]; const b = w && w.querySelector('button, .k-i-search, [class*="search"]'); if (b) { b.click(); return true; } return false; }"""
 JS_CC_PERIOD = r"""(a) => { const pd = $('#period').data('dewsControl'); pd.setStartDate(a.s); pd.setEndDate(a.e); return [pd.getStartDate(), pd.getEndDate()]; }"""
 JS_CC_SEARCH = r"""() => { const b = document.getElementById('btnSearch'); if (!b) return false; b.click(); return true; }"""
-JS_CC_ROWS = r"""() => { const cg = $('#creditGrid').data('dewsControl'); const m = s => String(s || '').replace(/(\d{4})[- ]?\d{4}[- ]?\d{4}[- ]?(\d{4})/g, '****-$2');
-  return cg.dataItems().map(r => ({ dt: String(r.TRAN_DT || '').replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'), tm: String(r.TRAN_TM || '').replace(/^(\d\d)(\d\d)(\d\d)?$/, '$1:$2'), mer: String(r.TRAN_NM || '').slice(0, 40),
-    amt: +r.SUM_AMT || +r.TRAN_AMT || 0, spp: +r.SPPRC_AMT || 0, vat: +r.VAT_AMT || 0, card: m(r.FINPRODUCT_NO).slice(-9), cname: String(r.FINPRODUCT_NM || '').slice(0, 30), cancel: r.APRVL_YN === 'N' || r.APRVL_YN === '취소', used: !!r.ABDOCU_NO, vtp: r.VAT_TP || '' })); }"""
+JS_CC_CHECK = r"""(idx) => { const cg = $('#creditGrid').data('dewsControl'); const gv = cg._grid._gv; try { gv.checkAll(false); } catch (e) {}
+  for (const i of idx) { try { gv.checkItem(i, true); } catch (e) { try { cg.checkRow && cg.checkRow(i, true); } catch (e2) {} } }
+  let got = []; try { got = gv.getCheckedItems(); } catch (e) { try { got = gv.getCheckedRows(); } catch (e2) {} } return got.length; }"""
+
+CARD_STEPS = ["로그인", "회계 사용자 전환", "결의서입력 화면", "결의구분: 카드", "상세행 추가(F3)", "회계일 설정", "증빙유형 선택", "법인카드 선택",
+              "카드 전체선택", "승인일 기간", "조회", "예산단위 · 프로젝트 준비", "건별 입력", "입력값 반영", "과세분 적용", "불공 전환", "불공분 반영 · 적용", "저장(F7)"]
+CARD_IDS = ["login", "user_type", "menu_nav", "set_gubun", "add_row", "set_acct_date", "open_evdn", "select_evdn", "select_all_cards", "set_period", "query",
+            "prefill", "collect_rows", "fill_rows", "apply_doc", "switch_evdn", "apply_pass2", "save_final"]
+CARD_IN = queue.Queue()      # 제조1-B 화면에서 '입력 완료'로 보낸 행별 값
+CARD_REF = {"at": 0, "budgets": [], "projects": [], "dept": "", "bh": {}, "ph": {}}   # 예산단위 · 프로젝트 목록 (하루 동안 다시 씀)
+CC_HEAD = {"date": ["승인일", "승인일자", "거래일자"], "time": ["거래시간", "승인시간"], "mer": ["가맹점명", "가맹점"], "spp": ["공급가액"], "vat": ["세액", "부가세"], "sum": ["합계"], "amt": ["승인액", "승인금액"],
+           "card": ["카드번호"], "cname": ["카드명"], "user": ["관리사원", "사용자"], "docno": ["결의번호"], "apr": ["카드승인여부", "승인여부"], "vtp": ["부가세구분"], "aprno": ["승인번호"], "note": ["적요"]}
+CC_OLD = {"date": "TRAN_DT", "time": "TRAN_TM", "mer": "TRAN_NM", "spp": "SPPRC_AMT", "vat": "VAT_AMT", "sum": "SUM_AMT", "amt": "TRAN_AMT", "card": "FINPRODUCT_NO", "cname": "FINPRODUCT_NM", "docno": "ABDOCU_NO", "apr": "APRVL_YN", "vtp": "VAT_TP"}
+
+
+def _num(v):
+    try:
+        return float(str(v).replace(",", "").strip() or 0)
+    except Exception:
+        return 0.0
+
+
+def cc_rows(pg):
+    """승인내역 읽기: 머리글로 필드를 찾고(없으면 예전 필드 이름) 카드번호는 가림"""
+    g = ev(pg, JS_WIN_GRID, {"title": "법인카드", "id": "creditGrid"}) or {"heads": {}, "rows": []}
+    hd = g.get("heads") or {}
+    fm = {}
+    for k, hs in CC_HEAD.items():
+        fm[k] = next((hd[h] for h in hs if h in hd), CC_OLD.get(k))
+    out = []
+    for i, r in enumerate(g.get("rows") or []):
+        G = lambda k: r.get(fm.get(k) or "", "") if fm.get(k) else ""
+        d0 = re.sub(r"\D", "", str(G("date")))[:8]
+        t0 = re.sub(r"\D", "", str(G("time")))
+        card = re.sub(r"(\d{4})[- ]?\d{4}[- ]?\d{4}[- ]?(\d{3,4})", r"****-\2", str(G("card")))
+        amt = _num(G("sum")) or _num(G("amt"))
+        apr = str(G("apr")).strip()
+        out.append({"i": i, "dt": "%s-%s-%s" % (d0[:4], d0[4:6], d0[6:8]) if len(d0) == 8 else str(G("date")), "tm": ("%s:%s" % (t0[:2], t0[2:4])) if len(t0) >= 4 else "",
+                    "mer": str(G("mer"))[:40], "amt": amt, "spp": _num(G("spp")), "vat": _num(G("vat")), "card": card[-9:], "cname": str(G("cname"))[:30], "user": str(G("user"))[:20],
+                    "cancel": apr in ("N", "취소", "승인취소") or amt < 0, "used": bool(str(G("docno")).strip()), "vtp": str(G("vtp")).strip(), "aprno": str(G("aprno")).strip(), "note": str(G("note"))[:60]})
+    return out, fm
+
+
+def cc_key(r):
+    return "%s|%s|%s|%d" % (r.get("aprno") or "", r.get("dt"), (r.get("tm") or "")[:5], round(r.get("amt") or 0))
+
+
+def win_open(pg, title):
+    return any(w["t"] == title for w in ev(pg, JS_GL_WINS))
+
+
+def card_dialog_field(pg, label, dlg_title, tries=3):
+    """법인카드 창에서 이름표 옆 돋보기를 눌러 도움창(dlg_title)을 엶"""
+    for k in range(tries):
+        f = ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": label, "dlg": k == 0})
+        if not f:
+            raise RuntimeError("법인카드 창에서 '%s' 칸을 찾지 못했습니다." % label)
+        if not f.get("trig"):
+            pg.mouse.click(f["x"], f["y"])
+        try:
+            B.wait(lambda: win_open(pg, dlg_title), 4, every=0.3)
+            return True
+        except TimeoutError:
+            continue
+    raise RuntimeError("'%s' 도움창이 열리지 않았습니다." % dlg_title)
+
+
+def dlg_rows(pg, title, need_query, keyword=""):
+    """도움창 목록 읽기 (조회가 필요하면 검색어를 넣고 조회)"""
+    if keyword or need_query:
+        ev(pg, JS_WIN_FIELD, {"title": title, "label": "검색어", "set": keyword, "enter": not need_query})
+        if need_query:
+            ev(pg, JS_WIN_BTN, {"title": title, "btn": "조회"})
+    last, same, end = -1, 0, time.time() + 15
+    while time.time() < end:
+        B.pump(350)
+        g = ev(pg, JS_WIN_GRID, {"title": title})
+        n = (g or {}).get("n", 0)
+        if n and n == last:
+            same += 1
+            if same >= 2:
+                return g
+        else:
+            same = 0
+        last = n
+    return ev(pg, JS_WIN_GRID, {"title": title}) or {"heads": {}, "rows": [], "n": 0}
+
+
+def _hf(hd, *names):
+    return next((hd[n] for n in names if n in hd), None)
+
+
+def load_refs(pg, job):
+    """예산단위(예산단위 · 사업계획 · 예산계정) · 프로젝트 목록 · 하루 동안 다시 씀"""
+    if CARD_REF["budgets"] and CARD_REF["projects"] and time.time() - CARD_REF["at"] < 8 * 3600:
+        return
+    job.sub("예산단위 목록을 받는 중입니다")
+    card_dialog_field(pg, "예산단위", "예산단위")
+    g = dlg_rows(pg, "예산단위", True)
+    hd = g.get("heads") or {}
+    fu, fp, fa = _hf(hd, "예산단위명", "예산단위"), _hf(hd, "사업계획명", "사업계획"), _hf(hd, "예산계정명", "예산계정")
+    hv = set(v for h, v in hd.items() if h not in ("No", "NO", "번호"))
+    bs = []
+    for r in g.get("rows") or []:
+        n = [str(r.get(fu, "") if fu else ""), str(r.get(fp, "") if fp else ""), str(r.get(fa, "") if fa else "")]
+        if not any(n):
+            vs = [str(v) for v in r.values() if isinstance(v, str)]
+            n = (vs + ["", "", ""])[:3]
+        bs.append({"n": n, "m": {k: v for k, v in r.items() if k in hv and isinstance(v, (str, int, float)) and str(v) != ""}})
+    ev(pg, JS_WIN_BTN, {"title": "예산단위", "btn": "닫기"})
+    B.wait(lambda: not win_open(pg, "예산단위"), 5, every=0.3)
+    log("예산단위 목록 %d줄을 받았습니다." % len(bs))
+    job.sub("프로젝트 목록을 받는 중입니다")
+    card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
+    g2 = dlg_rows(pg, "프로젝트(WBS)", False)
+    if not g2.get("n"):
+        g2 = dlg_rows(pg, "프로젝트(WBS)", False, " ")
+    h2 = g2.get("heads") or {}
+    f1, f2, f3, f4 = _hf(h2, "프로젝트번호", "프로젝트코드"), _hf(h2, "프로젝트명"), _hf(h2, "WBS요소"), _hf(h2, "WBS요소명")
+    ps = []
+    for r in g2.get("rows") or []:
+        ps.append({"no": str(r.get(f1, "") if f1 else ""), "nm": str(r.get(f2, "") if f2 else ""), "wbs": str(r.get(f3, "") if f3 else ""), "wn": str(r.get(f4, "") if f4 else ""),
+                   "m": {k: v for k, v in r.items() if k in (f1, f3) and v is not None}})
+    ev(pg, JS_WIN_BTN, {"title": "프로젝트(WBS)", "btn": "닫기"})
+    B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 5, every=0.3)
+    log("프로젝트 목록 %d줄을 받았습니다." % len(ps))
+    CARD_REF.update({"at": time.time(), "budgets": bs, "projects": ps, "bh": hd, "ph": h2})
+
+
+def pick_budget(pg, bu):
+    card_dialog_field(pg, "예산단위", "예산단위")
+    dlg_rows(pg, "예산단위", True, (bu.get("n") or [""])[0])
+    r = ev(pg, JS_GL_PICK, {"title": "예산단위", "match": bu.get("m") or None, "names": bu.get("n")})
+    if not r.get("ok"):
+        raise RuntimeError("예산단위 '%s'를 고르지 못했습니다 (%s)." % (" · ".join(x for x in bu.get("n") or [] if x), r.get("err")))
+    B.wait(lambda: not win_open(pg, "예산단위"), 6, every=0.3)
+
+
+def pick_project(pg, pj):
+    card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
+    dlg_rows(pg, "프로젝트(WBS)", False)
+    a = {"title": "프로젝트(WBS)", "match": pj.get("m") or None, "names": [pj.get("no"), pj.get("wbs")]}
+    r = ev(pg, JS_GL_PICK, a)
+    if not r.get("ok"):
+        dlg_rows(pg, "프로젝트(WBS)", False, pj.get("no") or pj.get("nm") or "")
+        r = ev(pg, JS_GL_PICK, a)
+    if not r.get("ok"):
+        raise RuntimeError("프로젝트 '%s %s'를 고르지 못했습니다 (%s)." % (pj.get("no"), pj.get("nm"), r.get("err")))
+    B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 6, every=0.3)
+
+
+def card_fill(pg, rows, sel, job, label):
+    """sel: 제출 값(i → 값) · rows: 지금 승인내역 · 같은 값끼리 묶어 체크 → 예산단위 · 프로젝트 · 적요 → 일괄적용"""
+    groups = {}
+    for r in rows:
+        v = sel.get(r["i"])
+        if not v:
+            continue
+        k = json.dumps([v["bu"].get("n"), (v.get("pj") or {}).get("wbs") or (v.get("pj") or {}).get("no"), v.get("note")], ensure_ascii=False)
+        groups.setdefault(k, {"v": v, "idx": []})["idx"].append(r["i"])
+    gi = 0
+    for k, gr in groups.items():
+        gi += 1
+        v = gr["v"]
+        job.sub("%s %d/%d묶음 · %s · %d건" % (label, gi, len(groups), (v["bu"].get("n") or ["", "", ""])[2] or (v["bu"].get("n") or [""])[0], len(gr["idx"])))
+        n = ev(pg, JS_CC_CHECK, gr["idx"])
+        if n != len(gr["idx"]):
+            log("체크 확인: %d/%d" % (n, len(gr["idx"])))
+        pick_budget(pg, v["bu"])
+        if v.get("pj"):
+            pick_project(pg, v["pj"])
+        if v.get("note") is not None:
+            ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "적요", "set": v.get("note") or ""})
+        ev(pg, JS_CC_CHECK, gr["idx"])   # 도움창을 다녀오면 체크가 풀리는 경우 다시 체크
+        if not ev(pg, JS_WIN_BTN, {"title": "법인카드", "btn": "일괄적용"}):
+            raise RuntimeError("법인카드 창의 일괄적용 버튼을 찾지 못했습니다.")
+        B.pump(500)
+        ev(pg, JS_GL_YES, "일괄|적용")
+        B.pump(400)
+    return len(groups)
+
+
+def card_apply(pg, idx, job, what):
+    """체크한 행만 결의서에 '적용' → 법인카드 창이 닫히고 상세행이 늘어날 때까지"""
+    n0 = len(ev(pg, JS_GL_DET) or [])
+    got = ev(pg, JS_CC_CHECK, idx)
+    if got != len(idx):
+        log("%s 체크 확인: %d/%d" % (what, got, len(idx)))
+    if not ev(pg, JS_WIN_BTN, {"title": "법인카드", "btn": "적용"}):
+        raise RuntimeError("법인카드 창의 적용 버튼을 찾지 못했습니다.")
+    end = time.time() + 40
+    while time.time() < end:
+        B.pump(400)
+        ev(pg, JS_GL_YES, "적용|반영|하시겠습니까")
+        if not ev(pg, JS_CC_STATE)["open"]:
+            break
+        al = ev(pg, JS_GL_ALERTS, ["법인카드"])
+        bad = [t for t in al if re.search(r"없습니다|입력|선택|오류|초과|확인하", t) and not re.search(r"하시겠습니까", t)]
+        if bad:
+            raise RuntimeError("%s 적용 중 ERP 안내: %s" % (what, bad[0]))
+    else:
+        raise RuntimeError("%s 적용 후 법인카드 창이 닫히지 않았습니다." % what)
+    B.wait(lambda: len(ev(pg, JS_GL_DET) or []) >= n0, 10, every=0.4)
+    return len(ev(pg, JS_GL_DET) or []) - n0
+
+
+def open_evdn(pg, row, code, name, job, first=False):
+    """상세 row행 증빙 돋보기 → 증빙유형에서 code 고르기 → 법인카드 승인내역 창"""
+    pos = ev(pg, JS_GL_EVDN_POS, row)
+    if not pos:
+        raise RuntimeError("상세 줄의 증빙 칸을 찾지 못했습니다.")
+    opened = False
+    for _ in range(4):      # 첫 클릭은 칸 선택, 다음 클릭이 돋보기
+        pg.mouse.click(pos["x"], pos["y"])
+        try:
+            B.wait(lambda: win_open(pg, "증빙유형"), 2.5, every=0.3)
+            opened = True
+            break
+        except TimeoutError:
+            pos = ev(pg, JS_GL_EVDN_POS, row) or pos
+    if not opened:
+        raise RuntimeError("증빙유형 창이 열리지 않았습니다.")
+    job.mark("open_evdn")
+    if first:
+        job.step(7)
+    r = ev(pg, JS_GL_PICK, {"title": "증빙유형", "text": name, "code": ["EVDN_TP_CD", code]})
+    if not r.get("ok"):
+        raise RuntimeError("증빙유형에서 '%s'를 고르지 못했습니다 (%s)." % (name, r))
+
+    def cc_open():
+        ev(pg, JS_GL_YES, "승인내역|변경|하시겠습니까")
+        return ev(pg, JS_CC_STATE)["open"]
+    B.wait(cc_open, 20, every=0.6, what="법인카드 승인내역 창이 열리지 않았습니다.")
+
+
+def cc_query(pg, a, b, job, first):
+    """카드 전체선택 · 승인일 기간 · 조회 → 행 읽기"""
+    ev(pg, JS_CC_CARDDLG)
+    try:
+        B.wait(lambda: win_open(pg, "카드"), 8, every=0.4)
+        rc = ev(pg, JS_GL_PICK, {"title": "카드", "all": True})
+        if rc.get("err") == "empty":
+            raise RuntimeError("이 ERP 계정에 등록된 법인카드가 없습니다. 법인카드를 가진 사람(카드 명의자) 계정으로 실행합니다.")
+        B.wait(lambda: not win_open(pg, "카드"), 6, every=0.3)
+    except TimeoutError:
+        log("카드번호 도움창이 열리지 않았습니다. 기본 카드로 조회합니다.")
+    if first:
+        job.mark("select_all_cards")
+        job.step(9)
+    ev(pg, JS_CC_PERIOD, {"s": a.replace("-", ""), "e": b.replace("-", "")})
+    if first:
+        job.mark("set_period")
+        job.step(10)
+    ev(pg, JS_CC_SEARCH)
+    end, last, same = time.time() + 12, -1, 0
+    while time.time() < end:
+        B.pump(400)
+        n = ev(pg, JS_CC_STATE)["n"]
+        if n == last:
+            same += 1
+            if same >= 2 and (n > 0 or time.time() > end - 8):
+                break
+        else:
+            same = 0
+        last = n
+    rows, fm = cc_rows(pg)
+    DIAG["card"]["fields"] = fm
+    return rows
+
+
+def card_vat(r):
+    """과세 · 불공 (카드내역 부가세구분이 과세면 과세 · 간이 · 면세 · 빈칸은 불공) — 화면에서 계정에 따라 다시 정함"""
+    return "과세" if r.get("vtp") == "과세" else "불공"
 
 
 def run_card(p):
     a = (p.get("from") or "").strip()
     b = (p.get("to") or a).strip()
-    acc = (p.get("acc") or "").strip()      # 회계일 (앱이 회계팀 규칙으로 계산)
+    acc = (p.get("acc") or "").strip()      # 회계일 (수집 기간 달의 말일 · 앱이 계산)
     memo = (p.get("memo") or "").strip()[:100]   # 결의내역 (예: 12월 법인카드 지출결의서(이름))
     for x in (a, b, acc):
         if x:
             dt.date.fromisoformat(x)
+    while not CARD_IN.empty():
+        CARD_IN.get_nowait()
     job = Job("card", "법인카드 결의서 " + (a[5:].replace("-", "/") + " ~ " + b[5:].replace("-", "/") if a else ""), CARD_STEPS)
+    job.d["ids"] = CARD_IDS
     job.d["result"] = {"from": a, "to": b, "acc": acc, "rows": [], "notes": []}
-    DIAG["card"] = {"at": now(), "route": "GLDDOC00300"}
+    DIAG["card"] = {"at": now(), "route": "GLDDOC00300", "flow": "18"}
     DIAG["learn"] = []
-    notes = job.d["result"]["notes"]
+    R = job.d["result"]
+    notes = R["notes"]
 
-    # 1) 결의서입력 화면 · 로그인
+    # 접속 1) 로그인
     job.step(0)
     B.ensure()
     pg = B.page
@@ -1606,119 +1937,197 @@ def run_card(p):
         STATE["login"] = True
         STATE["loginMsg"] = ""
     job.mark("login")
-    time.sleep(1.0)
+    # 2) 회계 사용자 (결의서입력은 전사공통(회계) 소속에서만 열림 → 열렸으면 이미 회계 사용자)
+    job.step(1)
+    job.mark("user_type")
+    # 3) 결의서입력 화면
+    job.step(2)
     for _ in range(3):
         if ev(pg, JS_CLOSE_POPUPS):
-            time.sleep(0.4)
-    for f in card_frames(pg):
-        try:
-            f.evaluate(JS_REC)
-        except Exception:
-            pass
+            B.pump(300)
     try:
         pg.expose_binding("nbRec", lambda src, ev0: (DIAG["learn"].append(ev0) if len(DIAG["learn"]) < LEARN_MAX else None))
     except Exception:
         pass
+    job.mark("menu_nav")
 
-    # 2) 결의구분 카드 · 추가 · 회계일 · 결의내역
-    job.step(1)
-    ev(pg, JS_GL_NEW, {})
-    hdr = B.wait(lambda: (lambda r: r if r.get("ok") else None)(ev(pg, JS_GL_HDR, {"acc": acc, "memo": memo})), 15, every=0.6, what="새 결의서(결의구분 카드)를 추가하지 못했습니다.")
-    job.mark("form")
-    if acc and hdr.get("acc") == acc:
-        job.mark("acc")
-        log("회계일 %s · 결의내역 '%s' 넣었습니다." % (acc, hdr.get("memo")))
-    else:
-        notes.append("회계일 %s 은 직접 넣습니다" % acc) if acc else None
-        log("회계일 넣기 확인: %s" % hdr)
-
-    # 3) 상세 증빙 '법인카드' → 법인카드 승인내역 창
-    job.step(2)
-    pos = ev(pg, JS_GL_EVDN_POS)
-    if not pos:
-        raise RuntimeError("상세 줄의 증빙 칸을 찾지 못했습니다.")
-
-    def evdn_dlg():
-        return any(w["t"] == "증빙유형" for w in ev(pg, JS_GL_WINS))
-    opened = False
-    for _ in range(4):      # 첫 클릭은 칸 선택, 다음 클릭이 돋보기
-        pg.mouse.click(pos["x"], pos["y"])
-        try:
-            B.wait(evdn_dlg, 2.5, every=0.3)
-            opened = True
-            break
-        except TimeoutError:
-            pos = ev(pg, JS_GL_EVDN_POS) or pos
-    if not opened:
-        raise RuntimeError("증빙유형 창이 열리지 않았습니다.")
-    r = ev(pg, JS_GL_PICK, {"title": "증빙유형", "text": "법인카드", "code": ["EVDN_TP_CD", "01"]})
-    if not r.get("ok"):
-        raise RuntimeError("증빙유형에서 '법인카드'를 고르지 못했습니다 (%s)." % r)
-    job.mark("popup")
-
-    def cc_open():
-        ev(pg, JS_GL_YES, "신용카드승인내역")
-        return ev(pg, JS_CC_STATE)["open"]
-    B.wait(cc_open, 20, every=0.6, what="법인카드 승인내역 창이 열리지 않았습니다.")
+    # 결의서 준비 4) 결의구분 카드
+    job.step(3)
+    B.wait(lambda: ev(pg, JS_GL_GUBUN), 8, every=0.5, what="결의구분을 카드로 바꾸지 못했습니다.")
+    job.mark("set_gubun")
+    # 5) 상세행 추가(F3)
+    job.step(4)
+    ev(pg, JS_GL_ADD)
+    B.wait(lambda: ev(pg, JS_GL_HDR, {}).get("ok"), 15, every=0.5, what="새 결의서(결의구분 카드)를 추가하지 못했습니다.")
+    B.wait(lambda: len(ev(pg, JS_GL_DET) or []) >= 1, 8, every=0.4, what="결의서 상세행이 생기지 않았습니다.")
+    job.mark("add_row")
+    # 6) 회계일 · 결의내역
+    job.step(5)
+    hdr = ev(pg, JS_GL_HDR, {"acc": acc, "memo": memo})
+    if acc and hdr.get("acc") != acc:
+        raise RuntimeError("회계일을 %s로 넣지 못했습니다." % acc)
+    job.mark("set_acct_date")
+    log("회계일 %s · 결의내역 '%s' 넣었습니다." % (acc, hdr.get("memo")))
+    # 7~8) 증빙 법인카드 → 승인내역 창
+    job.step(6)
+    open_evdn(pg, 0, "01", "법인카드", job, True)
+    job.mark("select_evdn")
     try:
         DIAG["card"]["modal"] = pg.evaluate(JS_DIAG)
     except Exception:
         pass
 
-    # 4) 카드 전체 선택 · 승인일 기간 · 조회
-    job.step(3)
-    ev(pg, JS_CC_CARDDLG)
-    try:
-        B.wait(lambda: any(w["t"] == "카드" for w in ev(pg, JS_GL_WINS)), 8, every=0.4)
-        rc = ev(pg, JS_GL_PICK, {"title": "카드", "all": True})
-        log("카드 선택: %s" % {k: rc.get(k) for k in ("ok", "n", "err")})
-        if rc.get("err") == "empty":
-            raise RuntimeError("이 ERP 계정에 등록된 법인카드가 없습니다. 법인카드를 가진 사람(카드 명의자) 계정으로 실행합니다.")
-        time.sleep(0.8)
-    except TimeoutError:
-        log("카드번호 도움창이 열리지 않았습니다. 기본 카드로 조회합니다.")
-    stc = ev(pg, JS_CC_STATE)
-    if stc["cards"]:
-        job.mark("cards")
-    else:
-        notes.append("이 계정에 등록된 법인카드가 없거나 카드번호를 고르지 못했습니다")
-    if a:
-        pr = ev(pg, JS_CC_PERIOD, {"s": a.replace("-", ""), "e": b.replace("-", "")})
-        if pr and pr[0] == a.replace("-", "") and pr[1] == b.replace("-", ""):
-            job.mark("period")
-        else:
-            notes.append("승인일 기간 %s ~ %s 은 직접 넣습니다" % (a, b))
-    ev(pg, JS_CC_SEARCH)
-    job.mark("search")
-    t_end = time.time() + 10
-    last = -1
-    while time.time() < t_end:
-        B.pump(400)
-        n = ev(pg, JS_CC_STATE)["n"]
-        if n == last and n > 0:
-            break
-        last = n
+    # 승인내역 조회 9~11)
+    job.step(8)
+    rows = cc_query(pg, a, b, job, True)
+    live = [r for r in rows if not r["used"]]
+    R["rows"] = rows[:400]
+    job.mark("query")
+    tot = sum(r["amt"] for r in live)
+    log("카드 승인내역 %d건 · 합계 %s원을 읽었습니다." % (len(live), format(int(tot), ",")))
+    if not live:
+        ev(pg, JS_WIN_BTN, {"title": "법인카드", "btn": "닫기"})
+        raise RuntimeError("이 기간(%s ~ %s)에 처리하지 않은 카드 승인내역이 없습니다. 결의서는 저장하지 않았습니다." % (a, b))
 
-    # 5) 내역 읽기
-    job.step(4)
-    rows = ev(pg, JS_CC_ROWS) or []
-    job.d["result"]["rows"] = rows[:300]
-    job.mark("read")
-    tot = sum(r["amt"] for r in rows if not r.get("cancel") and not r.get("used"))
-    log("카드 승인내역 %d건 · 합계 %s원을 읽었습니다." % (len(rows), format(int(tot), ",")))
-    if not rows:
-        notes.append("이 기간 카드 승인내역이 없습니다")
+    # 건별 입력 12) 예산단위 · 프로젝트 목록
+    job.step(11)
+    load_refs(pg, job)
+    job.mark("prefill")
+    # 13) 제조1-B 화면에서 행마다 고르고 '입력 완료' (최대 30분)
+    job.step(12, "제조1-B 화면에서 행마다 예산단위 · 프로젝트 · 적요를 고르고 '입력 완료'를 누릅니다")
+    with LOCK:
+        job.d["need"] = {"type": "cardgrid", "ref": CARD_REF["at"], "rows": live[:400], "acc": acc, "since": time.time()}
+    SHOT["want"] = time.time()
+    end = time.time() + 1800
+    sub = None
+    while time.time() < end:
+        if STOP.is_set():
+            raise Stopped()
+        try:
+            sub = CARD_IN.get_nowait()
+            break
+        except queue.Empty:
+            pass
+        pump_input()
+        B.pump(200)
+        if time.time() - SHOT["want"] < 4:
+            B.shot()
+    with LOCK:
+        job.d.pop("need", None)
+    if sub is None:
+        raise RuntimeError("30분 안에 입력 완료를 누르지 않아 멈췄습니다. 결의서는 저장하지 않았습니다.")
+    sel = {}
+    for v in sub.get("rows") or []:
+        if v.get("skip") or not v.get("bu"):
+            continue
+        sel[int(v["i"])] = v
+    if not sel:
+        raise RuntimeError("결의서에 넣을 행이 없습니다 (모두 제외). 결의서는 저장하지 않았습니다.")
+    keymap = {cc_key(r): r for r in live}
+    want = {cc_key(r): sel[r["i"]] for r in live if r["i"] in sel}
+    tax = {k: v for k, v in want.items() if v.get("vat") != "불공"}
+    non = {k: v for k, v in want.items() if v.get("vat") == "불공"}
+    job.mark("collect_rows")
+    log("입력 완료: 과세 %d건 · 불공 %d건 · 제외 %d건" % (len(tax), len(non), len(live) - len(want)))
+
+    # 14) 입력값 반영 (과세분 먼저 · 불공만 있으면 증빙을 불공으로 바꾼 뒤)
+    job.step(13)
+    s1 = {keymap[k]["i"]: v for k, v in tax.items()}
+    if tax:
+        card_fill(pg, live, s1, job, "과세분")
+    job.mark("fill_rows")
+    # 15) 과세분 적용
+    job.step(14)
+    if tax:
+        card_apply(pg, sorted(s1.keys()), job, "과세분")
+        R["tax"] = {"n": len(tax), "amt": sum(keymap[k]["amt"] for k in tax)}
+        log("과세분 %d건을 결의서에 적용했습니다." % len(tax))
+    job.mark("apply_doc")
+    # 16~17) 불공 전환 · 반영 · 적용
+    job.step(15)
+    if non:
+        if tax:   # 상세행 하나 더(F3) → 증빙 '법인카드(불공)' → 다시 조회 · 같은 거래 찾기
+            n0 = len(ev(pg, JS_GL_DET) or [])
+            pos = ev(pg, JS_GL_EVDN_POS, n0 - 1)
+            if pos:
+                pg.mouse.click(pos["tx"], pos["y"])
+            ev(pg, r"() => { const gd = $('#gridDetail').data('dewsControl'); gd.setFocus(); dews.ui.mainbuttons.add.click(); }")
+            try:
+                B.wait(lambda: len(ev(pg, JS_GL_DET) or []) > n0, 6, every=0.4)
+            except TimeoutError:
+                pg.keyboard.press("F3")
+                B.wait(lambda: len(ev(pg, JS_GL_DET) or []) > n0, 6, every=0.4, what="불공분 상세행을 추가하지 못했습니다.")
+            open_evdn(pg, -1, "02", "법인카드(불공)", job)
+            rows2 = cc_query(pg, a, b, job, False)
+            km2 = {cc_key(r): r for r in rows2 if not r["used"]}
+            s2 = {km2[k]["i"]: v for k, v in non.items() if k in km2}
+            miss = [k for k in non if k not in km2]
+            if miss:
+                raise RuntimeError("불공분 %d건을 다시 조회한 목록에서 찾지 못했습니다. 과세분은 결의서에 적용했지만 저장하지 않았습니다." % len(miss))
+            job.mark("switch_evdn")
+            job.step(16)
+            card_fill(pg, rows2, s2, job, "불공분")
+        else:   # 불공만 있음: 첫 상세행 증빙을 불공으로 바꿔 다시 조회 (이미 넣은 값은 다시 넣음)
+            ev(pg, JS_WIN_BTN, {"title": "법인카드", "btn": "닫기"})
+            B.wait(lambda: not ev(pg, JS_CC_STATE)["open"], 6, every=0.3)
+            open_evdn(pg, 0, "02", "법인카드(불공)", job)
+            rows2 = cc_query(pg, a, b, job, False)
+            km2 = {cc_key(r): r for r in rows2 if not r["used"]}
+            s2 = {km2[k]["i"]: v for k, v in non.items() if k in km2}
+            job.mark("switch_evdn")
+            job.step(16)
+            card_fill(pg, rows2, s2, job, "불공분")
+        card_apply(pg, sorted(s2.keys()), job, "불공분")
+        R["non"] = {"n": len(non), "amt": sum(keymap[k]["amt"] for k in non)}
+        log("불공분 %d건을 결의서에 적용했습니다." % len(non))
+    else:
+        job.mark("switch_evdn")
+        job.step(16)
+    job.mark("apply_pass2")
+
+    # 18) 저장(F7) · 회계일 경고는 '예' · 결의번호 확인
+    job.step(17)
+    det = ev(pg, JS_GL_DET) or []
+    R["det"] = len(det)
+    before = set(ev(pg, JS_GL_SAVED, {"memo": memo, "acc": acc}) or [])
     try:
-        DIAG["card"]["result"] = {"n": len(rows), "wins": ev(pg, JS_GL_WINS)}
+        ev(pg, r"() => { const g = $('#grid').data('dewsControl'); g.setFocus && g.setFocus(); (dews.ui.mainbuttons.save || {}).click ? dews.ui.mainbuttons.save.click() : null; }")
     except Exception:
         pass
-
-    # 6) 여기부터 직접: 내역 체크 → 예산계정 · 프로젝트 · 적요 → 일괄적용 → 적용 → 저장 → 상신 (학습 기록 켜 둠)
-    job.step(5, "아래 법인카드 창에서 내역 체크 → 예산계정 · 프로젝트 · 적요 → 일괄적용 → 적용 → 저장 → 상신을 직접 합니다")
+    B.pump(600)
+    if not ev(pg, JS_GL_YES, "저장|하시겠습니까"):
+        pass
+    saved, msgs, end = "", [], time.time() + 40
+    pressed = False
+    while time.time() < end:
+        B.pump(500)
+        y = ev(pg, JS_GL_YES, "저장|회계일|계속|하시겠습니까|진행")
+        if y:
+            msgs.append(str(y))
+        nw = [x for x in (ev(pg, JS_GL_SAVED, {"memo": memo, "acc": acc}) or []) if x not in before]
+        if nw:
+            saved = nw[0]
+            break
+        al = ev(pg, JS_GL_ALERTS, [])
+        bad = [t for t in al if re.search(r"필수|입력하|없습니다|오류|실패|초과|확인하", t) and not re.search(r"하시겠습니까", t)]
+        if bad:
+            raise RuntimeError("저장하지 못했습니다. ERP 안내: %s · 결의서는 화면에 그대로 있습니다." % bad[0])
+        if not pressed and time.time() > end - 34:   # 저장 버튼이 안 먹었으면 F7
+            pressed = True
+            try:
+                pg.keyboard.press("F7")
+            except Exception:
+                pass
+    if not saved:
+        raise RuntimeError("저장 확인(결의번호)이 오지 않았습니다. 아래 화면에서 결의서를 확인합니다.")
+    R["no"] = saved
+    R["warn"] = msgs[:4]
+    job.mark("save_final")
     with LOCK:
         STATE["follow"] = True
     B.shot()
-    job.end("done", "카드 승인내역 %d건을 불러왔습니다. %s아래 화면에서 회계팀 기준대로 이어서 직접 합니다." % (len(rows), (" · ".join(notes) + ". ") if notes else ""))
+    amt = sum(keymap[k]["amt"] for k in want)
+    job.end("done", "결의번호 %s · %d건 %s원 (과세 %d · 불공 %d)을 저장했습니다. 상신은 ERP 결의서에서 직접 합니다." % (saved, len(want), format(int(amt), ","), len(tax), len(non)))
 
 
 # ───────────────────────── 결재상신 목록 (전자결재 수신참조문서 · 보기만) ─────────────────────────
@@ -2086,6 +2495,8 @@ class H(BaseHTTPRequestHandler):
             if (q.get("refresh") or ["0"])[0] == "1":
                 ap_queue()
             return self._send(200, {"ok": True, "at": APPROVALS["at"], "now": time.time(), "list": APPROVALS["list"], "err": APPROVALS["err"], "busy": APPROVALS["busy"], "jobBusy": bool(STATE["busy"]), "login": APPROVALS["login"], "loginMsg": STATE.get("loginMsg") or "", "dept": APPROVALS.get("dept") or AP_DEPT, "box": "수신참조문서", "stage": APPROVALS.get("stage") or "", "marks": APPROVALS.get("marks") or {}, "withLogin": APPROVALS.get("withLogin", False), "el": round(time.time() - APPROVALS["t0"], 1) if APPROVALS["busy"] and APPROVALS["t0"] else 0})
+        if u.path == "/cardref":   # 법인카드 건별 입력: 예산단위 · 프로젝트 목록 (한 번만 받아 감)
+            return self._send(200, {"ok": True, "at": CARD_REF["at"], "budgets": CARD_REF["budgets"], "projects": CARD_REF["projects"]})
         if u.path == "/quit":
             threading.Timer(0.3, lambda: os._exit(0)).start()   # 새 버전으로 바꿀 때 · 전용 브라우저 창은 그대로 둠
             return self._send(200, {"ok": True})
@@ -2135,6 +2546,16 @@ class H(BaseHTTPRequestHandler):
             LOGIN_REQ["r"] = {"id": uid, "pw": pw}
             with LOCK:
                 STATE["loginMsg"] = "로그인하는 중입니다"
+            return self._send(200, {"ok": True})
+        if u.path == "/cardinput":   # 법인카드 건별 입력 '입력 완료' → 작업 스레드가 받아 ERP에 반영 · 저장
+            j = STATE.get("job")
+            if not (j and j.get("kind") == "card" and j.get("need")):
+                return self._send(200, {"ok": False, "error": "지금은 입력을 받을 차례가 아닙니다"})
+            rows = body.get("rows")
+            if not isinstance(rows, list) or not rows:
+                return self._send(200, {"ok": False, "error": "보낼 행이 없습니다"})
+            CARD_IN.put({"rows": rows[:400]})
+            JOBS.put(("noop", None))
             return self._send(200, {"ok": True})
         if u.path == "/card":
             if STATE["busy"]:
