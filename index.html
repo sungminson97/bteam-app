@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-18-10";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-18-11";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -11523,7 +11523,8 @@ function layFut(si, k, T) {   // 🔜 'FRAME 배치현황' 표 순서 기준: �
   var shipped = function (r) { var o = r && r[5] ? r[5][shI >= 0 ? shI : 10] || "" : ""; return !!(o && o < T); };
   var A = si && si.cur ? [si.cur].concat(si.others || []) : [], s0 = -1;
   A.forEach(function (e) { var nk = layNK(e.n); q.forEach(function (x, i) { if (layNK(x[0]) === nk && i > s0) s0 = i; }); seen[nk] = 1; });
-  if (s0 < 0) { for (var i = 0; i < q.length; i++) { if (shipped(byN[layNK(q[i][0])])) continue; if (!q[i][2] || q[i][2] >= T) { s0 = A.length ? i : i - 1; break; } } if (s0 < -1) s0 = -1; }
+  ((si && si.long) || []).forEach(function (e) { seen[layNK(e.n)] = 1; });   // 📦 2026-12-18 배치도에서 뺀 장비는 다음 입고에도 안 나오게
+  if (s0 < 0) { for (var i = 0; i < q.length; i++) { if (shipped(byN[layNK(q[i][0])])) continue; if (seen[layNK(q[i][0])]) continue; if (!q[i][2] || q[i][2] >= T) { s0 = A.length ? i : i - 1; break; } } if (s0 < -1) s0 = -1; }
   q.slice(s0 + 1).forEach(function (x) {
     var nk = layNK(x[0]); if (seen[nk]) return; seen[nk] = 1;
     var r = byN[nk]; if (r && shipped(r)) return;
@@ -11577,16 +11578,21 @@ function layEqs() {
   });
   return out;
 }
+/* 📦 2026-12-18 오래 자리를 잡아 두는 장비 빼기: 우리 캐파는 FRAME 입고 → 출하 3주 · 그보다 훨씬 긴 장비(두 달 넘게)(예: CC04-155 11/25 입고 · 27년 5월 출하)는
+ *   실제로 자리를 쓰는 장비가 아니라서 배치도에서 빼고 그 자리 다음 장비를 보여 줌 · 그 자리에 다른 장비가 없으면 그대로 둠 (동탄 대시보드와 같은 기준) */
+var LAY_CAP = 60;   // 캐파 3주 기준으로 하면 Backlog가 밀린 보통 장비(입고 → 출하 22~44일)도 빠져서, 두 달(60일)이 넘는 장비만
+function layLong(e) { var a = layDay(e && e.inD), b = layDay(e && e.out); return a === a && b === b && b - a > LAY_CAP; }
 function laySlots(L, T) {
   var g = {}, out = {};
   L.forEach(function (e) { (g[e.loc] = g[e.loc] || []).push(e); });
   Object.keys(g).forEach(function (k) {
-    var A = g[k], live = function (e) { return !(e.out && e.out < T); };   // 출하일이 지났으면 나간 장비 · 2026-11-30 출하일이 오늘이면 아직 자리에 있음 (동탄 대시보드와 같음)
+    var A0 = g[k], live = function (e) { return !(e.out && e.out < T); };
+    var A = A0.some(function (e) { return live(e) && !layLong(e); }) ? A0.filter(function (e) { return !(live(e) && layLong(e)); }) : A0;   // 다른 장비가 있을 때만 뺌   // 출하일이 지났으면 나간 장비 · 2026-11-30 출하일이 오늘이면 아직 자리에 있음 (동탄 대시보드와 같음)
     var cur = A.filter(function (e) { return live(e) && e.inD && e.inD <= T; }).sort(function (a, b) { return a.inD < b.inD ? 1 : a.inD > b.inD ? -1 : 0; });
     var nx = A.filter(function (e) { return live(e) && (!e.inD || e.inD > T); }).sort(function (a, b) { var x = a.inD || "9999", y = b.inD || "9999"; return x < y ? -1 : x > y ? 1 : 0; });
     var lv = A.filter(live), dup = layDup(cur.concat(nx.slice(0, 1)), lv, T);
     var pick = cur.concat(cur.length ? [] : nx.slice(0, 1)); dup.forEach(function (x) { if (pick.indexOf(x) < 0) pick.push(x); });
-    out[k] = { cur: cur[0] || null, more: Math.max(0, cur.length - 1), others: cur.slice(1), next: nx[0] || null, wait: nx.length, dup: dup, pick: pick, live: lv };
+    out[k] = { cur: cur[0] || null, more: Math.max(0, cur.length - 1), others: cur.slice(1), next: nx[0] || null, wait: nx.length, dup: dup, pick: pick, live: lv, long: A0.filter(function (e) { return A.indexOf(e) < 0; }) };
   });
   return out;
 }
@@ -14815,10 +14821,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-18-10";
+var APP_VER = "2026-12-18-11";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-18-11", ["배치도: FRAME 입고부터 출하까지가 두 달(60일)을 넘는 장비는 우리 캐파(3주)보다 훨씬 길어 배치도에서 빼고, 그 자리에 다음으로 들어올 장비를 보여 드립니다 · 그 자리에 다른 장비가 없으면 그대로 보여 드립니다"]],
   ["2026-12-18-10", ["PC ERP 자동화 법인카드가 18단계로 바뀌었습니다 · 에이전트가 ERP에서 카드 결의서를 만들고 승인내역을 조회하면 이 화면에 건별 입력 표가 뜹니다", "건별 입력에서 행마다 예산단위 · 프로젝트 · 적요를 확인하고 [입력 완료]를 누르면 과세분 · 불공분 적용과 저장까지 합니다 · 상신은 ERP 결의서에서 직접 합니다", "예산단위 · 프로젝트 · 적요는 회계팀 기준으로 미리 채우고, 한 번 확정한 가맹점은 다음부터 같은 값으로 채웁니다", "카드 사용 기간은 9일까지 지난달, 10일부터 이번 달로 고르고 회계일은 그 달 말일로 넣습니다", "워크플로우에서 단계마다 걸린 시간과 입력을 요청하기까지 남은 시간을 보여 줍니다"]],
   ["2026-12-18-9", ["장비 배정에서 장비를 고르면 원래 Backlog 일정과 우리 계획을 위아래 두 줄로 나눠 보여 줍니다 · 날짜가 다르면 늦은 쪽은 빨강, 빠른 쪽은 초록으로 표시합니다"]],
   ["2026-12-18-8", ["장비 배정에서 장비명을 찾을 때 - 없이 띄어 써도 찾습니다 (예: misc 12ch hiz)"]],
