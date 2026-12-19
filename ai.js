@@ -17,10 +17,15 @@
   var CSS = [
     "#pcai{position:fixed;top:64px;bottom:10px;right:10px;left:278px;z-index:19;display:flex;flex-direction:column;background-color:var(--pcbg);background-image:radial-gradient(var(--pcline) 1px,transparent 1px);background-size:20px 20px;color:var(--pcink);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .24s cubic-bezier(.2,.7,.2,1)}",
     "#pcai.on{opacity:1;transform:none}",
-    "#pcai .aih{display:flex;align-items:baseline;gap:12px;padding:12px 26px;border-bottom:1px solid var(--pcline2);background:color-mix(in srgb,var(--pcbg) 88%,transparent);flex:none}",
+    "#pcai .aih{display:flex;align-items:center;gap:12px;padding:12px 26px;border-bottom:1px solid var(--pcline2);background:color-mix(in srgb,var(--pcbg) 88%,transparent);flex:none}",
     "#pcai .aih b{font-size:20px;font-weight:800;letter-spacing:-.035em}",
     "#pcai .aih span{font-size:12.5px;color:var(--pcsub)}",
     "#pcai .aih .sp{flex:1}",
+    "#pcai .aih .pseg{margin-left:8px}",
+    "#pcai .nf{flex:1;min-height:0;display:none;position:relative;padding:0 0 76px}",
+    "html.pctmin #pcai .nf{padding-bottom:0}",
+    "#pcai .nf iframe{width:100%;height:100%;border:0;display:block;background:transparent}",
+    "#pcai .nf .nl{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:13.5px;color:var(--pcmute)}",
     "#pcai .aib{all:unset;cursor:pointer;align-self:center;height:30px;padding:0 13px;border-radius:8px;border:1px solid var(--pcline);font-size:12.5px;font-weight:700;color:var(--pcsub)}",
     "#pcai .aib:hover{background:var(--pcsoft);color:var(--pcink)}",
     "#pcai .aib:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}",
@@ -140,7 +145,7 @@
       else if (cur) { var b2 = E("div", "aa"); drawAns(b2, it); cur._b.appendChild(b2); cur = null; }
     });
     if (S.busy && cur) { var w = E("div", "aa"); w.appendChild(E("span", "who", "AI 비서")); drawSteps(w, [{ t: S.phase || "질문을 해석하는 중", go: 1 }], true); cur._b.appendChild(w); }
-    var nb = q(".aih .nw", R); if (nb) nb.style.display = S.conv.length ? "" : "none";
+    var nb = q(".aih .nw", R); if (nb) nb.style.display = S.conv.length && S.tab !== "nia" ? "" : "none";
     drawSide();
     setStamp();
   }
@@ -192,14 +197,42 @@
     try { if (S.H && S.H.pcSync) S.H.pcSync(); } catch (e) {}
   }
   function onKey(e) { if (e.key === "Escape" && S.el && !D.querySelector("#pcotm,#pccfm,#pceqm")) { e.stopPropagation(); close(); } }
+  var NIA_URL = "https://nia.ninebell-vendor.pages.dev/Ai_Sheet";
+  function setTab(t) {
+    var R = S.el; if (!R) return;
+    if (!S.ok) t = "nia";
+    S.tab = t; try { sessionStorage.setItem("aiTab", t); } catch (e) {}
+    var ai = t === "ai", w = q(".aiw", R), nf = q(".nf", R);
+    w.style.display = ai ? "" : "none"; nf.style.display = ai ? "none" : "block";
+    qa(".aih .pseg button", R).forEach(function (b) { b.classList.toggle("on", b.dataset.t === t); b.setAttribute("aria-pressed", b.dataset.t === t ? "true" : "false"); });
+    var st = q(".aih span", R); if (st) st.style.display = ai ? "" : "none";
+    var nw = q(".aih .nw", R); if (nw) nw.style.display = ai && S.conv.length ? "" : "none";
+    var ow = q(".aih .ow", R); if (ow) ow.style.display = ai ? "none" : "";
+    if (!ai && !q("iframe", nf)) {   // NIA는 처음 누를 때만 불러오고, 탭을 오가도 화면 그대로 둠
+      var ld = E("div", "nl", "NIA(니아)를 불러오는 중입니다."), fr = E("iframe");
+      fr.src = NIA_URL; fr.title = "NIA(니아)"; fr.setAttribute("allow", "clipboard-read; clipboard-write");
+      fr.onload = function () { if (ld.parentNode) ld.parentNode.removeChild(ld); };
+      nf.appendChild(ld); nf.appendChild(fr);
+    }
+    if (ai) { var ta = q("textarea", R); if (ta) try { ta.focus(); } catch (e) {} }
+  }
   function open(H) {
-    S.H = H || S.H;
+    H = H || {}; S.H = H.rail ? H : S.H; S.ok = H.ok !== false;
+    var want = H.tab || (function () { try { return sessionStorage.getItem("aiTab"); } catch (e) { return ""; } })() || "ai";
     if (!D.getElementById("pcaicss")) { var st = E("style"); st.id = "pcaicss"; st.textContent = CSS; D.head.appendChild(st); }
-    if (S.el) { var ta0 = q("textarea", S.el); if (ta0) ta0.focus(); return; }
+    if (S.el) { setTab(H.tab || S.tab || want); return; }
     var R = E("section"); R.id = "pcai"; R.setAttribute("aria-label", "AI 비서");
-    var hd = E("div", "aih"); hd.appendChild(E("b", null, "AI 비서")); hd.appendChild(E("span")); hd.appendChild(E("i", "sp"));
+    var hd = E("div", "aih"); hd.appendChild(E("b", null, S.ok ? "AI 비서" : "NIA(니아)"));
+    if (S.ok) {
+      var sg = E("div", "pseg"); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "AI 비서 화면");
+      [["ai", "AI 비서"], ["nia", "NIA(니아)"]].forEach(function (x) { var b = E("button", null, x[1]); b.type = "button"; b.dataset.t = x[0]; b.onclick = function () { setTab(x[0]); }; sg.appendChild(b); });
+      hd.appendChild(sg);
+    }
+    hd.appendChild(E("span")); hd.appendChild(E("i", "sp"));
     var nw = E("button", "aib nw", "새 대화"); nw.type = "button"; nw.onclick = function () { if (S.busy) return; S.conv = []; S.at = ""; saveConv(); render(); var ta1 = q("textarea", R); if (ta1) ta1.focus(); };
-    var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = close; hd.appendChild(nw); hd.appendChild(cx); R.appendChild(hd);
+    var ow = E("button", "aib ow", "새 창으로 열기"); ow.type = "button"; ow.title = "NIA(니아)를 따로 엽니다 (설치한 NIA 앱이 있으면 앱으로 열립니다)";
+    ow.onclick = function () { try { var na = D.createElement("a"); na.href = NIA_URL; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (e2) {} }, 0); } catch (e) {} };
+    var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = close; hd.appendChild(nw); hd.appendChild(ow); hd.appendChild(cx); R.appendChild(hd);
     var w = E("div", "aiw"), g = E("div", "aig"), cv = E("div", "cv");
     var ld = E("div", "ld"); ld.appendChild(E("h2", null, "무엇을 확인할까요?")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 · 연차 자료로 답합니다. 숫자는 앱 집계를 그대로 쓰고, AI는 정리만 합니다.")); cv.appendChild(ld);
     cv.appendChild(E("div", "ms"));
@@ -211,13 +244,14 @@
     go.onclick = send;
     bx.appendChild(ta); bx.appendChild(go); ip.appendChild(bx); ip.appendChild(E("div", "ft", "답은 앱 자료 기준입니다. 중요한 결정 전에는 해당 화면에서 한 번 더 확인합니다.")); cv.appendChild(ip);
     g.appendChild(cv); var sd = E("aside", "sd"); sd.setAttribute("aria-label", "자주 묻는 질문"); g.appendChild(sd); w.appendChild(g); R.appendChild(w);
+    R.appendChild(E("div", "nf"));
     D.body.appendChild(R); S.el = R; place();
     window.addEventListener("resize", place);
     try { PO = new MutationObserver(function () { requestAnimationFrame(place); }); PO.observe(D.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-pct"] }); } catch (e) {}
-    render(); scrollEnd();
-    requestAnimationFrame(function () { R.classList.add("on"); try { ta.focus(); } catch (e) {} });
+    render(); scrollEnd(); setTab(want);
+    requestAnimationFrame(function () { R.classList.add("on"); if (S.tab === "ai") try { ta.focus(); } catch (e) {} });
     D.addEventListener("keydown", onKey, true);
-    try { var nv = q('.nv[data-k="ai"]', H.rail); qa(".nv", H.rail).forEach(function (b) { b.classList.toggle("on", b === nv); }); } catch (e) {}
+    try { var nv = q('.nv[data-k="ai"]', S.H.rail); qa(".nv", S.H.rail).forEach(function (b) { b.classList.toggle("on", b === nv); }); } catch (e) {}
     try { var t = D.getElementById("ttlbtn"); if (t && t.firstChild) t.firstChild.nodeValue = "AI 비서"; } catch (e) {}
   }
   window.AIP = { open: open, close: close, isOpen: function () { return !!S.el; } };

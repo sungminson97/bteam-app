@@ -391,7 +391,7 @@
   /* ───────── 4) 앱 틀: 왼쪽 메뉴 · 위 줄 ───────── */
   var NAV = [["오늘 작업", [["home", "대시보드"], [0, "금일"], [1, "명일"], [2, "업로드"], [16, "장비 배정"]]], ["근태", [[3, "근무시간"], [4, "연차 현황"]]],
     ["장비", [[5, "장비통계"], [11, "배치도"], [12, "PJ 전환"], [6, "입출하 일정"], [13, "FT"], ["ven", "업체 현황"], [14, "나인벨 지원"]]],
-    ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"], [15, "재발방지 대책서"]]], ["Ai_Sheet", [["nia", "NIA(니아)"], ["ai", "AI 비서"]]], ["에이전트", [["wr", "주간 업무 보고"], ["agl", "ERP 자동화"]]]];   // 2026-12-16 연차 신청: PC 에이전트 방식으로 다시 넣음 (지금은 개발자만 보임 · AG_WHO)   // 2026-12-08 연차 신청 빼고 주간 업무 보고 (팀장님 · 손성민만 보임)   // 2026-12-05 Ai_Sheet · 니아: 새 창으로 엶   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
+    ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"], [15, "재발방지 대책서"]]], ["AI_Assist", [["ai", "AI 비서"]]], ["에이전트", [["wr", "주간 업무 보고"], ["agl", "ERP 자동화"]]]];   // 2026-12-16 연차 신청: PC 에이전트 방식으로 다시 넣음 (지금은 개발자만 보임 · AG_WHO)   // 2026-12-08 연차 신청 빼고 주간 업무 보고 (팀장님 · 손성민만 보임)   // 2026-12-05 Ai_Sheet · 니아: 새 창으로 엶   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
   var NAME = {}; NAV.forEach(function (g) { g[1].forEach(function (x) { NAME[x[0]] = x[1]; }); });
   var rail = E("nav"); rail.id = "pcrail"; rail.setAttribute("aria-label", "메뉴");
   var br = E("div", "br"); br.innerHTML = '<img src="logo_dark.png" alt="NINEBELL"><span>제조1-B' + (IS_TEST ? " · 테스트" : "") + '</span>'; rail.appendChild(br);
@@ -413,16 +413,11 @@
   var HM = { on: false, sel: -1, el: null };
   var LASTK = "pcLastTab";
   window.pcGo = function (k) {
-    if (k === "ai") { try { aiOpen(); } catch (eAi) { console.error(eAi); } return; }   // 🤖 2026-12-19 AI 비서 (화면 위에 한 장)
-    if (k !== "nia") { try { if (window.AIP && AIP.isOpen()) AIP.close(); } catch (eAc) {} }
+    if (k === "ai") { try { aiOpen(); } catch (eAi) { console.error(eAi); } return; }   // AI_Assist · AI 비서 (안에 AI 비서 · NIA 탭)   // 🤖 2026-12-19 AI 비서 (화면 위에 한 장)
+    if (k === "nia") { try { aiOpen("nia"); } catch (eN) { console.error(eN); } return; }   // 2026-12-19 니아는 AI 비서 안 탭으로 (제조1-B 안에서 열림 · 예전 즐겨찾기도 여기로)
+    try { if (window.AIP && AIP.isOpen()) AIP.close(); } catch (eAc) {}
     if (k === "ven") { VN.anim = true; try { openVendor(""); } catch (e) {} pcSync(); return; }
     if (k === "ot") k = "home";
-    if (k === "nia") {   // 니아(AI 시트 작성) · 지금 화면은 그대로
-      /* 2026-12-09 니아 앱이 이 PC에 설치돼 있으면 앱으로 열림 (크롬 · 엣지 139+ : 앱 범위 주소를 새 창 링크로 열면 설치 앱이 받음)
-       *  → 예전 주소(넘겨주는 페이지)나 이름 붙인 창(window.open 이름)은 앱이 못 받아서 새 주소를 일반 링크(_blank · noopener)로 엶 · 설치 안 했으면 새 탭 */
-      try { var na = D.createElement("a"); na.href = "https://nia.ninebell-vendor.pages.dev/Ai_Sheet"; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (eR) {} }, 0); } catch (eN) { toast("NIA(니아)를 열지 못했습니다 · 다시 누르면 열립니다", true); }
-      return;
-    }
     if (k === "wr") { try { wrOpen(); } catch (eW) { console.error(eW); } return; }   // 2026-12-08 주간 업무 보고 (창)
     if (k === "agl") { try { agOpen(); } catch (eA) { console.error(eA); } return; }   // 에이전트는 창으로 열고 마지막 화면은 그대로 둠   // 2026-12-02 연장근로 신청서 메뉴를 뺌 (예전에 즐겨찾기에 넣어 둔 경우 현황판으로)
     try { sessionStorage.setItem(LASTK, String(k)); } catch (e) {}
@@ -453,7 +448,6 @@
     try { var hOn = helpOk(); qa('.nv[data-k="14"]', rail).forEach(function (b) { b.style.display = hOn ? "" : "none"; }); } catch (eH) {}
     try { var asOn = asgOk(); qa('.nv[data-k="16"]', rail).forEach(function (b) { b.style.display = asOn ? "" : "none"; }); } catch (eAs) {}   // 🧑‍🔧 장비 배정: B팀만   // 🤝 나인벨 지원: B팀만
     try { var wOn = wrOk(); qa('.nv[data-k="wr"]', rail).forEach(function (b) { b.style.display = wOn ? "" : "none"; var gp = b.previousElementSibling; if (gp && gp.classList.contains("gp") && !b.classList.contains("fv")) gp.style.display = wOn ? "" : "none"; }); } catch (eW) {}
-    try { var aiOn = aiOk(); qa('.nv[data-k="ai"]', rail).forEach(function (b) { b.style.display = aiOn ? "" : "none"; }); } catch (eAi2) {}   // 🤖 AI 비서: 팀장님 · 손성민만
     try { var aOn = agOk(); qa('.nv[data-k="agl"]', rail).forEach(function (b) { b.style.display = aOn ? "" : "none"; }); } catch (eA) {}   // 연차 신청 에이전트: AG_WHO만   // 📝 주간 업무 보고: 팀장님 · 손성민만
     var nm = myName(); D.getElementById("pcme").textContent = nm ? pnm(nm) : "이름 미선택";
     var lv = ""; try { lv = adminOn() ? "관리자 모드" : sget("editPin") ? "편집 권한" : "보기"; } catch (e) {}
@@ -4586,12 +4580,12 @@
   var AI_WHO = ["고현우", "손성민"];
   function aiOk() { return AI_WHO.indexOf(String(myName() || "").replace(/\s+/g, "")) >= 0; }
   var AIL = null;
-  function aiOpen() {
-    if (!aiOk()) { toast("AI 비서는 지금 팀장님과 담당자만 씁니다", true); return; }
+  function aiOpen(tab) {   // AI 비서 탭은 팀장님 · 손성민만 · 다른 사람은 NIA 탭만 보임
     try { if (window.SR && SR.open) closeSearch(); } catch (eS) {}
-    if (window.AIP) { window.AIP.open({ rail: rail, pcSync: pcSync }); return; }
+    var hp = { rail: rail, pcSync: pcSync, ok: aiOk(), tab: tab || "" };
+    if (window.AIP) { window.AIP.open(hp); return; }
     if (!AIL) AIL = new Promise(function (res, rej) { var s = D.createElement("script"); s.src = "ai.js?v=" + encodeURIComponent(window.PCX_V || ""); s.onload = function () { window.AIP ? res() : rej(new Error("x")); }; s.onerror = function () { AIL = null; rej(new Error("x")); }; D.head.appendChild(s); });
-    AIL.then(function () { window.AIP.open({ rail: rail, pcSync: pcSync }); }, function () { toast("AI 비서 화면을 불러오지 못했습니다 · 새로고침한 뒤 다시 엽니다", true); });
+    AIL.then(function () { window.AIP.open(hp); }, function () { toast("AI 비서 화면을 불러오지 못했습니다 · 새로고침한 뒤 다시 엽니다", true); });
   }
   window.aiOpen = aiOpen;
   function cfModal(it, s) {
@@ -5799,7 +5793,7 @@
   function cusRail() {   // 메뉴: 숨긴 화면 빼기 · '자주 쓰는 화면' 묶음을 맨 위에
     qa("#pcrail .nv").forEach(function (b) { if (!b.classList.contains("fv")) b.classList.toggle("cushide", CUS.hide.indexOf(b.dataset.k) >= 0); });
     var old = D.getElementById("pcfav"); if (old) old.parentNode.removeChild(old);
-    var fav = CUS.fav.filter(function (k) { return (NAME[k] || NAME[+k]) && (k !== "wr" || wrOk()) && (k !== "agl" || agOk()) && (k !== "ai" || aiOk()); }); if (!fav.length) return;
+    var fav = CUS.fav.filter(function (k) { return (NAME[k] || NAME[+k]) && (k !== "wr" || wrOk()) && (k !== "agl" || agOk()); }); if (!fav.length) return;
     var w = E("div"); w.id = "pcfav"; w.appendChild(E("div", "gp", "자주 쓰는 화면"));
     fav.forEach(function (k) { var kk = /^\d+$/.test(k) ? +k : k, b = E("button", "nv fv"); b.type = "button"; b.dataset.k = String(k); b.appendChild(E("sup", null, "")); b.appendChild(E("span", null, NAME[kk])); b.appendChild(E("em")); b.onclick = function () { pcGo(kk); }; w.appendChild(b); });
     var hr = q("#pcrail > hr"); if (hr) hr.parentNode.insertBefore(w, hr.nextSibling);
@@ -5815,7 +5809,7 @@
     function seg(opts, val, fn) { var w = E("div", "cseg"); opts.forEach(function (o) { var b = E("button", o[0] === val ? "on" : "", o[1]); b.type = "button"; b.onclick = function () { qa("button", w).forEach(function (x) { x.classList.toggle("on", x === b); }); fn(o[0]); }; w.appendChild(b); }); return w; }
     function tog(lab, on, fn) { var r = E("label", "ctg"); var i = E("input"); i.type = "checkbox"; i.checked = !!on; i.onchange = function () { fn(i.checked); }; r.appendChild(i); r.appendChild(E("i")); r.appendChild(E("span", null, lab)); return r; }
     function set(k, v) { CUS[k] = v; cusSave(); cusApply(true); }
-    var ALL = []; NAV.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === "wr" && !wrOk()) return; if (x[0] === "agl" && !agOk()) return; if (x[0] === "ai" && !aiOk()) return; ALL.push([String(x[0]), x[1], g[0]]); }); });
+    var ALL = []; NAV.forEach(function (g) { g[1].forEach(function (x) { if (x[0] === "wr" && !wrOk()) return; if (x[0] === "agl" && !agOk()) return; ALL.push([String(x[0]), x[1], g[0]]); }); });
     // 1) 자주 쓰는 화면
     var s1 = sec("자주 쓰는 화면", "메뉴 맨 위에 따로 모읍니다 · 최대 6개 · 끌어서 순서를 바꿉니다");
     var favL = E("div", "cfl"); s1.appendChild(favL);
