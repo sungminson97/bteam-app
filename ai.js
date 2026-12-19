@@ -92,10 +92,13 @@
     "#pcai .sd .z{font-size:12.5px;color:var(--pcmute);padding:7px 0}",
     "@media (max-width:1180px){#pcai .aig{grid-template-columns:minmax(0,1fr);gap:0}#pcai .sd{display:none}}",
     /* 📱 2026-12-19 휴대폰: 화면 전체에 · 색은 휴대폰 테마(밝음 · 어두움) 그대로 · 아래 입력칸은 홈 표시줄 위에 */
-    "#pcai.mob{top:0!important;left:0!important;right:0!important;bottom:0!important;z-index:9000;--pcbg:var(--bg,#12161c);--pcpane:var(--card,#1b222b);--pcline:var(--line,#2a333f);--pcline2:color-mix(in srgb,var(--line,#2a333f) 65%,transparent);--pcink:var(--text,#e8edf3);--pcsub:var(--sub,#8b97a5);--pcmute:color-mix(in srgb,var(--sub,#8b97a5) 80%,transparent);--pcacc:var(--accent,#4F8CFF);--pcaccS:color-mix(in srgb,var(--accent,#4F8CFF) 15%,transparent);--pcsoft:color-mix(in srgb,var(--text,#e8edf3) 7%,transparent);--pcbad:var(--warn,#ff6b6f);--pcbadS:color-mix(in srgb,var(--warn,#ff6b6f) 15%,transparent);--pcwarn:#f0a516;--pcwarnS:rgba(240,165,22,.15);--pcok:var(--ok,#4cd08a);--pcokS:color-mix(in srgb,var(--ok,#4cd08a) 15%,transparent);padding-top:env(safe-area-inset-top)}",
+    "#pcai.mob{top:0;left:0!important;right:0!important;bottom:0;z-index:9000;--pcbg:var(--bg,#12161c);--pcpane:var(--card,#1b222b);--pcline:var(--line,#2a333f);--pcline2:color-mix(in srgb,var(--line,#2a333f) 65%,transparent);--pcink:var(--text,#e8edf3);--pcsub:var(--sub,#8b97a5);--pcmute:color-mix(in srgb,var(--sub,#8b97a5) 80%,transparent);--pcacc:var(--accent,#4F8CFF);--pcaccS:color-mix(in srgb,var(--accent,#4F8CFF) 15%,transparent);--pcsoft:color-mix(in srgb,var(--text,#e8edf3) 7%,transparent);--pcbad:var(--warn,#ff6b6f);--pcbadS:color-mix(in srgb,var(--warn,#ff6b6f) 15%,transparent);--pcwarn:#f0a516;--pcwarnS:rgba(240,165,22,.15);--pcok:var(--ok,#4cd08a);--pcokS:color-mix(in srgb,var(--ok,#4cd08a) 15%,transparent);padding-top:env(safe-area-inset-top)}",
     "#pcai.mob .aih{flex-wrap:wrap;gap:8px;padding:10px 14px;row-gap:8px}#pcai.mob .aih b{font-size:18px}#pcai.mob .aih>span{display:none!important}#pcai.mob .aih .pseg{margin-left:0;order:5;width:100%;display:flex}#pcai.mob .aih .pseg button{flex:1}#pcai.mob .aih .ow{display:none!important}",
     "#pcai.mob .aig{padding:18px 16px 0}#pcai.mob .ld h2{font-size:20px}#pcai.mob .ld p{font-size:13px}#pcai.mob .ms{padding-top:18px;gap:26px}#pcai.mob .tn{grid-template-columns:26px minmax(0,1fr)}#pcai.mob .qq{font-size:16px}#pcai.mob .aa{font-size:14px}",
     "#pcai.mob .pseg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--pcsoft)}#pcai.mob .pseg button{all:unset;flex:1;text-align:center;padding:7px 0;border-radius:8px;font-size:13px;font-weight:700;color:var(--pcsub);cursor:pointer}#pcai.mob .pseg button.on{background:var(--pcpane);color:var(--pcink);box-shadow:0 1px 3px rgba(0,0,0,.25)}",
+    "#pcai .act{display:flex;align-items:center;gap:14px;margin:4px 0 6px;padding:12px 12px 12px 16px;border-radius:14px;border:1.5px solid transparent;background:linear-gradient(var(--pcpane),var(--pcpane)) padding-box,linear-gradient(100deg,#4F8CFF,#9B7BFF) border-box}#pcai .act .ai{flex:1;min-width:0}#pcai .act .ai b{display:block;font-size:13px;color:var(--pcsub);font-weight:700}#pcai .act .ai span{font-size:22px;font-weight:800;letter-spacing:-.02em}#pcai .act .ago{all:unset;cursor:pointer;background:linear-gradient(120deg,#4F8CFF,#8a6bff);color:#fff;font-weight:800;font-size:14px;padding:10px 20px;border-radius:999px;white-space:nowrap}#pcai .act .ago[disabled]{opacity:.55;cursor:default}#pcai .act .ago:focus-visible{outline:2px solid var(--pcink);outline-offset:2px}#pcai .as{font-size:12.5px;color:var(--pcsub);margin:0 0 8px;min-height:1px}",
+    "#pcai .ld h2,#pcai .qq,#pcai .ttl{word-break:keep-all;overflow-wrap:anywhere}",
+    "#pcai.mob{z-index:2147483000}",
     "#pcai.mob .ip{padding:10px 0 calc(12px + env(safe-area-inset-bottom))}#pcai.mob .nf{padding-bottom:env(safe-area-inset-bottom)}#pcai.mob textarea{font-size:16px}"
   ].join("\n");
 
@@ -128,6 +131,34 @@
     (steps || []).forEach(function (x) { var li = E("li", x.go ? "run" : ""); li.appendChild(E("i")); var sp = E("span"); sp.appendChild(D.createTextNode(x.t)); if (x.r) { sp.appendChild(D.createTextNode(" → ")); sp.appendChild(E("b", null, x.r)); } li.appendChild(sp); if (x.ms != null) li.appendChild(E("em", null, x.ms >= 1000 ? (Math.round(x.ms / 100) / 10) + "초" : x.ms + "ms")); ul.appendChild(li); if (x.go && live) S.wtEl = sp; });
     box.appendChild(ul);
   }
+  /* 2026-12-19 근무시간 넣기: AI는 제안만 · 사람이 '저장'을 눌러야 앱의 근무시간 저장과 같은 길로 저장 (끊기면 폰에 보관 · 이미 값이 있으면 덮어쓸지 묻기) */
+  function drawAct(box, it, act) {
+    var me = ""; try { me = typeof window.myName === "function" ? String(window.myName() || "").trim() : ""; } catch (e) {}
+    var w = E("div", "act"), dt = new Date(act.d + "T00:00:00"), md = (dt.getMonth() + 1) + "/" + dt.getDate() + "(" + WDK[dt.getDay()] + ")";
+    var info = E("div", "ai"); info.appendChild(E("b", null, (me || "이름 없음") + " · " + md)); info.appendChild(E("span", null, act.v + "시간")); w.appendChild(info);
+    var st = E("div", "as"), btn = E("button", "ago", it.saved ? "저장했습니다" : "저장"); btn.type = "button"; btn.disabled = !!it.saved || !me || typeof window.editQ !== "function";
+    if (!me) st.textContent = "이 기기에 이름이 없어 저장할 수 없습니다. 근무시간 화면에서 입력합니다.";
+    else if (it.saved) st.textContent = it.saved;
+    var run = function (force) {
+      btn.disabled = true; btn.textContent = "저장하는 중"; st.textContent = "";
+      var lab = md + " " + act.v + "시간";
+      window.editQ("saveHours", [me, act.d, act.v, !!force, "", "", false], lab).then(function (r) {
+        r = r || {};
+        if (r.queued) { it.saved = "인터넷이 끊겨 폰에 보관했습니다 · 연결되면 자동으로 저장합니다"; btn.textContent = "보관했습니다"; st.textContent = it.saved; saveConv(); return; }
+        if (r.error) { btn.disabled = false; btn.textContent = "다시 저장"; st.textContent = "저장하지 못했습니다: " + r.error; return; }
+        if (r.needConfirm) {
+          btn.disabled = false; btn.textContent = "덮어쓰기"; st.textContent = md + "에 이미 '" + (r.cur === "" ? "수식" : r.cur) + "' 값이 있습니다 · 덮어쓰려면 한 번 더 누릅니다";
+          btn.onclick = function () { run(true); }; return;
+        }
+        it.saved = md + " 근무시간을 " + (r.cur === "" || r.cur == null ? act.v : r.cur) + "시간으로 저장했습니다"; saveConv();
+        btn.textContent = "저장했습니다"; st.textContent = it.saved;
+        try { if (window.H) { window.H.loaded = false; } } catch (eH) {}
+        try { if (window.toast) window.toast(it.saved); } catch (eT) {}
+      }, function (e) { btn.disabled = false; btn.textContent = "다시 저장"; st.textContent = "저장하지 못했습니다" + (e && e.message ? " (" + e.message + ")" : ""); });
+    };
+    btn.onclick = function () { run(false); };
+    w.appendChild(btn); box.appendChild(w); box.appendChild(st);
+  }
   function drawAns(box, it) {
     box.innerHTML = "";
     box.appendChild(E("span", "who", "AI 비서"));
@@ -146,8 +177,9 @@
       var tb = E("tbody"); a.table.rows.forEach(function (r) { var rr = E("tr"); r.forEach(function (v) { var td = E("td"); cell(td, v); rr.appendChild(td); }); tb.appendChild(rr); });
       t.appendChild(tb); tw.appendChild(t); box.appendChild(tw);
     }
+    if (a.act && a.act.t === "hours") drawAct(box, it, a.act);
     var ft = E("div", "ft2"); ft.appendChild(E("span", null, "근거 " + (a.src || "앱 자료") + (it.at ? " · " + it.at + " 기준" : ""))); if (it.sec) ft.appendChild(E("span", null, it.sec + "초")); box.appendChild(ft);
-    if (a.title || a.table || a.deck) {   // 2026-12-19 답을 엑셀 · PPT로 받기 (이 PC에서 바로 만듦)
+    if (!a.act && ((a.table && a.table.rows && a.table.rows.length) || a.deck)) {   // 2026-12-19 답을 엑셀 · PPT로 받기 (표나 자료가 있을 때만) (이 PC에서 바로 만듦)
       var fx = E("div", "fxb");
       [["xlsx", "엑셀로 받기"], ["pptx", "PPT로 받기"]].forEach(function (x) { var b = E("button", null, x[1]); b.type = "button"; b.dataset.k = x[0]; b.onclick = function () { mkFile(it, x[0], b); }; fx.appendChild(b); });
       if (a.deck && a.deck.slides) fx.appendChild(E("small", null, "PPT " + (a.deck.slides.length + 1) + "장 구성"));
@@ -221,7 +253,12 @@
   function isMob() { return !D.documentElement.classList.contains("pcx"); }
   function place() {   // 화면 틀(위 줄 · 메뉴 위치 왼쪽/오른쪽/위/아래)에 맞춰 본문 자리에만 깔림 = #app 안쪽 여백
     var R = S.el, a = D.getElementById("app"); if (!R || !a) return;
-    if (isMob()) { R.classList.add("mob"); R.style.top = R.style.left = R.style.right = R.style.bottom = ""; return; }   /* 📱 휴대폰은 화면 전체 */
+    if (isMob()) {   /* 📱 휴대폰은 화면 전체 · 키보드가 올라오면 보이는 칸(visualViewport)에 맞춰 줄여서 위 줄 · 대화가 안 사라지게 */
+      R.classList.add("mob"); R.style.left = R.style.right = "";
+      var vv = window.visualViewport;
+      if (vv) { R.style.top = vv.offsetTop + "px"; R.style.height = vv.height + "px"; R.style.bottom = "auto"; } else { R.style.top = R.style.bottom = ""; R.style.height = ""; }
+      return;
+    }
     R.classList.remove("mob");
     var cs = getComputedStyle(a);
     R.style.top = cs.paddingTop; R.style.left = cs.paddingLeft; R.style.right = cs.paddingRight; R.style.bottom = cs.paddingBottom;
@@ -231,7 +268,7 @@
   function onPop() { if (S.hs) { S.hs = 0; close(true); } }   /* 📱 휴대폰 뒤로 가기 = 닫기 */
   function close(fromPop) {
     var R = S.el; if (!R) return; S.el = null;
-    window.removeEventListener("popstate", onPop); if (S.hs && fromPop !== true) { S.hs = 0; try { history.back(); } catch (eH) {} } S.hs = 0;
+    window.removeEventListener("popstate", onPop); if (S.vvf && window.visualViewport) { window.visualViewport.removeEventListener("resize", S.vvf); window.visualViewport.removeEventListener("scroll", S.vvf); S.vvf = null; } if (S.hs && fromPop !== true) { S.hs = 0; try { history.back(); } catch (eH) {} } S.hs = 0;
     D.removeEventListener("keydown", onKey, true); window.removeEventListener("resize", place); try { if (PO) PO.disconnect(); } catch (e) {}
     R.classList.remove("on"); setTimeout(function () { if (R.parentNode) R.parentNode.removeChild(R); }, 200);
     try { if (S.H && S.H.pcSync) S.H.pcSync(); } catch (e) {}
@@ -288,6 +325,7 @@
     D.body.appendChild(R); S.el = R; place();
     if (isMob()) ta.placeholder = "무엇이든 물어봅니다";
     if (isMob()) { try { history.pushState({ pcai: 1 }, ""); S.hs = 1; window.addEventListener("popstate", onPop); } catch (eP) {} }
+    if (isMob() && window.visualViewport) { S.vvf = function () { place(); var w2 = q(".aiw", R); if (w2 && D.activeElement && D.activeElement.tagName === "TEXTAREA") w2.scrollTop = w2.scrollHeight; }; window.visualViewport.addEventListener("resize", S.vvf); window.visualViewport.addEventListener("scroll", S.vvf); }
     window.addEventListener("resize", place);
     try { PO = new MutationObserver(function () { requestAnimationFrame(place); }); PO.observe(D.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-pct"] }); } catch (e) {}
     render(); setTab(want); if (S.conv.length) scrollEnd(); else { var w0 = q(".aiw", R); if (w0) w0.scrollTop = 0; }   // 대화가 없으면 맨 위 (안내부터)
