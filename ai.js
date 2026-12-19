@@ -15,7 +15,7 @@
   function whenTxt(t) { var d = new Date(t), n = new Date(); var same = d.toDateString() === n.toDateString(); var y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1).toDateString() === d.toDateString(); return (same ? "오늘 " : y ? "어제 " : (d.getMonth() + 1) + "/" + d.getDate() + " ") + hm(d); }
 
   var CSS = [
-    "#pcai{position:fixed;top:64px;bottom:10px;right:10px;left:278px;z-index:19;display:flex;flex-direction:column;background-color:var(--pcbg);background-image:radial-gradient(var(--pcline) 1px,transparent 1px);background-size:20px 20px;color:var(--pcink);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .24s cubic-bezier(.2,.7,.2,1)}",
+    "#pcai{position:fixed;top:64px;bottom:10px;right:10px;left:278px;z-index:19;display:flex;flex-direction:column;background-color:var(--pcbg);color:var(--pcink);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .24s cubic-bezier(.2,.7,.2,1)}",
     "#pcai.on{opacity:1;transform:none}",
     "#pcai .aih{display:flex;align-items:center;gap:12px;padding:12px 26px;border-bottom:1px solid var(--pcline2);background:color-mix(in srgb,var(--pcbg) 88%,transparent);flex:none}",
     "#pcai .aih b{font-size:20px;font-weight:800;letter-spacing:-.035em}",
@@ -33,7 +33,7 @@
     "#pcai .aib.nw:hover{filter:brightness(1.08);background:linear-gradient(120deg,#4F8CFF,#8a6bff);color:#fff}",
     "#pcai .aib.nw:focus-visible{outline:2px solid var(--pcink);outline-offset:2px}",
     "#pcai .aiw{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}",
-    "#pcai .aig{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:56px;padding:28px 34px 0;max-width:1420px;margin:0 auto;box-sizing:border-box;min-height:100%}",
+    "#pcai .aig{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:56px;padding:28px 40px 0;box-sizing:border-box;min-height:100%}",
     "#pcai .cv{display:flex;flex-direction:column;min-width:0}",
     "#pcai .ld h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.04em}",
     "#pcai .ld p{margin:8px 0 0;color:var(--pcsub);font-size:13.5px;line-height:1.6}",
