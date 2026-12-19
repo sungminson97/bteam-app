@@ -4117,3 +4117,43 @@ html.pcx:not([data-pct="light"])::after{background:radial-gradient(14px 60% at 0
 html.pcx #pctool,html.pcx.pctmin #pctshow{background:rgba(22,34,58,.94);border:1px solid #2A3A58;box-shadow:0 10px 30px -12px rgba(0,0,0,.6)}
 #pctool button,html.pcx.pctmin #pctshow{color:#9AA6BA}
 #pctool button:hover,html.pcx.pctmin #pctshow:hover{background:#1E2C48;color:#EEF2F8}
+
+/* 2026-12-19 ERP 자동화 내역: 연차 신청 · 연장근로 팀 전자결재 기록 */
+#pcotm.agp .gwh{display:flex;flex-direction:column;min-height:100%}
+#pcotm.agp .gwhd{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+#pcotm.agp .gwhd h4{margin:0;font-size:17px;font-weight:850}
+#pcotm.agp .gwhd p{margin:5px 0 0;font-size:12.5px;color:var(--pcsub)}
+#pcotm.agp .gwseg{display:flex;gap:2px;padding:3px;border:1px solid var(--pcline);border-radius:10px;background:var(--pcsoft)}
+#pcotm.agp .gwseg button{all:unset;cursor:pointer;padding:6px 14px;border-radius:7px;font-size:12.5px;font-weight:700;color:var(--pcsub)}
+#pcotm.agp .gwseg button.on{background:var(--pcpane);color:var(--pcink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#pcotm.agp .gwfl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--pcline)}
+#pcotm.agp .gwfl>button{all:unset;cursor:pointer;padding:5px 11px;border:1px solid var(--pcline);border-radius:999px;font-size:12.5px;font-weight:650;color:var(--pcink)}
+#pcotm.agp .gwfl>button small{font-size:11px;color:var(--pcmute);font-weight:600;font-variant-numeric:tabular-nums}
+#pcotm.agp .gwfl>button.on{border-color:var(--pcacc);background:var(--pcaccS);color:var(--pcacc)}
+#pcotm.agp .gwfl>button.on small{color:var(--pcacc)}
+#pcotm.agp .gwsp{flex:1}
+#pcotm.agp .gwfl select.otin{height:32px;width:118px;font-size:12.5px;padding:0 8px}
+#pcotm.agp .gwfl input.otin{height:32px;width:220px;font-size:12.5px;padding:0 10px;box-sizing:border-box}
+#pcotm.agp .gwsm{display:flex;flex-wrap:wrap;gap:0;margin:14px 0 6px}
+#pcotm.agp .gwsm>div{padding:2px 26px 2px 0;margin-right:26px;border-right:1px solid var(--pcline2)}
+#pcotm.agp .gwsm>div:last-child{border-right:0}
+#pcotm.agp .gwsm span{display:block;font-size:11.5px;color:var(--pcsub);margin-bottom:3px}
+#pcotm.agp .gwsm b{font-size:22px;font-weight:850;font-variant-numeric:tabular-nums;color:var(--pcink)}
+#pcotm.agp .gwsm b small{font-size:12px;font-weight:600;color:var(--pcsub);margin-left:3px}
+#pcotm.agp .gwsm .b b{color:var(--pcacc)}#pcotm.agp .gwsm .r b{color:var(--pcbad)}
+#pcotm.agp .gwt>div,#pcotm.agp .gwt>button{all:unset;box-sizing:border-box;width:100%;display:grid;gap:14px;padding:11px 6px;border-bottom:1px solid var(--pcline2);font-size:12.5px;align-items:center}
+#pcotm.agp .gwt.leave>div,#pcotm.agp .gwt.leave>button{grid-template-columns:150px 70px 90px 56px minmax(0,1fr) 56px 150px}
+#pcotm.agp .gwt.ot>div,#pcotm.agp .gwt.ot>button{grid-template-columns:90px 70px 150px minmax(0,1fr) 56px 150px}
+#pcotm.agp .gwt>div.h{position:sticky;top:-18px;z-index:1;background:var(--pcpane);padding-top:12px}
+#pcotm.agp .gwt>div.h span{font-size:11.5px;font-weight:750;color:var(--pcsub)}
+#pcotm.agp .gwt>button{cursor:pointer}#pcotm.agp .gwt>button:hover{background:var(--pchl)}
+#pcotm.agp .gwt b.d{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pcotm.agp .gwt .n{font-weight:700}
+#pcotm.agp .gwt .nu,#pcotm.agp .gwt .rp,#pcotm.agp .gwt .tm{font-variant-numeric:tabular-nums;color:var(--pcsub);white-space:nowrap}
+#pcotm.agp .gwt .tm{color:var(--pcink)}
+#pcotm.agp .gwt .w{color:var(--pcsub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pcotm.agp .gwt .gws{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden}
+#pcotm.agp .gwt .gws em{font-style:normal;font-size:11.5px;font-weight:750;padding:2px 8px;border-radius:999px}
+#pcotm.agp .gwt .gws em.g{color:var(--pcok);background:var(--pcokS)}#pcotm.agp .gwt .gws em.b{color:var(--pcacc);background:var(--pcaccS)}#pcotm.agp .gwt .gws em.r{color:var(--pcbad);background:var(--pcbadS)}
+#pcotm.agp .gwt .gws small{font-size:11px;color:var(--pcmute);overflow:hidden;text-overflow:ellipsis}
+#pcotm.agp h5.gwpc{margin:34px 0 8px;font-size:12.5px;font-weight:800;color:var(--pcsub)}
