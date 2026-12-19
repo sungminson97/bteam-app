@@ -4140,6 +4140,14 @@ html.pcx #pctool,html.pcx.pctmin #pctshow{background:rgba(22,34,58,.94);border:1
 #pcotm.agp .gwsm span{display:block;font-size:11.5px;color:var(--pcsub);margin-bottom:3px}
 #pcotm.agp .gwsm b{font-size:22px;font-weight:850;font-variant-numeric:tabular-nums;color:var(--pcink)}
 #pcotm.agp .gwsm b small{font-size:12px;font-weight:600;color:var(--pcsub);margin-left:3px}
+#pcotm.agp .gwfl>button.z{color:var(--pcmute)}
+#pcotm.agp .gwsm .gwu{min-width:96px}
+#pcotm.agp .gwsm .gwbar1{display:block;height:5px;margin-top:7px;border-radius:999px;background:var(--pcsoft);overflow:hidden}
+#pcotm.agp .gwsm .gwbar1 i{display:block;height:100%;border-radius:999px;background:var(--pcacc)}
+#pcotm.agp .gwsm .gwbs button{all:unset;cursor:pointer;font-size:14px;font-weight:750;color:var(--pcacc);line-height:30px}
+#pcotm.agp .gwsm .gwbs button:hover{text-decoration:underline}
+#pcotm.agp .gwsm .gwbs button[disabled]{cursor:default;color:var(--pcmute);text-decoration:none}
+#pcotm.agp .gwsm .gwbs button:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
 #pcotm.agp .gwsm .b b{color:var(--pcacc)}#pcotm.agp .gwsm .r b{color:var(--pcbad)}
 #pcotm.agp .gwt>div,#pcotm.agp .gwt>button{all:unset;box-sizing:border-box;width:100%;display:grid;gap:14px;padding:11px 6px;border-bottom:1px solid var(--pcline2);font-size:12.5px;align-items:center}
 #pcotm.agp .gwt.leave>div,#pcotm.agp .gwt.leave>button{grid-template-columns:150px 70px 90px 56px minmax(0,1fr) 56px 150px}
