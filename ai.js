@@ -1,0 +1,214 @@
+/* 제조1-B PC · AI 비서 (2026-12-19)
+ *  · 앱 자료(장비 목록 · 장비 배정 · 부적합 · 연차)로 답하는 질문 창 · 숫자는 서버 코드가 세고 AI는 정리만 함 (AiApp.gs aiAsk)
+ *  · 지금은 고현우 · 손성민만 (서버에서도 확인)
+ *  · 질문 1번 = 서버 요청 1번 · 이 파일은 처음 열 때만 받음 (앱 시작 속도와 무관)
+ *  · 대화는 이 탭에만 (창을 닫으면 지움) · 최근 질문 8개는 이 PC에 기억 */
+(function () {
+  "use strict";
+  var D = document;
+  function E(t, c, x) { var e = D.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function q(s, r) { return (r || D).querySelector(s); }
+  function qa(s, r) { return Array.prototype.slice.call((r || D).querySelectorAll(s)); }
+  var WDK = "일월화수목금토";
+  function now2() { var d = new Date(); return d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 (" + WDK[d.getDay()] + ")"; }
+  function hm(d) { d = d || new Date(); return ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); }
+  function whenTxt(t) { var d = new Date(t), n = new Date(); var same = d.toDateString() === n.toDateString(); var y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1).toDateString() === d.toDateString(); return (same ? "오늘 " : y ? "어제 " : (d.getMonth() + 1) + "/" + d.getDate() + " ") + hm(d); }
+
+  var CSS = [
+    "#pcai{position:fixed;top:64px;bottom:10px;right:10px;left:278px;z-index:19;display:flex;flex-direction:column;background-color:var(--pcbg);background-image:radial-gradient(var(--pcline) 1px,transparent 1px);background-size:20px 20px;color:var(--pcink);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .24s cubic-bezier(.2,.7,.2,1)}",
+    "#pcai.on{opacity:1;transform:none}",
+    "#pcai .aih{display:flex;align-items:baseline;gap:12px;padding:12px 26px;border-bottom:1px solid var(--pcline2);background:color-mix(in srgb,var(--pcbg) 88%,transparent);flex:none}",
+    "#pcai .aih b{font-size:20px;font-weight:800;letter-spacing:-.035em}",
+    "#pcai .aih span{font-size:12.5px;color:var(--pcsub)}",
+    "#pcai .aih .sp{flex:1}",
+    "#pcai .aib{all:unset;cursor:pointer;align-self:center;height:30px;padding:0 13px;border-radius:8px;border:1px solid var(--pcline);font-size:12.5px;font-weight:700;color:var(--pcsub)}",
+    "#pcai .aib:hover{background:var(--pcsoft);color:var(--pcink)}",
+    "#pcai .aib:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}",
+    "#pcai .aiw{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}",
+    "#pcai .aig{display:grid;grid-template-columns:minmax(0,760px) 248px;gap:56px;padding:28px 26px 0;justify-content:start;min-height:100%}",
+    "#pcai .cv{display:flex;flex-direction:column;min-width:0}",
+    "#pcai .ld h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.04em}",
+    "#pcai .ld p{margin:8px 0 0;color:var(--pcsub);font-size:13.5px;line-height:1.6}",
+    "#pcai .ms{flex:1;padding:26px 0 18px;display:flex;flex-direction:column;gap:26px}",
+    "#pcai .qq{align-self:flex-end;max-width:70%;background:var(--pcaccS);padding:10px 15px;border-radius:14px 14px 4px 14px;font-size:14px;font-weight:600;line-height:1.55;white-space:pre-wrap;word-break:break-word}",
+    "#pcai .aa{font-size:14.5px;line-height:1.7;min-width:0}",
+    "#pcai .aa .who{font-size:12px;font-weight:750;color:var(--pcacc);margin-bottom:6px}",
+    "#pcai .aa p{margin:0 0 10px;word-break:keep-all;overflow-wrap:anywhere}",
+    "#pcai .aa b{font-weight:750}",
+    "#pcai .aa .tw{overflow-x:auto;margin:6px 0 12px}",
+    "#pcai .aa table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}",
+    "#pcai .aa th{text-align:left;font-size:12px;font-weight:700;color:var(--pcsub);padding:0 12px 8px 0;border-bottom:1px solid var(--pcline);white-space:nowrap}",
+    "#pcai .aa td{padding:9px 12px 9px 0;border-bottom:1px solid var(--pcline2);vertical-align:top}",
+    "#pcai .aa td:first-child{font-weight:750;white-space:nowrap}",
+    "#pcai .pl{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:750;padding:1px 8px;border-radius:999px;background:var(--pcsoft);color:var(--pcsub)}",
+    "#pcai .pl.r{background:var(--pcbadS);color:var(--pcbad)}",
+    "#pcai .pl.w{background:var(--pcwarnS);color:var(--pcwarn)}",
+    "#pcai .src{font-size:12px;color:var(--pcmute)}",
+    "#pcai .nx{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}",
+    "#pcai .nx button{all:unset;cursor:pointer;font-size:12.5px;color:var(--pcsub);border:1px solid var(--pcline);border-radius:999px;padding:5px 12px}",
+    "#pcai .nx button:hover{color:var(--pcink);background:var(--pcsoft)}",
+    "#pcai .nx button:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}",
+    "#pcai .er{color:var(--pcbad);font-size:13.5px}",
+    "#pcai .wt{font-size:13px;color:var(--pcmute)}",
+    "#pcai .wt i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pcacc);margin-right:8px;vertical-align:middle;animation:aiB 1s ease-in-out infinite}",
+    "@keyframes aiB{50%{opacity:.25}}",
+    "@media (prefers-reduced-motion:reduce){#pcai,#pcai .wt i{transition:none;animation:none}}",
+    "#pcai .ip{position:sticky;bottom:0;padding:12px 0 22px;background:linear-gradient(180deg,transparent,var(--pcbg) 30%)}",
+    "#pcai .bx{display:flex;align-items:flex-end;gap:10px;background:var(--pcpane);box-shadow:var(--pcsh);border:1px solid var(--pcline);border-radius:14px;padding:10px 10px 10px 16px;transition:border-color .15s}",
+    "#pcai .bx:focus-within{border-color:color-mix(in srgb,var(--pcacc) 55%,var(--pcline))}",
+    "#pcai textarea{flex:1;resize:none;border:0;outline:0;background:transparent;color:var(--pcink);font:inherit;font-size:14.5px;line-height:1.55;padding:6px 0;max-height:160px;min-height:24px}",
+    "#pcai textarea::placeholder{color:var(--pcmute)}",
+    "#pcai .go{all:unset;cursor:pointer;background:var(--pcblue,var(--pcacc));color:#fff;font-weight:800;font-size:13.5px;padding:8px 16px;border-radius:9px}",
+    "#pcai .go[disabled]{opacity:.45;cursor:default}",
+    "#pcai .go:focus-visible{outline:2px solid var(--pcink);outline-offset:2px}",
+    "#pcai .ft{font-size:11.5px;color:var(--pcmute);margin-top:8px}",
+    "#pcai .sd{padding-top:6px;position:sticky;top:28px;align-self:start;max-height:calc(100% - 28px)}",
+    "#pcai .sd h3{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--pcmute)}",
+    "#pcai .sd ul{list-style:none;margin:0 0 22px;padding:0}",
+    "#pcai .sd li{border-bottom:1px solid var(--pcline2)}",
+    "#pcai .sd li:last-child{border-bottom:0}",
+    "#pcai .sd li button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;font-size:13.5px;color:var(--pcsub);padding:7px 0;line-height:1.45}",
+    "#pcai .sd li button:hover{color:var(--pcink)}",
+    "#pcai .sd li button:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}",
+    "#pcai .sd li button[disabled]{cursor:default;opacity:.5}",
+    "#pcai .sd li small{display:block;font-size:11.5px;color:var(--pcmute);margin-top:2px}",
+    "#pcai .sd .z{font-size:12.5px;color:var(--pcmute);padding:7px 0}",
+    "@media (max-width:1180px){#pcai .aig{grid-template-columns:minmax(0,1fr);gap:0}#pcai .sd{display:none}}"
+  ].join("\n");
+
+  var SUG = [["생산", ["오늘 · 내일 끝나는 공정 정리", "이번 주 공정 마감 임박 장비", "담당 팀이 안 정해진 장비"]],
+    ["출하", ["이번 주 출하 장비", "출하 7일 안인데 QC 전인 장비"]],
+    ["품질", ["부적합 미처리가 많은 장비", "출하 전인데 부적합 남은 장비"]],
+    ["팀", ["오늘 · 내일 연차", "사람별 배정 장비 수"]]];
+  var SK = "aiConv", RK = "aiRecent";
+  var S = { conv: [], busy: false, at: "", el: null, H: null };
+  try { S.conv = JSON.parse(sessionStorage.getItem(SK) || "[]") || []; } catch (e) { S.conv = []; }
+  function saveConv() { try { sessionStorage.setItem(SK, JSON.stringify(S.conv.slice(-30))); } catch (e) {} }
+  function recent() { try { return JSON.parse(localStorage.getItem(RK) || "[]") || []; } catch (e) { return []; } }
+  function addRecent(t) { var r = recent().filter(function (x) { return x.q !== t; }); r.unshift({ q: t, t: Date.now() }); try { localStorage.setItem(RK, JSON.stringify(r.slice(0, 8))); } catch (e) {} }
+
+  function inl(p, s) {   // **굵게** 만 살림 · 나머지는 글자 그대로
+    String(s).split(/(\*\*[^*]+\*\*)/).forEach(function (part) {
+      if (/^\*\*[^*]+\*\*$/.test(part)) p.appendChild(E("b", null, part.slice(2, -2))); else if (part) p.appendChild(D.createTextNode(part));
+    });
+  }
+  function cell(td, v) {   // 'D-3' · 'D-DAY' 를 알약으로
+    var m = String(v).match(/^(.*?)\s*\b(D-DAY|D-\d+)$/);
+    if (!m) { td.textContent = v; return; }
+    if (m[1]) td.appendChild(D.createTextNode(m[1]));
+    var n = m[2] === "D-DAY" ? 0 : +m[2].slice(2), pl = E("span", "pl" + (n <= 1 ? " r" : n <= 3 ? " w" : ""), m[2]);
+    td.appendChild(pl);
+  }
+  function drawAns(box, it) {
+    box.innerHTML = "";
+    box.appendChild(E("div", "who", "AI 비서"));
+    if (it.err) {
+      box.appendChild(E("p", "er", it.err));
+      var nx0 = E("div", "nx"), rb = E("button", null, "다시 묻기"); rb.type = "button"; rb.onclick = function () { if (S.busy) return; var i = S.conv.indexOf(it), qv = i > 0 && S.conv[i - 1].q != null ? S.conv[i - 1].q : ""; if (i > 0) S.conv.splice(i - 1, 2); ask(qv); };
+      nx0.appendChild(rb); box.appendChild(nx0); return;
+    }
+    var a = it.a || {};
+    String(a.text || "").split(/\n+/).forEach(function (ln) { if (ln.trim()) { var p = E("p"); inl(p, ln.trim()); box.appendChild(p); } });
+    if (a.table && a.table.head && a.table.rows && a.table.rows.length) {
+      var tw = E("div", "tw"), t = E("table"), th = E("thead"), tr = E("tr");
+      a.table.head.forEach(function (h) { tr.appendChild(E("th", null, h)); }); th.appendChild(tr); t.appendChild(th);
+      var tb = E("tbody"); a.table.rows.forEach(function (r) { var rr = E("tr"); r.forEach(function (v) { var td = E("td"); cell(td, v); rr.appendChild(td); }); tb.appendChild(rr); });
+      t.appendChild(tb); tw.appendChild(t); box.appendChild(tw);
+    }
+    box.appendChild(E("div", "src", "근거: " + (a.src || "앱 자료") + (it.at ? " (" + it.at + " 기준)" : "")));
+    if (a.next && a.next.length) {
+      var nx = E("div", "nx");
+      a.next.slice(0, 2).forEach(function (t2) { var b = E("button", null, t2); b.type = "button"; b.onclick = function () { ask(t2); }; nx.appendChild(b); });
+      box.appendChild(nx);
+    }
+  }
+  function render() {
+    var R = S.el; if (!R) return;
+    var ms = q(".ms", R); ms.innerHTML = "";
+    q(".ld", R).style.display = "";
+    S.conv.forEach(function (it) {
+      if (it.q != null) ms.appendChild(E("div", "qq", it.q));
+      else { var b = E("div", "aa"); drawAns(b, it); ms.appendChild(b); }
+    });
+    if (S.busy) { var w = E("div", "aa"); w.appendChild(E("div", "who", "AI 비서")); var wt = E("div", "wt"); wt.appendChild(E("i")); var sp = E("span", null, "앱 자료를 보고 답을 정리하는 중입니다"); wt.appendChild(sp); w.appendChild(wt); ms.appendChild(w); S.wtEl = sp; }
+    var nb = q(".aih .nw", R); if (nb) nb.style.display = S.conv.length ? "" : "none";
+    drawSide();
+    setStamp();
+  }
+  function setStamp() { var s = q(".aih span", S.el); if (s) s.textContent = now2() + (S.at ? " · " + S.at + " 기준" : ""); }
+  function drawSide() {
+    var sd = q(".sd", S.el); if (!sd) return; sd.innerHTML = "";
+    SUG.forEach(function (g) {
+      sd.appendChild(E("h3", null, g[0])); var ul = E("ul");
+      g[1].forEach(function (t) { var li = E("li"), b = E("button", null, t); b.type = "button"; b.disabled = S.busy; b.onclick = function () { ask(t); }; li.appendChild(b); ul.appendChild(li); });
+      sd.appendChild(ul);
+    });
+    sd.appendChild(E("h3", null, "최근 질문"));
+    var r = recent(), ul2 = E("ul");
+    if (!r.length) ul2.appendChild(E("li", "z", "아직 물어본 질문이 없습니다."));
+    r.slice(0, 6).forEach(function (x) { var li = E("li"), b = E("button"); b.type = "button"; b.disabled = S.busy; b.appendChild(D.createTextNode(x.q)); b.appendChild(E("small", null, whenTxt(x.t))); b.onclick = function () { ask(x.q); }; li.appendChild(b); ul2.appendChild(li); });
+    sd.appendChild(ul2);
+  }
+  function hist() {   // 바로 앞 대화 4번 (이어서 묻기용)
+    var h = [];
+    for (var i = 0; i < S.conv.length - 1; i++) { var a = S.conv[i], b = S.conv[i + 1]; if (a.q != null && b && b.q == null && !b.err && b.a) { var tx = b.a.text || ""; if (b.a.table) tx += "\n[표] " + b.a.table.head.join(" | ") + "\n" + b.a.table.rows.map(function (r) { return r.join(" | "); }).join("\n"); h.push({ q: a.q, a: tx.slice(0, 1500) }); } }
+    return h.slice(-4);
+  }
+  function scrollEnd() { var w = q(".aiw", S.el); if (w) requestAnimationFrame(function () { w.scrollTop = w.scrollHeight; }); }
+  function ask(t) {
+    t = String(t || "").trim(); if (!t || S.busy || !S.el) return;
+    var h = hist(), qi = { q: t };
+    S.conv.push(qi); S.busy = true; addRecent(t); saveConv(); render(); setBusyUI(); scrollEnd();
+    var t0 = Date.now(), tick = setInterval(function () { if (S.wtEl) S.wtEl.textContent = "앱 자료를 보고 답을 정리하는 중입니다 · " + Math.round((Date.now() - t0) / 1000) + "초"; }, 1000);
+    var fin = function (it) { clearInterval(tick); S.busy = false; S.conv.push(it); saveConv(); render(); setBusyUI(); scrollEnd(); var ta = q("textarea", S.el); if (ta) ta.focus(); };
+    window.call("aiAsk", [{ q: t, h: h }]).then(function (d) {
+      if (!d || d.error) { fin({ err: (d && d.error) || "답을 받지 못했습니다." }); return; }
+      S.at = d.at || ""; fin({ a: d.a, at: d.at });
+    }, function (e) { fin({ err: "답을 받지 못했습니다. 네트워크를 확인한 뒤 다시 묻습니다." + (e && e.message ? " (" + String(e.message).slice(0, 60) + ")" : "") }); });
+  }
+  function setBusyUI() { var g = q(".go", S.el), ta = q("textarea", S.el); if (g) g.disabled = S.busy || !(ta && ta.value.trim()); }
+  function fitTa(ta) { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; }
+
+  function place() {   // 화면 틀(위 줄 · 메뉴 위치 왼쪽/오른쪽/위/아래)에 맞춰 본문 자리에만 깔림 = #app 안쪽 여백
+    var R = S.el, a = D.getElementById("app"); if (!R || !a) return;
+    var cs = getComputedStyle(a);
+    R.style.top = cs.paddingTop; R.style.left = cs.paddingLeft; R.style.right = cs.paddingRight; R.style.bottom = cs.paddingBottom;
+  }
+  var PO = null;
+  function close() {
+    var R = S.el; if (!R) return; S.el = null;
+    D.removeEventListener("keydown", onKey, true); window.removeEventListener("resize", place); try { if (PO) PO.disconnect(); } catch (e) {}
+    R.classList.remove("on"); setTimeout(function () { if (R.parentNode) R.parentNode.removeChild(R); }, 200);
+    try { if (S.H && S.H.pcSync) S.H.pcSync(); } catch (e) {}
+  }
+  function onKey(e) { if (e.key === "Escape" && S.el && !D.querySelector("#pcotm,#pccfm,#pceqm")) { e.stopPropagation(); close(); } }
+  function open(H) {
+    S.H = H || S.H;
+    if (!D.getElementById("pcaicss")) { var st = E("style"); st.id = "pcaicss"; st.textContent = CSS; D.head.appendChild(st); }
+    if (S.el) { var ta0 = q("textarea", S.el); if (ta0) ta0.focus(); return; }
+    var R = E("section"); R.id = "pcai"; R.setAttribute("aria-label", "AI 비서");
+    var hd = E("div", "aih"); hd.appendChild(E("b", null, "AI 비서")); hd.appendChild(E("span")); hd.appendChild(E("i", "sp"));
+    var nw = E("button", "aib nw", "새 대화"); nw.type = "button"; nw.onclick = function () { if (S.busy) return; S.conv = []; S.at = ""; saveConv(); render(); var ta1 = q("textarea", R); if (ta1) ta1.focus(); };
+    var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = close; hd.appendChild(nw); hd.appendChild(cx); R.appendChild(hd);
+    var w = E("div", "aiw"), g = E("div", "aig"), cv = E("div", "cv");
+    var ld = E("div", "ld"); ld.appendChild(E("h2", null, "무엇을 확인할까요?")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 · 연차 자료로 답합니다. 숫자는 앱 집계를 그대로 쓰고, AI는 정리만 합니다.")); cv.appendChild(ld);
+    cv.appendChild(E("div", "ms"));
+    var ip = E("div", "ip"), bx = E("div", "bx"), ta = E("textarea"); ta.rows = 1; ta.maxLength = 500; ta.placeholder = "질문을 입력합니다. Enter로 보내고 Shift+Enter로 줄을 바꿉니다."; ta.setAttribute("aria-label", "AI 비서에게 질문");
+    var go = E("button", "go", "보내기"); go.type = "button"; go.disabled = true;
+    ta.oninput = function () { fitTa(ta); setBusyUI(); };
+    ta.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); send(); } };
+    function send() { var v = ta.value.trim(); if (!v || S.busy) return; ta.value = ""; fitTa(ta); ask(v); }
+    go.onclick = send;
+    bx.appendChild(ta); bx.appendChild(go); ip.appendChild(bx); ip.appendChild(E("div", "ft", "답은 앱 자료 기준입니다. 중요한 결정 전에는 해당 화면에서 한 번 더 확인합니다.")); cv.appendChild(ip);
+    g.appendChild(cv); var sd = E("aside", "sd"); sd.setAttribute("aria-label", "자주 묻는 질문"); g.appendChild(sd); w.appendChild(g); R.appendChild(w);
+    D.body.appendChild(R); S.el = R; place();
+    window.addEventListener("resize", place);
+    try { PO = new MutationObserver(function () { requestAnimationFrame(place); }); PO.observe(D.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-pct"] }); } catch (e) {}
+    render(); scrollEnd();
+    requestAnimationFrame(function () { R.classList.add("on"); try { ta.focus(); } catch (e) {} });
+    D.addEventListener("keydown", onKey, true);
+    try { var nv = q('.nv[data-k="ai"]', H.rail); qa(".nv", H.rail).forEach(function (b) { b.classList.toggle("on", b === nv); }); } catch (e) {}
+    try { var t = D.getElementById("ttlbtn"); if (t && t.firstChild) t.firstChild.nodeValue = "AI 비서"; } catch (e) {}
+  }
+  window.AIP = { open: open, close: close, isOpen: function () { return !!S.el; } };
+})();
