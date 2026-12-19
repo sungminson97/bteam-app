@@ -4432,7 +4432,9 @@
           var r0 = E("button", "r"); r0.type = "button"; var b = o.body || {};
           if (kind === "leave") {
             var l0 = (b.leave || [])[0] || {};
-            r0.appendChild(E("b", "d", gwPeriod(o) + ((b.leave || []).length > 1 ? " 외 " + (b.leave.length - 1) : "")));
+            var e1 = l0.e || l0.s || gwDay(o), isUp = e1 && e1 >= todayY() && gwStC(o) !== "r", dB = E("b", "d", gwPeriod(o) + ((b.leave || []).length > 1 ? " 외 " + (b.leave.length - 1) : ""));
+            if (isUp) { r0.classList.add("up"); dB.appendChild(E("em", "gwpl", (l0.s || gwDay(o)) <= todayY() ? "오늘" : "예정")); }
+            r0.appendChild(dB);
             r0.appendChild(E("span", "n", gwWho(o) || "-")); r0.appendChild(E("span", "ty", gwType(o)));
             r0.appendChild(E("span", "nu", l0.days || (b.leave ? "-" : "")));
             r0.appendChild(E("span", "w", l0.why || (b.leave ? "-" : "본문을 읽는 중입니다")));
@@ -4463,7 +4465,11 @@
         var pct = bl && bl.tot ? Math.max(0, Math.min(100, (bl.used || 0) / bl.tot * 100)) : 0, c0 = E("div", "gwu"); c0.appendChild(E("span", null, "사용률"));
         var bb = E("b", null, bl && bl.tot ? String(Math.round(pct)) : "-"); if (bl && bl.tot) bb.appendChild(E("small", null, "%")); c0.appendChild(bb);
         var br = E("i", "gwbar1"), bi = E("i"); bi.style.width = pct.toFixed(1) + "%"; br.appendChild(bi); c0.appendChild(br); sm.appendChild(c0);
-        cell("이 기간 신청", f1(D0.reduce(function (a0, o) { return a0 + gwDays(o); }, 0)), "일 · " + D0.length + "건");
+        var td0 = todayY(), up = GW.rows.filter(function (o) { if (o.kind !== "leave" || gwWho(o) !== n || gwStC(o) === "r") return false; var l = ((o.body || {}).leave || [])[0], e0 = l ? (l.e || l.s) : gwDay(o); return e0 && e0 >= td0; }).sort(function (a0, b0) { return (gwDay(a0) || "").localeCompare(gwDay(b0) || ""); });   // 연차 예정: 오늘 이후 휴가 (기간 선택과 상관없이 · 반려 제외)
+        var cu = E("div", "gwup" + (up.length ? " on" : "")); cu.appendChild(E("span", null, "연차 예정"));
+        var ub = E("b", null, up.length ? f1(up.reduce(function (a0, o) { return a0 + gwDays(o); }, 0)) : "없음"); if (up.length) ub.appendChild(E("small", null, "일 · " + up.length + "건")); cu.appendChild(ub);
+        if (up.length) { var u0 = ((up[0].body || {}).leave || [])[0] || {}, nb2 = E("button", null, ((u0.s || gwDay(up[0])) <= td0 ? "오늘 " : "다음 ") + gwPeriod(up[0]) + " " + gwType(up[0])); nb2.type = "button"; nb2.title = "이 신청서를 엽니다"; nb2.onclick = function () { gwDetail(up[0]); }; cu.appendChild(nb2); }
+        sm.appendChild(cu);
         cell("결재 진행 중", String(ing), "건", ing ? "b" : "");
         var nt = E("div", "gwbs"); nt.appendChild(E("span", null, "연차 현황 기준"));
         var lb = E("button", null, lt ? String(lt.rep).slice(5, 10).replace("-", "/") + " 신청서" : "신청서 없음"); lb.type = "button"; lb.disabled = !lt; if (lt) { lb.title = "이 신청서를 엽니다"; lb.onclick = function () { gwDetail(lt); }; } nt.appendChild(lb); sm.appendChild(nt);
