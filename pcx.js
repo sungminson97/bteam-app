@@ -5699,24 +5699,24 @@
       g.appendChild(sE("rect", { x: p.x - 2, y: p.y - 2, width: p.w + 4, height: p.h + 4, rx: 5, "class": "sdup" }));
       var x = p.x + p.w - 7, y = p.y + p.h - 7; g.appendChild(sE("rect", { x: x - 3, y: y - 3, width: 6, height: 6, "class": "sdm", transform: "rotate(45 " + x + " " + y + ")" }));
     };
-    var pick = function (g, id, list) { qa("svg.lyplan g.slot.pk").forEach(function (z) { z.classList.remove("pk"); }); g.classList.add("pk"); layPick(id, list); };
+    var pick = function (g, id, list) { qa("svg.lyplan g.slot.ysel").forEach(function (z) { z.classList.remove("ysel"); }); g.classList.add("ysel"); layPick(id, list); };
     var vd = function (o) { return o ? layVd(o) || "미지정" : ""; };
     function half(g, p, k, o, top, TT, si) {
       var inn = o && o.inD && o.inD <= TT, gap = 3, hh = (p.h - gap) / 2, y0 = top ? p.y : p.y + hh + gap, cx = p.x + p.w / 2, lk = o ? laySoloK(o) : k;
       var h = sE("g", { "class": "hs " + (inn ? "on" : o ? "pre" : "emp") + (k === "E" && lk === "E" ? " ef" : ""), style: "--c:" + (inn ? colr(o) : "transparent") });
       h.appendChild(sE("rect", { x: p.x, y: y0, width: p.w, height: hh, rx: 3.5, "class": "sb" }));
-      if (!o) { h.appendChild(sE("text", { x: cx, y: y0 + hh / 2 + 2.5, "class": "hd", "text-anchor": "middle" }, "비어 있음")); g.appendChild(h); return ""; }
+      if (!o) { h.appendChild(sE("text", { x: cx, y: y0 + hh / 2 + 2.5, "class": "yd", "text-anchor": "middle" }, "비어 있음")); g.appendChild(h); return ""; }
       var fx = k === "E" && lk === "E", fl = fx && !top;
       if (fx) h.appendChild(sE("rect", { x: p.x + 5, y: top ? y0 + 2.2 : y0 + hh - 4.2, width: p.w - 10, height: 2, rx: 1, "class": "hfx" }));
       var nm = laySplit(o.n)[0], sb = laySub(o.n), kl = lk === "E" ? "EFEM" : lk === "P" ? "PROCESS" : "SET";
       var dt = inn ? stN(o) : (o.inD ? layMd(o.inD) + " 예정" : "예정");
       var y = fl ? y0 + 12.5 : y0 + 10, yK = fl ? y0 + hh - 9.5 : y; if (!fl) y += 11.5;
       var fz = function (t, mx, k2) { return "font-size:" + Math.min(mx, (p.w - 7) / (Math.max(3, String(t).length) * k2)).toFixed(1) + "px"; };
-      h.appendChild(sE("text", { x: cx, y: yK, "class": "hk", "text-anchor": "middle", style: fz(kl, 6.2, 0.7) }, kl));
+      h.appendChild(sE("text", { x: cx, y: yK, "class": "yk", "text-anchor": "middle", style: fz(kl, 6.2, 0.7) }, kl));
       h.appendChild(sE("text", { x: cx, y: y, "class": "hn" + (inn ? "" : " pre"), "text-anchor": "middle", style: fz(nm, 9.6, 0.6) }, nm));
       if (sb) { y += 9.5; h.appendChild(sE("text", { x: cx, y: y, "class": "hs2" + (inn ? "" : " pre"), "text-anchor": "middle", style: fz(sb, 8, 0.58) }, sb)); }
       y += sb ? 10 : 11;
-      h.appendChild(sE("text", { x: cx + 1.5, y: y, "class": "hd", "text-anchor": "middle", style: "font-size:" + Math.min(8.4, (p.w - 9) / (Math.max(3, dt.length) * 0.56)).toFixed(1) + "px" }, dt));
+      h.appendChild(sE("text", { x: cx + 1.5, y: y, "class": "yd", "text-anchor": "middle", style: "font-size:" + Math.min(8.4, (p.w - 9) / (Math.max(3, dt.length) * 0.56)).toFixed(1) + "px" }, dt));
       if (inn) { var ph = (hh - 8) * prg(o); h.appendChild(sE("rect", { x: p.x + 2.2, y: y0 + hh - 4 - ph, width: 2.2, height: ph, rx: 1.1, "class": "sp" })); }
       h.appendChild(sE("title", {}, "동탄 " + p.id + " · " + (fx ? "EFEM (고정 자리)" : kl) + "\n" + o.n + " · " + (inn ? stN(o) : (o.inD ? layMd(o.inD) + " 입고 예정" : "입고 예정"))));
       h.addEventListener("click", function (ev) { ev.stopPropagation(); var L0 = (si.pick || []).filter(function (z) { return z.n !== o.n; }); pick(g, p.id, [o].concat(L0)); });
@@ -5724,10 +5724,10 @@
     }
     LAYP.forEach(function (p, k) {
       var si = SM[p.id] || {}, TT = NXM && !si._keep ? "0" : T, e = TT === "0" ? null : si.cur, nx = si.next;
-      var vs = [], g = sE("g", { "class": "slot" + (e ? " on" : nx ? " pre" : "") + (NXM && si._keep ? " keep" : "") + (NXM && si._sw && si._sw.lv ? " sw" + si._sw.lv : "") + (LS.id === p.id ? " pk" : ""), style: "--c:" + (e ? colr(e) : "transparent") });
+      var vs = [], g = sE("g", { "class": "slot" + (e ? " on" : nx ? " pre" : "") + (NXM && si._keep ? " keep" : "") + (NXM && si._sw && si._sw.lv ? " sw" + si._sw.lv : "") + (LS.id === p.id ? " ysel" : ""), style: "--c:" + (e ? colr(e) : "transparent") });
       var solo = laySolo(si, TT);
       if (solo) {
-        g.setAttribute("class", "slot solo" + (NXM && si._keep ? " keep" : "") + (NXM && si._sw && si._sw.lv ? " sw" + si._sw.lv : "") + (LS.id === p.id ? " pk" : ""));
+        g.setAttribute("class", "slot solo" + (NXM && si._keep ? " keep" : "") + (NXM && si._sw && si._sw.lv ? " sw" + si._sw.lv : "") + (LS.id === p.id ? " ysel" : ""));
         var isB = p.id.charAt(0) === "B", vE = half(g, p, "E", solo.E, isB, TT, si), vP = half(g, p, "P", solo.P, !isB, TT, si);
         vlab(g, p, isB ? vE : vP, isB ? vP : vE); vs = [vE, vP];
       } else {
@@ -5742,7 +5742,7 @@
             stL.forEach(function (t, j) { g.appendChild(sE("text", { x: cx + 1.5, y: p.y + 24 + j * 8.5, "class": "sst", "text-anchor": "middle", style: "font-size:" + Math.min(6.8, (p.w - 12) / (Math.max(3, t.length) * 0.6)).toFixed(1) + "px" }, t)); });
             var mTop = 18 + stL.length * 8.5 + 2, mH = p.h - mTop - 4, cyM = p.y + mTop + mH / 2;
             nn.forEach(function (o, j) { var nm = layShort(o.n); vt(x0 + j * gp, cyM, nm, "sn" + (j ? " s2" : ""), Math.min(9.5, (mH - 8) / (nm.length * 0.6))); });
-            g.appendChild(sE("rect", { x: cx - 10, y: p.y + 3, width: 20, height: 11, rx: 3, "class": "smb" })); g.appendChild(sE("text", { x: cx, y: p.y + 11.2, "class": "smore", "text-anchor": "middle" }, all.length + "대"));
+            g.appendChild(sE("rect", { x: cx - 10, y: p.y + 3, width: 20, height: 11, rx: 3, "class": "ymb" })); g.appendChild(sE("text", { x: cx, y: p.y + 11.2, "class": "smore", "text-anchor": "middle" }, all.length + "대"));
           } else {
             var stT = stN(e), top = 19, ch = p.h - top - 4, cy2 = p.y + top + ch / 2, sp2 = laySplit(e.n);
             g.appendChild(sE("text", { x: cx + 1.5, y: p.y + 13, "class": "sst", "text-anchor": "middle", style: "font-size:" + Math.min(7.2, (p.w - 12) / (Math.max(3, stT.length) * 0.6)).toFixed(1) + "px" }, stT));
