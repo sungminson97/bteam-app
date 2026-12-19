@@ -178,7 +178,7 @@
     var h = hist(), qi = { q: t };
     S.conv.push(qi); S.busy = true; addRecent(t); saveConv(); render(); setBusyUI(); scrollEnd();
     var t0 = Date.now(); S.phase = "질문을 해석하는 중 · 0초";
-    var tick = setInterval(function () { var sec = Math.round((Date.now() - t0) / 1000); S.phase = (sec < 2 ? "질문을 해석하는 중" : sec < 5 ? "앱 자료를 읽는 중" : "자료를 보고 답을 쓰는 중") + " · " + sec + "초"; if (S.wtEl) S.wtEl.textContent = S.phase; }, 500);
+    var tick = setInterval(function () { var sec = Math.round((Date.now() - t0) / 1000); S.phase = (sec < 2 ? "질문을 해석하는 중" : sec < 5 ? "앱 자료를 읽는 중" : sec < 15 ? "필요한 자료를 찾아 세는 중" : "자료를 모아 답을 쓰는 중") + " · " + sec + "초"; if (S.wtEl) S.wtEl.textContent = S.phase; }, 500);
     var fin = function (it) { clearInterval(tick); S.busy = false; S.conv.push(it); saveConv(); render(); setBusyUI(); scrollEnd(); var ta = q("textarea", S.el); if (ta) ta.focus(); };
     window.call("aiAsk", [{ q: t, h: h }]).then(function (d) {
       if (!d || d.error) { fin({ err: (d && d.error) || "답을 받지 못했습니다." }); return; }
@@ -238,7 +238,7 @@
     ow.onclick = function () { try { var na = D.createElement("a"); na.href = NIA_URL; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (e2) {} }, 0); } catch (e) {} };
     var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = close; hd.appendChild(nw); hd.appendChild(ow); hd.appendChild(cx); R.appendChild(hd);
     var w = E("div", "aiw"), g = E("div", "aig"), cv = E("div", "cv");
-    var ld = E("div", "ld"); ld.appendChild(E("h2", null, "무엇을 확인할까요?")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 자료와 전자결재 연차 · 연장근로 기록으로 답합니다. 로그인한 사람을 알고 있어 '내 장비' · '내 연차'처럼 물어도 됩니다. 숫자는 앱 집계를 그대로 쓰고, AI는 정리만 합니다.")); cv.appendChild(ld);
+    var ld = E("div", "ld"); ld.appendChild(E("h2", null, "무엇을 확인할까요?")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 자료와 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리', '10월에 출하한 EFEM'처럼 편하게 물어도 됩니다. 숫자는 앱 집계를 그대로 쓰고, AI는 정리만 합니다.")); cv.appendChild(ld);
     cv.appendChild(E("div", "ms"));
     var ip = E("div", "ip"), bx = E("div", "bx"), ta = E("textarea"); ta.rows = 1; ta.maxLength = 500; ta.placeholder = "장비 · 출하 · 배정 · 부적합 · 연차 · 연장근로를 물어봅니다. Enter로 보내고 Shift+Enter로 줄을 바꿉니다."; ta.setAttribute("aria-label", "AI 비서에게 질문");
     var go = E("button", "go", "보내기"); go.type = "button"; go.disabled = true;
