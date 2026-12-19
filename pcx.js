@@ -4654,12 +4654,8 @@
   /* ───────── AI 비서 (2026-12-19) ─────────
    *  앱 자료로 답하는 질문 창 → ai.js (처음 열 때만 받음 · 앱 시작 속도와 무관) · 팀장님(고현우)과 손성민만 (서버에서도 확인) */
   var AI_WHO = ["고현우", "손성민"];
-  function aiOk() {   // 2026-12-19 전체 공개: B팀 명단에 있는 사람 모두 (보기 전용 · VIP 제외 · 서버에서도 확인)
-    var me = String(myName() || "").replace(/\s+/g, ""); if (!me) return false;
-    try { if ((typeof isVip === "function" && isVip()) || (typeof voRaw === "function" && voRaw())) return false; } catch (e) {}
-    if (AI_WHO.indexOf(me) >= 0) return true;
-    var L = (window.H && H.meta && H.meta.names) || []; if (!L.length) return true;   /* 명단을 아직 안 받았으면 서버가 확인 */ return L.some(function (n) { return String(n || "").replace(/\s+(총괄팀장|팀장|프로|님)$/, "").replace(/\s+/g, "") === me; });
-  }
+  function aiOk() { return true; }   // 2026-12-19 모두 공개 (보기 전용 · VIP 포함) · 근무시간 · 연차 같은 팀 내부 자료는 서버가 B팀원에게만 줌
+
   var AIL = null;
   function aiOpen(tab) {   // AI 비서 탭은 B팀원 모두 (2026-12-19 전체 공개) · 그 밖의 사람은 NIA 탭만 보임
     try { if (window.SR && SR.open) closeSearch(); } catch (eS) {}
