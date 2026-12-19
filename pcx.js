@@ -3815,7 +3815,7 @@
       if (had !== !!O.why) {   // 비었다 ↔ 채워졌다가 바뀔 때만 다시 그림 · 입력 칸과 글자 위치는 그대로
         var a0 = owin.selectionStart, a1 = owin.selectionEnd; flowDraw();
         if (document.activeElement !== owin) { try { owin.focus(); owin.setSelectionRange(a0, a1); } catch (eF) {} }
-      } else { var ab = document.querySelector(".agsel b"); if (ab) ab.textContent = otTitle(O); }
+      } else { var ab = document.querySelector(".agpv h4"); if (ab) ab.textContent = otTitle(O); var aw = document.querySelector(".agpv .why"); if (aw) aw.textContent = O.why || "아직 넣지 않았습니다"; }
     };
     function otStart() {
       O.why = owin.value.trim();
@@ -4153,6 +4153,7 @@
       var c1 = E("div"); c1.appendChild(E("span", null, "지금 잔여")); c1.appendChild(E("b", null, rem == null ? "-" : fnumA(rem))); c1.appendChild(E("small", null, rem == null ? "연차 현황을 연 뒤 보입니다" : "일 · 앱 연차 현황 기준")); kp.appendChild(c1);
       var c2 = E("div"); c2.appendChild(E("span", null, "이번 신청")); c2.appendChild(E("b", null, fnumA(cut))); c2.appendChild(E("small", null, S.t === "공가" ? "일 · 공가는 차감 없음" : "일 차감")); kp.appendChild(c2);
       var c3 = E("div", rem != null && rem - cut < 0 ? "r" : "g"); c3.appendChild(E("span", null, "신청 후")); c3.appendChild(E("b", null, rem == null ? "-" : fnumA(Math.round((rem - cut) * 100) / 100))); c3.appendChild(E("small", null, rem != null && rem - cut < 0 ? "일 · 잔여보다 많습니다" : "일 · ERP 잔여로 다시 확인")); kp.appendChild(c3);
+      if (rem != null && rem > 0) { var mt0 = E("div", "agmt"), mA = E("i"), mB = E("i", rem - cut < 0 ? "r" : "n"), cc = Math.min(cut, rem); mA.style.width = ((rem - cc) / rem * 100).toFixed(1) + "%"; mB.style.width = (cc / rem * 100).toFixed(1) + "%"; mt0.appendChild(mA); if (cc > 0) mt0.appendChild(mB); kp.appendChild(mt0); }   // 2026-12-19 남는 연차 · 이번에 쓰는 연차 막대
       var mt = agMates(S.a, S.b), mk = Object.keys(mt); mates.innerHTML = "";
       if (!mk.length) mates.appendChild(E("p", "otnote", "같은 날 연차를 쓰는 팀원이 없습니다."));
       else mk.forEach(function (n) { var c = E("span"); c.appendChild(E("b", null, pnm(n))); c.appendChild(D.createTextNode(" " + mt[n].join(", "))); mates.appendChild(c); });
@@ -4275,16 +4276,26 @@
         if (inst && !failed) { bw.appendChild(kb); bw.appendChild(a1); } else { bw.appendChild(a1); bw.appendChild(kb); }
         w2.appendChild(bw); return;
       }
-      if (!j) {
+      if (!j) {   // 2026-12-19 대기 화면 = 이번 신청 미리보기 (실행하면 이 내용 그대로 채움)
         pill(AG.ok ? (s && s.busy ? "다른 작업 중" : "대기") : "확인 중");
-        var w3 = S.job === "card"
-          ? idle("에이전트 실행", "오른쪽 신청에서 카드 사용 기간을 확인하고 실행을 누릅니다. 에이전트가 ERP 결의서입력에서 카드 결의서를 만들고 승인내역을 조회한 뒤, 이 자리에 건별 입력 표를 띄웁니다. 행마다 예산단위 · 프로젝트 · 적요를 확인하고 [입력 완료]를 누르면 과세분 · 불공분 적용과 저장까지 합니다. ERP 소속은 전사공통(회계)여야 합니다.", "건별 입력까지 약 " + cdEst(0) + "초 · 입력 완료 뒤 저장까지 약 20초 · 상신은 ERP 결의서에서 직접 합니다")
-          : S.job === "ot"
-          ? idle("에이전트 실행", "오른쪽 신청에서 근무일 · 시간 · 사유를 넣고 실행을 누릅니다. 에이전트가 전자결재 연장근로 신청서(토/일/휴일)를 열고 제목 · 본문 · 수신 및 참조까지 채우며, 마지막 상신만 직접 누릅니다.", "약 20초 · 결재선은 양식에 미리 들어가 있습니다")
-          : idle("에이전트 실행", "오른쪽 신청에서 휴가 종류와 기간을 고른 뒤 실행을 누릅니다. 에이전트가 ERP 근태신청부터 결재 양식까지 채우고, 마지막 상신만 직접 누릅니다.", "약 30초 · 시험은 약 18초이고 저장하지 않습니다");
-        var sel = E("div", "agsel"); sel.appendChild(E("span", null, "신청 내용")); sel.appendChild(E("b", null, S.job === "ot" ? otTitle(O) : S.job === "card" ? cdTitle() : S.title || agTitle(S.t, S.a, S.b))); w3.appendChild(sel);
+        view.classList.add("idle"); var pv = E("div", "agpv"), isO = S.job === "ot", isC = S.job === "card";
+        pv.appendChild(E("span", "k", "이번 신청 미리보기"));
+        pv.appendChild(E("h4", null, isO ? otTitle(O) : isC ? cdTitle() : S.title || agTitle(S.t, S.a, S.b)));
+        pv.appendChild(E("p", null, isC ? "실행을 누르면 에이전트가 ERP 결의서입력에서 카드 결의서를 만들고 승인내역을 조회한 뒤, 이 자리에 건별 입력 표를 띄웁니다. 행마다 예산단위 · 프로젝트 · 적요를 확인하면 과세분 · 불공분 적용과 저장까지 합니다."
+          : isO ? "실행을 누르면 에이전트가 전자결재 연장근로 신청서(토/일/휴일)를 열고 제목 · 본문 · 수신 및 참조까지 이 내용 그대로 채웁니다. 마지막 상신만 직접 누릅니다."
+          : "실행을 누르면 에이전트가 ERP 근태신청부터 결재 양식까지 이 내용 그대로 채웁니다. 마지막 상신만 직접 누릅니다."));
+        var dl = E("div", "rows"), row = function (k, v, cls) { var r0 = E("div", "row"); r0.appendChild(E("span", null, k)); if (typeof v === "string") r0.appendChild(E("b", cls || null, v)); else r0.appendChild(v); dl.appendChild(r0); };
+        var flow = function (L0) { var f0 = E("div", "flow"); L0.forEach(function (n, i) { if (i) f0.appendChild(E("i")); f0.appendChild(E("b", i === 0 ? "me" : null, pnm(n))); }); return f0; };
+        var rng = function (a0, b0) { return !a0 ? "-" : (md(a0) + "(" + otDw(a0) + ")") + (b0 && b0 !== a0 ? " ~ " + md(b0) + "(" + otDw(b0) + ")" : ""); };
+        if (isC) { row("카드 사용 기간", rng(C.a, C.b)); row("결의서", "ERP 결의서입력 · 카드 결의서"); row("마무리", "저장까지 에이전트 · 상신은 ERP에서 직접"); }
+        else if (isO) { var hh0 = O.rows.length ? otWork(O.rows) : 0; row("근무일", rng(O.date) + (otHoli(O.date) ? " · " + otHoli(O.date) : "")); row("근무 시간", O.st + " ~ " + O.en + (hh0 ? " · 휴게 빼고 " + otNum(hh0) + "시간" : "")); row("사유", O.why || "아직 넣지 않았습니다", O.why ? "why" : "why mt"); row("결재선", flow(line)); row("합의 · 참조", "남희곤 · 인사/기획팀 · 제조본부"); }
+        else { var u0 = AG_TYPES.filter(function (o) { return o[0] === S.t; })[0][1], d0 = half() ? (otOff(S.a) ? 0 : u0) : agWork(S.a, S.b || S.a); row("휴가", S.t + " · " + fnumA(d0) + "일" + (S.t === "공가" ? " (연차 차감 없음)" : "")); row("기간", rng(S.a, S.b)); row("사유", S.why || "개인사유", "why"); row("결재선", flow(line)); }
+        pv.appendChild(dl);
         go.disabled = S.job === "ot" ? (!AG.ok || !!(s && s.busy) || !O.rows.length) : S.job === "card" ? (!AG.ok || !!(s && s.busy) || !C.a || !C.b || C.b < C.a) : go.disabled;
-        w3.appendChild(go); if (S.job === "leave") w3.appendChild(tst); else if (S.job === "ot" && !O.why) w3.appendChild(E("small", "agwhy", "연장 근무 사유를 넣어야 실행할 수 있습니다"));
+        var gw = E("div", "go"); gw.appendChild(go); if (S.job === "leave") gw.appendChild(tst); pv.appendChild(gw);
+        if (S.job === "ot" && !O.why) pv.appendChild(E("small", "agwhy", "연장 근무 사유를 넣어야 실행할 수 있습니다"));
+        pv.appendChild(E("small", "eta", isC ? "건별 입력까지 약 " + cdEst(0) + "초 · 입력 완료 뒤 저장까지 약 20초 · ERP 소속은 전사공통(회계)여야 합니다" : isO ? "약 20초 · 결재선은 양식에 미리 들어가 있습니다" : "약 30초 · 시험은 약 18초이고 저장하지 않습니다"));
+        view.appendChild(pv);
         return;
       }
       var notes = (j.result && j.result.notes) || [], cdNeed = j.kind === "card" && run && j.need && j.need.type === "cardgrid";
@@ -4585,7 +4596,7 @@
     upb.onclick = function () { verDlg(); };
     da.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(da.value)) { S.a = da.value; if (S.b < S.a) S.b = S.a; draw(); } };
     db.onchange = function () { if (/^\d{4}-\d\d-\d\d$/.test(db.value)) { S.b = db.value < S.a ? S.a : db.value; draw(); } };
-    win.oninput = function () { S.why = win.value.trim(); };
+    win.oninput = function () { S.why = win.value.trim(); var aw = D.querySelector("#pcotm .agpv .why"); if (aw) aw.textContent = S.why || "개인사유"; };
     tin.oninput = function () { S.title = tin.value; S.tEdit = !!tin.value.trim(); if (!S.tEdit) S.title = agTitle(S.t, S.a, S.b); flowDraw(); };
     go.onclick = function () { start(false); };
     function start(skipVer) {

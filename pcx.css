@@ -4309,6 +4309,7 @@ html.pcx[data-pct="light"]:not(.rpt):not(.rpb) #pcrail .nv:hover{background:rgba
 #pcs.lg.busy .pcs-core .m{color:#C9D3E3}
 #pcs.lg.busy .pcs-core .m::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:10px;vertical-align:1px;background:#9B7BFF;box-shadow:0 0 0 4px rgba(155,123,255,.2);animation:paWt 1s ease-in-out infinite}
 #pcs.lg.busy .pcs-keys{opacity:.45;pointer-events:none;transition:opacity .2s}
+<<<<<<< Updated upstream
 /* ── 2026-12-19 배치도 = 동탄 대시보드 도면과 같은 그림 (SVG) ── */
 #lay .lyf.svgm{border:0;background:transparent;padding:6px 0 2px;overflow-x:auto}
 #lay .lysvw{min-width:760px}
@@ -4370,3 +4371,90 @@ html.pcx[data-pct="light"] .lyplan .hs2{fill:#3a4356}html.pcx[data-pct="light"] 
 html.pcx[data-pct="light"] .lyplan .hk{fill:#5d6780}html.pcx[data-pct="light"] .lyplan .hs.on .hk{fill:#2a3348}
 html.pcx[data-pct="light"] .lyplan .hs.ef .hk,html.pcx[data-pct="light"] .lyplan .hs.on.ef .hk,html.pcx[data-pct="light"] .lyplan .hfx,html.pcx[data-pct="light"] .lyplan .hs.on .hfx{fill:#2f55d4}
 html.pcx[data-pct="light"] .lyplan .sdup{stroke:#1b2333}html.pcx[data-pct="light"] .lyplan .sdm{fill:#1b2333}
+=======
+
+/* ───── 2026-12-19 ERP 자동화 · 결재상신 새 디자인 (가볍고 정돈된 느낌 · 상자 겹침 없이 바탕 · 구분선만) ───── */
+#pcotm.agp .fm{border-radius:18px;border:1px solid var(--pcline);background:var(--pcpane);box-shadow:0 40px 90px -40px rgba(0,0,0,.6)}
+#pcotm.agp .agph{padding:16px 24px;background:transparent;border-bottom:1px solid var(--pcline2)}
+#pcotm.agp .agpt{gap:14px}
+#pcotm.agp:not(.apv) .agpt .cap{display:none}
+#pcotm.agp .agpt h3{font-size:20px;letter-spacing:-.04em}
+#pcotm.agp .agjobs{gap:2px;padding:0;margin-left:10px;background:transparent;border:0}
+#pcotm.agp .agjobs button{padding:8px 15px;border-radius:999px;color:var(--pcsub)}
+#pcotm.agp .agjobs button.on{background:var(--pcsoft);color:var(--pcink);box-shadow:inset 0 0 0 1px var(--pcline)}
+#pcotm.agp .agjobs button:hover:not(.on){background:transparent;color:var(--pcink)}
+#pcotm.agp .agseg{padding:3px;border-radius:999px;background:var(--pcsoft);border:0;box-shadow:inset 0 0 0 1px var(--pcline2)}
+#pcotm.agp .agseg button{padding:6px 15px;border-radius:999px;font-weight:700}
+#pcotm.agp .agseg button.on{background:var(--pcpane);color:var(--pcink);box-shadow:0 1px 2px rgba(0,0,0,.25),inset 0 0 0 1px var(--pcline)}
+#pcotm.agp .agph .fx{border-radius:10px}
+#pcotm.agp .agpb{gap:0;padding:0}
+#pcotm.agp .aglp,#pcotm.agp .agrp,#pcotm.agp .aghist{border:0;border-radius:0;background:transparent}
+#pcotm.agp .aglp{border-right:1px solid var(--pcline2);background:radial-gradient(900px 420px at 50% -10%,rgba(91,140,255,.10),transparent 60%),radial-gradient(700px 380px at 85% 110%,rgba(169,139,255,.08),transparent 60%)}
+html.pcx[data-pct="light"] #pcotm.agp .aglp{background:radial-gradient(900px 420px at 50% -10%,rgba(47,111,230,.06),transparent 60%),radial-gradient(700px 380px at 85% 110%,rgba(118,85,224,.05),transparent 60%)}
+#pcotm.agp .agbar{padding:14px 28px;border-bottom:0}
+#pcotm.agp .agbar .agwu{background:transparent;padding:0;color:var(--pcmute)}
+#pcotm.agp .agbar .agws{border-radius:999px}
+#pcotm.agp .agview.idle{background:transparent}
+#pcotm.agp .aghist{padding:8px 24px 0}
+/* 대기 화면: 이번 신청 미리보기 */
+#pcotm.agp .agpv{width:min(640px,88%);text-align:left}
+#pcotm.agp .agpv .k{display:block;font-size:12px;font-weight:750;color:var(--pclv);letter-spacing:.02em}
+#pcotm.agp .agpv h4{margin:8px 0 6px;font-size:26px;font-weight:850;letter-spacing:-.045em;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere}
+#pcotm.agp .agpv>p{margin:0 0 24px;color:var(--pcsub);font-size:13.5px;line-height:1.65;word-break:keep-all}
+#pcotm.agp .agpv .rows{border-top:1px solid var(--pcline)}
+#pcotm.agp .agpv .row{display:grid;grid-template-columns:120px minmax(0,1fr);align-items:center;padding:13px 0;border-bottom:1px solid var(--pcline2);font-size:14px}
+#pcotm.agp .agpv .row>span{color:var(--pcmute);font-size:12.5px}
+#pcotm.agp .agpv .row>b{font-weight:700}
+#pcotm.agp .agpv .row>b.mt{color:var(--pcwarn)}
+#pcotm.agp .agpv .flow{display:flex;align-items:center;flex-wrap:wrap}
+#pcotm.agp .agpv .flow b{font-weight:700}#pcotm.agp .agpv .flow b.me{color:var(--pcacc)}
+#pcotm.agp .agpv .flow i{width:22px;height:1px;background:var(--pcline);margin:0 9px}
+#pcotm.agp .agpv .go{display:flex;align-items:center;gap:20px;margin-top:28px}
+#pcotm.agp .agpv .agrun{flex:none;width:auto;max-width:none;align-self:center;line-height:1.2;display:inline-flex;align-items:center;justify-content:center;margin:0;min-width:0;height:auto;padding:14px 40px;border:0;border-radius:14px;font-size:15px;font-weight:850;color:#fff;background:linear-gradient(110deg,#4f8cff,#7d7bff 55%,#a98bff)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 14px 34px -14px rgba(110,110,255,.9),inset 0 1px 0 rgba(255,255,255,.25)}
+#pcotm.agp .agpv .agrun:hover:not(:disabled){filter:brightness(1.08)}
+#pcotm.agp .agpv .agrun:disabled{opacity:.4;box-shadow:none}
+#pcotm.agp .agpv .agtest{margin:0}
+#pcotm.agp .agpv .eta{display:block;margin-top:12px;font-size:12px;color:var(--pcmute)}
+#pcotm.agp .agpv .agwhy{display:block;margin-top:10px;font-size:12px;color:var(--pcwarn)}
+/* 시험만 해 보기: 켜고 끄는 스위치 */
+#pcotm.agp .agtest input{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:34px;height:20px;margin:0;border-radius:999px;background:var(--pcsoft);box-shadow:inset 0 0 0 1px var(--pcline);cursor:pointer;transition:background .15s}
+#pcotm.agp .agtest input:before{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:var(--pcmute);transition:transform .15s,background .15s}
+#pcotm.agp .agtest input:checked{background:var(--pcacc);box-shadow:none}
+#pcotm.agp .agtest input:checked:before{transform:translateX(14px);background:#fff}
+#pcotm.agp .agtest input:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
+/* 오른쪽 신청 */
+#pcotm.agp .agtabs{gap:22px;padding:0 26px}
+#pcotm.agp .agtabs button{padding:16px 0 12px;font-weight:700;color:var(--pcmute)}
+#pcotm.agp .agprog{padding:14px 26px 16px}
+#pcotm.agp .agtrk{height:4px;margin:9px 0 6px}
+#pcotm.agp .agtrk i{background:linear-gradient(90deg,#4f8cff,#a98bff)}
+#pcotm.agp .agform{padding:0 26px 18px}
+#pcotm.agp .ots{padding:20px 0}
+#pcotm.agp .ots h4{font-size:12.5px;font-weight:750;color:var(--pcsub);margin-bottom:12px}
+#pcotm.agp .agty button{border:0;border-radius:11px;background:var(--pcsoft);padding:10px 12px}
+#pcotm.agp .agty button:hover{background:var(--pcsoft);box-shadow:inset 0 0 0 1px var(--pcline)}
+#pcotm.agp .agty button.on{background:var(--pcaccS);box-shadow:inset 0 0 0 1.5px var(--pcacc)}
+#pcotm.agp .agty button.on small{color:var(--pcacc);opacity:.85}
+#pcotm.agp .otin{border:0;border-radius:11px;background:var(--pcsoft);height:42px;padding:0 14px;box-shadow:inset 0 0 0 1px transparent}
+#pcotm.agp .otin:focus{box-shadow:inset 0 0 0 1.5px var(--pcacc),0 0 0 3px var(--pcaccS)}
+#pcotm.agp .otq button{border-radius:9px;height:30px;padding:0 12px}
+#pcotm.agp .otq button.on{box-shadow:inset 0 0 0 .5px var(--pcacc)}
+#pcotm.agp .ottag{font-size:12px}
+#pcotm.agp .agk{grid-template-columns:repeat(3,1fr);border:0;border-radius:0;overflow:visible;row-gap:12px}
+#pcotm.agp .agk>div{padding:0}
+#pcotm.agp .agk>div+div{border-left:0}
+#pcotm.agp .agk b{font-size:28px;letter-spacing:-.04em}
+#pcotm.agp .agk .g b{color:var(--pcink)}
+#pcotm.agp .agk>div:nth-child(3).g b{color:var(--pcok)}
+#pcotm.agp .agk .agmt{grid-column:1/-1;display:flex;gap:2px;height:6px;border-radius:999px;overflow:hidden;background:var(--pcsoft);padding:0}
+#pcotm.agp .agk .agmt i{display:block;height:100%;background:var(--pcacc)}
+#pcotm.agp .agk .agmt i.n{background:var(--pcwarn)}#pcotm.agp .agk .agmt i.r{background:var(--pcbad)}
+#pcotm.agp .agm span{background:var(--pclvS);color:var(--pclv)}
+#pcotm.agp .agm span b{color:var(--pclv)}
+#pcotm.agp .otln span.me{color:var(--pcacc)}
+#pcotm.agp .otd{border:0;background:var(--pcsoft);border-radius:11px}
+#pcotm.agp .otd input{border:0;background:var(--pcpane)}
+#pcotm.agp .otd.on{background:var(--pcaccS);box-shadow:inset 0 0 0 1.5px var(--pcacc)}
+#pcotm.agp .otd.on input{background:var(--pcpane)}
+#pcotm.agp .agpv .agtest span{white-space:nowrap}
+>>>>>>> Stashed changes
