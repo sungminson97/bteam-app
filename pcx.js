@@ -5552,7 +5552,7 @@
 
   /* ───────── 꾸미기: 나만의 제조1-B (이 PC · 내 이름별로 기억) ─────────
    *  자주 쓰는 화면(메뉴 맨 위) · 메뉴에서 숨기기 · 시작 화면 · 강조 색 · 화면 크기 · 테마 · 앱 이름 · 현황판 구성 · 자동 잠금 · 도구 줄 · 배경 점 */
-  var CUS_DEF = { fav: [], hide: [], start: "home", color: "blue", size: "m", theme: "", title: "", sort: "", noEmpty: false, lock: 60, dots: true, rSeg: true, rCur: true, rNum: true, rEq: false, rW: "m", rPos: "l", xm: true };
+  var CUS_DEF = { fav: [], hide: [], start: "home", color: "blue", size: "m", theme: "", title: "", sort: "", noEmpty: false, lock: 60, dots: true, rSeg: true, rCur: true, rNum: true, rEq: false, rW: "m", rPos: "l", xm: true, xm2: false };
   var CUS = window.PCCUS = cusLoad(), CUSN = "";
   function cusKey() { var n = ""; try { n = sget("pcName") || myName() || ""; } catch (e) {} return "pcCus_" + n; }
   function cusLoad() { var o = {}; try { o = JSON.parse(localStorage.getItem(cusKey()) || "{}") || {}; } catch (e) {} var r = {}; for (var k in CUS_DEF) r[k] = o[k] != null ? o[k] : (Array.isArray(CUS_DEF[k]) ? CUS_DEF[k].slice() : CUS_DEF[k]); return r; }
@@ -5594,8 +5594,8 @@
   function xmWant() {
     var known = cusKey() !== "pcCus_", off;
     // 2026-12-19 크리스마스 꾸밈은 기본 꺼짐 (휴대폰 새 디자인과 같은 남색 화면) · 꾸미기에서 켠 사람만
-    if (known) { off = CUS.xm !== true; try { localStorage.setItem("pcxmLast", off ? "0" : "1"); } catch (e) {} }
-    else { try { off = localStorage.getItem("pcxmLast") !== "1"; } catch (e) { off = true; } }
+    if (known) { off = CUS.xm2 !== true; try { localStorage.setItem("pcxmLast2", off ? "0" : "1"); } catch (e) {} }
+    else { try { off = localStorage.getItem("pcxmLast2") !== "1"; } catch (e) { off = true; } }
     return xmSeason() && !off;
   }
   function xmApply() {
@@ -5689,7 +5689,7 @@
     s3.appendChild(seg([["light", "밝게"], ["dark", "어둡게"], ["mix", "섞기"], ["auto", "PC 설정 따라"]], CUS.theme || (H0.getAttribute("data-pct") === "light" ? "light" : "dark"), function (v) { set("theme", v); }));
     s3.appendChild(E("p", "csub", "섞기 = 메뉴와 위 줄은 어둡게, 가운데 화면은 밝게"));
     s3.appendChild(tog("배경 점 무늬", CUS.dots, function (v) { set("dots", v); }));
-    if (xmSeason()) s3.appendChild(tog("크리스마스 꾸밈 (12월 31일까지)", CUS.xm === true, function (v) { set("xm", v); }));
+    if (xmSeason()) s3.appendChild(tog("크리스마스 꾸밈 (12월 31일까지)", CUS.xm2 === true, function (v) { set("xm2", v); }));
     // 4) 앱 이름
     var s4 = sec("내 이름표", "왼쪽 위 '제조1-B' 오른쪽에 붙는 글자입니다 · 비우면 안 붙습니다");
     var ti = E("input", "cin"); ti.type = "text"; ti.maxLength = 14; ti.placeholder = "예: 동탄 현장"; ti.value = CUS.title || ""; ti.oninput = function () { CUS.title = ti.value.trim(); cusTitle(); clearTimeout(ti._t); ti._t = setTimeout(cusSave, 300); }; s4.appendChild(ti);
