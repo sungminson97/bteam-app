@@ -5737,11 +5737,11 @@
         if (e) {
           var all = [e].concat(si.others || []);
           if (all.length > 1) {
-            var nn = all.slice(0, 3), gp = 13, x0 = cx - (nn.length - 1) * gp / 2, stL = [];
+            var nn = all.slice(0, 3), gp = 12, x0 = cx - (nn.length - 1) * gp / 2 + 2, stL = [];   /* 왼쪽 진행 막대와 안 겹치게 오른쪽으로 2 */
             nn.forEach(function (o) { var t = stN(o); if (stL.indexOf(t) < 0) stL.push(t); });
             stL.forEach(function (t, j) { g.appendChild(sE("text", { x: cx + 1.5, y: p.y + 24 + j * 8.5, "class": "sst", "text-anchor": "middle", style: "font-size:" + Math.min(6.8, (p.w - 12) / (Math.max(3, t.length) * 0.6)).toFixed(1) + "px" }, t)); });
             var mTop = 18 + stL.length * 8.5 + 2, mH = p.h - mTop - 4, cyM = p.y + mTop + mH / 2;
-            nn.forEach(function (o, j) { var nm = layShort(o.n); vt(x0 + j * gp, cyM, nm, "sn" + (j ? " s2" : ""), Math.min(9.5, (mH - 8) / (nm.length * 0.6))); });
+            nn.forEach(function (o, j) { var nm = layShort(o.n); vt(x0 + j * gp, cyM, nm, "sn" + (j ? " s2" : ""), Math.min(8.5, (mH - 8) / (nm.length * 0.6))); });
             g.appendChild(sE("rect", { x: cx - 10, y: p.y + 3, width: 20, height: 11, rx: 3, "class": "ymb" })); g.appendChild(sE("text", { x: cx, y: p.y + 11.2, "class": "smore", "text-anchor": "middle" }, all.length + "대"));
           } else {
             var stT = stN(e), top = 19, ch = p.h - top - 4, cy2 = p.y + top + ch / 2, sp2 = laySplit(e.n);
@@ -5855,7 +5855,7 @@
     else { st("CR4 ", used, " / " + LAYP.length + " 자리 사용"); st("빈 자리 ", LAYP.length - used); st("입고 예정 ", pre); }
     tb.appendChild(tl); tb.appendChild(tr0); pane0.appendChild(tb);
     plan.appendChild(svw); pane0.appendChild(plan);
-    var lg = E("div", "lylg"); if (!NXM) LAYS.forEach(function (s, k) { var sp = E("span"); var ii = E("i"); ii.style.background = LAYC[k]; sp.appendChild(ii); sp.appendChild(D.createTextNode(LSN(k))); lg.appendChild(sp); }); if (!NXM) { var lp = E("span", "q"); lp.appendChild(E("i")); lp.appendChild(D.createTextNode("점선 = 입고 예정")); lg.appendChild(lp); var lp2 = E("span", "q2"); lp2.appendChild(E("i")); lp2.appendChild(D.createTextNode("아래 칸 = 공정 진행")); lg.appendChild(lp2); }
+    var lg = E("div", "lylg"); if (!NXM) LAYS.forEach(function (s, k) { var sp = E("span"); var ii = E("i"); ii.style.background = LAYC[k]; sp.appendChild(ii); sp.appendChild(D.createTextNode(LSN(k))); lg.appendChild(sp); }); if (!NXM) { var lp = E("span", "q"); lp.appendChild(E("i")); lp.appendChild(D.createTextNode("점선 = 입고 예정")); lg.appendChild(lp); var lp2 = E("span", "q2"); lp2.appendChild(E("i")); lp2.appendChild(D.createTextNode("왼쪽 막대 = 공정 진행")); lg.appendChild(lp2); }
     if (NXM) [["r", "PACKING 날(또는 전)에 입고"], ["o", "PACKING 다음 날 입고"], ["k", "다음 입고가 없는 자리 (지금 장비)"]].forEach(function (z) { var s2 = E("span", "w " + z[0]); s2.appendChild(E("i")); s2.appendChild(D.createTextNode(z[1])); lg.appendChild(s2); });
     pane0.appendChild(lg);
     requestAnimationFrame(function () { lyFit(q("svg.lyplan", svw)); });   // 글자가 칸 밖으로 나가지 않게 실제 크기를 재서 줄임
