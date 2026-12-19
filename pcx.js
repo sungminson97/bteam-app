@@ -179,7 +179,7 @@
   function aiUpd(from, list, btn) {   // 업데이트 직후: 큰 문장 + 바뀐 점 + 시작합니다 (로딩 · 로그인 어느 화면이든)
     var A = aiL(); if (!A) return false; A.classList.add("up"); sc().classList.add("aiup"); var sk0 = q(".pa-sk", A); if (sk0) sk0.parentNode.removeChild(sk0);
     q(".pa-who", A).textContent = "업데이트를 마쳤습니다";
-    var h = q(".pa-h", A); h.innerHTML = ""; h.appendChild(D.createTextNode(verLabel(from) + "에서 ")); h.appendChild(E("span", "pa-g", verLabel(APP_VER))); h.appendChild(D.createTextNode("으로")); h.appendChild(E("br")); h.appendChild(D.createTextNode("이렇게 바뀌었습니다"));
+    var h = q(".pa-h", A); h.innerHTML = ""; h.appendChild(D.createTextNode(verLabel(from) + "에서 ")); h.appendChild(E("span", "pa-g", verLabel(APP_VER))); h.appendChild(D.createTextNode("까지")); h.appendChild(E("br")); h.appendChild(D.createTextNode("이렇게 바뀌었습니다"));
     q(".pa-fx", A).innerHTML = ""; q(".pa-tl", A).innerHTML = "";
     var up = q(".pa-up", A); up.innerHTML = ""; var ol = E("ol");
     list.slice(0, 4).forEach(function (n, i) { var li = E("li"); li.appendChild(E("b", null, ("0" + (i + 1)).slice(-2))); li.appendChild(E("span", null, n)); li.style.setProperty("--i", i); ol.appendChild(li); });
