@@ -168,7 +168,7 @@
       h.appendChild(E("br")); h.appendChild(E("span", "pa-d", fin ? "정리했습니다" : "정리하고 있습니다"));
     } else add(fin ? "준비했습니다" : "오늘 화면을 준비하고 있습니다");
     if (!fin) h.appendChild(E("span", "pa-cur"));
-    var sk = q(".pa-sk", A); if (fin && !sk) { sk = E("p", "pa-sk", "누르거나 아무 키나 누르면 바로 시작합니다"); q(".pa-w", A).appendChild(sk); } else if (!fin && sk) sk.parentNode.removeChild(sk);
+    var sk = q(".pa-sk", A); if (fin && !sk) { sk = E("p", "pa-sk", "화면을 누르거나 아무 키나 누르면 바로 시작합니다"); q(".pa-w", A).appendChild(sk); } else if (!fin && sk) sk.parentNode.removeChild(sk);
     var fx = q(".pa-fx", A); fx.innerHTML = "";
     if (f.lv) { var r1 = E("div", "pa-r"); r1.appendChild(E("b", null, "오늘 휴가")); var v1 = E("span"); if (f.lv.length) { v1.appendChild(E("em", null, f.lv.length + "명")); v1.appendChild(D.createTextNode(f.lv.map(function (x) { return pnm(x.n) + " " + (x.k || "연차"); }).join(" · "))); } else v1.appendChild(D.createTextNode("없습니다")); r1.appendChild(v1); fx.appendChild(r1); }
     if (f.top && f.top.length) { var r2 = E("div", "pa-r"); r2.appendChild(E("b", null, f.topLab)); var v2 = E("span", "pa-top"); f.top.forEach(function (x, i) { var c = E("span"); c.appendChild(E("i", null, String(i + 1))); c.appendChild(D.createTextNode(pnm(x[0]) + " ")); c.appendChild(E("em", null, (Math.round(x[1] * 10) / 10) + "시간")); v2.appendChild(c); }); r2.appendChild(v2); fx.appendChild(r2); }
