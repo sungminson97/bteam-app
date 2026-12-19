@@ -5593,8 +5593,9 @@
   // 2026-12-16 꾸미기에서 끈 크리스마스가 다시 켤 때 잠깐 보였다 사라지던 것: 이름을 알기 전(로그인 전)에는 이 PC에서 마지막으로 정한 값(pcxmLast)을 씀
   function xmWant() {
     var known = cusKey() !== "pcCus_", off;
-    if (known) { off = CUS.xm === false; try { localStorage.setItem("pcxmLast", off ? "0" : "1"); } catch (e) {} }
-    else { try { off = localStorage.getItem("pcxmLast") === "0"; } catch (e) { off = false; } }
+    // 2026-12-19 크리스마스 꾸밈은 기본 꺼짐 (휴대폰 새 디자인과 같은 남색 화면) · 꾸미기에서 켠 사람만
+    if (known) { off = CUS.xm !== true; try { localStorage.setItem("pcxmLast", off ? "0" : "1"); } catch (e) {} }
+    else { try { off = localStorage.getItem("pcxmLast") !== "1"; } catch (e) { off = true; } }
     return xmSeason() && !off;
   }
   function xmApply() {
@@ -5688,7 +5689,7 @@
     s3.appendChild(seg([["light", "밝게"], ["dark", "어둡게"], ["mix", "섞기"], ["auto", "PC 설정 따라"]], CUS.theme || (H0.getAttribute("data-pct") === "light" ? "light" : "dark"), function (v) { set("theme", v); }));
     s3.appendChild(E("p", "csub", "섞기 = 메뉴와 위 줄은 어둡게, 가운데 화면은 밝게"));
     s3.appendChild(tog("배경 점 무늬", CUS.dots, function (v) { set("dots", v); }));
-    if (xmSeason()) s3.appendChild(tog("크리스마스 꾸밈 (12월 31일까지)", CUS.xm !== false, function (v) { set("xm", v); }));
+    if (xmSeason()) s3.appendChild(tog("크리스마스 꾸밈 (12월 31일까지)", CUS.xm === true, function (v) { set("xm", v); }));
     // 4) 앱 이름
     var s4 = sec("내 이름표", "왼쪽 위 '제조1-B' 오른쪽에 붙는 글자입니다 · 비우면 안 붙습니다");
     var ti = E("input", "cin"); ti.type = "text"; ti.maxLength = 14; ti.placeholder = "예: 동탄 현장"; ti.value = CUS.title || ""; ti.oninput = function () { CUS.title = ti.value.trim(); cusTitle(); clearTimeout(ti._t); ti._t = setTimeout(cusSave, 300); }; s4.appendChild(ti);

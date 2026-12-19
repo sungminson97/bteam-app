@@ -4108,3 +4108,12 @@ html.pcx #asgt .aped .elf{grid-column:1}
 html.pcx #asgt .aped .epv{grid-column:2}
 html.pcx #asgt .aped .ef{grid-column:1 / -1;padding-top:4px;border-top:1px solid var(--pcline2)}
 html.pcx #asgt .aped .ech button:not(.on),html.pcx #asgt .aped .apns,html.pcx #asgt .aped .ecn{background:var(--pcpane)}
+/* ===== 2026-12-19 PC = 휴대폰 REV 디자인과 같은 색 (관제 남색 한 가지) · 어두운 화면만 · 밝은 화면은 그대로 ===== */
+html.pcx:not([data-pct="light"]),html.pcx.pcmix #pcrail,html.pcx.pcmix #pctop,html.pcx.pcmix #pctool{--pcbg:#0D1524;--pcpane:#121C2F;--pcink:#EEF2F8;--pcsub:#9AA6BA;--pcmute:#66748C;--pcline:#22304A;--pcline2:#1A2740;--pcsoft:#16223A;--pcacc:#4F8CFF;--pcaccS:rgba(79,140,255,.14);--pcblue:#4F8CFF;--pcok:#34C38F;--pcokS:rgba(52,195,143,.14);--pcbad:#FF5C5C;--pcbadS:rgba(255,92,92,.14);--pcwarn:#F0A23B;--pcwarnS:rgba(240,162,59,.14);--pchl:rgba(79,140,255,.08);--pcA:#3A4A68;--pcB:#4F8CFF;--pcglass:#121C2F;--k0:#0B1322;--k1:#0D1524;--k2:#16223A;--k3:#1E2C48}
+html.pcx:not([data-pct="light"]) body{background-color:#0D1524!important;background-image:radial-gradient(70% 34% at 55% 0%,#1A2A4A 0%,rgba(13,21,36,0) 70%),radial-gradient(rgba(120,160,255,.07) 1px,transparent 1px)!important;background-size:auto,20px 20px!important}
+html.pcx:not([data-pct="light"]) #pcframe{box-shadow:0 0 0 40px #060a13,0 0 0 1px #2A3A58,0 0 36px rgba(79,140,255,.16)}
+html.pcx:not([data-pct="light"])::after{background:radial-gradient(14px 60% at 0 55%,rgba(79,140,255,.55),transparent),radial-gradient(14px 60% at 100% 55%,rgba(79,140,255,.55),transparent)}
+/* 아래 도구 줄 = 휴대폰 아래 탭처럼 떠 있는 남색 막대 */
+html.pcx #pctool,html.pcx.pctmin #pctshow{background:rgba(22,34,58,.94);border:1px solid #2A3A58;box-shadow:0 10px 30px -12px rgba(0,0,0,.6)}
+#pctool button,html.pcx.pctmin #pctshow{color:#9AA6BA}
+#pctool button:hover,html.pcx.pctmin #pctshow:hover{background:#1E2C48;color:#EEF2F8}
