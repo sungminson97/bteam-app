@@ -5859,8 +5859,8 @@
     var lg = E("div", "lylg"); if (!NXM) LAYS.forEach(function (s, k) { var sp = E("span"); var ii = E("i"); ii.style.background = LAYC[k]; sp.appendChild(ii); sp.appendChild(D.createTextNode(LSN(k))); lg.appendChild(sp); }); if (!NXM) { var lp = E("span", "q"); lp.appendChild(E("i")); lp.appendChild(D.createTextNode("점선 = 입고 예정")); lg.appendChild(lp); var lp2 = E("span", "q2"); lp2.appendChild(E("i")); lp2.appendChild(D.createTextNode("왼쪽 막대 = 공정 진행")); lg.appendChild(lp2); }
     if (NXM) [["r", "PACKING 날(또는 전)에 입고"], ["o", "PACKING 다음 날 입고"], ["k", "다음 입고가 없는 자리 (지금 장비)"]].forEach(function (z) { var s2 = E("span", "w " + z[0]); s2.appendChild(E("i")); s2.appendChild(D.createTextNode(z[1])); lg.appendChild(s2); });
     pane0.appendChild(lg);
-    requestAnimationFrame(function () { lyFit(q("svg.lyplan", svw)); });   // 글자가 칸 밖으로 나가지 않게 실제 크기를 재서 줄임
     g.appendChild(pane0);
+    var svf = q("svg.lyplan", svw); lyFit(svf); try { if (D.fonts && D.fonts.ready) D.fonts.ready.then(function () { lyFit(svf); }); } catch (eF) {}   // 글자가 칸 밖으로 나가지 않게 실제 크기를 재서 줄임 (그린 바로 다음 · 글꼴을 다 받은 뒤 한 번 더)
     try {   // 🔜 2026-12-08 다음 입고 · 자리 바뀜 (FRAME 입고 빠른 순 · PACKING 날 입고는 빨강)
       var NL = layNext(SM, T);
       if (NL.length) {
