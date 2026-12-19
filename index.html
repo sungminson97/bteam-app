@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-19-46";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-19-47";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -12903,6 +12903,69 @@ function helpCtx(r) {   // 장비 지금 공정 · 출하 (Backlog) → 기록�
   return o;
 }
 function helpShipTxt(c) { return !c.ship ? "출하일 없음" : c.dd < 0 ? "출하 완료 " + mdw(c.ship) : "출하 " + mdw(c.ship) + " · " + (c.dd === 0 ? "D-DAY" : "D-" + c.dd); }
+/* 🖥️ 2026-12-19 나인벨 지원 PC 새 설계: 위 = 숫자 한 줄 (이번 달 · 올해 · 업체별) · 왼쪽 = 기록 (월별 · 작업 내용 전체) · 오른쪽 = 기록 추가 + 업체별 · 월별 (기록 있는 달만) */
+function helpPc2(box, o) {
+  var T = o.T, Y = o.Y, Y0 = o.Y0, L = o.L, LY = o.LY, vc = o.vc;
+  var w = el("div", "hp3"), hd = el("div", "hp3h"); hd.appendChild(el("h2", null, "나인벨 지원")); hd.appendChild(el("p", null, "업체가 맡은 장비를 일정 때문에 나인벨이 대신 작업한 날을 남깁니다 · 작업자는 나인벨로 기록됩니다"));
+  if (o.YRS.length > 1) { var ys = el("div", "hpseg"); o.YRS.forEach(function (yy) { var b = el("button", yy === Y ? "on" : "", yy + "년"); b.type = "button"; b.onclick = function () { HP.year = yy; renderHelp(); }; ys.appendChild(b); }); hd.appendChild(ys); }
+  w.appendChild(hd);
+  var vAll = {}; L.forEach(function (x) { var v = x.ven || "업체 미확인"; vAll[v] = (vAll[v] || 0) + 1; });
+  var VS = ["동오정밀", "시노드"]; Object.keys(vc).forEach(function (v) { if (VS.indexOf(v) < 0) VS.push(v); });
+  var st = el("div", "hp3s"), add = function (lab, val, unit, sub) { var d = el("div"); d.appendChild(el("span", null, lab)); var b = el("b", null, String(val)); b.appendChild(el("small", null, unit)); d.appendChild(b); d.appendChild(el("em", null, sub)); st.appendChild(d); };
+  add(o.mm + "월", o.nM, "건", "지난달 " + o.nP + "건");
+  add(Y + "년", LY.length, "건", LY.length ? "최근 " + (Y === Y0 ? mdw(LY[0].d) : Y + "년 " + mdw(LY[0].d)) : "아직 기록 없음");
+  VS.forEach(function (v) { add(v, vc[v] || 0, "건", (Y === Y0 ? "올해" : Y + "년") + (LY.length ? " · 전체의 " + Math.round((vc[v] || 0) / LY.length * 100) + "%" : "")); });
+  w.appendChild(st);
+  var body = el("div", "hp3b"), left = el("div", "hp3l"), right = el("div", "hp3r");
+  // 기록
+  var LV = HP.ven ? L.filter(function (x) { return (x.ven || "업체 미확인") === HP.ven; }) : L;
+  var lh = el("div", "hp3sh"); lh.appendChild(el("h3", null, "기록")); lh.appendChild(el("span", null, LV.length + "건 · 최근 순"));
+  if (L.length) { var seg = el("div", "hpseg"); [["", "전체", L.length]].concat(Object.keys(vAll).sort(function (a, b) { return vAll[b] - vAll[a]; }).map(function (v) { return [v, v, vAll[v]]; })).forEach(function (q) { var b = el("button", HP.ven === q[0] ? "on" : "", q[1] + " " + q[2]); b.type = "button"; b.onclick = function () { HP.ven = q[0]; renderHelp(); }; seg.appendChild(b); }); lh.appendChild(seg); }
+  left.appendChild(lh);
+  if (!L.length) left.appendChild(el("p", "hpe", "오른쪽 기록 추가에서 장비명을 찾아 작업일을 고르면 여기에 쌓입니다."));
+  var delBtn = function (x) {
+    if (HP.pend && HP.pend[x.id]) return el("span", "hpx pend", "저장 중");
+    var xb = el("button", "hpx" + (HP.del === x.id ? " on" : ""), HP.del === x.id ? "한 번 더 누르면 지웁니다" : "지우기"); xb.type = "button";
+    xb.onclick = function (e) {
+      e.stopPropagation();
+      if (HP.del !== x.id) { HP.del = x.id; renderHelp(); setTimeout(function () { if (HP.del === x.id) { HP.del = ""; renderHelp(); } }, 4000); return; }
+      HP.del = ""; HP.gone = HP.gone || {}; HP.gone[x.id] = 1;
+      var keep = HP.rows.slice(); HP.rows = HP.rows.filter(function (z) { return z.id !== x.id; }); renderHelp();
+      toast(x.prj + " " + mdw(x.d) + " 기록을 지웠습니다");
+      callEdit("delHelp", [x.id]).then(function (res) {
+        if (res && res.error) { delete HP.gone[x.id]; HP.rows = keep; renderHelp(); toast("지우지 못했습니다: " + res.error, true); return; }
+        delete HP.gone[x.id]; if (res && res.help) helpSet(res.help);
+      }).catch(function (e2) { delete HP.gone[x.id]; HP.rows = keep; renderHelp(); toast("지우지 못했습니다: " + errText(e2) + " · 기록을 되살렸습니다", true); });
+    };
+    return xb;
+  };
+  var lastM = "";
+  LV.forEach(function (x) {
+    var mk = x.d.slice(0, 7);
+    if (mk !== lastM) { lastM = mk; var mh = el("div", "hp3m"); mh.appendChild(el("span", null, (mk.slice(0, 4) !== Y0 ? mk.slice(0, 4) + "년 " : "") + (+mk.slice(5)) + "월")); mh.appendChild(el("span", null, LV.filter(function (z) { return z.d.slice(0, 7) === mk; }).length + "건")); left.appendChild(mh); }
+    var eq = helpEq(x.prj), c = eq ? helpCtx(eq) : null, rc = el("div", "hp3rc"), d = el("div", "d"), dt = new Date(x.d + "T00:00:00");
+    d.appendChild(el("b", null, (+x.d.slice(5, 7)) + "/" + (+x.d.slice(8, 10)))); d.appendChild(el("span", null, "일월화수목금토"[dt.getDay()] + "요일")); rc.appendChild(d);
+    var m = el("div", "m"), h3 = el("div", "t"), nb = el("button", "hpn", x.prj); nb.type = "button"; nb.title = "장비 일정 보기"; nb.onclick = function () { try { openEquip(x.prj); } catch (e) {} }; h3.appendChild(nb);
+    if (x.ven) h3.appendChild(el("span", "v " + (x.ven === "시노드" ? "s" : x.ven === "동오정밀" ? "dk" : ""), x.ven)); h3.appendChild(el("small", null, (eq && eq[1]) || "Backlog에 없는 장비")); m.appendChild(h3);
+    m.appendChild(el("p", null, x.memo || "작업 내용을 적지 않았습니다")); rc.appendChild(m);
+    var r = el("div", "r"); r.appendChild(el("span", null, c ? (c.now ? c.now + " · " : "") + helpShipTxt(c) : "")); r.appendChild(el("span", null, x.by ? x.by + " 기록" : "")); r.appendChild(delBtn(x)); rc.appendChild(r);
+    left.appendChild(rc);
+  });
+  // 오른쪽: 기록 추가 + 업체별 · 월별
+  right.appendChild(helpForm(T, true));
+  var sec = el("section", "hp3t"), sh = el("div", "hp3sh"); sh.appendChild(el("h3", null, "업체별 · 월별")); sh.appendChild(el("span", null, "기록 있는 달만")); sec.appendChild(sh);
+  if (!LY.length) sec.appendChild(el("p", "hpe", "기록이 생기면 업체마다 몇 번 지원했는지 월별로 보입니다."));
+  else {
+    var by = {}, ms = {}; LY.forEach(function (x) { var v = x.ven || "업체 미확인", mo = +x.d.slice(5, 7); ms[mo] = 1; by[v] = by[v] || {}; by[v][mo] = (by[v][mo] || 0) + 1; });
+    var MS = Object.keys(ms).map(Number).sort(function (a, b) { return a - b; }), tb = el("table"), tr = el("tr");
+    tr.appendChild(el("th", null, "업체")); MS.forEach(function (mo) { tr.appendChild(el("th", null, mo + "월")); }); tr.appendChild(el("th", null, "합계")); tb.appendChild(tr);
+    VS.forEach(function (v) { var r2 = el("tr"), s = 0; r2.appendChild(el("td", null, v)); MS.forEach(function (mo) { var n = (by[v] && by[v][mo]) || 0; s += n; r2.appendChild(el("td", n ? "h" : "z", String(n))); }); r2.appendChild(el("td", "s", String(s))); tb.appendChild(r2); });
+    sec.appendChild(tb);
+  }
+  right.appendChild(sec);
+  body.appendChild(left); body.appendChild(right); w.appendChild(body);
+  box.appendChild(w);
+}
 function renderHelp() {
   var box = $("helpt"); if (!box) return;
   var y = window.pageYOffset || 0, ae = document.activeElement, keepId = ae && ae.id && box.contains(ae) ? ae.id : "";
@@ -12918,6 +12981,7 @@ function renderHelp() {
   var eqs = {}, vc = {}; LY.forEach(function (x) { eqs[normQ(x.prj)] = x.prj; var v = x.ven || "업체 미확인"; vc[v] = (vc[v] || 0) + 1; });
   var ef = 0, pr = 0; Object.keys(eqs).forEach(function (k) { var e0 = helpEq(eqs[k]), ty = String((e0 && e0[1]) || "") + " " + eqs[k]; if (/EFEM/i.test(ty)) ef++; else if (/PROCESS/i.test(ty)) pr++; });   // 종류는 TYPE 기준 · EFEM · PROCESS가 없으면 SET (배치도와 같음)
   var topV = Object.keys(vc).sort(function (a, b) { return vc[b] - vc[a] || (a < b ? -1 : 1); })[0];
+  if (PC) { helpPc2(box, { T: T, Y: Y, Y0: Y0, YRS: YRS, M: M, pm: pm, mm: mm, L: L, LY: LY, nM: nM, nP: nP, vc: vc }); if (y) window.scrollTo(0, y); if (keepId) { var k1 = document.getElementById(keepId); if (k1) try { k1.focus({ preventScroll: true }); } catch (e) {} } return; }   // 🖥️ 2026-12-19 PC 새 설계
   var w = el("div", "hpt2" + (PC ? " pc" : ""));
   // 머리
   var hd = el("div", "hptop"), ht = el("div");
@@ -14990,10 +15054,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-19-46";
+var APP_VER = "2026-12-19-47";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-19-47", ["PC 업체 현황을 새로 설계했습니다 · 업체 × 공정 숫자 표를 한 화면에 보고, 숫자를 누르면 그 장비만 아래 목록에 나옵니다 · 진행 중 장비는 출하 빠른 순으로 공정 진행 막대와 함께 보입니다", "PC 나인벨 지원을 새로 설계했습니다 · 숫자는 위 한 줄로, 기록은 월별로 작업 내용 전체가 보이고, 기록 추가는 오른쪽에 있습니다", "PC 수입검사를 새로 설계했습니다 · 위 한 줄에 검사 대기 · 긴급 · NG 조치 중을 보고, 장비 이름이 잘리지 않으며, 검사 목록은 대기와 완료로 나눠 보입니다 · 오른쪽에는 NG 조치 중 내역이 나옵니다"]],
   ["2026-12-19-42", ["쓰지 않는 FT 메뉴를 뺐습니다"]],
   ["2026-12-19-41", ["PC에서 창(ERP 자동화 · 결재상신 등)을 열어 둔 채 뜨는 알림이 창 뒤에 가려지던 것을 고쳐 창 위에 보이게 했습니다"]],
   ["2026-12-19-39", ["PC ERP 자동화 화면을 새 디자인으로 바꿨습니다 · 실행 전에 이번 신청 미리보기(제목 · 휴가 · 기간 · 사유 · 결재선)가 크게 보이고, 실행 버튼과 시험 스위치가 새로 바뀌었습니다", "잔여 연차는 신청 후 남는 양을 막대로 함께 보여 주고, 같은 날 연차인 팀원은 보라색으로 표시됩니다", "연차 신청 · 연장근로 · 법인카드 · 내역 화면이 같은 모양으로 정돈되었습니다"]],

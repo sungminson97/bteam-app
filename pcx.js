@@ -5096,6 +5096,16 @@
     $("upd").textContent = updTxt(d, "insp");
     if (IN.ngv) { g.appendChild(inNg(d)); return; }
     var LV = inLV(d), q0 = inspKey(IN.q || "");
+    (function () {   /* 🖥️ 2026-12-19 위 숫자 한 줄 (오른쪽 칸과 겹치지 않게 · 오른쪽은 NG 조치 중 목록) */
+      var tP = 0, tU = 0, W = LV.filter(function (x) { return x.p > 0; }); LV.forEach(function (x) { tP += x.p; tU += x.u; });
+      var top = W.slice().sort(function (a, b) { return b.p - a.p; })[0], no = (d.ngl || []).filter(function (x) { return ngSite(x) && !ngDone(x); }).length, ny = (d.ngl || []).filter(ngSite).length;
+      var sx = E("div", "xs3"), add = function (lab, v, u, sub, cls) { var c = E("div", cls || ""); c.appendChild(E("span", null, lab)); var b = E("b", null, String(v)); b.appendChild(E("small", null, u)); c.appendChild(b); c.appendChild(E("em", null, sub)); sx.appendChild(c); };
+      add("검사 대기", tP, "건", W.length ? "장비 " + W.length + "대" : "대기 없음");
+      add("긴급 대기", tU, "건", tU ? "먼저 검사할 품목" : "없음", tU ? "r" : "");
+      add("NG 조치 중", no, "건", "올해 NG " + ny + "건", no ? "r" : "");
+      add("대기 많은 장비", top ? top.p : 0, "건", top ? top.e : "없음");
+      g.appendChild(sx);
+    })();
     var flt = function (x) { if (q0) return inspKey(x.e).indexOf(q0) >= 0; if (IP.lf === "urg") return x.u > 0; if (IP.lf === "ng") return x.g > 0 || x.no > 0; if (IP.lf === "all") return x.n > 0; return x.p > 0; };
     if (!IN.sort) IN.sort = sget("inspSort") || "new";
     var srt = function (a, b) { var nw = a.l < b.l ? 1 : a.l > b.l ? -1 : 0; if (IN.sort === "urg") return (b.u - a.u) || nw; if (IN.sort === "cnt") return (b.p - a.p) || nw; return nw || (b.u - a.u); };
@@ -5110,13 +5120,16 @@
     var tt = tb0([["장비", "", ""], ["대기", "nm", "48px"], ["긴급", "nm", "48px"], ["NG", "nm", "44px"], [IN.sort === "cnt" ? "검사" : "최근 요청", "nm", "72px"]]);
     q("th:nth-child(5)", tt[0]).textContent = "최근 요청";
     var sh = E("div", "xsrt"); sh.appendChild(E("span", null, "정렬")); [["new", "최근 요청"], ["urg", "긴급 먼저"], ["cnt", "대기 많은"]].forEach(function (o) { var b = E("button", IN.sort === o[0] ? "on" : "", o[1]); b.type = "button"; b.onclick = function () { IN.sort = o[0]; sset("inspSort", o[0]); renderInsp(); }; sh.appendChild(b); }); lp.appendChild(sh);
+    var ul3 = E("ul", "xl3");   /* 🖥️ 2026-12-19 장비 이름이 잘리지 않게 줄마다: 이름 · 완료/대기/NG 막대 · 숫자 */
     L.slice(0, 300).forEach(function (x) {
-      var tr = E("tr", "r" + (x.e === IN.eq ? " sel" : "")); td(tr, x.e, "pn" + (x.u ? " u" : ""));
-      td(tr, x.p || "\u00a0", "nm" + (x.p ? " b" : "")); td(tr, x.u || "\u00a0", "nm r"); td(tr, x.g + x.no || "\u00a0", "nm r"); td(tr, inspDate(x.l), "nm mut");
-      tr.onclick = function () { IN.eq = x.e; IN.f = "all"; IN.s = ""; inspLoadAll(x.e); renderInsp(); };
-      tt[1].appendChild(tr);
+      var li = E("li", x.e === IN.eq ? "on" : ""), ok = Math.max(0, x.n - x.p - x.g), ng = x.g + x.no;
+      var nb = E("b", x.u ? "u" : null, x.e); li.appendChild(nb); if (x.u) li.appendChild(E("span", "pcpr", "긴급 " + x.u));
+      var bar = E("div", "xb3"), a = E("i"), w = E("s"), u = E("u"); a.style.width = (x.n ? ok / x.n * 100 : 0) + "%"; w.style.width = (x.n ? x.p / x.n * 100 : 0) + "%"; u.style.width = (x.n ? x.g / x.n * 100 : 0) + "%"; bar.appendChild(a); bar.appendChild(w); bar.appendChild(u); li.appendChild(bar);
+      var sm = E("small"); if (x.p) { sm.appendChild(E("em", "w", "대기 " + x.p)); sm.appendChild(D.createTextNode(" · ")); } if (ng) { sm.appendChild(E("em", "r", "NG " + ng)); sm.appendChild(D.createTextNode(" · ")); } sm.appendChild(D.createTextNode("완료 " + ok + " / " + x.n + " · 요청 " + inspDate(x.l))); li.appendChild(sm);
+      li.title = x.e + " · 누르면 오른쪽에 검사 목록"; li.onclick = function () { IN.eq = x.e; IN.f = "all"; IN.s = ""; inspLoadAll(x.e); renderInsp(); };
+      ul3.appendChild(li);
     });
-    var lw = E("div", "xls"); if (L.length) lw.appendChild(tt[0]); else lw.appendChild(E("div", "pcempty", q0 ? "'" + IN.q + "' 장비의 수입검사가 없습니다" : "해당하는 장비가 없습니다")); lp.appendChild(lw);
+    var lw = E("div", "xls"); if (L.length) lw.appendChild(ul3); else lw.appendChild(E("div", "pcempty", q0 ? "'" + IN.q + "' 장비의 수입검사가 없습니다" : "해당하는 장비가 없습니다")); lp.appendChild(lw);
     // 오른쪽: 고른 장비 검사 표
     var rp = E("div", "pcpane xr"); inDet(rp, d);
     var body = E("div", "xg"); body.appendChild(lp); body.appendChild(rp); g.appendChild(body);
@@ -5131,13 +5144,16 @@
     var ac = E("div", "xra"); var b1 = E("button", "pgbtn", "공정 보기"); b1.type = "button"; b1.onclick = function () { openEquip(eq); }; ac.appendChild(b1);
     var b2 = E("button", "pgbtn p", "부적합 처리 요청"); b2.type = "button"; b2.onclick = function () { pcGo(8); nfOpen(eq); renderNc(); }; ac.appendChild(b2); hd.appendChild(ac); rp.appendChild(hd);
     var C = { all: A.length, wait: 0, urg: 0, ng: 0, ok: 0 }; A.forEach(function (x) { var k = inSt(x); C[k]++; if (k === "urg") C.wait++; });
+    if (A.length) { var pb = E("div", "xp3"), pi = E("i"), ps = E("s"), pu = E("u"); pi.style.width = (C.ok / A.length * 100) + "%"; ps.style.width = (C.wait / A.length * 100) + "%"; pu.style.width = (C.ng / A.length * 100) + "%"; pb.appendChild(pi); pb.appendChild(ps); pb.appendChild(pu); rp.appendChild(pb);
+      var lg = E("div", "xg3"); [["완료", C.ok, "g"], ["검사 대기", C.wait, "w"], ["NG", C.ng, "r"], ["전체", C.all, ""]].forEach(function (z) { var sp = E("span", z[2]); sp.appendChild(D.createTextNode(z[0])); sp.appendChild(E("b", null, String(z[1]))); lg.appendChild(sp); }); rp.appendChild(lg); }   /* 🖥️ 2026-12-19 완료 · 대기 · NG 한눈에 */
     if (!C[IN.f] && IN.f !== "all") IN.f = "all";
     var tb = E("div", "xrt"); tb.appendChild(fchips([["all", "전체", C.all], ["wait", "검사 대기", C.wait, true, C.wait ? "w" : ""], ["urg", "긴급", C.urg, !!C.urg, "r"], ["ng", "NG", C.ng, !!C.ng, "r"], ["ok", "완료", C.ok, !!C.ok, ""]], IN.f, function (k) { IN.f = k; renderInsp(); }));
     tb.appendChild(xq("PART NO. · 품명 · 업체", IN.s, function (v) { IN.s = v; renderInsp(); })); rp.appendChild(tb);
     var Q = zq(IN.s), L = A.filter(function (x) { var k = inSt(x); if (IN.f === "wait" && !(k === "wait" || k === "urg")) return false; if (IN.f !== "all" && IN.f !== "wait" && k !== IN.f) return false; return zhit(Q, [x[6], x[7], x[9], x[10], x[5], x[4], x[3], x[11]].join(" ")); });
     var od = { urg: 0, wait: 1, ng: 2, ok: 3 }; L.sort(function (a, b) { return (od[inSt(a)] - od[inSt(b)]) || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0); });
-    var t = tb0([["상태", "", "84px"], ["요청일", "", "62px"], ["PART NO.", ""], ["품명", ""], ["수량", "nm", "50px"], ["업체", ""], ["품목", ""], ["의뢰", ""], ["검사자", ""], ["완료일", "", "62px"], ["결과", ""]].concat(st ? [] : [["사업장", "", "56px"]]));   // 동탄 장비는 모두 동탄이라 사업장 칸 뺌 (TRACK 장비만 표시)
-    L.forEach(function (x) { var k = inSt(x), tr = E("tr", "z-" + k); td(tr, pill(IN_ST[k][0], IN_ST[k][1])); td(tr, inspDate(x[1]), "mut"); td(tr, x[6], "pn"); td(tr, x[7], "xw"); td(tr, x[8], "nm"); td(tr, x[9]); td(tr, x[10], "mut"); td(tr, x[3], "mut"); td(tr, x[11], "mut"); td(tr, x[12] ? inspDate(x[12]) : "", "mut"); td(tr, x[15] || x[13] || "", /NG/i.test((x[15] || "") + (x[13] || "")) ? "r b" : ""); if (!st) td(tr, x[0], "mut"); t[1].appendChild(tr); });
+    var t = tb0([["요청일", "", "62px"], ["PART NO.", ""], ["품명", ""], ["수량", "nm", "50px"], ["업체", ""], ["품목", ""], ["의뢰", ""], ["검사자", ""], ["완료일", "", "62px"], ["결과", ""]].concat(st ? [] : [["사업장", "", "56px"]]));   // 동탄 장비는 모두 동탄이라 사업장 칸 뺌 (TRACK 장비만 표시)
+    var GN = { urg: "긴급 대기", wait: "검사 대기", ng: "NG", ok: "완료" }, lastG = "", ncol = st ? 10 : 11;
+    L.forEach(function (x) { var k = inSt(x); if (k !== lastG) { lastG = k; var grr = E("tr", "xgr"), gtd = E("td", null, GN[k] + " " + L.filter(function (z) { return inSt(z) === k; }).length + "건"); gtd.colSpan = ncol; grr.appendChild(gtd); t[1].appendChild(grr); } var tr = E("tr", "z-" + k); td(tr, inspDate(x[1]), "mut"); td(tr, x[6], "pn"); td(tr, x[7], "xw"); td(tr, x[8], "nm"); td(tr, x[9]); td(tr, x[10], "mut"); td(tr, x[3], "mut"); td(tr, x[11], "mut"); td(tr, x[12] ? inspDate(x[12]) : "", "mut"); var rz = x[15] || x[13] || ""; td(tr, rz ? rz : pill(IN_ST[k][0], IN_ST[k][1]), /NG/i.test(rz) ? "r b" : rz ? "g b" : ""); if (!st) td(tr, x[0], "mut"); t[1].appendChild(tr); });
     var w = E("div", "xrs"); if (L.length) w.appendChild(t[0]); else w.appendChild(E("div", "pcempty", all === "ld" || all == null ? "검사 목록을 받는 중입니다" : "해당하는 검사가 없습니다")); rp.appendChild(w);
     if (!Array.isArray(all)) rp.appendChild(E("div", "xnote", all && all.err ? "완료 기록을 받지 못했습니다 · " + all.err : "검사 대기만 먼저 보입니다 · 완료 기록을 받는 중입니다"));
     var EN = (d.ngl || []).filter(function (x) { return x[18] === eq && (!st || x[2] === st); }).sort(ngSort);
@@ -5164,9 +5180,9 @@
   function inIns(p) {
     p.innerHTML = ""; var d = IN.data; if (!d || d.error || !d.list) { p.appendChild(E("div", "inote ipad", d && d.error ? d.error : "불러오는 중입니다")); return; }
     var LV = inLV(d), t = { p: 0, u: 0, g: 0 }; LV.forEach(function (x) { t.p += x.p; t.u += x.u; t.g += x.g; });
-    var s1 = iSec("수입검사 현황", "동탄 장비");
-    s1.appendChild(iRow("검사 대기", t.p, "", "건")); s1.appendChild(iRow("긴급 대기", t.u, t.u ? "r" : "d", "건")); s1.appendChild(iRow("NG", t.g, t.g ? "r" : "d", "건")); s1.appendChild(iRow("대기 장비", LV.filter(function (x) { return x.p > 0; }).length, "", "대"));
-    var no = (d.ngl || []).filter(function (x) { return ngSite(x) && !ngDone(x); }).length; s1.appendChild(iRow("NG 조치 중", no, no ? "r" : "d", "건"));
+    var NO = (d.ngl || []).filter(function (x) { return ngSite(x) && !ngDone(x); }).sort(ngSort), s1 = iSec("NG 조치 중", NO.length + "건");   /* 🖥️ 2026-12-19 숫자는 화면 위 한 줄로 · 여기는 NG 조치 중 내역 */
+    if (!NO.length) s1.appendChild(E("div", "inote", "조치 중인 NG가 없습니다"));
+    NO.forEach(function (x) { s1.appendChild(iItem((x[18] || x[4]) + " · " + (x[6] || x[5] || ""), (x[13] || x[12] || "불량 내용 없음") + " · " + inspDate(x[1]) + (x[7] ? " · " + x[7] : ""), x[17] || "조치 중", "u", function () { IN.ngv = false; IN.eq = x[18] || x[4]; IN.f = "all"; inspLoadAll(IN.eq); renderInsp(); })); });
     p.appendChild(s1);
     var s2 = iSec("긴급 대기 장비", ""), U = LV.filter(function (x) { return x.u > 0; }).sort(function (a, b) { return b.u - a.u; });
     if (!U.length) s2.appendChild(E("div", "inote", "긴급 대기가 없습니다"));
