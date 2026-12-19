@@ -4171,3 +4171,19 @@ html.pcx #pctool,html.pcx.pctmin #pctshow{background:rgba(22,34,58,.94);border:1
 html.pcx #pcrail .nv[data-k="ai"]>span,html.pcx #pcrail .nv[data-k="wr"]>span,html.pcx #pcrail .nv[data-k="agl"]>span{background:linear-gradient(90deg,#5c9bff,#a688ff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:800}
 html.pcx[data-pct="light"] #pcrail .nv[data-k="ai"]>span,html.pcx[data-pct="light"] #pcrail .nv[data-k="wr"]>span,html.pcx[data-pct="light"] #pcrail .nv[data-k="agl"]>span{background-image:linear-gradient(90deg,#2f6fe6,#7c4fd9)}
 html.pcx #pcrail .nv.on[data-k="ai"]>span,html.pcx #pcrail .nv.on[data-k="wr"]>span,html.pcx #pcrail .nv.on[data-k="agl"]>span{background:none;color:inherit;-webkit-text-fill-color:currentColor}
+/* ===== 2026-12-19 왼쪽 메뉴 시안 1 · 왼쪽 선 (세로 메뉴만 · 위/아래 가로 메뉴는 그대로) =====
+ * 번호 없이 글자만 (꾸미기에서 번호를 다시 켤 수 있음) · 고른 메뉴 = 빛나는 파란 세로선 + 오른쪽으로 옅어지는 파란 바탕 + 흰 굵은 글자 */
+html.pcx:not(.rpt):not(.rpb) #pcrail .gp{padding-left:16px}
+html.pcx:not(.rpt):not(.rpb) #pcrail .nv{opacity:1;color:var(--pcsub);font-weight:600;border-radius:0 9px 9px 0;padding-left:16px}
+html.pcx:not(.rpt):not(.rpb) #pcrail .nv::before{display:block;content:"";position:absolute;left:0;right:auto;top:7px;bottom:7px;width:3px;height:auto;border-radius:0 3px 3px 0;background:var(--pcacc);transform:scaleY(0);transition:transform .2s cubic-bezier(.2,.7,.2,1)}
+html.pcx:not(.rpt):not(.rpb) #pcrail .nv:hover{background:rgba(79,140,255,.07);color:var(--pcink)}
+html.pcx:not(.rpt):not(.rpb) #pcrail .nv.on{background:linear-gradient(90deg,rgba(79,140,255,.32),rgba(79,140,255,0) 90%)!important;color:#fff;font-weight:750;box-shadow:none}
+html.pcx:not(.rpt):not(.rpb) #pcrail .nv.on::before{transform:scaleY(1);box-shadow:0 0 10px rgba(79,140,255,.8)}
+html.pcx:not(.rpt):not(.rpb) #pcrail .nv.on em{color:var(--pcacc)}
+html.pcx:not(.rpt):not(.rpb) #pcrail .nv.on sup{color:var(--pcacc)}
+html.pcx.rpr #pcrail .nv{border-radius:9px 0 0 9px;padding-left:12px;padding-right:16px}
+html.pcx.rpr #pcrail .nv::before{left:auto;right:0;border-radius:3px 0 0 3px}
+html.pcx.rpr #pcrail .nv.on{background:linear-gradient(270deg,rgba(79,140,255,.32),rgba(79,140,255,0) 90%)!important}
+html.pcx[data-pct="light"]:not(.rpt):not(.rpb) #pcrail .nv.on{background:linear-gradient(90deg,rgba(47,111,230,.16),rgba(47,111,230,0) 90%)!important;color:var(--pcacc)}
+html.pcx[data-pct="light"].rpr #pcrail .nv.on{background:linear-gradient(270deg,rgba(47,111,230,.16),rgba(47,111,230,0) 90%)!important}
+html.pcx[data-pct="light"]:not(.rpt):not(.rpb) #pcrail .nv:hover{background:rgba(47,111,230,.06)}

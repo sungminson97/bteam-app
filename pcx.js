@@ -5710,11 +5710,12 @@
 
   /* ───────── 꾸미기: 나만의 제조1-B (이 PC · 내 이름별로 기억) ─────────
    *  자주 쓰는 화면(메뉴 맨 위) · 메뉴에서 숨기기 · 시작 화면 · 강조 색 · 화면 크기 · 테마 · 앱 이름 · 현황판 구성 · 자동 잠금 · 도구 줄 · 배경 점 */
-  var CUS_DEF = { fav: [], hide: [], start: "home", color: "blue", size: "m", theme: "", title: "", sort: "", noEmpty: false, lock: 60, dots: true, rSeg: true, rCur: true, rNum: true, rEq: false, rW: "m", rPos: "l", xm: true, xm2: false, base1219: 0 };
+  var CUS_DEF = { fav: [], hide: [], start: "home", color: "blue", size: "m", theme: "", title: "", sort: "", noEmpty: false, lock: 60, dots: true, rSeg: true, rCur: true, rNum: false, rEq: false, rW: "m", rPos: "l", xm: true, xm2: false, base1219: 0, rail1219: 0 };
   var CUS = window.PCCUS = cusLoad(), CUSN = "";
   function cusKey() { var n = ""; try { n = sget("pcName") || myName() || ""; } catch (e) {} return "pcCus_" + n; }
   function cusLoad() { var o = {}; try { o = JSON.parse(localStorage.getItem(cusKey()) || "{}") || {}; } catch (e) {} var r = {}; for (var k in CUS_DEF) r[k] = o[k] != null ? o[k] : (Array.isArray(CUS_DEF[k]) ? CUS_DEF[k].slice() : CUS_DEF[k]);
     // 2026-12-19 모두 같은 기본 화면(어두운 남색 · 파랑 강조)으로 한 번 맞춤 · 그 뒤에 꾸미기에서 바꾼 건 그대로 둠
+    if (!r.rail1219 && cusKey() !== "pcCus_") { r.rNum = false; r.rail1219 = 1; try { localStorage.setItem(cusKey(), JSON.stringify(r)); } catch (eR) {} }   // 2026-12-19 왼쪽 메뉴 새 모양(번호 없이) · 꾸미기에서 다시 켤 수 있음
     if (!r.base1219 && cusKey() !== "pcCus_") { r.theme = ""; r.color = "blue"; r.base1219 = 1; try { localStorage.setItem(cusKey(), JSON.stringify(r)); sset("pcTheme", "dark"); } catch (eB) {} try { themeSet("dark"); } catch (eT) {} }
     return r; }
   function cusSave() { try { localStorage.setItem(cusKey(), JSON.stringify(CUS)); } catch (e) {} }
