@@ -4157,3 +4157,13 @@ html.pcx #pctool,html.pcx.pctmin #pctshow{background:rgba(22,34,58,.94);border:1
 #pcotm.agp .gwt .gws em.g{color:var(--pcok);background:var(--pcokS)}#pcotm.agp .gwt .gws em.b{color:var(--pcacc);background:var(--pcaccS)}#pcotm.agp .gwt .gws em.r{color:var(--pcbad);background:var(--pcbadS)}
 #pcotm.agp .gwt .gws small{font-size:11px;color:var(--pcmute);overflow:hidden;text-overflow:ellipsis}
 #pcotm.agp h5.gwpc{margin:34px 0 8px;font-size:12.5px;font-weight:800;color:var(--pcsub)}
+#pcotm.agp .gwhr{display:flex;gap:8px;align-items:center}
+#pcotm.agp .gwt.gwp.leave>div,#pcotm.agp .gwt.gwp.leave>button{grid-template-columns:90px 80px 80px 90px 150px minmax(0,1fr) 110px}
+#pcotm.agp .gwt.gwp.ot>div,#pcotm.agp .gwt.gwp.ot>button{grid-template-columns:90px 100px 70px 90px minmax(0,1fr) 110px 100px}
+#pcotm.agp .gwt b.lf{font-size:14px;font-weight:850;font-variant-numeric:tabular-nums}
+#pcotm.agp .gwt b.lf.lo{color:var(--pcbad)}
+#pcotm.agp .gwbar{display:flex;align-items:center;gap:8px;min-width:0}
+#pcotm.agp .gwbar .tr{flex:1;height:6px;border-radius:3px;background:var(--pcline2);overflow:hidden}
+#pcotm.agp .gwbar .tr i{display:block;height:100%;border-radius:3px;background:var(--pcacc)}
+#pcotm.agp .gwbar small{width:32px;text-align:right;font-size:11px;color:var(--pcsub);font-variant-numeric:tabular-nums}
+#pcotm.agp .gwnt{margin-top:12px}
