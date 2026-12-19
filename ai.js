@@ -35,7 +35,8 @@
     "#pcai .aiw{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}",
     "#pcai .aig{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:56px;padding:28px 40px 0;box-sizing:border-box;min-height:100%}",
     "#pcai .cv{display:flex;flex-direction:column;min-width:0}",
-    "#pcai .ld h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.04em;display:inline-block;background:linear-gradient(90deg,#4F8CFF,#9B7BFF 70%,#c48bff);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:2px}",
+    "#pcai .ld h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.04em;display:inline-block;background:linear-gradient(90deg,#4F8CFF,#7d84ff 25%,#9B7BFF 50%,#c48bff 75%,#4F8CFF);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:2px;animation:aiHue 9s ease-in-out infinite alternate}",
+    "@keyframes aiHue{0%{background-position:0% 50%}100%{background-position:100% 50%}}",   /* 2026-12-19 인사말 색이 천천히 흐름 (윈도우 애니메이션을 꺼도 보이게 · 아주 느리게) */
     "#pcai .ld p{margin:8px 0 0;color:var(--pcsub);font-size:13.5px;line-height:1.6}",
     "#pcai .ms{flex:1;padding:30px 0 18px;display:flex;flex-direction:column;gap:34px}",
     "#pcai .tn{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:6px}#pcai .tn>.no{font-size:13px;font-weight:700;color:var(--pcmute);font-variant-numeric:tabular-nums;padding-top:3px}#pcai .qq{font-size:18px;font-weight:800;letter-spacing:-.03em;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin-bottom:10px}",
