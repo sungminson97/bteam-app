@@ -172,7 +172,7 @@
     if (f.lv) { var r1 = E("div", "pa-r"); r1.appendChild(E("b", null, "오늘 휴가")); var v1 = E("span"); if (f.lv.length) { v1.appendChild(E("em", null, f.lv.length + "명")); v1.appendChild(D.createTextNode(f.lv.map(function (x) { return pnm(x.n) + " " + (x.k || "연차"); }).join(" · "))); } else v1.appendChild(D.createTextNode("없습니다")); r1.appendChild(v1); fx.appendChild(r1); }
     if (f.top && f.top.length) { var r2 = E("div", "pa-r"); r2.appendChild(E("b", null, f.topLab)); var v2 = E("span", "pa-top"); f.top.forEach(function (x, i) { var c = E("span"); c.appendChild(E("i", null, String(i + 1))); c.appendChild(D.createTextNode(pnm(x[0]) + " ")); c.appendChild(E("em", null, (Math.round(x[1] * 10) / 10) + "시간")); v2.appendChild(c); }); r2.appendChild(v2); fx.appendChild(r2); }
     var tl = q(".pa-tl", A); tl.innerHTML = "";
-    BSTEP.forEach(function (t, i) { var on = !!BT.st[i], go = !on && i === ci, x = E("div", on ? "ok" : go ? "go" : ""); x.appendChild(D.createTextNode(t)); x.appendChild(E("em", null, on && BT.stT && BT.stT[i] != null ? (Math.round(BT.stT[i] / 100) / 10) + "초" : go ? "받는 중" : "")); tl.appendChild(x); });
+    BSTEP.forEach(function (t, i) { var on = !!BT.st[i], go = !on && i === ci, x = E("div", on ? "ok" : go ? "go" : ""); x.appendChild(D.createTextNode(t)); x.appendChild(E("em", null, on && BT.stT && BT.stT[i] != null ? (BT.stT[i] < 100 ? "바로" : (Math.round(BT.stT[i] / 100) / 10) + "초") : go ? "받는 중" : "")); tl.appendChild(x); });
   }
   function aiUpd(from, list, btn) {   // 업데이트 직후: 큰 문장 + 바뀐 점 + 시작합니다
     var A = aiL(); if (!A) return false; A.classList.add("up");
