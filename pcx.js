@@ -82,6 +82,8 @@
     S.el = e; return e;
   }
   function sq(x) { return q(x, sc()); }
+  /* 2026-12-19 PIN 확인 중 표시: 멈춘 줄 알지 않게 초를 셈 (PIN 칸은 CSS로 물결) */
+  setInterval(function () { var e = S.el; if (!e || !e.classList.contains("busy") || !S.busyT0) return; var m = q(".pcs-core .m", e); if (!m || m.classList.contains("bad")) return; var n = Math.floor((Date.now() - S.busyT0) / 1000); m.textContent = "서버에서 PIN을 확인하고 있습니다 · " + n + "초" + (n >= 8 ? " · 서버가 조금 느립니다" : ""); }, 500);
   function ring(p, snap) {
     var c = sq(".pcs-ring .pg"); if (!c) return;
     if (snap) { c.style.transition = "none"; void c.getBBox(); }
@@ -326,8 +328,8 @@
     if (bad) shake();
   }
   function vipSubmit() {
-    S.busy = true; G.busy = true; sc().classList.add("busy");
-    core(null, "확인하고 있습니다", "");
+    S.busy = true; G.busy = true; sc().classList.add("busy"); S.busyT0 = Date.now();
+    core(null, "확인하고 있습니다", "서버에서 PIN을 확인하고 있습니다 · 0초");
     var pin = S.pin;
     rawCall(pin, "ping", []).then(function (j) {
       S.busy = false; G.busy = false; sc().classList.remove("busy");
@@ -378,8 +380,8 @@
     if (S.busy || S.step !== 2) return;
     if (S.vip) { if (/^\d{4}$/.test(S.pin)) vipSubmit(); return; }
     if (!/^\d{6}$/.test(S.pin)) return;
-    S.busy = true; G.busy = true; sc().classList.add("busy");
-    core(null, "확인하고 있습니다", ""); 
+    S.busy = true; G.busy = true; sc().classList.add("busy"); S.busyT0 = Date.now();
+    core(null, "확인하고 있습니다", "서버에서 PIN을 확인하고 있습니다 · 0초"); 
     rawCall("", "upLogin", [S.name, S.pin, keep() ? 1 : 0]).then(function (j) {
       S.busy = false; G.busy = false; sc().classList.remove("busy");
       var r = j && j.ok ? j.data : null;
