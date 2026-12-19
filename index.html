@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-19-35";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-19-36";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -12150,7 +12150,11 @@ function openVendor(v) {
 //   · 첫 공정 날짜도 아직이면 시작 전 · 모든 날짜가 지났으면 마지막 공정
 function eqNowNext(r, stages, today) {
   var all = [], fut = -1, last = -1, started = false, ds = (r && r[5]) || [];
-  stages.forEach(function (st, i) { var d = ds[i]; if (!d) return; last = i; if (d <= today) started = true; if (d === today) all.push(i); else if (d > today && fut < 0) fut = i; });
+  /* 2026-12-19 뒤 공정이 이미 끝났으면(날짜 지남) 그보다 앞 공정의 남은 날짜는 지금 공정으로 보지 않음
+   *  (예: ZJ90-130 FRAME 입고 12/7 끝 · 자재불출 12/22 · FRAME 배선 12/24 → 지금 = FRAME 배선 · 동탄 대시보드와 같음) */
+  var lp = -1; stages.forEach(function (st, i) { var d = ds[i]; if (d && d !== "NA" && d < today) lp = i; });
+  stages.forEach(function (st, i) { var d = ds[i]; if (!d) return; last = i; if (d <= today) started = true; if (d === today) all.push(i); else if (d > today && fut < 0 && i > lp) fut = i; });
+  if (fut < 0) stages.forEach(function (st, i) { var d = ds[i]; if (fut < 0 && d && d > today) fut = i; });
   var nowI = -1;
   if (started) { if (!all.length) all = [fut >= 0 ? fut : last]; nowI = all[0]; } else all = [];
   var nxI = -1, from = all.length ? all[all.length - 1] : -1;
@@ -14986,10 +14990,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-19-35";
+var APP_VER = "2026-12-19-36";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-19-36", ["배치도 · 장비 검색 · 업체 현황의 지금 공정을 동탄 대시보드와 같은 기준으로 맞췄습니다 · 뒤 공정이 이미 끝났으면 앞 공정의 남은 날짜(예: 자재불출)는 지금 공정으로 보지 않고 그다음 공정을 보여 드립니다"]],
   ["2026-12-19-35", ["AI 비서 첫 화면 인사말 색이 파랑 · 보라 사이를 천천히 오가며 은은하게 바뀝니다"]],
   ["2026-12-19-34", ["AI 비서 첫 화면 인사말을 이름과 함께 바꾸고, 파랑에서 보라로 넘어가는 글자색을 넣었습니다"]],
   ["2026-12-19-33", ["AI 비서를 열면 맨 위 안내부터 보이게 고쳤습니다 · 새 대화를 눌러도 맨 위로 돌아갑니다", "AI 비서 오른쪽 질문 목록은 따로 스크롤되어 대화 화면이 길어지지 않습니다"]],
