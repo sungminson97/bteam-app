@@ -89,7 +89,7 @@
   var SUG = [["생산", ["오늘 · 내일 끝나는 공정 정리", "이번 주 공정 마감 임박 장비", "담당 팀이 안 정해진 장비"]],
     ["출하", ["이번 주 출하 장비", "출하 7일 안인데 QC 전인 장비"]],
     ["품질", ["부적합 미처리가 많은 장비", "출하 전인데 부적합 남은 장비"]],
-    ["팀", ["오늘 · 내일 연차", "사람별 남은 연차", "이번 달 연장근로 시간", "사람별 배정 장비 수"]],
+    ["팀", ["오늘 · 내일 연차", "사람별 남은 연차", "이번 주 52시간 가까운 사람", "이번 달 평일 연장 · 주말 근무 정리"]],
     ["나", ["내 담당 장비 일정", "내 남은 연차"]]];
   var SK = "aiConv", RK = "aiRecent";
   var S = { conv: [], busy: false, at: "", el: null, H: null };
@@ -240,9 +240,9 @@
     ow.onclick = function () { try { var na = D.createElement("a"); na.href = NIA_URL; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (e2) {} }, 0); } catch (e) {} };
     var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = close; hd.appendChild(nw); hd.appendChild(ow); hd.appendChild(cx); R.appendChild(hd);
     var w = E("div", "aiw"), g = E("div", "aig"), cv = E("div", "cv");
-    var ld = E("div", "ld"); var mn = ""; try { mn = typeof window.myName === "function" ? String(window.myName() || "").trim() : ""; } catch (eN) {} ld.appendChild(E("h2", null, (mn ? mn + " 님, " : "") + "궁금한 것을 물어보면 바로 찾아 드립니다")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 자료와 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리', '10월에 출하한 EFEM'처럼 편하게 물어도 됩니다. 숫자는 앱 기록에서 직접 세고, 기록에 없는 값은 만들지 않습니다.")); cv.appendChild(ld);
+    var ld = E("div", "ld"); var mn = ""; try { mn = typeof window.myName === "function" ? String(window.myName() || "").trim() : ""; } catch (eN) {} ld.appendChild(E("h2", null, (mn ? mn + " 님, " : "") + "궁금한 것을 물어보면 바로 찾아 드립니다")); ld.appendChild(E("p", null, "제조1-B 앱의 모든 화면(금일 · 명일 작업, 업로드, 장비 배정, 근무시간, 연차 현황, 입고 불출, 수입검사, 부적합, 재발방지 대책서, 통계, F.T 등)과 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리', '10월에 출하한 EFEM'처럼 편하게 물어도 됩니다. 숫자는 앱 기록에서 직접 세고, 기록에 없는 값은 만들지 않습니다.")); cv.appendChild(ld);
     cv.appendChild(E("div", "ms"));
-    var ip = E("div", "ip"), bx = E("div", "bx"), ta = E("textarea"); ta.rows = 1; ta.maxLength = 500; ta.placeholder = "장비 · 출하 · 배정 · 부적합 · 연차 · 연장근로를 물어봅니다. Enter로 보내고 Shift+Enter로 줄을 바꿉니다."; ta.setAttribute("aria-label", "AI 비서에게 질문");
+    var ip = E("div", "ip"), bx = E("div", "bx"), ta = E("textarea"); ta.rows = 1; ta.maxLength = 500; ta.placeholder = "제조1-B 앱에 있는 것은 무엇이든 물어봅니다. Enter로 보내고 Shift+Enter로 줄을 바꿉니다."; ta.setAttribute("aria-label", "AI 비서에게 질문");
     var go = E("button", "go", "보내기"); go.type = "button"; go.disabled = true;
     ta.oninput = function () { fitTa(ta); setBusyUI(); };
     ta.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); send(); } };
