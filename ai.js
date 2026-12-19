@@ -1,5 +1,5 @@
 /* 제조1-B PC · AI 비서 (2026-12-19)
- *  · 앱 자료(장비 목록 · 장비 배정 · 부적합 · 연차)로 답하는 질문 창 · 숫자는 서버 코드가 세고 AI는 정리만 함 (AiApp.gs aiAsk)
+ *  · 앱 자료(장비 목록 · 장비 배정 · 부적합 · 연차 · 전자결재 근태 · 로그인한 사람)로 답하는 질문 창 · 숫자는 서버 코드가 세고 AI는 정리만 함 (AiApp.gs aiAsk)
  *  · 지금은 고현우 · 손성민만 (서버에서도 확인)
  *  · 질문 1번 = 서버 요청 1번 · 이 파일은 처음 열 때만 받음 (앱 시작 속도와 무관)
  *  · 대화는 이 탭에만 (창을 닫으면 지움) · 최근 질문 8개는 이 PC에 기억 */
@@ -29,8 +29,11 @@
     "#pcai .aib{all:unset;cursor:pointer;align-self:center;height:30px;padding:0 13px;border-radius:8px;border:1px solid var(--pcline);font-size:12.5px;font-weight:700;color:var(--pcsub)}",
     "#pcai .aib:hover{background:var(--pcsoft);color:var(--pcink)}",
     "#pcai .aib:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}",
+    "#pcai .aib.nw{height:34px;padding:0 18px;border:0;border-radius:999px;font-size:13.5px;font-weight:800;color:#fff;background:linear-gradient(120deg,#4F8CFF,#8a6bff);box-shadow:0 8px 20px -10px rgba(110,110,255,.9)}",
+    "#pcai .aib.nw:hover{filter:brightness(1.08);background:linear-gradient(120deg,#4F8CFF,#8a6bff);color:#fff}",
+    "#pcai .aib.nw:focus-visible{outline:2px solid var(--pcink);outline-offset:2px}",
     "#pcai .aiw{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}",
-    "#pcai .aig{display:grid;grid-template-columns:minmax(0,760px) 248px;gap:56px;padding:28px 26px 0;justify-content:start;min-height:100%}",
+    "#pcai .aig{display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:56px;padding:28px 34px 0;max-width:1420px;margin:0 auto;box-sizing:border-box;min-height:100%}",
     "#pcai .cv{display:flex;flex-direction:column;min-width:0}",
     "#pcai .ld h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.04em}",
     "#pcai .ld p{margin:8px 0 0;color:var(--pcsub);font-size:13.5px;line-height:1.6}",
@@ -85,7 +88,8 @@
   var SUG = [["생산", ["오늘 · 내일 끝나는 공정 정리", "이번 주 공정 마감 임박 장비", "담당 팀이 안 정해진 장비"]],
     ["출하", ["이번 주 출하 장비", "출하 7일 안인데 QC 전인 장비"]],
     ["품질", ["부적합 미처리가 많은 장비", "출하 전인데 부적합 남은 장비"]],
-    ["팀", ["오늘 · 내일 연차", "사람별 배정 장비 수"]]];
+    ["팀", ["오늘 · 내일 연차", "사람별 남은 연차", "이번 달 연장근로 시간", "사람별 배정 장비 수"]],
+    ["나", ["내 담당 장비 일정", "내 남은 연차"]]];
   var SK = "aiConv", RK = "aiRecent";
   var S = { conv: [], busy: false, at: "", el: null, H: null };
   try { S.conv = JSON.parse(sessionStorage.getItem(SK) || "[]") || []; } catch (e) { S.conv = []; }
@@ -234,9 +238,9 @@
     ow.onclick = function () { try { var na = D.createElement("a"); na.href = NIA_URL; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (e2) {} }, 0); } catch (e) {} };
     var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = close; hd.appendChild(nw); hd.appendChild(ow); hd.appendChild(cx); R.appendChild(hd);
     var w = E("div", "aiw"), g = E("div", "aig"), cv = E("div", "cv");
-    var ld = E("div", "ld"); ld.appendChild(E("h2", null, "무엇을 확인할까요?")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 · 연차 자료로 답합니다. 숫자는 앱 집계를 그대로 쓰고, AI는 정리만 합니다.")); cv.appendChild(ld);
+    var ld = E("div", "ld"); ld.appendChild(E("h2", null, "무엇을 확인할까요?")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 자료와 전자결재 연차 · 연장근로 기록으로 답합니다. 로그인한 사람을 알고 있어 '내 장비' · '내 연차'처럼 물어도 됩니다. 숫자는 앱 집계를 그대로 쓰고, AI는 정리만 합니다.")); cv.appendChild(ld);
     cv.appendChild(E("div", "ms"));
-    var ip = E("div", "ip"), bx = E("div", "bx"), ta = E("textarea"); ta.rows = 1; ta.maxLength = 500; ta.placeholder = "장비 · 출하 · 배정 · 부적합 · 연차를 물어봅니다. Enter로 보내고 Shift+Enter로 줄을 바꿉니다."; ta.setAttribute("aria-label", "AI 비서에게 질문");
+    var ip = E("div", "ip"), bx = E("div", "bx"), ta = E("textarea"); ta.rows = 1; ta.maxLength = 500; ta.placeholder = "장비 · 출하 · 배정 · 부적합 · 연차 · 연장근로를 물어봅니다. Enter로 보내고 Shift+Enter로 줄을 바꿉니다."; ta.setAttribute("aria-label", "AI 비서에게 질문");
     var go = E("button", "go", "보내기"); go.type = "button"; go.disabled = true;
     ta.oninput = function () { fitTa(ta); setBusyUI(); };
     ta.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); send(); } };
