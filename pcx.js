@@ -5672,7 +5672,8 @@
       for (var t = g.firstChild; t; t = t.nextSibling) {
         if (t.tagName !== "text") continue; if (/\b(sid|sdue|smore|ssw)\b/.test(t.getAttribute("class") || "")) continue;
         var B = t.getBoundingClientRect(); if (!B.width) continue;
-        var cx0 = (B.left + B.right) / 2, k = Math.min(1, 2 * (cx0 - L0) / B.width, 2 * (R0 - cx0) / B.width, (B0 - T0) / B.height);   /* 가운데 정렬 글자라 양쪽 여유 중 좁은 쪽 기준 */
+        var cx0 = (B.left + B.right) / 2, Lb = L0; for (var bq = g.firstChild; bq; bq = bq.nextSibling) if (bq.tagName === "rect" && /\bsp\b/.test(bq.getAttribute("class") || "")) { var BQ = bq.getBoundingClientRect(); if (B.bottom > BQ.top && B.top < BQ.bottom) Lb = Math.max(L0, BQ.right + R.width * 0.03); }   /* 왼쪽 진행 막대와 높이가 겹치는 글자는 막대 오른쪽부터 */
+        var k = Math.min(1, 2 * (cx0 - Lb) / B.width, 2 * (R0 - cx0) / B.width, (B0 - T0) / B.height);   /* 가운데 정렬 글자라 양쪽 여유 중 좁은 쪽 기준 */
         if (k < 0.995) { var fs = parseFloat(getComputedStyle(t).fontSize) || 9; t.style.fontSize = (fs * k * 0.97).toFixed(2) + "px"; }
       }
     }
