@@ -4544,8 +4544,8 @@ html.pcx #toast{z-index:200}
 #insp .xpm span{display:block}#insp .xpm small{display:block;font-size:11px;color:var(--pcsub);margin-top:1px}
 #insp .xg{grid-template-columns:minmax(260px,300px) minmax(0,1fr)}
 #insp .xrs table td,#insp .xrs table th{white-space:normal}#insp .xrs table td.pn{white-space:nowrap}
-#insp .xrs>table{table-layout:fixed;width:100%;min-width:0}
+#insp .xrs>table{table-layout:fixed;width:100% !important;min-width:0}
 #insp .xrs>table th,#insp .xrs>table td{padding-left:6px;padding-right:6px}
-#insp .xrs>table th:nth-child(1){width:34px}#insp .xrs>table th:nth-child(2){width:50px}#insp .xrs>table th:nth-child(3){width:30%}#insp .xrs>table th:nth-child(5){width:40px}#insp .xrs>table th:nth-child(6){width:82px}#insp .xrs>table th:nth-child(7){width:88px}#insp .xrs>table th:nth-child(8){width:56px}
+#insp .xrs>table th:nth-child(1){width:34px}#insp .xrs>table th:nth-child(2){width:50px}#insp .xrs>table th:nth-child(3){width:24%}#insp .xrs>table th:nth-child(5){width:40px}#insp .xrs>table th:nth-child(6){width:82px}#insp .xrs>table th:nth-child(7){width:88px}#insp .xrs>table th:nth-child(8){width:56px}
 #insp .xrs>table td.pn{overflow:hidden;text-overflow:ellipsis}
 #insp .xrs>table td{word-break:keep-all;overflow-wrap:anywhere}
