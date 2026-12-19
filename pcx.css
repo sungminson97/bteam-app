@@ -4259,3 +4259,9 @@ html.pcx[data-pct="light"]:not(.rpt):not(.rpb) #pcrail .nv:hover{background:rgba
 .pcs-ai .pa-up kbd{font:inherit;font-size:11.5px;color:#66748C;border:1px solid #22304A;border-radius:6px;padding:2px 7px}
 @media (max-height:760px){.pcs-ai .pa-w{top:20vh}.pcs-ai.up .pa-w{top:12vh}.pcs-ai .pa-tl{margin-top:32px}}
 @media (prefers-reduced-motion:reduce){.pcs-ai *{animation:none!important}}
+#pcs .pcs-ai .pa-h{display:block!important;flex-direction:initial!important;text-align:left;white-space:normal}
+#pcs .pcs-ai .pa-h>*{display:inline!important;margin:0!important;text-decoration:none!important;border:0!important}
+#pcs .pcs-ai .pa-h>br{display:initial!important}
+#pcs .pcs-ai .pa-h>.pa-cur{display:inline-block!important}
+.pcs-ai.up .pa-au{opacity:.32;bottom:-52vh}
+.pcs-ai .pa-up li{font-size:14.5px;padding:11px 0}

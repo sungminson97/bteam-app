@@ -180,8 +180,8 @@
     var h = q(".pa-h", A); h.innerHTML = ""; h.appendChild(D.createTextNode(verLabel(from) + "에서 ")); h.appendChild(E("span", "pa-g", verLabel(APP_VER))); h.appendChild(D.createTextNode("으로")); h.appendChild(E("br")); h.appendChild(D.createTextNode("이렇게 바뀌었습니다"));
     q(".pa-fx", A).innerHTML = ""; q(".pa-tl", A).innerHTML = "";
     var up = q(".pa-up", A); up.innerHTML = ""; var ol = E("ol");
-    list.slice(0, 5).forEach(function (n, i) { var li = E("li"); li.appendChild(E("b", null, ("0" + (i + 1)).slice(-2))); li.appendChild(E("span", null, n)); li.style.setProperty("--i", i); ol.appendChild(li); });
-    if (list.length > 5) ol.appendChild(E("li", "m", "그 밖에 " + (list.length - 5) + "가지"));
+    list.slice(0, 4).forEach(function (n, i) { var li = E("li"); li.appendChild(E("b", null, ("0" + (i + 1)).slice(-2))); li.appendChild(E("span", null, n)); li.style.setProperty("--i", i); ol.appendChild(li); });
+    if (list.length > 4) ol.appendChild(E("li", "m", "그 밖에 " + (list.length - 4) + "가지"));
     up.appendChild(ol); var bar = E("div", "act"); bar.appendChild(btn); bar.appendChild(E("kbd", null, "Enter")); up.appendChild(bar);
     return true;
   }
