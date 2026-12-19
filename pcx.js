@@ -94,7 +94,7 @@
     var kk = sq(".pcs-core .k"), tt = sq(".pcs-core .t"), mm = sq(".pcs-core .m");
     if (k != null) { if (typeof k === "string") kk.textContent = k; else { kk.innerHTML = ""; kk.appendChild(k); } }
     if (t != null) { tt.textContent = t; fitT(tt); }
-    if (m != null) { mm.textContent = m; mm.classList.toggle("bad", !!bad); }
+    if (m != null) { mm.textContent = m; mm.classList.toggle("bad", !!bad); var am = sq(".pcs-ai .pa-m"); if (am) { am.textContent = bad ? m : ""; am.classList.toggle("bad", !!bad); } }
   }
   function fitT(tt) {   // 가운데 제목은 한 줄로 (넘치면 글자를 줄임)
     tt.style.fontSize = ""; var c = tt.parentNode; if (!c || !c.clientWidth) return;
@@ -125,7 +125,7 @@
   var BT = { on: false, t0: 0, st: [0, 0, 0, 0], pct: 0, fresh: false, cache: false, dashAt: 0, net: 0 };
   var BSTEP = ["서버 연결", "금일 · 명일", "장비 일정", "근무시간 · 업로드", "화면 준비"];
   function bootShow() {
-    if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0, 0]; BT.w0 = Date.now(); BT.pct = 0;   // 2026-12-12 지난번 로딩 숫자가 남아 86% → 45%로 거꾸로 내려가던 것
+    if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0, 0]; BT.stT = []; BT.aiSig = ""; BT.w0 = Date.now(); BT.pct = 0;   // 2026-12-12 지난번 로딩 숫자가 남아 86% → 45%로 거꾸로 내려가던 것
     window.NET_BOOT = 1;   // ⚡ 2026-12-12 로딩 동안은 조회를 동시에 4개 (대시보드 · 업로드 · 근무시간이 3자리를 다 써서 장비 목록이 3초 뒤에 따로 나가던 것)
     var late = function () { try { if (!BT.on && HM.on) homeRender(false); } catch (eL) {} };   // ⚡ 2026-12-08 로딩이 먼저 끝났으면 받은 뒤 대시보드만 조용히 다시 그림
     try { if (!(window.U && U.data) && !viewOnly() && typeof loadUpload === "function") Promise.resolve(loadUpload(false)).then(late, function () {}); } catch (eU) {}   // 업로드 현황도 처음부터 같이 (나란히 받음)
@@ -141,6 +141,51 @@
     if (window.PCX_DONE) bootDone();   // 업데이트 직후: 바뀐 점을 먼저 바로 보여 주고, 공정 받기는 뒤에서 이어감
     bootTick();
   }
+  /* ───────── 2026-12-19 로딩 · 업데이트 화면 (2027 · AI 문장) ─────────
+   *  웨이퍼 대신 AI가 말하듯 큰 문장: 오늘 공정 · 출하 → 정리하고 있습니다 / 정리했습니다
+   *  아래: 오늘 휴가 인원 · 이번 주 근무 TOP 3 · 단계 진행선(실제 걸린 시간) · 업데이트면 바뀐 점 + 시작합니다
+   *  로그인(이름 · PIN)은 웨이퍼 그대로 */
+  function aiL() { return sq(".pcs-ai"); }
+  function aiHello() { var h = new Date().getHours(), g = h < 11 ? "좋은 아침입니다" : h < 17 ? "좋은 오후입니다" : "좋은 저녁입니다", nm = myName(); return nm ? pnm(nm) + (LEADERS.indexOf(nm) >= 0 ? "님, " : " 프로님, ") + g : "제조1-B · " + g; }
+  function aiFacts() {
+    var f = { proc: null, wk: null, nx: null, lv: null, top: null, topLab: "" };
+    try { var d0 = window.store && bS(store[0]); if (d0 && d0.stages && !d0.error) { var n = 0, m = 0; d0.stages.forEach(function (st) { var k = (st.items || []).filter(function (x) { try { return vfOk(x); } catch (e) { return true; } }).length; n += k; if (k) m++; }); f.proc = [n, m]; } } catch (e1) {}
+    try { var I = window.SR && SR.idx; if (I && I.rows) { var T = ymdLocal(), si = shipI(), wE = weekRange(T)[1], nA = addY(wE, 1), nB = addY(wE, 7), live = I.rows.filter(function (r) { return rOk(r); }), shp = function (r) { return (r[5] && r[5][si]) || ""; }; f.wk = live.filter(function (r) { var d = shp(r); return d && d >= T && d <= wE; }).length; f.nx = live.filter(function (r) { var d = shp(r); return d && d >= nA && d <= nB; }).length; } } catch (e2) {}
+    try { var L = window.store && store.leave; if (L && L.d0) { var sn = {}; f.lv = L.d0.filter(function (x) { if (sn[x.n]) return false; sn[x.n] = 1; return true; }); } } catch (e3) {}
+    try { var w = window.H && H.meta && H.meta.week; if (w && w.rows && w.rows.length && w.weeks && w.weeks.length) { var ci = w.cur >= 0 ? w.cur : (typeof wkLastDone === "function" ? wkLastDone(w) : -1); if (ci >= 0) { f.topLab = w.cur >= 0 ? "이번 주 근무 TOP" : "지난주 근무 TOP"; f.top = w.rows.map(function (r) { return [r.n, wkPure(r, ci)]; }).filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3); } } } catch (e4) {}
+    return f;
+  }
+  function aiDraw(ci, fin) {
+    var A = aiL(); if (!A || A.classList.contains("up")) return;
+    var f = aiFacts(), sig = JSON.stringify([f, BT.st, (BT.stT || []).map(function (x) { return x == null ? -1 : Math.round(x / 100); }), ci, !!fin]); if (sig === BT.aiSig) return; BT.aiSig = sig;
+    q(".pa-who", A).textContent = aiHello();
+    var h = q(".pa-h", A); h.innerHTML = "";
+    var add = function (t, g) { if (g) h.appendChild(E("span", "pa-g", t)); else h.appendChild(D.createTextNode(t)); };
+    if (f.proc || f.nx != null) {
+      if (f.proc) { add("오늘 공정 "); add(f.proc[0] + "대 · " + f.proc[1] + "곳", 1); }
+      if (f.proc && f.nx != null) add(", ");
+      if (f.wk) { add("이번 주 출하 "); add(f.wk + "대", 1); } else if (f.nx != null) { add("다음 주 출하 "); add(f.nx + "대", 1); }
+      h.appendChild(E("br")); h.appendChild(E("span", "pa-d", fin ? "정리했습니다" : "정리하고 있습니다"));
+    } else add(fin ? "준비했습니다" : "오늘 화면을 준비하고 있습니다");
+    if (!fin) h.appendChild(E("span", "pa-cur"));
+    var fx = q(".pa-fx", A); fx.innerHTML = "";
+    if (f.lv) { var r1 = E("div", "pa-r"); r1.appendChild(E("b", null, "오늘 휴가")); var v1 = E("span"); if (f.lv.length) { v1.appendChild(E("em", null, f.lv.length + "명")); v1.appendChild(D.createTextNode(f.lv.map(function (x) { return pnm(x.n) + " " + (x.k || "연차"); }).join(" · "))); } else v1.appendChild(D.createTextNode("없습니다")); r1.appendChild(v1); fx.appendChild(r1); }
+    if (f.top && f.top.length) { var r2 = E("div", "pa-r"); r2.appendChild(E("b", null, f.topLab)); var v2 = E("span", "pa-top"); f.top.forEach(function (x, i) { var c = E("span"); c.appendChild(E("i", null, String(i + 1))); c.appendChild(D.createTextNode(pnm(x[0]) + " ")); c.appendChild(E("em", null, (Math.round(x[1] * 10) / 10) + "시간")); v2.appendChild(c); }); r2.appendChild(v2); fx.appendChild(r2); }
+    var tl = q(".pa-tl", A); tl.innerHTML = "";
+    BSTEP.forEach(function (t, i) { var on = !!BT.st[i], go = !on && i === ci, x = E("div", on ? "ok" : go ? "go" : ""); x.appendChild(D.createTextNode(t)); x.appendChild(E("em", null, on && BT.stT && BT.stT[i] != null ? (Math.round(BT.stT[i] / 100) / 10) + "초" : go ? "받는 중" : "")); tl.appendChild(x); });
+  }
+  function aiUpd(from, list, btn) {   // 업데이트 직후: 큰 문장 + 바뀐 점 + 시작합니다
+    var A = aiL(); if (!A) return false; A.classList.add("up");
+    q(".pa-who", A).textContent = "업데이트를 마쳤습니다";
+    var h = q(".pa-h", A); h.innerHTML = ""; h.appendChild(D.createTextNode(verLabel(from) + "에서 ")); h.appendChild(E("span", "pa-g", verLabel(APP_VER))); h.appendChild(D.createTextNode("으로")); h.appendChild(E("br")); h.appendChild(D.createTextNode("이렇게 바뀌었습니다"));
+    q(".pa-fx", A).innerHTML = ""; q(".pa-tl", A).innerHTML = "";
+    var up = q(".pa-up", A); up.innerHTML = ""; var ol = E("ol");
+    list.slice(0, 5).forEach(function (n, i) { var li = E("li"); li.appendChild(E("b", null, ("0" + (i + 1)).slice(-2))); li.appendChild(E("span", null, n)); li.style.setProperty("--i", i); ol.appendChild(li); });
+    if (list.length > 5) ol.appendChild(E("li", "m", "그 밖에 " + (list.length - 5) + "가지"));
+    up.appendChild(ol); var bar = E("div", "act"); bar.appendChild(btn); bar.appendChild(E("kbd", null, "Enter")); up.appendChild(bar);
+    return true;
+  }
+  function aiUpdOff() { var A = aiL(); if (!A) return; A.classList.remove("up"); var up = q(".pa-up", A); if (up) up.innerHTML = ""; BT.aiSig = ""; }
   function bootDock() { var st = E("div", "pcs-steps"); BSTEP.forEach(function (t) { var x = E("span"); x.appendChild(E("i")); x.appendChild(D.createTextNode(t)); st.appendChild(x); }); dock(st); }
   function bootDone() {
     if (BT.hold) return; BT.hold = true;
@@ -159,6 +204,7 @@
     if (window.SR && SR.idx && SR.idx.rows) BT.st[2] = 1;
     var hOk = false, uOk = false; try { hOk = !!BT.hDone || hoursLock(); } catch (e1) {} try { uOk = viewOnly() || !!(window.U && U.data); } catch (e2) {}
     if (hOk && uOk) BT.st[3] = 1;
+    BT.stT = BT.stT || []; BT.st.forEach(function (v, i) { if (v && BT.stT[i] == null) BT.stT[i] = t; });
     var done = BT.st.reduce(function (a, b) { return a + b; }, 0);
     var target = Math.min(96, done / 5 * 100 + Math.min(14, t / 300));
     /* ⚡ 2026-12-08 금일 · 명일과 장비 일정을 최신으로 받으면 메인으로 (받아 둔 옛 화면으로 먼저 넘어가지 않음)
@@ -171,6 +217,7 @@
     qa(".pcs-steps span", sc()).forEach(function (x, i) { var on = seq && !!BT.st[i]; x.className = on ? "son" : seq ? "scur" : ""; if (!on && seq) ci = i; if (!on) seq = false; });
     var MSG = ["서버에 연결하고 있습니다", "오늘 · 내일 공정을 받고 있습니다", "장비 일정을 맞추고 있습니다", "근무시간 · 휴가 · 업로드를 받고 있습니다", "화면을 그리고 있습니다"];
     core(null, p + "%", p >= 100 ? "준비했습니다" : MSG[ci]); ring(BT.pct / 100);
+    try { aiDraw(ci, p >= 100); } catch (eAD) {}
     if (p >= 100) { bootHide(); return; }
     requestAnimationFrame(bootTick);
   }
@@ -1790,11 +1837,12 @@
     list.slice(0, 4).forEach(function (n, i) { var li = E("li", null, n); li.style.setProperty("--i", i); ul.appendChild(li); });
     if (list.length > 4) ul.appendChild(E("li", "m", "그 밖에 " + (list.length - 4) + "가지"));
     w.appendChild(ul);
-    var b = E("button", "pcs-btn pri", "시작합니다"); b.type = "button"; var bar = E("div", "act"); bar.appendChild(b); bar.appendChild(E("span", null, "Enter")); w.appendChild(bar);
-    dock(w); setTimeout(function () { try { b.focus(); } catch (eF) {} }, 60);
+    var b = E("button", "pcs-btn pri", "시작합니다"); b.type = "button";
+    if (!(S.mode === "ld" && aiUpd(d[0], list, b))) { var bar = E("div", "act"); bar.appendChild(b); bar.appendChild(E("span", null, "Enter")); w.appendChild(bar); dock(w); }
+    setTimeout(function () { try { b.focus(); } catch (eF) {} }, 60);
     var gone = false, tm = setTimeout(fin, 25000);
     function key(ev) { if (ev.key === "Enter") { ev.preventDefault(); fin(); } }
-    function fin() { if (gone) return; gone = true; clearTimeout(tm); D.removeEventListener("keydown", key, true); S.hold = false; next(); }
+    function fin() { if (gone) return; gone = true; clearTimeout(tm); D.removeEventListener("keydown", key, true); S.hold = false; aiUpdOff(); next(); }
     b.onclick = fin; D.addEventListener("keydown", key, true);
   }
   function upCard(nv, notes) {

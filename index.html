@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-19-18";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-19-19";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -31,6 +31,7 @@ var PCX = false;
         '<circle class="pcs-disc" cx="320" cy="320" r="280"/><g clip-path="url(#pcsclip)"><rect class="pcs-dies" x="0" y="0" width="640" height="640" fill="url(#pcsdie)"/><g class="pcs-hot">' + dz + '</g></g><circle cx="320" cy="320" r="280" fill="url(#pcsgl)"/><circle class="pcs-edge" cx="320" cy="320" r="280"/><circle class="pcs-edge2" cx="320" cy="320" r="262"/><path class="pcs-notch" d="M312 600 L320 588 L328 600"/></svg><div class="pcs-sw"></div></div>' +
         '<svg class="pcs-ring" viewBox="0 0 640 640" aria-hidden="true"><circle class="tr" cx="320" cy="320" r="306"/><circle class="pg" cx="320" cy="320" r="306"/><g class="tk"><rect x="318" y="6" width="4" height="16" rx="2"/><rect x="318" y="6" width="4" height="16" rx="2" transform="rotate(60 320 320)"/><rect x="318" y="6" width="4" height="16" rx="2" transform="rotate(120 320 320)"/><rect x="318" y="6" width="4" height="16" rx="2" transform="rotate(180 320 320)"/><rect x="318" y="6" width="4" height="16" rx="2" transform="rotate(240 320 320)"/><rect x="318" y="6" width="4" height="16" rx="2" transform="rotate(300 320 320)"/></g></svg>' +
         '<div class="pcs-core"><small class="k">제조1-B</small><h2 class="t">' + (pu ? "업데이트를 마무리하고 있습니다" : /^u_/.test(tk) ? "준비하고 있습니다" : "불러오고 있습니다") + '</h2><div class="pv"></div><p class="m"></p></div></div></div>' +
+        '<div class="pcs-ai" aria-live="polite"><div class="pa-au"><i></i><i></i><i></i></div><div class="pa-w"><div class="pa-who">제조1-B</div><h1 class="pa-h">' + (pu ? "업데이트를 마무리하고 있습니다" : "오늘 화면을 준비하고 있습니다") + '<span class="pa-cur"></span></h1><div class="pa-fx"></div><div class="pa-tl"></div><p class="pa-m"></p><div class="pa-up"></div></div></div>' +
         '<div class="pcs-dock"></div><div class="pcs-ft"><span class="l"></span><span class="sp"></span><span class="r">Made by SON</span></div></div>';
     }
   } catch (e) {}
@@ -14983,10 +14984,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-19-18";
+var APP_VER = "2026-12-19-19";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-19-19", ["PC 로딩 화면을 새로 바꿨습니다 · 오늘 공정 · 출하와 오늘 휴가 인원, 이번 주 근무 TOP 3를 문장으로 먼저 보여 드리고, 단계마다 걸린 시간을 표시합니다", "업데이트 뒤에는 어느 버전에서 무엇이 바뀌었는지 번호를 붙여 크게 보여 드립니다"]],
   ["2026-12-19-18", ["PC ERP 자동화 내역에서 휴가일이 길거나 '예정' 표시가 붙어도 잘리지 않게 넓혔습니다", "이름 목록에서 고현우 팀장님 기록이 0건으로 나오던 것을 고쳤습니다 · 팀장님 연차 · 연장근로도 함께 보입니다"]],
   ["2026-12-19-17", ["PC ERP 자동화 내역에서 이름을 누르면 연차 예정이 보라색으로 나옵니다 · 오늘 이후 잡힌 연차 일수 · 건수와 다음 연차 날짜가 보이고, 누르면 그 신청서가 열립니다", "연차 신청 목록에서 오늘 이후 휴가는 보라색과 '예정' 표시로, 오늘 휴가는 '오늘' 표시로 구분됩니다"]],
   ["2026-12-19-16", ["PC ERP 자동화 내역에서 이름을 누르면 위 요약이 그 사람 분석으로 바뀝니다 · 연차 신청은 총 연차 · 쓴 연차 · 남은 연차 · 사용률, 연장근로는 시간 · 건수 · 평균 · 마지막 근무일이 나옵니다", "이름 목록에 이번 기간 문서가 없는 팀원도 나와 남은 연차를 바로 볼 수 있습니다", "내역을 열 때 지난번 받은 기록을 바로 보여 주고, 바뀐 기록만 새로 받아 더 빨리 뜹니다"]],
