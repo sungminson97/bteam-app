@@ -5668,11 +5668,11 @@
     for (var i = 0; i < gs.length; i++) {
       var g = gs[i], r = null; for (var c = g.firstChild; c; c = c.nextSibling) if (c.tagName === "rect" && /\bsb\b/.test(c.getAttribute("class") || "")) { r = c; break; }
       if (!r) continue; var R = r.getBoundingClientRect(); if (!R.width || !R.height) continue; done = 1;
-      var L0 = R.left + R.width * 0.11, R0 = R.right - R.width * 0.05, T0 = R.top + R.height * 0.02, B0 = R.bottom - R.height * 0.02;
+      var L0 = R.left + R.width * 0.13, R0 = R.right - R.width * 0.06, T0 = R.top + R.height * 0.02, B0 = R.bottom - R.height * 0.02;
       for (var t = g.firstChild; t; t = t.nextSibling) {
         if (t.tagName !== "text") continue; if (/\b(sid|sdue|smore|ssw)\b/.test(t.getAttribute("class") || "")) continue;
         var B = t.getBoundingClientRect(); if (!B.width) continue;
-        var k = Math.min(1, (R0 - L0) / B.width, (B0 - T0) / B.height);
+        var cx0 = (B.left + B.right) / 2, k = Math.min(1, 2 * (cx0 - L0) / B.width, 2 * (R0 - cx0) / B.width, (B0 - T0) / B.height);   /* 가운데 정렬 글자라 양쪽 여유 중 좁은 쪽 기준 */
         if (k < 0.995) { var fs = parseFloat(getComputedStyle(t).fontSize) || 9; t.style.fontSize = (fs * k * 0.97).toFixed(2) + "px"; }
       }
     }
