@@ -4265,3 +4265,36 @@ html.pcx[data-pct="light"]:not(.rpt):not(.rpb) #pcrail .nv:hover{background:rgba
 #pcs .pcs-ai .pa-h>.pa-cur{display:inline-block!important}
 .pcs-ai.up .pa-au{opacity:.32;bottom:-52vh}
 .pcs-ai .pa-up li{font-size:14.5px;padding:11px 0}
+/* ===== 2026-12-19 로그인(이름 · PIN)도 같은 결: 웨이퍼 대신 왼쪽 큰 글자 + 아래 오로라 · 업데이트 화면은 어느 단계에서든 같은 모양 ===== */
+#pcs:not(.gone) .pcs-ai{display:block;position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;color:#EEF2F8}
+#pcs .pcs-ai .pa-w{display:none}
+#pcs.ld .pcs-ai .pa-w,#pcs.out .pcs-ai .pa-w,#pcs.aiup .pcs-ai .pa-w{display:block}
+#pcs.ld .pcs-ai,#pcs.out .pcs-ai,#pcs.aiup .pcs-ai{z-index:2}
+#pcs.aiup .pcs-stage,#pcs.aiup .pcs-dock{display:none!important}
+#pcs.aiup .pcs-ai .pa-up .act{pointer-events:auto}
+#pcs.ld .pcs-ai .pa-up .act{pointer-events:auto}
+#pcs.lg .pcs-stage,#pcs.lg .pcs-dock{z-index:1}
+#pcs.lg .pcs-wf,#pcs.lg .pcs-ring{display:none}
+#pcs.lg .pcs-stage{place-items:start;padding:20vh 10vw 0 11vw}
+#pcs.lg .pcs-wafer{width:auto;height:auto;animation:paIn .7s cubic-bezier(.2,.7,.2,1) both;transform:none!important;opacity:1!important}
+#pcs.lg .pcs-core{position:static;transform:none;width:auto;height:auto;background:none;border-radius:0;align-items:flex-start;text-align:left;gap:14px;padding:0}
+#pcs.lg .pcs-core .k{font-size:15px;font-weight:700;color:#9AA6BA}
+#pcs.lg .pcs-core .t{font-size:clamp(34px,3.6vw,56px);font-weight:780;letter-spacing:-.04em;line-height:1.2;color:#EEF2F8}
+#pcs.lg .pcs-core .m{font-size:15px;color:#9AA6BA;min-height:22px}
+#pcs.lg .pcs-core .pv{gap:12px;margin-top:6px}
+#pcs.lg .pcs-core .pv i{width:52px;height:64px;border-radius:14px;border-color:#22304A;background:rgba(18,28,47,.7)}
+#pcs.lg .pcs-core .pv i.f{border-color:rgba(124,132,255,.7);background:rgba(79,140,255,.14)}
+#pcs.lg .pcs-core .pv i.c{border-color:transparent;background:linear-gradient(rgba(18,28,47,.95),rgba(18,28,47,.95)) padding-box,linear-gradient(135deg,#4F8CFF,#9B7BFF) border-box;border:1.5px solid transparent;box-shadow:0 0 0 5px rgba(124,132,255,.14)}
+#pcs.lg .pcs-who{border-color:#2A3A58;background:rgba(18,28,47,.7)}
+#pcs.lg .pcs-dock{justify-content:flex-start;padding:28px 10vw 0 11vw;min-height:150px}
+#pcs.lg .pcs-names{grid-template-columns:repeat(5,136px);gap:10px}
+#pcs.lg .pcs-names button{background:rgba(18,28,47,.78);border-color:#22304A;border-radius:14px}
+#pcs.lg .pcs-names button:hover{border-color:#4F8CFF;background:rgba(30,44,72,.95)}
+#pcs.lg .pcs-names button.on{border-color:transparent;background:linear-gradient(rgba(22,34,58,.98),rgba(22,34,58,.98)) padding-box,linear-gradient(135deg,#4F8CFF,#9B7BFF) border-box;border:1px solid transparent}
+#pcs.lg .pcs-ai .pa-au{opacity:.42}
+.pcs-ai .pa-sk{margin:22px 0 0;font-size:12.5px;color:#66748C;animation:paIn .5s ease both}
+#pcs.lg .pcs-keys{gap:10px}
+#pcs.lg .pcs-keys button{background:rgba(18,28,47,.78);border-color:#22304A;border-radius:14px}
+#pcs.lg .pcs-keys button:hover{border-color:#4F8CFF;background:rgba(30,44,72,.95)}
+#pcs.lg .pcs-stage{flex:none}
+#pcs.lg .pcs-dock{padding-top:44px}
