@@ -126,7 +126,7 @@
   var BT = { on: false, t0: 0, st: [0, 0, 0, 0], pct: 0, fresh: false, cache: false, dashAt: 0, net: 0 };
   var BSTEP = ["서버 연결", "금일 · 명일", "장비 일정", "근무시간 · 업로드", "화면 준비"];
   function bootShow() {
-    if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0, 0]; BT.stT = []; BT.aiSig = ""; BT.doneAt = 0; BT.skip = 0; BT.w0 = Date.now(); BT.pct = 0;   // 2026-12-12 지난번 로딩 숫자가 남아 86% → 45%로 거꾸로 내려가던 것
+    if (BT.on) return; BT.on = true; BT.t0 = now(); BT.st = [0, 0, 0, 0, 0]; BT.stT = []; BT.aiSig = ""; BT.doneAt = 0; BT.skip = 0; BT.fromUpd = 0; BT.w0 = Date.now(); BT.pct = 0;   // 2026-12-12 지난번 로딩 숫자가 남아 86% → 45%로 거꾸로 내려가던 것
     window.NET_BOOT = 1;   // ⚡ 2026-12-12 로딩 동안은 조회를 동시에 4개 (대시보드 · 업로드 · 근무시간이 3자리를 다 써서 장비 목록이 3초 뒤에 따로 나가던 것)
     var late = function () { try { if (!BT.on && HM.on) homeRender(false); } catch (eL) {} };   // ⚡ 2026-12-08 로딩이 먼저 끝났으면 받은 뒤 대시보드만 조용히 다시 그림
     try { if (!(window.U && U.data) && !viewOnly() && typeof loadUpload === "function") Promise.resolve(loadUpload(false)).then(late, function () {}); } catch (eU) {}   // 업로드 현황도 처음부터 같이 (나란히 받음)
@@ -225,7 +225,7 @@
     if (p >= 100) {   // 2026-12-19 휴가 · 근무 TOP을 읽을 수 있게 '정리했습니다' 화면을 2.6초 보여 줌 (누르거나 아무 키나 누르면 바로)
       if (!BT.doneAt) BT.doneAt = t;
       var aA = aiL(), fxN = aA ? q(".pa-fx", aA) : null;
-      if (fxN && fxN.children.length && !BT.skip && t - BT.doneAt < 2600 && S.mode === "ld") { requestAnimationFrame(bootTick); return; }
+      if (fxN && fxN.children.length && !BT.skip && !BT.fromUpd && t - BT.doneAt < 2600 && S.mode === "ld") { requestAnimationFrame(bootTick); return; }
       bootHide(); return;
     }
     requestAnimationFrame(bootTick);
@@ -1852,7 +1852,10 @@
     var gone = false, tm = setTimeout(fin, 25000);
     function key(ev) { if (ev.key === "Enter") { ev.preventDefault(); fin(); } }
     function fin() { if (gone) return; gone = true; clearTimeout(tm); D.removeEventListener("keydown", key, true); S.hold = false;
-      if (!(BT.ready || next === bootOut)) aiUpdOff(true);   // 2026-12-19 다 받아 둔 상태면 바뀐 점 화면 그대로 사라짐 (로딩 화면이 한 번 번쩍였다 사라지던 '따닥' 없앰)
+      // 2026-12-19 업데이트 뒤에는 로딩 문장(오늘 공정 · 출하 · 휴가 · 근무 TOP)을 다시 보여 주지 않음
+      //  다 받아 뒀으면 바뀐 점 화면 그대로 사라지고, 아직 받는 중이면 같은 화면에서 버튼만 '준비하고 있습니다'로 바꿨다가 다 받으면 바로 앱으로
+      if (S.mode !== "ld") aiUpdOff(true);
+      else if (!(BT.ready || next === bootOut)) { BT.fromUpd = 1; b.textContent = "화면을 준비하고 있습니다"; b.disabled = true; b.classList.add("wait"); }
       next(); }
     b.onclick = fin; D.addEventListener("keydown", key, true);
   }

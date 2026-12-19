@@ -4300,3 +4300,5 @@ html.pcx[data-pct="light"]:not(.rpt):not(.rpb) #pcrail .nv:hover{background:rgba
 #pcs.lg .pcs-vip{padding:4px 0;color:#66748C}
 #pcs.lg .pcs-vip:hover{background:none;color:#EEF2F8}
 #pcs.lg .pcs-ft{position:relative;z-index:1}
+.pcs-ai .pa-up .pcs-btn.wait{cursor:default;animation:paWt 1.4s ease-in-out infinite}
+@keyframes paWt{50%{opacity:.55}}
