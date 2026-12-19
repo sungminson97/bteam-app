@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-19-41";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-19-42";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -5286,7 +5286,7 @@ if (!window.REV_ON) SPX.start();
   <div class="tab" id="t10"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/></svg><em>대시보드</em><span></span></div>
   <div class="tab" id="t11"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 8v4M12 8v4M16 8v4M10 15v2M14 15v2"/></svg><em>배치도</em><span></span></div>
   <div class="tab" id="t12"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h11"/><path d="M12 4l3 3-3 3"/><path d="M20 17H9"/><path d="M12 14l-3 3 3 3"/><circle cx="19" cy="7" r="1.6"/><circle cx="5" cy="17" r="1.6"/></svg><em>PJ 전환</em><span></span></div>
-  <div class="tab" id="t13"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></svg><em>FT</em><span></span></div>
+  <div class="tab" id="t13" style="display:none!important"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5-6 5 12 2.5-6H21"/></svg><em>FT</em><span></span></div>
   <div class="tab" id="t14"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg><em>나인벨 지원</em><span></span></div>
   <div class="tab" id="t15"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10"/><path d="M12 20V4"/><path d="M19 20v-7"/></svg><em>대책서 현황</em><span></span></div>
   <div class="tab" id="t16"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9.5h17M9 9.5V20"/></svg><em>장비 배정</em><span></span></div>
@@ -14990,10 +14990,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-19-41";
+var APP_VER = "2026-12-19-42";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-19-42", ["쓰지 않는 FT 메뉴를 뺐습니다"]],
   ["2026-12-19-41", ["PC에서 창(ERP 자동화 · 결재상신 등)을 열어 둔 채 뜨는 알림이 창 뒤에 가려지던 것을 고쳐 창 위에 보이게 했습니다"]],
   ["2026-12-19-39", ["PC ERP 자동화 화면을 새 디자인으로 바꿨습니다 · 실행 전에 이번 신청 미리보기(제목 · 휴가 · 기간 · 사유 · 결재선)가 크게 보이고, 실행 버튼과 시험 스위치가 새로 바뀌었습니다", "잔여 연차는 신청 후 남는 양을 막대로 함께 보여 주고, 같은 날 연차인 팀원은 보라색으로 표시됩니다", "연차 신청 · 연장근로 · 법인카드 · 내역 화면이 같은 모양으로 정돈되었습니다"]],
   ["2026-12-19-38", ["PC 배치도를 동탄 대시보드 도면과 같은 모습으로 바꿨습니다 · 장비명은 세로로 크게, EFEM · PROCESS 반 칸과 업체 표기도 같습니다", "배치도 칸 안 글자가 잘리지 않게 칸 크기에 맞춰 자동으로 줄입니다"]],
