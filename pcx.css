@@ -4167,3 +4167,7 @@ html.pcx #pctool,html.pcx.pctmin #pctshow{background:rgba(22,34,58,.94);border:1
 #pcotm.agp .gwbar .tr i{display:block;height:100%;border-radius:3px;background:var(--pcacc)}
 #pcotm.agp .gwbar small{width:32px;text-align:right;font-size:11px;color:var(--pcsub);font-variant-numeric:tabular-nums}
 #pcotm.agp .gwnt{margin-top:12px}
+/* 2026-12-19 AI 묶음 메뉴 글자: 파랑 → 보라 (AI 비서 화면 'AI 비서' 글자와 같은 색) · 고른 메뉴는 흰 글자 그대로 */
+html.pcx #pcrail .nv[data-k="ai"]>span,html.pcx #pcrail .nv[data-k="wr"]>span,html.pcx #pcrail .nv[data-k="agl"]>span{background:linear-gradient(90deg,#5c9bff,#a688ff);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-weight:800}
+html.pcx[data-pct="light"] #pcrail .nv[data-k="ai"]>span,html.pcx[data-pct="light"] #pcrail .nv[data-k="wr"]>span,html.pcx[data-pct="light"] #pcrail .nv[data-k="agl"]>span{background-image:linear-gradient(90deg,#2f6fe6,#7c4fd9)}
+html.pcx #pcrail .nv.on[data-k="ai"]>span,html.pcx #pcrail .nv.on[data-k="wr"]>span,html.pcx #pcrail .nv.on[data-k="agl"]>span{background:none;color:inherit;-webkit-text-fill-color:currentColor}
