@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-19-47";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-19-48";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -12943,12 +12943,12 @@ function helpPc2(box, o) {
   LV.forEach(function (x) {
     var mk = x.d.slice(0, 7);
     if (mk !== lastM) { lastM = mk; var mh = el("div", "hp3m"); mh.appendChild(el("span", null, (mk.slice(0, 4) !== Y0 ? mk.slice(0, 4) + "년 " : "") + (+mk.slice(5)) + "월")); mh.appendChild(el("span", null, LV.filter(function (z) { return z.d.slice(0, 7) === mk; }).length + "건")); left.appendChild(mh); }
-    var eq = helpEq(x.prj), c = eq ? helpCtx(eq) : null, rc = el("div", "hp3rc"), d = el("div", "d"), dt = new Date(x.d + "T00:00:00");
+    var eq = helpEq(x.prj), c = eq ? helpCtx(eq) : null, rc = el("div", "hp3rc"), d = el("div", "h3d"), dt = new Date(x.d + "T00:00:00");
     d.appendChild(el("b", null, (+x.d.slice(5, 7)) + "/" + (+x.d.slice(8, 10)))); d.appendChild(el("span", null, "일월화수목금토"[dt.getDay()] + "요일")); rc.appendChild(d);
-    var m = el("div", "m"), h3 = el("div", "t"), nb = el("button", "hpn", x.prj); nb.type = "button"; nb.title = "장비 일정 보기"; nb.onclick = function () { try { openEquip(x.prj); } catch (e) {} }; h3.appendChild(nb);
-    if (x.ven) h3.appendChild(el("span", "v " + (x.ven === "시노드" ? "s" : x.ven === "동오정밀" ? "dk" : ""), x.ven)); h3.appendChild(el("small", null, (eq && eq[1]) || "Backlog에 없는 장비")); m.appendChild(h3);
+    var m = el("div", "h3m"), h3 = el("div", "h3t"), nb = el("button", "hpn", x.prj); nb.type = "button"; nb.title = "장비 일정 보기"; nb.onclick = function () { try { openEquip(x.prj); } catch (e) {} }; h3.appendChild(nb);
+    if (x.ven) h3.appendChild(el("span", "h3v " + (x.ven === "시노드" ? "h3si" : x.ven === "동오정밀" ? "h3do" : ""), x.ven)); h3.appendChild(el("small", null, (eq && eq[1]) || "Backlog에 없는 장비")); m.appendChild(h3);
     m.appendChild(el("p", null, x.memo || "작업 내용을 적지 않았습니다")); rc.appendChild(m);
-    var r = el("div", "r"); r.appendChild(el("span", null, c ? (c.now ? c.now + " · " : "") + helpShipTxt(c) : "")); r.appendChild(el("span", null, x.by ? x.by + " 기록" : "")); r.appendChild(delBtn(x)); rc.appendChild(r);
+    var r = el("div", "h3r"); r.appendChild(el("span", null, c ? (c.now ? c.now + " · " : "") + helpShipTxt(c) : "")); r.appendChild(el("span", null, x.by ? x.by + " 기록" : "")); r.appendChild(delBtn(x)); rc.appendChild(r);
     left.appendChild(rc);
   });
   // 오른쪽: 기록 추가 + 업체별 · 월별
@@ -12959,7 +12959,7 @@ function helpPc2(box, o) {
     var by = {}, ms = {}; LY.forEach(function (x) { var v = x.ven || "업체 미확인", mo = +x.d.slice(5, 7); ms[mo] = 1; by[v] = by[v] || {}; by[v][mo] = (by[v][mo] || 0) + 1; });
     var MS = Object.keys(ms).map(Number).sort(function (a, b) { return a - b; }), tb = el("table"), tr = el("tr");
     tr.appendChild(el("th", null, "업체")); MS.forEach(function (mo) { tr.appendChild(el("th", null, mo + "월")); }); tr.appendChild(el("th", null, "합계")); tb.appendChild(tr);
-    VS.forEach(function (v) { var r2 = el("tr"), s = 0; r2.appendChild(el("td", null, v)); MS.forEach(function (mo) { var n = (by[v] && by[v][mo]) || 0; s += n; r2.appendChild(el("td", n ? "h" : "z", String(n))); }); r2.appendChild(el("td", "s", String(s))); tb.appendChild(r2); });
+    VS.forEach(function (v) { var r2 = el("tr"), s = 0; r2.appendChild(el("td", null, v)); MS.forEach(function (mo) { var n = (by[v] && by[v][mo]) || 0; s += n; r2.appendChild(el("td", n ? "h3h" : "h3z", String(n))); }); r2.appendChild(el("td", "h3sum", String(s))); tb.appendChild(r2); });
     sec.appendChild(tb);
   }
   right.appendChild(sec);
@@ -15054,7 +15054,7 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-19-47";
+var APP_VER = "2026-12-19-48";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
