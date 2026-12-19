@@ -4309,3 +4309,64 @@ html.pcx[data-pct="light"]:not(.rpt):not(.rpb) #pcrail .nv:hover{background:rgba
 #pcs.lg.busy .pcs-core .m{color:#C9D3E3}
 #pcs.lg.busy .pcs-core .m::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:10px;vertical-align:1px;background:#9B7BFF;box-shadow:0 0 0 4px rgba(155,123,255,.2);animation:paWt 1s ease-in-out infinite}
 #pcs.lg.busy .pcs-keys{opacity:.45;pointer-events:none;transition:opacity .2s}
+/* ── 2026-12-19 배치도 = 동탄 대시보드 도면과 같은 그림 (SVG) ── */
+#lay .lyf.svgm{border:0;background:transparent;padding:6px 0 2px;overflow-x:auto}
+#lay .lysvw{min-width:760px}
+#lay svg.lyplan{display:block;width:100%;height:auto;font-family:"Pretendard Variable",Pretendard,Inter,"Noto Sans KR",sans-serif;user-select:none}
+.lyplan .wall{fill:none;stroke:#3a4560;stroke-width:2}
+.lyplan .room{fill:rgba(107,140,255,.035);stroke:#2a3550;stroke-width:1.2}
+.lyplan .zone{fill:rgba(255,255,255,.016);stroke:#253049;stroke-width:1;stroke-dasharray:4 4}
+.lyplan .fix{fill:rgba(255,255,255,.03);stroke:#2a3348;stroke-width:1}
+.lyplan .fixl{stroke:#2a3348;stroke-width:1}
+.lyplan .ship{fill:rgba(52,211,153,.05);stroke:rgba(52,211,153,.35);stroke-dasharray:none}
+.lyplan .rm{font-size:12px;font-weight:700;fill:#6b7488}.lyplan .rm.sh{fill:#6ee7b7}
+.lyplan .arr{fill:none;stroke:#6ee7b7;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lyplan .rid{font-size:26px;font-weight:800;fill:#8a96b3;letter-spacing:.06em;opacity:.85}
+.lyplan .rsub{font-size:8px;font-weight:700;fill:#5d6782;letter-spacing:.24em}
+.lyplan .slot{transform-box:fill-box;transform-origin:center}
+.lyplan .slot .sb,.lyplan .slot.solo .sb,.lyplan .hs .sb{fill:rgba(255,255,255,.016);stroke:#33405e;stroke-width:1;stroke-dasharray:3 3;transition:fill .25s,stroke .25s}
+.lyplan .slot.on,.lyplan .slot.pre,.lyplan .hs.on,.lyplan .hs.pre{cursor:pointer}
+.lyplan .slot.on .sb,.lyplan .hs.on .sb{fill:color-mix(in srgb,var(--c) 22%,transparent);stroke:var(--c);stroke-width:1.5;stroke-dasharray:none}
+.lyplan .slot.on:hover .sb,.lyplan .hs.on:hover .sb{fill:color-mix(in srgb,var(--c) 40%,transparent);filter:drop-shadow(0 0 6px var(--c))}
+.lyplan .slot.pre .sb,.lyplan .hs.pre .sb{fill:rgba(107,140,255,.06);stroke:#4b5d94;stroke-dasharray:4 3}
+.lyplan .slot.pre:hover .sb,.lyplan .hs.pre:hover .sb{fill:rgba(107,140,255,.14)}
+.lyplan .slot.pk>.sb,.lyplan .slot.pk .hs .sb{stroke-width:2.4}
+.lyplan .slot.pk>.sb{filter:drop-shadow(0 0 5px color-mix(in srgb,var(--c) 70%,#6b8cff))}
+.lyplan .hs.emp.ef .sb{stroke:#6b8cff;stroke-dasharray:2 2;fill:rgba(107,140,255,.04)}
+.lyplan .sid{font-size:8.5px;font-weight:700;fill:#5d6780}.lyplan .slot.on .sid{fill:var(--c)}
+.lyplan .svd{font-size:7.6px;font-weight:800}.lyplan .svd.s{fill:#7dd3fc}.lyplan .svd.d{fill:#fdba74}.lyplan .svd.n{fill:#f4a3a3}
+.lyplan .sn{font-size:10.5px;font-weight:800;fill:#fff}.lyplan .sn.s2{fill:#c3cad8;font-weight:700}
+.lyplan .sn.pre{fill:#7d8bb0;font-weight:700}.lyplan .sn.pre.s2{fill:#6b7898}
+.lyplan .sst{font-weight:700;fill:#c3cad8}
+.lyplan .sp{fill:var(--c)}
+.lyplan .sdue{font-size:10px;font-weight:800;fill:#b3bfdc}
+.lyplan .smore{font-size:8.5px;font-weight:900;fill:#fff}.lyplan .smb{fill:color-mix(in srgb,var(--c) 70%,#000)}
+.lyplan .sdup{fill:none;stroke:#fff;stroke-width:1.6;pointer-events:none}.lyplan .sdm{fill:#fff}
+.lyplan .hfx{fill:#9db4ff}.lyplan .hs.on .hfx{fill:#fff}
+.lyplan .hk{font-size:6.4px;font-weight:800;fill:#8d98b4;letter-spacing:.04em}.lyplan .hs.on .hk{fill:#e6ebf5}.lyplan .hs.ef .hk{fill:#9db4ff}.lyplan .hs.on.ef .hk{fill:#fff}
+.lyplan .hn{font-weight:800;fill:#fff;letter-spacing:-.01em}.lyplan .hn.pre{fill:#9aa6c6;font-weight:700}
+.lyplan .hs2{font-weight:700;fill:#dfe5f2}.lyplan .hs2.pre{fill:#8692b2}
+.lyplan .hd{font-size:6.6px;font-weight:800;fill:#e2e7f2}.lyplan .hs.pre .hd,.lyplan .hs.emp .hd{fill:#b9c3da}
+.lyplan .slot.keep{opacity:.32}
+.lyplan .slot.swr>.sb,.lyplan .slot.swr .hs.pre .sb{stroke:#ff6b70;stroke-width:1.8;stroke-dasharray:none;fill:rgba(255,107,112,.06)}
+.lyplan .slot.swo>.sb,.lyplan .slot.swo .hs.pre .sb{stroke:#f59e0b;stroke-width:1.8;stroke-dasharray:none;fill:rgba(245,158,11,.05)}
+.lyplan .slot.swr .sdue{fill:#ff9a9d}.lyplan .slot.swo .sdue{fill:#fbbf24}
+.lyplan .slot.swr .sn.pre{fill:#ffc2c4}.lyplan .slot.swo .sn.pre{fill:#fde3a7}
+.lyplan .ssw{font-size:7px;font-weight:800}.lyplan .slot.swr .ssw{fill:#ff9a9d}.lyplan .slot.swo .ssw{fill:#fbbf24}
+.lyplan .vdim>*,.lyplan text.vdim{opacity:.16;transition:opacity .25s}.lyplan .vdim>text.sid,.lyplan text.sid.vdim{opacity:.38}
+html.pcx[data-pct="light"] .lyplan .wall{stroke:#64748b}html.pcx[data-pct="light"] .lyplan .room{fill:#f8fafc;stroke:#cbd5e1}
+html.pcx[data-pct="light"] .lyplan .fix,html.pcx[data-pct="light"] .lyplan .fixl{stroke:#94a3b8}
+html.pcx[data-pct="light"] .lyplan .ship{fill:#ecfdf5;stroke:#86efac}html.pcx[data-pct="light"] .lyplan .rm.sh{fill:#10b981}html.pcx[data-pct="light"] .lyplan .arr{stroke:#10b981}
+html.pcx[data-pct="light"] .lyplan .rid{fill:#94a3b8}html.pcx[data-pct="light"] .lyplan .rsub{fill:#64748b}
+html.pcx[data-pct="light"] .lyplan .slot .sb,html.pcx[data-pct="light"] .lyplan .hs .sb{fill:#fff;stroke:#94a3b8}
+html.pcx[data-pct="light"] .lyplan .slot.on .sb,html.pcx[data-pct="light"] .lyplan .hs.on .sb{fill:color-mix(in srgb,var(--c) 22%,#fff);stroke:var(--c)}
+html.pcx[data-pct="light"] .lyplan .slot.pre .sb,html.pcx[data-pct="light"] .lyplan .hs.pre .sb{fill:#eef2ff;stroke:#64748b}
+html.pcx[data-pct="light"] .lyplan .sid{fill:#64748b}
+html.pcx[data-pct="light"] .lyplan .svd.s{fill:#0ea5e9}html.pcx[data-pct="light"] .lyplan .svd.d{fill:#f59e0b}html.pcx[data-pct="light"] .lyplan .svd.n{fill:#ef4444}
+html.pcx[data-pct="light"] .lyplan .sn,html.pcx[data-pct="light"] .lyplan .hn{fill:#1b2333}html.pcx[data-pct="light"] .lyplan .sn.s2{fill:#47506a}
+html.pcx[data-pct="light"] .lyplan .sn.pre,html.pcx[data-pct="light"] .lyplan .hn.pre{fill:#6f7c9c}html.pcx[data-pct="light"] .lyplan .sn.pre.s2{fill:#7d88a3}
+html.pcx[data-pct="light"] .lyplan .sst{fill:#47506a}html.pcx[data-pct="light"] .lyplan .hd{fill:#2b3346}html.pcx[data-pct="light"] .lyplan .hs.pre .hd,html.pcx[data-pct="light"] .lyplan .hs.emp .hd,html.pcx[data-pct="light"] .lyplan .sdue{fill:#4a5572}
+html.pcx[data-pct="light"] .lyplan .hs2{fill:#3a4356}html.pcx[data-pct="light"] .lyplan .hs2.pre{fill:#7d88a3}
+html.pcx[data-pct="light"] .lyplan .hk{fill:#5d6780}html.pcx[data-pct="light"] .lyplan .hs.on .hk{fill:#2a3348}
+html.pcx[data-pct="light"] .lyplan .hs.ef .hk,html.pcx[data-pct="light"] .lyplan .hs.on.ef .hk,html.pcx[data-pct="light"] .lyplan .hfx,html.pcx[data-pct="light"] .lyplan .hs.on .hfx{fill:#2f55d4}
+html.pcx[data-pct="light"] .lyplan .sdup{stroke:#1b2333}html.pcx[data-pct="light"] .lyplan .sdm{fill:#1b2333}

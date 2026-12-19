@@ -5648,6 +5648,125 @@
 
   function layKind(o) { var t = String((o && o.t) || "").toUpperCase(); return /EFEM/.test(t) ? "EFEM" : /PROCESS/.test(t) ? "PROCESS" : "SET"; }   // 종류는 TYPE 기준 · EFEM · PROCESS가 없으면 SET
   function LSN(i) { var t = LAYS[i] || ""; return t === "배선" ? "FRAME 배선" : t; }   // '배선' 단독 표기 안 함
+  /* ── 2026-12-19 배치도를 동탄 대시보드 도면과 같은 그림(SVG)으로: 칸 크기 · 위치 · 세로 장비명 · 반 칸(EFEM/PROCESS) · 업체 표기 모두 같음 ── */
+  var SVN = "http://www.w3.org/2000/svg";
+  function sE(t, a, x) { var e = D.createElementNS(SVN, t); for (var k in a) e.setAttribute(k, a[k]); if (x != null) e.textContent = x; return e; }
+  function lyFit(sv) {   // 그린 뒤 실제 글자 크기를 재서 칸(왼쪽 진행 막대 자리 빼고) 안에 들어오게 줄임 · 안 보일 때는 보일 때 다시
+    if (!sv || !sv.isConnected) return;
+    var gs = sv.querySelectorAll("g.slot, g.hs"), done = 0;
+    for (var i = 0; i < gs.length; i++) {
+      var g = gs[i], r = null; for (var c = g.firstChild; c; c = c.nextSibling) if (c.tagName === "rect" && /\bsb\b/.test(c.getAttribute("class") || "")) { r = c; break; }
+      if (!r) continue; var R = r.getBoundingClientRect(); if (!R.width || !R.height) continue; done = 1;
+      var L0 = R.left + R.width * 0.11, R0 = R.right - R.width * 0.05, T0 = R.top + R.height * 0.02, B0 = R.bottom - R.height * 0.02;
+      for (var t = g.firstChild; t; t = t.nextSibling) {
+        if (t.tagName !== "text") continue; if (/\b(sid|sdue|smore|ssw)\b/.test(t.getAttribute("class") || "")) continue;
+        var B = t.getBoundingClientRect(); if (!B.width) continue;
+        var k = Math.min(1, (R0 - L0) / B.width, (B0 - T0) / B.height);
+        if (k < 0.995) { var fs = parseFloat(getComputedStyle(t).fontSize) || 9; t.style.fontSize = (fs * k * 0.97).toFixed(2) + "px"; }
+      }
+    }
+    if (!done && !sv._fitW) { sv._fitW = 1; var n = 0, iv = setInterval(function () { n++; if (!sv.isConnected || n > 120) { clearInterval(iv); return; } if (sv.getBoundingClientRect().width) { clearInterval(iv); lyFit(sv); } }, 500); }
+  }
+  function lySvg(SM, NXM, T, vc) {
+    var sv = sE("svg", { viewBox: "312 -8 848 398", "class": "lyplan", role: "img", "aria-label": "동탄 CR4 배치도" });
+    var W = function (x, y, w, h, c) { sv.appendChild(sE("rect", { x: x, y: y, width: w, height: h, "class": c })); };
+    var Ln = function (x1, y1, x2, y2) { sv.appendChild(sE("line", { x1: x1, y1: y1, x2: x2, y2: y2, "class": "fixl" })); };
+    W(322, 1, 828, 356, "wall"); W(326, 5, 714, 342, "room");
+    W(1044, 5, 102, 346, "zone ship"); sv.appendChild(sE("text", { x: 1095, y: 168, "class": "rm sh", "text-anchor": "middle" }, "출하장")); sv.appendChild(sE("path", { d: "M1080 190h30m-9-7l9 7-9 7", "class": "arr" }));
+    W(837, 359, 163, 21, "fix"); for (var st = 852; st < 1000; st += 8) Ln(st, 361, st, 378);
+    sv.appendChild(sE("text", { x: 392, y: 300, "class": "rid", "text-anchor": "middle" }, "CR4"));
+    sv.appendChild(sE("text", { x: 392, y: 318, "class": "rsub", "text-anchor": "middle" }, "CLEAN ROOM"));
+    W(329, 16, 13.5, 115, "fix"); W(1014, 78, 12, 102, "fix"); W(1014, 224, 12, 116, "fix");
+    Ln(390, 177, 938, 177);
+    var VK = { "시노드": "s", "동오정밀": "d", "미지정": "n" };
+    var stN = function (o) { return LSN(Math.max(0, o.st)); }, colr = function (o) { return LAYC[Math.max(0, o.st)] || "#94a3b8"; }, prg = function (o) { return (Math.max(0, o.st) + 1) / LAYS.length; };
+    var vlab = function (g, p, a, b) {
+      var mk = function (y, v) { var t = sE("text", { x: p.x + p.w / 2, y: y, "class": "sid", "text-anchor": "middle" }); t.appendChild(sE("tspan", {}, p.id)); if (v) t.appendChild(sE("tspan", { "class": "svd " + VK[v], dx: 2.5 }, v)); t.setAttribute("data-vd", v || ""); g.appendChild(t); };
+      mk(p.y - 6, a); if (b && b !== a) mk(p.y + p.h + 11, b);
+    };
+    var mark = function (g, p) {
+      g.appendChild(sE("rect", { x: p.x - 2, y: p.y - 2, width: p.w + 4, height: p.h + 4, rx: 5, "class": "sdup" }));
+      var x = p.x + p.w - 7, y = p.y + p.h - 7; g.appendChild(sE("rect", { x: x - 3, y: y - 3, width: 6, height: 6, "class": "sdm", transform: "rotate(45 " + x + " " + y + ")" }));
+    };
+    var pick = function (g, id, list) { qa("svg.lyplan g.slot.pk").forEach(function (z) { z.classList.remove("pk"); }); g.classList.add("pk"); layPick(id, list); };
+    var vd = function (o) { return o ? layVd(o) || "미지정" : ""; };
+    function half(g, p, k, o, top, TT, si) {
+      var inn = o && o.inD && o.inD <= TT, gap = 3, hh = (p.h - gap) / 2, y0 = top ? p.y : p.y + hh + gap, cx = p.x + p.w / 2, lk = o ? laySoloK(o) : k;
+      var h = sE("g", { "class": "hs " + (inn ? "on" : o ? "pre" : "emp") + (k === "E" && lk === "E" ? " ef" : ""), style: "--c:" + (inn ? colr(o) : "transparent") });
+      h.appendChild(sE("rect", { x: p.x, y: y0, width: p.w, height: hh, rx: 3.5, "class": "sb" }));
+      if (!o) { h.appendChild(sE("text", { x: cx, y: y0 + hh / 2 + 2.5, "class": "hd", "text-anchor": "middle" }, "비어 있음")); g.appendChild(h); return ""; }
+      var fx = k === "E" && lk === "E", fl = fx && !top;
+      if (fx) h.appendChild(sE("rect", { x: p.x + 5, y: top ? y0 + 2.2 : y0 + hh - 4.2, width: p.w - 10, height: 2, rx: 1, "class": "hfx" }));
+      var nm = laySplit(o.n)[0], sb = laySub(o.n), kl = lk === "E" ? "EFEM" : lk === "P" ? "PROCESS" : "SET";
+      var dt = inn ? stN(o) : (o.inD ? layMd(o.inD) + " 예정" : "예정");
+      var y = fl ? y0 + 12.5 : y0 + 10, yK = fl ? y0 + hh - 9.5 : y; if (!fl) y += 11.5;
+      var fz = function (t, mx, k2) { return "font-size:" + Math.min(mx, (p.w - 7) / (Math.max(3, String(t).length) * k2)).toFixed(1) + "px"; };
+      h.appendChild(sE("text", { x: cx, y: yK, "class": "hk", "text-anchor": "middle", style: fz(kl, 6.2, 0.7) }, kl));
+      h.appendChild(sE("text", { x: cx, y: y, "class": "hn" + (inn ? "" : " pre"), "text-anchor": "middle", style: fz(nm, 9.6, 0.6) }, nm));
+      if (sb) { y += 9.5; h.appendChild(sE("text", { x: cx, y: y, "class": "hs2" + (inn ? "" : " pre"), "text-anchor": "middle", style: fz(sb, 8, 0.58) }, sb)); }
+      y += sb ? 10 : 11;
+      h.appendChild(sE("text", { x: cx + 1.5, y: y, "class": "hd", "text-anchor": "middle", style: "font-size:" + Math.min(8.4, (p.w - 9) / (Math.max(3, dt.length) * 0.56)).toFixed(1) + "px" }, dt));
+      if (inn) { var ph = (hh - 8) * prg(o); h.appendChild(sE("rect", { x: p.x + 2.2, y: y0 + hh - 4 - ph, width: 2.2, height: ph, rx: 1.1, "class": "sp" })); }
+      h.appendChild(sE("title", {}, "동탄 " + p.id + " · " + (fx ? "EFEM (고정 자리)" : kl) + "\n" + o.n + " · " + (inn ? stN(o) : (o.inD ? layMd(o.inD) + " 입고 예정" : "입고 예정"))));
+      h.addEventListener("click", function (ev) { ev.stopPropagation(); var L0 = (si.pick || []).filter(function (z) { return z.n !== o.n; }); pick(g, p.id, [o].concat(L0)); });
+      h.setAttribute("data-vd", vd(o)); g.appendChild(h); return vd(o);
+    }
+    LAYP.forEach(function (p, k) {
+      var si = SM[p.id] || {}, TT = NXM && !si._keep ? "0" : T, e = TT === "0" ? null : si.cur, nx = si.next;
+      var vs = [], g = sE("g", { "class": "slot" + (e ? " on" : nx ? " pre" : "") + (NXM && si._keep ? " keep" : "") + (NXM && si._sw && si._sw.lv ? " sw" + si._sw.lv : "") + (LS.id === p.id ? " pk" : ""), style: "--c:" + (e ? colr(e) : "transparent") });
+      var solo = laySolo(si, TT);
+      if (solo) {
+        g.setAttribute("class", "slot solo" + (NXM && si._keep ? " keep" : "") + (NXM && si._sw && si._sw.lv ? " sw" + si._sw.lv : "") + (LS.id === p.id ? " pk" : ""));
+        var isB = p.id.charAt(0) === "B", vE = half(g, p, "E", solo.E, isB, TT, si), vP = half(g, p, "P", solo.P, !isB, TT, si);
+        vlab(g, p, isB ? vE : vP, isB ? vP : vE); vs = [vE, vP];
+      } else {
+        g.appendChild(sE("rect", { x: p.x, y: p.y, width: p.w, height: p.h, rx: 4, "class": "sb" }));
+        var cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+        var vt = function (x, y, t, cls, fs) { g.appendChild(sE("text", { x: x, y: y, "class": cls, "text-anchor": "middle", "dominant-baseline": "central", transform: "rotate(-90 " + x + " " + y + ")", style: "font-size:" + fs.toFixed(1) + "px" }, t)); };
+        if (e) {
+          var all = [e].concat(si.others || []);
+          if (all.length > 1) {
+            var nn = all.slice(0, 3), gp = 13, x0 = cx - (nn.length - 1) * gp / 2, stL = [];
+            nn.forEach(function (o) { var t = stN(o); if (stL.indexOf(t) < 0) stL.push(t); });
+            stL.forEach(function (t, j) { g.appendChild(sE("text", { x: cx + 1.5, y: p.y + 24 + j * 8.5, "class": "sst", "text-anchor": "middle", style: "font-size:" + Math.min(6.8, (p.w - 12) / (Math.max(3, t.length) * 0.6)).toFixed(1) + "px" }, t)); });
+            var mTop = 18 + stL.length * 8.5 + 2, mH = p.h - mTop - 4, cyM = p.y + mTop + mH / 2;
+            nn.forEach(function (o, j) { var nm = layShort(o.n); vt(x0 + j * gp, cyM, nm, "sn" + (j ? " s2" : ""), Math.min(9.5, (mH - 8) / (nm.length * 0.6))); });
+            g.appendChild(sE("rect", { x: cx - 10, y: p.y + 3, width: 20, height: 11, rx: 3, "class": "smb" })); g.appendChild(sE("text", { x: cx, y: p.y + 11.2, "class": "smore", "text-anchor": "middle" }, all.length + "대"));
+          } else {
+            var stT = stN(e), top = 19, ch = p.h - top - 4, cy2 = p.y + top + ch / 2, sp2 = laySplit(e.n);
+            g.appendChild(sE("text", { x: cx + 1.5, y: p.y + 13, "class": "sst", "text-anchor": "middle", style: "font-size:" + Math.min(7.2, (p.w - 12) / (Math.max(3, stT.length) * 0.6)).toFixed(1) + "px" }, stT));
+            if (sp2[1]) { vt(cx - 5, cy2, sp2[0], "sn", Math.min(10.5, (ch - 10) / (sp2[0].length * 0.62))); vt(cx + 7, cy2, sp2[1], "sn s2", Math.min(8, (ch - 10) / (sp2[1].length * 0.6))); }
+            else vt(cx, cy2, e.n, "sn", Math.min(10.5, (ch - 10) / (String(e.n).length * 0.62)));
+          }
+          var ph = (p.h - 8) * prg(e); g.appendChild(sE("rect", { x: p.x + 4, y: p.y + p.h - 4 - ph, width: 3, height: ph, rx: 1.5, "class": "sp" }));
+          if (si.dup && si.dup.length) mark(g, p);
+          g.appendChild(sE("title", {}, "동탄 " + p.id + " · " + all.map(function (o) { return o.n + " · " + stN(o); }).join("\n") + (nx ? "\n다음 입고: " + nx.n + (nx.inD ? " (" + layMd(nx.inD) + ")" : "") : "")));
+          g.addEventListener("click", function () { pick(g, p.id, si.pick && si.pick.length ? si.pick : all); });
+          all.forEach(function (o) { vs.push(vd(o)); });
+        } else if (nx) {
+          var sp3 = laySplit(nx.n), fs3 = function (n) { return Math.min(10.5, (p.h - 14) / (String(n).length * 0.62)); };
+          if (sp3[1]) { vt(cx - 5, cy, sp3[0], "sn pre", fs3(sp3[0])); vt(cx + 7, cy, sp3[1], "sn pre s2", Math.min(8, (p.h - 14) / (sp3[1].length * 0.6))); }
+          else vt(cx, cy, nx.n, "sn pre", fs3(nx.n));
+          g.appendChild(sE("text", { x: cx, y: p.y + p.h + 12, "class": "sdue", "text-anchor": "middle" }, nx.inD ? layMd(nx.inD) + " 입고" : "입고 예정"));
+          if (NXM && si._sw && si._sw.lv) g.appendChild(sE("text", { x: cx, y: p.y + 11, "class": "ssw", "text-anchor": "middle" }, laySwT(si._sw)));
+          if (si.dup && si.dup.length) mark(g, p);
+          g.appendChild(sE("title", {}, "동탄 " + p.id + (NXM ? " · 다음 입고" : " · 비어 있음") + "\n입고 예정: " + nx.n + (nx.inD ? " (" + layMd(nx.inD) + ")" : "")));
+          g.addEventListener("click", function () { pick(g, p.id, si.pick && si.pick.length ? si.pick : [nx]); });
+          vs.push(vd(nx));
+        } else g.appendChild(sE("title", {}, "동탄 " + p.id + " · 빈 자리"));
+        var vl = []; vs.forEach(function (v) { if (v && vl.indexOf(v) < 0) vl.push(v); });
+        vlab(g, p, vl[0] || "", vl[1] || "");
+      }
+      vs.forEach(function (v) { if (v && vc[v] != null) vc[v]++; });
+      if (LAYV !== "all") {   // 업체 거르기: 고른 업체가 아닌 칸은 흐리게
+        var hz = g.querySelectorAll("g.hs");
+        if (hz.length) { var any = false; for (var i = 0; i < hz.length; i++) { var ok = hz[i].getAttribute("data-vd") === LAYV; any = any || ok; if (!ok) hz[i].classList.add("vdim"); } g.querySelectorAll("text.sid").forEach(function (t) { if (!any || t.getAttribute("data-vd") !== LAYV) t.classList.add("vdim"); }); }
+        else if (vs.indexOf(LAYV) < 0) g.classList.add("vdim");
+      }
+      sv.appendChild(g);
+    });
+    var wrap = E("div", "lysvw"); wrap.appendChild(sv); return wrap;
+  }
   /* ── 배치도: 동탄 대시보드 도면처럼 크게 (위 B줄 · 아래 A줄 · 오른쪽 출하장) ── */
   window.renderLay = renderLay = function () {
     var box = $("lay"); if (!box) return; box.innerHTML = "";
@@ -5711,11 +5830,7 @@
       if (LS.id === id) w.classList.add("pk");
       return w;
     }
-    for (var i = 9; i >= 1; i--) fl.appendChild(slot("B" + i, 10 - i, 1));
-    var ai = E("div", "lya"); ai.appendChild(E("span", null, "통로")); fl.appendChild(ai);
-    for (var j = 9; j >= 1; j--) fl.appendChild(slot("A" + j, 11 - j, 3));
-    var cr = E("div", "lycr"); cr.appendChild(E("b", null, "CR4")); cr.appendChild(E("small", null, "CLEAN ROOM")); fl.appendChild(cr);
-    var shp = E("div", "lysh"); shp.appendChild(E("b", null, "출하장")); shp.appendChild(E("span", null, "→")); fl.appendChild(shp);
+    var svw = lySvg(SM, NXM, T, vc); plan.className += " svgm";
     TT = T;
     /* 2026-12-08 배치도 위 줄 (동탄 대시보드와 같음): 왼쪽 = 업체 · 보기 / 오른쪽 = 자리 수 */
     var tb = E("div", "lytb"), tl = E("div", "tbl"), tr0 = E("div", "tbr");
@@ -5728,11 +5843,11 @@
     if (NXM) { st("다음 입고 ", NL0.length, " 자리"); st("PACKING 날(또는 전)에 입고 ", hot, "", "r"); st("다음 날 입고 ", NL0.filter(function (x) { return x.sw.lv === "o"; }).length, "", "o"); }
     else { st("CR4 ", used, " / " + LAYP.length + " 자리 사용"); st("빈 자리 ", LAYP.length - used); st("입고 예정 ", pre); }
     tb.appendChild(tl); tb.appendChild(tr0); pane0.appendChild(tb);
-    plan.appendChild(fl); pane0.appendChild(plan);
+    plan.appendChild(svw); pane0.appendChild(plan);
     var lg = E("div", "lylg"); if (!NXM) LAYS.forEach(function (s, k) { var sp = E("span"); var ii = E("i"); ii.style.background = LAYC[k]; sp.appendChild(ii); sp.appendChild(D.createTextNode(LSN(k))); lg.appendChild(sp); }); if (!NXM) { var lp = E("span", "q"); lp.appendChild(E("i")); lp.appendChild(D.createTextNode("점선 = 입고 예정")); lg.appendChild(lp); var lp2 = E("span", "q2"); lp2.appendChild(E("i")); lp2.appendChild(D.createTextNode("아래 칸 = 공정 진행")); lg.appendChild(lp2); }
     if (NXM) [["r", "PACKING 날(또는 전)에 입고"], ["o", "PACKING 다음 날 입고"], ["k", "다음 입고가 없는 자리 (지금 장비)"]].forEach(function (z) { var s2 = E("span", "w " + z[0]); s2.appendChild(E("i")); s2.appendChild(D.createTextNode(z[1])); lg.appendChild(s2); });
     pane0.appendChild(lg);
-    requestAnimationFrame(function () { qa("#lay .lyc .n, #lay .lyc .ml2 b").forEach(function (b) { var f = parseFloat(getComputedStyle(b).fontSize), n = 0; while (b.scrollWidth > b.clientWidth + 1 && f > 10 && n++ < 8) { f -= 1; b.style.fontSize = f + "px"; } }); });   // 긴 이름은 칸에 맞게 글자만 줄임
+    requestAnimationFrame(function () { lyFit(q("svg.lyplan", svw)); });   // 글자가 칸 밖으로 나가지 않게 실제 크기를 재서 줄임
     g.appendChild(pane0);
     try {   // 🔜 2026-12-08 다음 입고 · 자리 바뀜 (FRAME 입고 빠른 순 · PACKING 날 입고는 빨강)
       var NL = layNext(SM, T);
