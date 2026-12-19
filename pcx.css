@@ -4160,7 +4160,10 @@ html.pcx #pctool,html.pcx.pctmin #pctshow{background:rgba(22,34,58,.94);border:1
 #pcotm.agp .gwt em.gwpl{font-style:normal;margin-left:7px;font-size:11px;font-weight:750;color:var(--pclv);background:var(--pclvS);border-radius:999px;padding:1px 7px;vertical-align:1px}
 #pcotm.agp .gwsm .b b{color:var(--pcacc)}#pcotm.agp .gwsm .r b{color:var(--pcbad)}
 #pcotm.agp .gwt>div,#pcotm.agp .gwt>button{all:unset;box-sizing:border-box;width:100%;display:grid;gap:14px;padding:11px 6px;border-bottom:1px solid var(--pcline2);font-size:12.5px;align-items:center}
-#pcotm.agp .gwt.leave>div,#pcotm.agp .gwt.leave>button{grid-template-columns:150px 70px 90px 56px minmax(0,1fr) 56px 150px}
+#pcotm.agp .gwt.leave>div,#pcotm.agp .gwt.leave>button{grid-template-columns:224px 70px 90px 56px minmax(0,1fr) 56px 150px}
+#pcotm.agp .gwt.leave .r b.d{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:visible}
+#pcotm.agp .gwt.leave .r b.d em.gwpl{flex:none;margin-left:0}
+#pcotm.agp .gwt>div,#pcotm.agp .gwt>button{padding-left:12px}
 #pcotm.agp .gwt.ot>div,#pcotm.agp .gwt.ot>button{grid-template-columns:90px 70px 150px minmax(0,1fr) 56px 150px}
 #pcotm.agp .gwt>div.h{position:sticky;top:-18px;z-index:1;background:var(--pcpane);padding-top:12px}
 #pcotm.agp .gwt>div.h span{font-size:11.5px;font-weight:750;color:var(--pcsub)}

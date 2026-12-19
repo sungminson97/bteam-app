@@ -4357,7 +4357,7 @@
     function gwPeriod(o) { var l = ((o.body || {}).leave || [])[0]; if (!l || !l.s) return gwMD(gwDay(o)); var a0 = gwMD(l.s), tp = /(오전|오후)/.exec(l.type || ""), part = tp ? " " + tp[1] : l.ps && l.ps !== "전일" ? " " + l.ps : ""; return l.e && l.e !== l.s ? a0 + " ~ " + gwMD(l.e) : a0 + part; }
     function gwOtTime(o) { var b = o.body || {}; return b.s ? b.s + " ~ " + b.e + (b.h ? " · " + b.h + "시간" : "") : "-"; }
     function gwWho(o) { return String(o.who || "").replace(/\s+(총괄팀장|팀장|프로|책임|선임|사원|님)$/, "").trim(); }
-    function gwTeam() { var L = (window.H && H.meta && H.meta.names) || []; return L.filter(function (n) { return n && n !== "총괄팀장"; }); }   // 팀 명단 (나간 사람 · 다른 팀 빼기)
+    function gwTeam() { var L = (window.H && H.meta && H.meta.names) || []; var o0 = []; L.forEach(function (n) { n = String(n || "").replace(/\s+(총괄팀장|팀장|프로|책임|선임|사원|님)$/, "").trim(); if (n && n !== "총괄팀장" && o0.indexOf(n) < 0) o0.push(n); }); return o0; }   // 2026-12-19 '고현우 팀장'처럼 직책이 붙어 와도 이름만   // 팀 명단 (나간 사람 · 다른 팀 빼기)
     function gwIn(o) { var T = gwTeam(); return !T.length || T.indexOf(gwWho(o)) >= 0; }
     function gwCat(o) { var t = (((o.body || {}).leave || [])[0] || {}).type || gwType(o); return /반반차/.test(t) ? "반반차" : /반차/.test(t) ? "반차" : /공가/.test(t) ? "공가" : /연차/.test(t) ? "연차" : t || "기타"; }   // 요약용 종류 (오전 · 오후 반차는 반차로)
     function gwFiltered(kind) {
@@ -4402,7 +4402,7 @@
       // 사람 (건수) · 상태 · 검색
       var fl = E("div", "gwfl"), who = {}; gwTeam().forEach(function (n) { who[n] = 0; }); all.forEach(function (o) { var w0 = gwWho(o); who[w0] = (who[w0] || 0) + 1; });
       var nb = E("button", F.who ? "" : "on"); nb.type = "button"; nb.appendChild(D.createTextNode("전체 ")); nb.appendChild(E("small", null, String(all.length))); nb.onclick = function () { F.who = ""; histDraw(); }; fl.appendChild(nb);
-      Object.keys(who).sort(function (a0, b0) { return tOrd(a0) - tOrd(b0) || a0.localeCompare(b0, "ko"); }).forEach(function (n) { var b0 = E("button", (F.who === n ? "on" : "") + (who[n] ? "" : " z")); b0.type = "button"; b0.appendChild(D.createTextNode(n + " ")); b0.appendChild(E("small", null, String(who[n]))); b0.onclick = function () { F.who = F.who === n ? "" : n; histDraw(); }; fl.appendChild(b0); });
+      var TT = gwTeam(), ord = function (n) { var i = TT.indexOf(n); return i < 0 ? 999 : i; }; Object.keys(who).sort(function (a0, b0) { return ord(a0) - ord(b0) || a0.localeCompare(b0, "ko"); }).forEach(function (n) { var b0 = E("button", (F.who === n ? "on" : "") + (who[n] ? "" : " z")); b0.type = "button"; b0.appendChild(D.createTextNode(n + " ")); b0.appendChild(E("small", null, String(who[n]))); b0.onclick = function () { F.who = F.who === n ? "" : n; histDraw(); }; fl.appendChild(b0); });
       var sp = E("span", "gwsp"); fl.appendChild(sp);
       var ss = E("select", "otin gwst"); [["", "결재 전체"], ["ing", "진행 중"], ["done", "종결"], ["rej", "반려"]].forEach(function (x) { var op = E("option", null, x[1]); op.value = x[0]; ss.appendChild(op); }); ss.value = F.st; ss.onchange = function () { F.st = ss.value; histDraw(); }; fl.appendChild(ss);
       var qi = E("input", "otin gwq"); qi.type = "search"; qi.placeholder = kind === "leave" ? "이름 · 종류 · 사유 검색" : "이름 · 업무내용 검색"; qi.value = F.q; qi.oninput = function () { F.q = qi.value; clearTimeout(qi._t); qi._t = setTimeout(histDraw, 200); }; fl.appendChild(qi);
