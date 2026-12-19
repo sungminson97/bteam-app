@@ -95,6 +95,7 @@
     "#pcai.mob{top:0!important;left:0!important;right:0!important;bottom:0!important;z-index:9000;--pcbg:var(--bg,#12161c);--pcpane:var(--card,#1b222b);--pcline:var(--line,#2a333f);--pcline2:color-mix(in srgb,var(--line,#2a333f) 65%,transparent);--pcink:var(--text,#e8edf3);--pcsub:var(--sub,#8b97a5);--pcmute:color-mix(in srgb,var(--sub,#8b97a5) 80%,transparent);--pcacc:var(--accent,#4F8CFF);--pcaccS:color-mix(in srgb,var(--accent,#4F8CFF) 15%,transparent);--pcsoft:color-mix(in srgb,var(--text,#e8edf3) 7%,transparent);--pcbad:var(--warn,#ff6b6f);--pcbadS:color-mix(in srgb,var(--warn,#ff6b6f) 15%,transparent);--pcwarn:#f0a516;--pcwarnS:rgba(240,165,22,.15);--pcok:var(--ok,#4cd08a);--pcokS:color-mix(in srgb,var(--ok,#4cd08a) 15%,transparent);padding-top:env(safe-area-inset-top)}",
     "#pcai.mob .aih{flex-wrap:wrap;gap:8px;padding:10px 14px;row-gap:8px}#pcai.mob .aih b{font-size:18px}#pcai.mob .aih>span{display:none!important}#pcai.mob .aih .pseg{margin-left:0;order:5;width:100%;display:flex}#pcai.mob .aih .pseg button{flex:1}#pcai.mob .aih .ow{display:none!important}",
     "#pcai.mob .aig{padding:18px 16px 0}#pcai.mob .ld h2{font-size:20px}#pcai.mob .ld p{font-size:13px}#pcai.mob .ms{padding-top:18px;gap:26px}#pcai.mob .tn{grid-template-columns:26px minmax(0,1fr)}#pcai.mob .qq{font-size:16px}#pcai.mob .aa{font-size:14px}",
+    "#pcai.mob .pseg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--pcsoft)}#pcai.mob .pseg button{all:unset;flex:1;text-align:center;padding:7px 0;border-radius:8px;font-size:13px;font-weight:700;color:var(--pcsub);cursor:pointer}#pcai.mob .pseg button.on{background:var(--pcpane);color:var(--pcink);box-shadow:0 1px 3px rgba(0,0,0,.25)}",
     "#pcai.mob .ip{padding:10px 0 calc(12px + env(safe-area-inset-bottom))}#pcai.mob .nf{padding-bottom:env(safe-area-inset-bottom)}#pcai.mob textarea{font-size:16px}"
   ].join("\n");
 
@@ -285,6 +286,7 @@
     g.appendChild(cv); var sd = E("aside", "sd"); sd.setAttribute("aria-label", "자주 묻는 질문"); g.appendChild(sd); w.appendChild(g); R.appendChild(w);
     R.appendChild(E("div", "nf"));
     D.body.appendChild(R); S.el = R; place();
+    if (isMob()) ta.placeholder = "무엇이든 물어봅니다";
     if (isMob()) { try { history.pushState({ pcai: 1 }, ""); S.hs = 1; window.addEventListener("popstate", onPop); } catch (eP) {} }
     window.addEventListener("resize", place);
     try { PO = new MutationObserver(function () { requestAnimationFrame(place); }); PO.observe(D.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-pct"] }); } catch (e) {}
