@@ -35,7 +35,7 @@
     "#pcai .aiw{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}",
     "#pcai .aig{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:56px;padding:28px 40px 0;box-sizing:border-box;min-height:100%}",
     "#pcai .cv{display:flex;flex-direction:column;min-width:0}",
-    "#pcai .ld h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.04em}",
+    "#pcai .ld h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.04em;display:inline-block;background:linear-gradient(90deg,#4F8CFF,#9B7BFF 70%,#c48bff);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:2px}",
     "#pcai .ld p{margin:8px 0 0;color:var(--pcsub);font-size:13.5px;line-height:1.6}",
     "#pcai .ms{flex:1;padding:30px 0 18px;display:flex;flex-direction:column;gap:34px}",
     "#pcai .tn{display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:6px}#pcai .tn>.no{font-size:13px;font-weight:700;color:var(--pcmute);font-variant-numeric:tabular-nums;padding-top:3px}#pcai .qq{font-size:18px;font-weight:800;letter-spacing:-.03em;line-height:1.45;white-space:pre-wrap;word-break:break-word;margin-bottom:10px}",
@@ -239,7 +239,7 @@
     ow.onclick = function () { try { var na = D.createElement("a"); na.href = NIA_URL; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (e2) {} }, 0); } catch (e) {} };
     var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = close; hd.appendChild(nw); hd.appendChild(ow); hd.appendChild(cx); R.appendChild(hd);
     var w = E("div", "aiw"), g = E("div", "aig"), cv = E("div", "cv");
-    var ld = E("div", "ld"); ld.appendChild(E("h2", null, "무엇을 확인할까요?")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 자료와 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리', '10월에 출하한 EFEM'처럼 편하게 물어도 됩니다. 숫자는 앱 기록에서 직접 세고, 기록에 없는 값은 만들지 않습니다.")); cv.appendChild(ld);
+    var ld = E("div", "ld"); var mn = ""; try { mn = typeof window.myName === "function" ? String(window.myName() || "").trim() : ""; } catch (eN) {} ld.appendChild(E("h2", null, (mn ? mn + " 님, " : "") + "궁금한 것을 물어보면 바로 찾아 드립니다")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 자료와 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리', '10월에 출하한 EFEM'처럼 편하게 물어도 됩니다. 숫자는 앱 기록에서 직접 세고, 기록에 없는 값은 만들지 않습니다.")); cv.appendChild(ld);
     cv.appendChild(E("div", "ms"));
     var ip = E("div", "ip"), bx = E("div", "bx"), ta = E("textarea"); ta.rows = 1; ta.maxLength = 500; ta.placeholder = "장비 · 출하 · 배정 · 부적합 · 연차 · 연장근로를 물어봅니다. Enter로 보내고 Shift+Enter로 줄을 바꿉니다."; ta.setAttribute("aria-label", "AI 비서에게 질문");
     var go = E("button", "go", "보내기"); go.type = "button"; go.disabled = true;
