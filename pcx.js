@@ -152,15 +152,18 @@
     var f = { proc: null, wk: null, nx: null, lv: null, top: null, topLab: "" };
     try { var d0 = window.store && bS(store[0]); if (d0 && d0.stages && !d0.error) { var n = 0, m = 0; d0.stages.forEach(function (st) { var k = (st.items || []).filter(function (x) { try { return vfOk(x); } catch (e) { return true; } }).length; n += k; if (k) m++; }); f.proc = [n, m]; } } catch (e1) {}
     try { var I = window.SR && SR.idx; if (I && I.rows) { var T = ymdLocal(), si = shipI(), wE = weekRange(T)[1], nA = addY(wE, 1), nB = addY(wE, 7), live = I.rows.filter(function (r) { return rOk(r); }), shp = function (r) { return (r[5] && r[5][si]) || ""; }; f.wk = live.filter(function (r) { var d = shp(r); return d && d >= T && d <= wE; }).length; f.nx = live.filter(function (r) { var d = shp(r); return d && d >= nA && d <= nB; }).length; } } catch (e2) {}
-    try { var L = window.store && store.leave; if (L && L.d0) { var sn = {}; f.lv = L.d0.filter(function (x) { if (sn[x.n]) return false; sn[x.n] = 1; return true; }); } } catch (e3) {}
-    try { var w = window.H && H.meta && H.meta.week; if (w && w.rows && w.rows.length && w.weeks && w.weeks.length) { var ci = w.cur >= 0 ? w.cur : (typeof wkLastDone === "function" ? wkLastDone(w) : -1); if (ci >= 0) { f.topLab = w.cur >= 0 ? "이번 주 근무 TOP" : "지난주 근무 TOP"; f.top = w.rows.map(function (r) { return [r.n, wkPure(r, ci)]; }).filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3); } } } catch (e4) {}
+    try { var L = (window.store && store.leave) || (function () { try { var cd = cget("dash"); return cd && cd.leave; } catch (eC) { return null; } })(); if (L && L.d0) { var sn = {}; f.lv = L.d0.filter(function (x) { if (sn[x.n]) return false; sn[x.n] = 1; return true; }); } } catch (e3) {}
+    try { var hm0 = (window.H && H.meta) || (function () { try { return cget("hours"); } catch (eC) { return null; } })(), w = hm0 && hm0.week;   // 처음부터 같은 자리에 보이게: 받기 전에는 지난번 받아 둔 근무시간으로 if (w && w.rows && w.rows.length && w.weeks && w.weeks.length) { var ci = w.cur >= 0 ? w.cur : (typeof wkLastDone === "function" ? wkLastDone(w) : -1); if (ci >= 0) { f.topLab = w.cur >= 0 ? "이번 주 근무 TOP" : "지난주 근무 TOP"; f.top = w.rows.map(function (r) { return [r.n, wkPure(r, ci)]; }).filter(function (x) { return x[1] > 0; }).sort(function (a, b) { return b[1] - a[1]; }).slice(0, 3); } } } catch (e4) {}
     return f;
   }
   function aiDraw(ci, fin) {
     var A = aiL(); if (!A || A.classList.contains("up")) return;
     var f = aiFacts(), sig = JSON.stringify([f, BT.st, (BT.stT || []).map(function (x) { return x == null ? -1 : Math.round(x / 100); }), ci, !!fin]); if (sig === BT.aiSig) return; BT.aiSig = sig;
-    q(".pa-who", A).textContent = aiHello();
-    var h = q(".pa-h", A); h.innerHTML = "";
+    var who = aiHello(), wEl = q(".pa-who", A); if (wEl.textContent !== who) wEl.textContent = who;
+    // 2026-12-19 바뀐 부분만 다시 그림 (휴가 · 근무 TOP 줄이 단계가 바뀔 때마다 다시 나타나며 깜빡이던 것)
+    var hSig = JSON.stringify([f.proc, f.wk, f.nx, !!fin]), fxSig = JSON.stringify([f.lv, f.top, f.topLab]);
+    var h = q(".pa-h", A);
+    if (A._hSig !== hSig) { A._hSig = hSig; h.innerHTML = "";
     var add = function (t, g) { if (g) h.appendChild(E("span", "pa-g", t)); else h.appendChild(D.createTextNode(t)); };
     if (f.proc || f.nx != null) {
       if (f.proc) { add("오늘 공정 "); add(f.proc[0] + "대 · " + f.proc[1] + "곳", 1); }
@@ -169,25 +172,30 @@
       h.appendChild(E("br")); h.appendChild(E("span", "pa-d", fin ? "정리했습니다" : "정리하고 있습니다"));
     } else add(fin ? "준비했습니다" : "오늘 화면을 준비하고 있습니다");
     if (!fin) h.appendChild(E("span", "pa-cur"));
+    }
     var sk = q(".pa-sk", A); if (fin && !sk) { sk = E("p", "pa-sk", "화면을 누르거나 아무 키나 누르면 바로 시작합니다"); q(".pa-w", A).appendChild(sk); } else if (!fin && sk) sk.parentNode.removeChild(sk);
-    var fx = q(".pa-fx", A); fx.innerHTML = "";
+    var fx = q(".pa-fx", A), fxNew = A._fxSig !== fxSig; if (fxNew) { A._fxSig = fxSig; fx.innerHTML = ""; }
+    if (fxNew) {
     if (f.lv) { var r1 = E("div", "pa-r"); r1.appendChild(E("b", null, "오늘 휴가")); var v1 = E("span"); if (f.lv.length) { v1.appendChild(E("em", null, f.lv.length + "명")); v1.appendChild(D.createTextNode(f.lv.map(function (x) { return pnm(x.n) + " " + (x.k || "연차"); }).join(" · "))); } else v1.appendChild(D.createTextNode("없습니다")); r1.appendChild(v1); fx.appendChild(r1); }
     if (f.top && f.top.length) { var r2 = E("div", "pa-r"); r2.appendChild(E("b", null, f.topLab)); var v2 = E("span", "pa-top"); f.top.forEach(function (x, i) { var c = E("span"); c.appendChild(E("i", null, String(i + 1))); c.appendChild(D.createTextNode(pnm(x[0]) + " ")); c.appendChild(E("em", null, (Math.round(x[1] * 10) / 10) + "시간")); v2.appendChild(c); }); r2.appendChild(v2); fx.appendChild(r2); }
-    var tl = q(".pa-tl", A); tl.innerHTML = "";
-    BSTEP.forEach(function (t, i) { var on = !!BT.st[i], go = !on && i === ci, x = E("div", on ? "ok" : go ? "go" : ""); x.appendChild(D.createTextNode(t)); x.appendChild(E("em", null, on && BT.stT && BT.stT[i] != null ? (BT.stT[i] < 100 ? "바로" : (Math.round(BT.stT[i] / 100) / 10) + "초") : go ? "받는 중" : "")); tl.appendChild(x); });
+    }
+    var tl = q(".pa-tl", A);
+    if (tl.children.length !== BSTEP.length) { tl.innerHTML = ""; BSTEP.forEach(function (t) { var x = E("div"); x.appendChild(D.createTextNode(t)); x.appendChild(E("em")); tl.appendChild(x); }); }   // 단계 칸은 한 번만 만들고 글자 · 색만 바꿈 (깜빡임 없음)
+    BSTEP.forEach(function (t, i) { var x = tl.children[i], on = !!BT.st[i], go = !on && i === ci, c = on ? "ok" : go ? "go" : "", em = on && BT.stT && BT.stT[i] != null ? (BT.stT[i] < 100 ? "바로" : (Math.round(BT.stT[i] / 100) / 10) + "초") : go ? "받는 중" : "";
+      if (x.className !== c) x.className = c; var e2 = x.lastChild; if (e2.textContent !== em) e2.textContent = em; });
   }
   function aiUpd(from, list, btn) {   // 업데이트 직후: 큰 문장 + 바뀐 점 + 시작합니다 (로딩 · 로그인 어느 화면이든)
     var A = aiL(); if (!A) return false; A.classList.add("up"); sc().classList.add("aiup"); var sk0 = q(".pa-sk", A); if (sk0) sk0.parentNode.removeChild(sk0);
     q(".pa-who", A).textContent = "업데이트를 마쳤습니다";
     var h = q(".pa-h", A); h.innerHTML = ""; h.appendChild(D.createTextNode(verLabel(from) + "에서 ")); h.appendChild(E("span", "pa-g", verLabel(APP_VER))); h.appendChild(D.createTextNode("까지")); h.appendChild(E("br")); h.appendChild(D.createTextNode("이렇게 바뀌었습니다"));
-    q(".pa-fx", A).innerHTML = ""; q(".pa-tl", A).innerHTML = "";
+    q(".pa-fx", A).innerHTML = ""; q(".pa-tl", A).innerHTML = ""; A._hSig = A._fxSig = "";
     var up = q(".pa-up", A); up.innerHTML = ""; var ol = E("ol");
     list.slice(0, 4).forEach(function (n, i) { var li = E("li"); li.appendChild(E("b", null, ("0" + (i + 1)).slice(-2))); li.appendChild(E("span", null, n)); li.style.setProperty("--i", i); ol.appendChild(li); });
     if (list.length > 4) ol.appendChild(E("li", "m", "그 밖에 " + (list.length - 4) + "가지"));
     up.appendChild(ol); var bar = E("div", "act"); bar.appendChild(btn); bar.appendChild(E("kbd", null, "Enter")); up.appendChild(bar);
     return true;
   }
-  function aiUpdOff(fade) { var A = aiL(); if (!A) return; if (fade) { var w0 = q(".pa-w", A); if (w0) { w0.style.animation = "none"; void w0.offsetWidth; w0.style.animation = ""; } } A.classList.remove("up"); try { sc().classList.remove("aiup"); } catch (eX) {} var up = q(".pa-up", A); if (up) up.innerHTML = ""; BT.aiSig = ""; }
+  function aiUpdOff(fade) { var A = aiL(); if (!A) return; A._hSig = A._fxSig = ""; if (fade) { var w0 = q(".pa-w", A); if (w0) { w0.style.animation = "none"; void w0.offsetWidth; w0.style.animation = ""; } } A.classList.remove("up"); try { sc().classList.remove("aiup"); } catch (eX) {} var up = q(".pa-up", A); if (up) up.innerHTML = ""; BT.aiSig = ""; }
   D.addEventListener("keydown", function () { if (BT.on && BT.doneAt) BT.skip = 1; }, true);
   D.addEventListener("pointerdown", function () { if (BT.on && BT.doneAt) BT.skip = 1; }, true);
   function bootDock() { var st = E("div", "pcs-steps"); BSTEP.forEach(function (t) { var x = E("span"); x.appendChild(E("i")); x.appendChild(D.createTextNode(t)); st.appendChild(x); }); dock(st); }
