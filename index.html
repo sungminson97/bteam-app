@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-19-54";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-19-55";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4723,6 +4723,13 @@ html:not(.pcx) #asgt .hptop p{font-size:13px}
 .nsdl .vdc{margin-left:auto}
 #ncrt .nsrp{display:inline-block;margin-left:6px;font-size:11px;font-weight:750;color:var(--hpbad);background:color-mix(in srgb,var(--hpbad) 12%,transparent);padding:2px 7px;border-radius:999px;vertical-align:1px;white-space:nowrap}
 @media (max-width:360px){:is(#helpt,#ncrt,#asgt) .hpk b{font-size:24px}:is(#helpt,#ncrt,#asgt) .hpqd{padding:0 10px}}
+
+/* 📱 2026-12-19 휴대폰 위 줄: 새로고침 대신 AI 비서 (앱은 다시 켤 때 · 10분마다 알아서 새로 받음) */
+html:not(.pcx) #app #ref{display:none!important}
+html.pcx #aibtn{display:none!important}
+#app #aibtn{width:auto;height:32px;padding:0 12px;border-radius:9px;border:1.5px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(100deg,#4F8CFF,#9B7BFF) border-box;box-shadow:none;font-size:13px;font-weight:800;white-space:nowrap;display:inline-flex;align-items:center;cursor:pointer}
+#app #aibtn span{display:inline;background:linear-gradient(90deg,#4F8CFF,#9B7BFF);-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (max-width:380px){#app #aibtn{padding:0 9px}}
 </style>
 </head>
 <body>
@@ -5258,6 +5265,7 @@ if (!window.REV_ON) SPX.start();
       <button class="ref" id="ncrbtn" type="button" aria-label="재발방지 대책서 알림" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg><b id="ncrdot" hidden></b></button>
       <button class="ref" id="srchbtn" type="button" aria-label="장비 검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></svg></button>
       <button class="ref" id="ref" type="button" aria-label="새로고침"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4.5h-4.5"/></svg><span>새로고침</span></button>
+      <button class="ref" id="aibtn" type="button" aria-label="AI 비서"><span>AI 비서</span></button>
     </div>
   </div>
   <div id="xgar" aria-hidden="true"></div>
@@ -11295,7 +11303,7 @@ function setTab(n) {
 // ⋯ 더보기: 입출하 일정 · 장비통계 · 연차 현황 (지금 보고 있으면 더보기 버튼이 그 이름으로 바뀜)
 var MORE = [[10, "대시보드"], [5, "장비통계"], [11, "배치도"], [12, "PJ 전환"], [6, "입출하 일정"], [7, "수입검사"], [9, "입고 불출"], [8, "부적합"], [13, "FT (Final Test)"], ["ven", "업체 현황"], [16, "장비 배정"], [14, "나인벨 지원"], [4, "연차 현황"]];
 // 더보기 묶음 (순서는 그대로) · 색 = 묶음 · 아래 작은 글 = 무엇을 보는 화면인지
-var MORE_G = [["현황 · 공정", "a", [16, 10, 5, 11, 12]], ["일정 · 자재 · 품질", "c", [6, 7, 9, 8]], ["장비 · 팀", "d", [13, "ven", 14, 4]]];
+var MORE_G = [["현황 · 공정", "a", [16, 10, 5, 11, 12]], ["일정 · 자재 · 품질", "c", [6, 7, 9, 8]], ["장비 · 팀", "d", ["ven", 14, 4]]];
 var MORE_SUB = { 16: "제조 계획 · 담당", 14: "업체 대신 작업한 장비", 10: "생산 · 품질 · 팀 요약", 5: "월별 입고 · 출하", 11: "동탄 자리 현황", 12: "PJ 변경 기록", 6: "달력으로 보기", 7: "검사 대기 · 결과", 9: "자재 불출 현황", 8: "부적합 기록", 13: "Final Test 기록", ven: "업체별 진행 대수", 4: "남은 연차 · 일정" };
 function moreSync() {
   var b = $("tmore"); if (!b) return;
@@ -11896,8 +11904,7 @@ var SRI_TAB = [
   [/업로드/, 2, "업로드", "검수 업로드 남은 장비"], [/근무\s*시간|근무|근태|미입력/, 3, "근무시간", "입력 · 주 52시간"], [/연차|휴가|반차|공가/, 4, "연차 현황", "사람별 사용 · 남은 연차"],
   [/장비\s*통계|통계|실적/, 5, "장비통계", "월별 입고 · 출하"], [/입출하|달력/, 6, "입출하 일정", "달력으로 보기"], [/수입\s*검사/, 7, "수입검사", "검사 대기 · 결과"],
   [/부적합/, 8, "부적합", "처리 현황"], [/입고\s*불출|자재\s*현황|자재/, 9, "입고 불출", "자재 불출 현황"], [/대시보드/, 10, "대시보드", "오늘 한눈에"],
-  [/배치도|자리/, 11, "배치도", "동탄 자리 현황"], [/pj\s*전환|\bpj\b|프로젝트\s*전환/, 12, "PJ 전환", "PJ 변경 기록"], [/\bft\b|구동|final\s*test/, 13, "FT", "구동 기록"],
-  [/금일|오늘\s*공정/, 0, "금일", "오늘 공정"], [/명일|내일\s*공정/, 1, "명일", "내일 공정"]
+  [/배치도|자리/, 11, "배치도", "동탄 자리 현황"], [/pj\s*전환|\bpj\b|프로젝트\s*전환/, 12, "PJ 전환", "PJ 변경 기록"], [/금일|오늘\s*공정/, 0, "금일", "오늘 공정"], [/명일|내일\s*공정/, 1, "명일", "내일 공정"]
 ];
 var SRI_FILL = /(보기|보여\s*줘|보여\s*주세요|찾아\s*줘|알려\s*줘|현황|목록|리스트|언제|몇\s*대|장비|일정|예정|있는\s*거|뭐야|\?)/g;
 function sriClean(x) { return String(x || "").replace(SRI_FILL, " ").replace(/(^|\s)(의|을|를|은|는|이|가|에|도|좀|만|들)(?=\s|$)/g, " ").replace(/\s+/g, " ").trim(); }   // 조사는 따로 떨어진 것만 (업체 · 장비 이름 속 글자는 그대로)
@@ -13462,6 +13469,16 @@ function helpForm(T, PC) {
 
 // 새로고침: 버튼이 "갱신 중…"으로 바뀌고, 끝나면 위에 완료/실패 알림
 var REF = false;
+
+/* 📱 2026-12-19 휴대폰 AI 비서: 처음 누를 때만 ai.js를 받음 · 화면 전체로 열림 · 뒤로 가기로 닫힘 */
+(function () {
+  var b = document.getElementById("aibtn"), L = null; if (!b) return;
+  b.onclick = function () {
+    if (!L) L = new Promise(function (res, rej) { var sc = document.createElement("script"); sc.src = "ai.js?v=" + encodeURIComponent(typeof APP_VER !== "undefined" ? APP_VER : ""); sc.onload = function () { window.AIP ? res() : rej(new Error("x")); }; sc.onerror = function () { L = null; rej(new Error("x")); }; document.head.appendChild(sc); });
+    b.disabled = true;
+    L.then(function () { b.disabled = false; window.AIP.open({ ok: true }); }, function () { b.disabled = false; try { toast("AI 비서를 불러오지 못했습니다. 잠시 후 다시 누릅니다.", true); } catch (e) {} });
+  };
+})();
 $("ref").onclick = function () {
   if (REF) return;
   var p;
@@ -15054,10 +15071,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-19-54";
+var APP_VER = "2026-12-19-55";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-19-55", ["휴대폰에서도 AI 비서를 씁니다 · 위 줄의 새로고침 자리에 AI 비서를 넣었고, 앱 기록을 찾아 바로 답해 드립니다 · 뒤로 가기로 닫힙니다", "휴대폰 더보기에서 쓰지 않는 FT를 뺐습니다", "앱은 다시 켤 때와 10분마다 알아서 새 자료를 받습니다"]],
   ["2026-12-19-54", ["PC에서 앱을 쓰는 사람은 모두 AI 비서를 쓸 수 있습니다 · 장비 일정 · 출하 · 공정 · 부적합 · 수입검사 · 입고 불출을 물어보면 바로 찾아 답합니다"]],
   ["2026-12-19-51", ["AI 비서를 제조1-B 팀원 모두 쓸 수 있습니다 · PC 왼쪽 메뉴 AI 묶음에서 AI 비서를 열고, 앱에 있는 장비 일정 · 근무시간 · 연차 · 부적합 등을 편하게 물어보면 됩니다"]],
   ["2026-12-19-49", ["AI 비서 답을 엑셀 · PPT 파일로 바로 받을 수 있습니다 · 답 아래 '엑셀로 받기' · 'PPT로 받기'를 누르거나, 질문에 '엑셀로 만들어 줘' · 'PPT로 만들어 줘'라고 쓰면 답과 함께 내려받습니다", "엑셀은 머리줄 고정 · 자동 필터 · 합계 줄이 들어가고, PPT는 표지 · 핵심 숫자 · 그래프 · 표로 앱과 같은 남색 디자인으로 만들어집니다"]],

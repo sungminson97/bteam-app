@@ -90,7 +90,12 @@
     "#pcai .sd li button[disabled]{cursor:default;opacity:.5}",
     "#pcai .sd li small{display:block;font-size:11.5px;color:var(--pcmute);margin-top:2px}",
     "#pcai .sd .z{font-size:12.5px;color:var(--pcmute);padding:7px 0}",
-    "@media (max-width:1180px){#pcai .aig{grid-template-columns:minmax(0,1fr);gap:0}#pcai .sd{display:none}}"
+    "@media (max-width:1180px){#pcai .aig{grid-template-columns:minmax(0,1fr);gap:0}#pcai .sd{display:none}}",
+    /* 📱 2026-12-19 휴대폰: 화면 전체에 · 색은 휴대폰 테마(밝음 · 어두움) 그대로 · 아래 입력칸은 홈 표시줄 위에 */
+    "#pcai.mob{top:0!important;left:0!important;right:0!important;bottom:0!important;z-index:9000;--pcbg:var(--bg,#12161c);--pcpane:var(--card,#1b222b);--pcline:var(--line,#2a333f);--pcline2:color-mix(in srgb,var(--line,#2a333f) 65%,transparent);--pcink:var(--text,#e8edf3);--pcsub:var(--sub,#8b97a5);--pcmute:color-mix(in srgb,var(--sub,#8b97a5) 80%,transparent);--pcacc:var(--accent,#4F8CFF);--pcaccS:color-mix(in srgb,var(--accent,#4F8CFF) 15%,transparent);--pcsoft:color-mix(in srgb,var(--text,#e8edf3) 7%,transparent);--pcbad:var(--warn,#ff6b6f);--pcbadS:color-mix(in srgb,var(--warn,#ff6b6f) 15%,transparent);--pcwarn:#f0a516;--pcwarnS:rgba(240,165,22,.15);--pcok:var(--ok,#4cd08a);--pcokS:color-mix(in srgb,var(--ok,#4cd08a) 15%,transparent);padding-top:env(safe-area-inset-top)}",
+    "#pcai.mob .aih{flex-wrap:wrap;gap:8px;padding:10px 14px;row-gap:8px}#pcai.mob .aih b{font-size:18px}#pcai.mob .aih>span{display:none!important}#pcai.mob .aih .pseg{margin-left:0;order:5;width:100%;display:flex}#pcai.mob .aih .pseg button{flex:1}#pcai.mob .aih .ow{display:none!important}",
+    "#pcai.mob .aig{padding:18px 16px 0}#pcai.mob .ld h2{font-size:20px}#pcai.mob .ld p{font-size:13px}#pcai.mob .ms{padding-top:18px;gap:26px}#pcai.mob .tn{grid-template-columns:26px minmax(0,1fr)}#pcai.mob .qq{font-size:16px}#pcai.mob .aa{font-size:14px}",
+    "#pcai.mob .ip{padding:10px 0 calc(12px + env(safe-area-inset-bottom))}#pcai.mob .nf{padding-bottom:env(safe-area-inset-bottom)}#pcai.mob textarea{font-size:16px}"
   ].join("\n");
 
   var SUG = [["생산", ["오늘 · 내일 끝나는 공정 정리", "이번 주 공정 마감 임박 장비", "담당 팀이 안 정해진 장비"]],
@@ -212,15 +217,20 @@
   function setBusyUI() { var g = q(".go", S.el), ta = q("textarea", S.el); if (g) g.disabled = S.busy || !(ta && ta.value.trim()); }
   function fitTa(ta) { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; }
 
+  function isMob() { return !D.documentElement.classList.contains("pcx"); }
   function place() {   // 화면 틀(위 줄 · 메뉴 위치 왼쪽/오른쪽/위/아래)에 맞춰 본문 자리에만 깔림 = #app 안쪽 여백
     var R = S.el, a = D.getElementById("app"); if (!R || !a) return;
+    if (isMob()) { R.classList.add("mob"); R.style.top = R.style.left = R.style.right = R.style.bottom = ""; return; }   /* 📱 휴대폰은 화면 전체 */
+    R.classList.remove("mob");
     var cs = getComputedStyle(a);
     R.style.top = cs.paddingTop; R.style.left = cs.paddingLeft; R.style.right = cs.paddingRight; R.style.bottom = cs.paddingBottom;
     requestAnimationFrame(function () { var w = q(".aiw", R); if (w) R.style.setProperty("--aiH", w.clientHeight + "px"); });   // 오른쪽 목록은 화면 높이 안에서만 (따로 스크롤 · 대화 스크롤을 늘리지 않음)
   }
   var PO = null;
-  function close() {
+  function onPop() { if (S.hs) { S.hs = 0; close(true); } }   /* 📱 휴대폰 뒤로 가기 = 닫기 */
+  function close(fromPop) {
     var R = S.el; if (!R) return; S.el = null;
+    window.removeEventListener("popstate", onPop); if (S.hs && fromPop !== true) { S.hs = 0; try { history.back(); } catch (eH) {} } S.hs = 0;
     D.removeEventListener("keydown", onKey, true); window.removeEventListener("resize", place); try { if (PO) PO.disconnect(); } catch (e) {}
     R.classList.remove("on"); setTimeout(function () { if (R.parentNode) R.parentNode.removeChild(R); }, 200);
     try { if (S.H && S.H.pcSync) S.H.pcSync(); } catch (e) {}
@@ -261,9 +271,9 @@
     var nw = E("button", "aib nw", "새 대화"); nw.type = "button"; nw.onclick = function () { if (S.busy) return; S.conv = []; S.at = ""; saveConv(); render(); var w1 = q(".aiw", R); if (w1) w1.scrollTop = 0; var ta1 = q("textarea", R); if (ta1) ta1.focus(); };
     var ow = E("button", "aib ow", "새 창으로 열기"); ow.type = "button"; ow.title = "NIA(니아)를 따로 엽니다 (설치한 NIA 앱이 있으면 앱으로 열립니다)";
     ow.onclick = function () { try { var na = D.createElement("a"); na.href = NIA_URL; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (e2) {} }, 0); } catch (e) {} };
-    var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = close; hd.appendChild(nw); hd.appendChild(ow); hd.appendChild(cx); R.appendChild(hd);
+    var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = function () { close(); }; hd.appendChild(nw); hd.appendChild(ow); hd.appendChild(cx); R.appendChild(hd);
     var w = E("div", "aiw"), g = E("div", "aig"), cv = E("div", "cv");
-    var ld = E("div", "ld"); var mn = ""; try { mn = typeof window.myName === "function" ? String(window.myName() || "").trim() : ""; } catch (eN) {} ld.appendChild(E("h2", null, (mn ? mn + " 님, " : "") + "궁금한 것을 물어보면 바로 찾아 드립니다")); ld.appendChild(E("p", null, "제조1-B 앱의 모든 화면(금일 · 명일 작업, 업로드, 장비 배정, 근무시간, 연차 현황, 입고 불출, 수입검사, 부적합, 재발방지 대책서, 통계, F.T 등)과 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리'처럼 편하게 물어도 됩니다. '엑셀로 만들어 줘', 'PPT로 만들어 줘'라고 하면 파일로도 바로 받습니다. 숫자는 앱 기록에서 직접 세고, 기록에 없는 값은 만들지 않습니다.")); cv.appendChild(ld);
+    var ld = E("div", "ld"); var mn = ""; try { mn = typeof window.myName === "function" ? String(window.myName() || "").trim() : ""; } catch (eN) {} ld.appendChild(E("h2", null, (mn ? mn + " 님, " : "") + "궁금한 것을 물어보면 바로 찾아 드립니다")); ld.appendChild(E("p", null, "제조1-B 앱의 모든 화면(금일 · 명일 작업, 업로드, 장비 배정, 근무시간, 연차 현황, 입고 불출, 수입검사, 부적합, 재발방지 대책서, 통계 등)과 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리'처럼 편하게 물어도 됩니다. '엑셀로 만들어 줘', 'PPT로 만들어 줘'라고 하면 파일로도 바로 받습니다. 숫자는 앱 기록에서 직접 세고, 기록에 없는 값은 만들지 않습니다.")); cv.appendChild(ld);
     cv.appendChild(E("div", "ms"));
     var ip = E("div", "ip"), bx = E("div", "bx"), ta = E("textarea"); ta.rows = 1; ta.maxLength = 500; ta.placeholder = "제조1-B 앱에 있는 것은 무엇이든 물어봅니다. Enter로 보내고 Shift+Enter로 줄을 바꿉니다."; ta.setAttribute("aria-label", "AI 비서에게 질문");
     var go = E("button", "go", "보내기"); go.type = "button"; go.disabled = true;
@@ -275,6 +285,7 @@
     g.appendChild(cv); var sd = E("aside", "sd"); sd.setAttribute("aria-label", "자주 묻는 질문"); g.appendChild(sd); w.appendChild(g); R.appendChild(w);
     R.appendChild(E("div", "nf"));
     D.body.appendChild(R); S.el = R; place();
+    if (isMob()) { try { history.pushState({ pcai: 1 }, ""); S.hs = 1; window.addEventListener("popstate", onPop); } catch (eP) {} }
     window.addEventListener("resize", place);
     try { PO = new MutationObserver(function () { requestAnimationFrame(place); }); PO.observe(D.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-pct"] }); } catch (e) {}
     render(); setTab(want); if (S.conv.length) scrollEnd(); else { var w0 = q(".aiw", R); if (w0) w0.scrollTop = 0; }   // 대화가 없으면 맨 위 (안내부터)
