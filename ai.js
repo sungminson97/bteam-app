@@ -71,7 +71,7 @@
     "#pcai .go[disabled]{opacity:.45;cursor:default}",
     "#pcai .go:focus-visible{outline:2px solid var(--pcink);outline-offset:2px}",
     "#pcai .ft{font-size:11.5px;color:var(--pcmute);margin-top:8px}",
-    "#pcai .sd{padding-top:6px;position:sticky;top:28px;align-self:start;max-height:calc(100% - 28px)}",
+    "#pcai .sd{padding:6px 6px 24px 0;position:sticky;top:28px;align-self:start;max-height:calc(var(--aiH,640px) - 56px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}",
     "#pcai .sd h3{margin:0 0 4px;font-size:12px;font-weight:700;color:var(--pcmute)}",
     "#pcai .sd ul{list-style:none;margin:0 0 22px;padding:0}",
     "#pcai .sd li{padding:0;margin:0;border:0;border-bottom:1px solid var(--pcline2);font-size:inherit;line-height:inherit}",
@@ -192,6 +192,7 @@
     var R = S.el, a = D.getElementById("app"); if (!R || !a) return;
     var cs = getComputedStyle(a);
     R.style.top = cs.paddingTop; R.style.left = cs.paddingLeft; R.style.right = cs.paddingRight; R.style.bottom = cs.paddingBottom;
+    requestAnimationFrame(function () { var w = q(".aiw", R); if (w) R.style.setProperty("--aiH", w.clientHeight + "px"); });   // 오른쪽 목록은 화면 높이 안에서만 (따로 스크롤 · 대화 스크롤을 늘리지 않음)
   }
   var PO = null;
   function close() {
@@ -233,12 +234,12 @@
       hd.appendChild(sg);
     }
     hd.appendChild(E("span")); hd.appendChild(E("i", "sp"));
-    var nw = E("button", "aib nw", "새 대화"); nw.type = "button"; nw.onclick = function () { if (S.busy) return; S.conv = []; S.at = ""; saveConv(); render(); var ta1 = q("textarea", R); if (ta1) ta1.focus(); };
+    var nw = E("button", "aib nw", "새 대화"); nw.type = "button"; nw.onclick = function () { if (S.busy) return; S.conv = []; S.at = ""; saveConv(); render(); var w1 = q(".aiw", R); if (w1) w1.scrollTop = 0; var ta1 = q("textarea", R); if (ta1) ta1.focus(); };
     var ow = E("button", "aib ow", "새 창으로 열기"); ow.type = "button"; ow.title = "NIA(니아)를 따로 엽니다 (설치한 NIA 앱이 있으면 앱으로 열립니다)";
     ow.onclick = function () { try { var na = D.createElement("a"); na.href = NIA_URL; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (e2) {} }, 0); } catch (e) {} };
     var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = close; hd.appendChild(nw); hd.appendChild(ow); hd.appendChild(cx); R.appendChild(hd);
     var w = E("div", "aiw"), g = E("div", "aig"), cv = E("div", "cv");
-    var ld = E("div", "ld"); ld.appendChild(E("h2", null, "무엇을 확인할까요?")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 자료와 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리', '10월에 출하한 EFEM'처럼 편하게 물어도 됩니다. 숫자는 앱 집계를 그대로 쓰고, AI는 정리만 합니다.")); cv.appendChild(ld);
+    var ld = E("div", "ld"); ld.appendChild(E("h2", null, "무엇을 확인할까요?")); ld.appendChild(E("p", null, "제조1-B 앱에 있는 장비 일정 · 장비 배정 · 부적합 자료와 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리', '10월에 출하한 EFEM'처럼 편하게 물어도 됩니다. 숫자는 앱 기록에서 직접 세고, 기록에 없는 값은 만들지 않습니다.")); cv.appendChild(ld);
     cv.appendChild(E("div", "ms"));
     var ip = E("div", "ip"), bx = E("div", "bx"), ta = E("textarea"); ta.rows = 1; ta.maxLength = 500; ta.placeholder = "장비 · 출하 · 배정 · 부적합 · 연차 · 연장근로를 물어봅니다. Enter로 보내고 Shift+Enter로 줄을 바꿉니다."; ta.setAttribute("aria-label", "AI 비서에게 질문");
     var go = E("button", "go", "보내기"); go.type = "button"; go.disabled = true;
@@ -252,7 +253,7 @@
     D.body.appendChild(R); S.el = R; place();
     window.addEventListener("resize", place);
     try { PO = new MutationObserver(function () { requestAnimationFrame(place); }); PO.observe(D.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-pct"] }); } catch (e) {}
-    render(); scrollEnd(); setTab(want);
+    render(); setTab(want); if (S.conv.length) scrollEnd(); else { var w0 = q(".aiw", R); if (w0) w0.scrollTop = 0; }   // 대화가 없으면 맨 위 (안내부터)
     requestAnimationFrame(function () { R.classList.add("on"); if (S.tab === "ai") try { ta.focus(); } catch (e) {} });
     D.addEventListener("keydown", onKey, true);
     try { var nv = q('.nv[data-k="ai"]', S.H.rail); qa(".nv", S.H.rail).forEach(function (b) { b.classList.toggle("on", b === nv); }); } catch (e) {}
