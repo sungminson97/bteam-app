@@ -58,6 +58,13 @@
     "#pcai .nx button:hover{color:var(--pcink);background:var(--pcsoft)}",
     "#pcai .nx button:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}",
     "#pcai .er{color:var(--pcbad);font-size:13.5px}",
+    "#pcai .fxb{display:flex;align-items:center;gap:8px;margin-top:12px}",
+    "#pcai .fxb button{all:unset;cursor:pointer;font-size:12.5px;font-weight:750;color:var(--pcacc);background:var(--pcaccS);border-radius:999px;padding:6px 14px}",
+    "#pcai .fxb button:hover{filter:brightness(1.1)}",
+    "#pcai .fxb button[disabled]{cursor:default;opacity:.6}",
+    "#pcai .fxb button.ok{color:var(--pcok);background:var(--pcokS)}",
+    "#pcai .fxb button:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}",
+    "#pcai .fxb small{font-size:12px;color:var(--pcmute)}",
     "#pcai .wt{display:none}",
     "#pcai .wt i{display:none}",
     "@keyframes aiB{50%{opacity:.25}}",
@@ -134,11 +141,26 @@
       t.appendChild(tb); tw.appendChild(t); box.appendChild(tw);
     }
     var ft = E("div", "ft2"); ft.appendChild(E("span", null, "근거 " + (a.src || "앱 자료") + (it.at ? " · " + it.at + " 기준" : ""))); if (it.sec) ft.appendChild(E("span", null, it.sec + "초")); box.appendChild(ft);
+    if (a.title || a.table || a.deck) {   // 2026-12-19 답을 엑셀 · PPT로 받기 (이 PC에서 바로 만듦)
+      var fx = E("div", "fxb");
+      [["xlsx", "엑셀로 받기"], ["pptx", "PPT로 받기"]].forEach(function (x) { var b = E("button", null, x[1]); b.type = "button"; b.dataset.k = x[0]; b.onclick = function () { mkFile(it, x[0], b); }; fx.appendChild(b); });
+      if (a.deck && a.deck.slides) fx.appendChild(E("small", null, "PPT " + (a.deck.slides.length + 1) + "장 구성"));
+      box.appendChild(fx);
+    }
     if (a.next && a.next.length) {
       var nx = E("div", "nx");
       a.next.slice(0, 2).forEach(function (t2) { var b = E("button", null, t2); b.type = "button"; b.onclick = function () { ask(t2); }; nx.appendChild(b); });
       box.appendChild(nx);
     }
+  }
+  var OUTL = null;
+  function mkFile(it, kind, btn) {   // 엑셀 · PPT 만들기 (ai_out.js와 도구는 처음 한 번만 받음)
+    var a = it.a || {}, i = S.conv.indexOf(it), q0 = i > 0 && S.conv[i - 1].q != null ? S.conv[i - 1].q : "", me = ""; try { me = typeof window.myName === "function" ? window.myName() : ""; } catch (e) {}
+    var bs = btn ? [btn] : qa(".fxb button", S.el).filter(function (b) { return b.dataset.k === kind; }), lab = kind === "xlsx" ? "엑셀" : "PPT";
+    bs.forEach(function (b) { b.disabled = true; b.textContent = lab + " 만드는 중"; });
+    if (!OUTL) OUTL = new Promise(function (res, rej) { var sc = D.createElement("script"); sc.src = "ai_out.js?v=" + encodeURIComponent(window.PCX_V || ""); sc.onload = function () { window.AIOUT ? res() : rej(new Error("x")); }; sc.onerror = function () { OUTL = null; rej(new Error("x")); }; D.head.appendChild(sc); });
+    var done = function (ok) { bs.forEach(function (b) { b.disabled = false; b.textContent = ok ? lab + " 다시 받기" : lab + "로 받기"; b.classList.toggle("ok", !!ok); }); };
+    return OUTL.then(function () { return window.AIOUT[kind](a, { q: q0, at: it.at, me: me }); }).then(function (fn) { done(true); try { if (window.toast) window.toast(lab + " 파일을 만들었습니다 · " + fn); } catch (e) {} }, function (e) { done(false); try { if (window.toast) window.toast(lab + " 파일을 만들지 못했습니다 · 새로고침한 뒤 다시 누릅니다", true); } catch (e2) {} console.error(e); });
   }
   function render() {
     var R = S.el; if (!R) return;
@@ -183,7 +205,8 @@
     var fin = function (it) { clearInterval(tick); S.busy = false; S.conv.push(it); saveConv(); render(); setBusyUI(); scrollEnd(); var ta = q("textarea", S.el); if (ta) ta.focus(); };
     window.call("aiAsk", [{ q: t, h: h }]).then(function (d) {
       if (!d || d.error) { fin({ err: (d && d.error) || "답을 받지 못했습니다." }); return; }
-      S.at = d.at || ""; fin({ a: d.a, at: d.at, steps: d.steps || [], sec: Math.round((Date.now() - t0) / 100) / 10 });
+      S.at = d.at || ""; var it0 = { a: d.a, at: d.at, steps: d.steps || [], sec: Math.round((Date.now() - t0) / 100) / 10 }; fin(it0);
+      var fk = d.a && d.a.file; if (fk === "xlsx" || fk === "both") mkFile(it0, "xlsx"); if (fk === "pptx" || fk === "both") setTimeout(function () { mkFile(it0, "pptx"); }, fk === "both" ? 600 : 0);   // 질문에서 파일을 말하면 답과 함께 바로 내려받음
     }, function (e) { fin({ err: "답을 받지 못했습니다. 네트워크를 확인한 뒤 다시 묻습니다." + (e && e.message ? " (" + String(e.message).slice(0, 60) + ")" : "") }); });
   }
   function setBusyUI() { var g = q(".go", S.el), ta = q("textarea", S.el); if (g) g.disabled = S.busy || !(ta && ta.value.trim()); }
@@ -240,7 +263,7 @@
     ow.onclick = function () { try { var na = D.createElement("a"); na.href = NIA_URL; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (e2) {} }, 0); } catch (e) {} };
     var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = close; hd.appendChild(nw); hd.appendChild(ow); hd.appendChild(cx); R.appendChild(hd);
     var w = E("div", "aiw"), g = E("div", "aig"), cv = E("div", "cv");
-    var ld = E("div", "ld"); var mn = ""; try { mn = typeof window.myName === "function" ? String(window.myName() || "").trim() : ""; } catch (eN) {} ld.appendChild(E("h2", null, (mn ? mn + " 님, " : "") + "궁금한 것을 물어보면 바로 찾아 드립니다")); ld.appendChild(E("p", null, "제조1-B 앱의 모든 화면(금일 · 명일 작업, 업로드, 장비 배정, 근무시간, 연차 현황, 입고 불출, 수입검사, 부적합, 재발방지 대책서, 통계, F.T 등)과 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리', '10월에 출하한 EFEM'처럼 편하게 물어도 됩니다. 숫자는 앱 기록에서 직접 세고, 기록에 없는 값은 만들지 않습니다.")); cv.appendChild(ld);
+    var ld = E("div", "ld"); var mn = ""; try { mn = typeof window.myName === "function" ? String(window.myName() || "").trim() : ""; } catch (eN) {} ld.appendChild(E("h2", null, (mn ? mn + " 님, " : "") + "궁금한 것을 물어보면 바로 찾아 드립니다")); ld.appendChild(E("p", null, "제조1-B 앱의 모든 화면(금일 · 명일 작업, 업로드, 장비 배정, 근무시간, 연차 현황, 입고 불출, 수입검사, 부적합, 재발방지 대책서, 통계, F.T 등)과 전자결재 연차 · 연장근로 기록으로 답합니다. 필요한 기록은 AI가 알아서 찾아 세기 때문에 '올해 연차 제일 많이 쓴 사람', '지난달 주말 근무 정리'처럼 편하게 물어도 됩니다. '엑셀로 만들어 줘', 'PPT로 만들어 줘'라고 하면 파일로도 바로 받습니다. 숫자는 앱 기록에서 직접 세고, 기록에 없는 값은 만들지 않습니다.")); cv.appendChild(ld);
     cv.appendChild(E("div", "ms"));
     var ip = E("div", "ip"), bx = E("div", "bx"), ta = E("textarea"); ta.rows = 1; ta.maxLength = 500; ta.placeholder = "제조1-B 앱에 있는 것은 무엇이든 물어봅니다. Enter로 보내고 Shift+Enter로 줄을 바꿉니다."; ta.setAttribute("aria-label", "AI 비서에게 질문");
     var go = E("button", "go", "보내기"); go.type = "button"; go.disabled = true;
