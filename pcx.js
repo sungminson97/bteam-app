@@ -107,6 +107,7 @@
     var e = sc(); if (!e) return; S.mode = m;
     e.classList.remove("ld", "lg", "out", "gone", "busy", "ok");
     e.classList.add(m); e.style.display = "";
+    if (m === "gone") { try { aiUpdOff(); } catch (eG) {} }   // 다 사라진 뒤에 바뀐 점 화면 정리
     H0.classList.toggle("pcauth", m === "lg"); H0.classList.toggle("pcscene", m !== "gone" && m !== "out");   // 사라지는 중부터 바로 스크롤 됨
   }
   setInterval(function () { var c = sq(".pcs-clk"); if (c) { var d = new Date(); c.textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); } }, 5000);
@@ -186,7 +187,7 @@
     up.appendChild(ol); var bar = E("div", "act"); bar.appendChild(btn); bar.appendChild(E("kbd", null, "Enter")); up.appendChild(bar);
     return true;
   }
-  function aiUpdOff() { var A = aiL(); if (!A) return; A.classList.remove("up"); try { sc().classList.remove("aiup"); } catch (eX) {} var up = q(".pa-up", A); if (up) up.innerHTML = ""; BT.aiSig = ""; }
+  function aiUpdOff(fade) { var A = aiL(); if (!A) return; if (fade) { var w0 = q(".pa-w", A); if (w0) { w0.style.animation = "none"; void w0.offsetWidth; w0.style.animation = ""; } } A.classList.remove("up"); try { sc().classList.remove("aiup"); } catch (eX) {} var up = q(".pa-up", A); if (up) up.innerHTML = ""; BT.aiSig = ""; }
   D.addEventListener("keydown", function () { if (BT.on && BT.doneAt) BT.skip = 1; }, true);
   D.addEventListener("pointerdown", function () { if (BT.on && BT.doneAt) BT.skip = 1; }, true);
   function bootDock() { var st = E("div", "pcs-steps"); BSTEP.forEach(function (t) { var x = E("span"); x.appendChild(E("i")); x.appendChild(D.createTextNode(t)); st.appendChild(x); }); dock(st); }
@@ -272,7 +273,7 @@
   }
   function nameStep(note, bad) {
     S.step = 1; S.pin = ""; coreSwap();
-    core("제조1-B", "이름을 고릅니다", note || "휴대폰 앱에서 개인 PIN을 만든 팀원만 보입니다", bad);
+    core((function () { var h = new Date().getHours(); return h < 11 ? "좋은 아침입니다" : h < 17 ? "좋은 오후입니다" : "좋은 저녁입니다"; })(), "이름을 고릅니다", note || "휴대폰 앱에서 개인 PIN을 만든 팀원만 보입니다", bad);
     sq(".pcs-core .pv").innerHTML = ""; ticks(0); ring(0);
     if (!S.names) { try { var cn = JSON.parse(localStorage.getItem("pcNames") || "null"); if (cn && cn.length) S.names = senSort(cn); } catch (eC) {} }   // 지난번 명단으로 바로 보여 주고 뒤에서 새로 확인
     if (S.names) { drawNames(); loadNames(); } else { dock(nameSkel()); loadNames(); }
@@ -1850,7 +1851,9 @@
     setTimeout(function () { try { b.focus(); } catch (eF) {} }, 60);
     var gone = false, tm = setTimeout(fin, 25000);
     function key(ev) { if (ev.key === "Enter") { ev.preventDefault(); fin(); } }
-    function fin() { if (gone) return; gone = true; clearTimeout(tm); D.removeEventListener("keydown", key, true); S.hold = false; aiUpdOff(); next(); }
+    function fin() { if (gone) return; gone = true; clearTimeout(tm); D.removeEventListener("keydown", key, true); S.hold = false;
+      if (!(BT.ready || next === bootOut)) aiUpdOff(true);   // 2026-12-19 다 받아 둔 상태면 바뀐 점 화면 그대로 사라짐 (로딩 화면이 한 번 번쩍였다 사라지던 '따닥' 없앰)
+      next(); }
     b.onclick = fin; D.addEventListener("keydown", key, true);
   }
   function upCard(nv, notes) {

@@ -4275,7 +4275,7 @@ html.pcx[data-pct="light"]:not(.rpt):not(.rpb) #pcrail .nv:hover{background:rgba
 #pcs.ld .pcs-ai .pa-up .act{pointer-events:auto}
 #pcs.lg .pcs-stage,#pcs.lg .pcs-dock{z-index:1}
 #pcs.lg .pcs-wf,#pcs.lg .pcs-ring{display:none}
-#pcs.lg .pcs-stage{place-items:start;padding:20vh 10vw 0 11vw}
+#pcs.lg .pcs-stage{flex:1;display:flex;align-items:flex-end;justify-content:flex-start;padding:0 10vw 0 11vw}
 #pcs.lg .pcs-wafer{width:auto;height:auto;animation:paIn .7s cubic-bezier(.2,.7,.2,1) both;transform:none!important;opacity:1!important}
 #pcs.lg .pcs-core{position:static;transform:none;width:auto;height:auto;background:none;border-radius:0;align-items:flex-start;text-align:left;gap:14px;padding:0}
 #pcs.lg .pcs-core .k{font-size:15px;font-weight:700;color:#9AA6BA}
@@ -4286,7 +4286,7 @@ html.pcx[data-pct="light"]:not(.rpt):not(.rpb) #pcrail .nv:hover{background:rgba
 #pcs.lg .pcs-core .pv i.f{border-color:rgba(124,132,255,.7);background:rgba(79,140,255,.14)}
 #pcs.lg .pcs-core .pv i.c{border-color:transparent;background:linear-gradient(rgba(18,28,47,.95),rgba(18,28,47,.95)) padding-box,linear-gradient(135deg,#4F8CFF,#9B7BFF) border-box;border:1.5px solid transparent;box-shadow:0 0 0 5px rgba(124,132,255,.14)}
 #pcs.lg .pcs-who{border-color:#2A3A58;background:rgba(18,28,47,.7)}
-#pcs.lg .pcs-dock{justify-content:flex-start;padding:28px 10vw 0 11vw;min-height:150px}
+#pcs.lg .pcs-dock{flex:1;justify-content:flex-start;align-items:flex-start;padding:40px 10vw 0 11vw;min-height:0}
 #pcs.lg .pcs-names{grid-template-columns:repeat(5,136px);gap:10px}
 #pcs.lg .pcs-names button{background:rgba(18,28,47,.78);border-color:#22304A;border-radius:14px}
 #pcs.lg .pcs-names button:hover{border-color:#4F8CFF;background:rgba(30,44,72,.95)}
@@ -4296,5 +4296,7 @@ html.pcx[data-pct="light"]:not(.rpt):not(.rpb) #pcrail .nv:hover{background:rgba
 #pcs.lg .pcs-keys{gap:10px}
 #pcs.lg .pcs-keys button{background:rgba(18,28,47,.78);border-color:#22304A;border-radius:14px}
 #pcs.lg .pcs-keys button:hover{border-color:#4F8CFF;background:rgba(30,44,72,.95)}
-#pcs.lg .pcs-stage{flex:none}
-#pcs.lg .pcs-dock{padding-top:44px}
+#pcs.lg .pcs-nw{align-items:flex-start;gap:18px}
+#pcs.lg .pcs-vip{padding:4px 0;color:#66748C}
+#pcs.lg .pcs-vip:hover{background:none;color:#EEF2F8}
+#pcs.lg .pcs-ft{position:relative;z-index:1}
