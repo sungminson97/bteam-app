@@ -169,6 +169,10 @@
       nx0.appendChild(rb); box.appendChild(nx0); return;
     }
     var a = it.a || {};
+    if (!a.table && /^\s*\|.*\|\s*$/m.test(String(a.text || ""))) {   // 글 속 | 표 | 는 표로 그림
+      var mR = [], mT = []; String(a.text).split(/\n/).forEach(function (ln) { var t0 = ln.trim(); if (/^\|.*\|$/.test(t0)) { if (!/^\|[\s:\-|]+\|$/.test(t0)) mR.push(t0.slice(1, -1).split("|").map(function (x) { return x.trim(); })); } else if (t0) mT.push(t0); });
+      if (mR.length > 1) a = Object.assign({}, a, { text: mT.join("\n"), table: { head: mR[0], rows: mR.slice(1) } });
+    }
     if (it.steps && it.steps.length) drawSteps(box, it.steps);
     if (a.title) { var h = E("div", "ttl"); inl(h, a.title); box.appendChild(h); }
     String(a.text || "").split(/\n+/).forEach(function (ln) { if (ln.trim()) { var p = E("p"); inl(p, ln.trim()); box.appendChild(p); } });
