@@ -98,7 +98,7 @@
     "#pcai.mob .pseg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--pcsoft)}#pcai.mob .pseg button{all:unset;flex:1;text-align:center;padding:7px 0;border-radius:8px;font-size:13px;font-weight:700;color:var(--pcsub);cursor:pointer}#pcai.mob .pseg button.on{background:var(--pcpane);color:var(--pcink);box-shadow:0 1px 3px rgba(0,0,0,.25)}",
     "#pcai .act{display:flex;align-items:center;gap:14px;margin:4px 0 6px;padding:12px 12px 12px 16px;border-radius:14px;border:1.5px solid transparent;background:linear-gradient(var(--pcpane),var(--pcpane)) padding-box,linear-gradient(100deg,#4F8CFF,#9B7BFF) border-box}#pcai .act .ai{flex:1;min-width:0}#pcai .act .ai b{display:block;font-size:13px;color:var(--pcsub);font-weight:700}#pcai .act .ai span{font-size:22px;font-weight:800;letter-spacing:-.02em}#pcai .act .ago{all:unset;cursor:pointer;background:linear-gradient(120deg,#4F8CFF,#8a6bff);color:#fff;font-weight:800;font-size:14px;padding:10px 20px;border-radius:999px;white-space:nowrap}#pcai .act .ago[disabled]{opacity:.55;cursor:default}#pcai .act .ago:focus-visible{outline:2px solid var(--pcink);outline-offset:2px}#pcai .as{font-size:12.5px;color:var(--pcsub);margin:0 0 8px;min-height:1px}",
     "#pcai .ld h2,#pcai .qq,#pcai .ttl{word-break:keep-all;overflow-wrap:anywhere}",
-    "#pcai.mob{z-index:2147483000;overflow:hidden;overscroll-behavior:none;transform:none!important;transition:opacity .18s}#pcai.mob .aiw{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#pcai.mob .aih{flex:none}",
+    "#pcai.mob.kb .ip{padding-bottom:8px}#pcai.mob.kb .nf{display:none}#pcai.mob{z-index:2147483000;overflow:hidden;overscroll-behavior:none;transform:none!important;transition:opacity .18s}#pcai.mob .aiw{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#pcai.mob .aih{flex:none}",
     "#pcai.mob .ip{padding:10px 0 calc(12px + env(safe-area-inset-bottom))}#pcai.mob .nf{padding-bottom:env(safe-area-inset-bottom)}#pcai.mob textarea{font-size:16px}"
   ].join("\n");
 
@@ -255,7 +255,8 @@
     var R = S.el, a = D.getElementById("app"); if (!R || !a) return;
     if (isMob()) {   /* 📱 휴대폰은 화면 전체 · 키보드가 올라오면 보이는 칸(visualViewport)에 맞춰 줄여서 위 줄 · 대화가 안 사라지게 */
       R.classList.add("mob"); R.style.left = R.style.right = "";
-      var vv = window.visualViewport, kb = !!(vv && window.innerHeight - vv.height > 120);   // 키보드가 올라와 있을 때만 보이는 칸에 맞춤 · 아니면 화면 전체
+      var vv = window.visualViewport; if (vv) S.fullH = Math.max(S.fullH || 0, vv.height, D.documentElement.clientHeight || 0); var kb = !!(vv && S.fullH - vv.height > 120);   /* 아이폰은 키보드가 올라오면 innerHeight도 같이 줄어서, 열린 뒤 가장 컸던 높이(S.fullH)와 비교 */   // 키보드가 올라와 있을 때만 보이는 칸에 맞춤 · 아니면 화면 전체
+      R.classList.toggle("kb", kb);
       if (kb) { R.style.top = Math.max(0, vv.offsetTop) + "px"; R.style.height = vv.height + "px"; R.style.bottom = "auto"; }
       else { R.style.top = "0px"; R.style.bottom = "0px"; R.style.height = ""; if (S.lockCss != null && window.scrollY) try { window.scrollTo(0, 0); } catch (eS) {} }
       return;
@@ -269,7 +270,7 @@
   function onPop() { if (S.hs) { S.hs = 0; close(true); } }   /* 📱 휴대폰 뒤로 가기 = 닫기 */
   function close(fromPop) {
     var R = S.el; if (!R) return; S.el = null;
-    window.removeEventListener("popstate", onPop); if (S.lockCss != null) { try { D.body.setAttribute("style", S.lockCss); if (!S.lockCss) D.body.removeAttribute("style"); window.scrollTo(0, S.lockY || 0); } catch (eL) {} S.lockCss = null; } if (S.vvf && window.visualViewport) { window.visualViewport.removeEventListener("resize", S.vvf); window.visualViewport.removeEventListener("scroll", S.vvf); S.vvf = null; } if (S.hs && fromPop !== true) { S.hs = 0; try { history.back(); } catch (eH) {} } S.hs = 0;
+    window.removeEventListener("popstate", onPop); S.fullH = 0; if (S.lockCss != null) { try { D.body.setAttribute("style", S.lockCss); if (!S.lockCss) D.body.removeAttribute("style"); window.scrollTo(0, S.lockY || 0); } catch (eL) {} S.lockCss = null; } if (S.vvf && window.visualViewport) { window.visualViewport.removeEventListener("resize", S.vvf); window.visualViewport.removeEventListener("scroll", S.vvf); S.vvf = null; } if (S.hs && fromPop !== true) { S.hs = 0; try { history.back(); } catch (eH) {} } S.hs = 0;
     D.removeEventListener("keydown", onKey, true); window.removeEventListener("resize", place); try { if (PO) PO.disconnect(); } catch (e) {}
     R.classList.remove("on"); setTimeout(function () { if (R.parentNode) R.parentNode.removeChild(R); }, 200);
     try { if (S.H && S.H.pcSync) S.H.pcSync(); } catch (e) {}
