@@ -68,6 +68,15 @@
     "#pcai .wt{display:none}",
     "#pcai .wt i{display:none}",
     "@keyframes aiB{50%{opacity:.25}}",
+    /* 2026-12-20 AI 비서를 열 때 위에서부터 부드럽게 (인사말 → 설명 → 입력 칸 · 오른쪽 목록 차례로) · 윈도우 애니메이션을 꺼도 보이게 */
+    "@keyframes aiUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
+    "@keyframes aiFd{from{opacity:0}to{opacity:1}}",
+    "#pcai.in .ld h2{animation:aiUp .6s cubic-bezier(.2,.7,.2,1) both,aiHue 9s ease-in-out .6s infinite alternate}",
+    "#pcai.in .ld p{animation:aiUp .6s cubic-bezier(.2,.7,.2,1) .12s both}",
+    "#pcai.in2 .ms>.tn{animation:aiFd .45s ease both}",
+    "#pcai.in .ip{animation:aiUp .6s cubic-bezier(.2,.7,.2,1) .22s both}",
+    "#pcai.in .sd>*{animation:aiUp .55s cubic-bezier(.2,.7,.2,1) both}",
+    "#pcai.in .sd>*:nth-child(1){animation-delay:.18s}#pcai.in .sd>*:nth-child(2){animation-delay:.18s}#pcai.in .sd>*:nth-child(3){animation-delay:.24s}#pcai.in .sd>*:nth-child(4){animation-delay:.24s}#pcai.in .sd>*:nth-child(5){animation-delay:.3s}#pcai.in .sd>*:nth-child(6){animation-delay:.3s}#pcai.in .sd>*:nth-child(7){animation-delay:.36s}#pcai.in .sd>*:nth-child(8){animation-delay:.36s}#pcai.in .sd>*:nth-child(n+9){animation-delay:.42s}",
     "@media (prefers-reduced-motion:reduce){#pcai,#pcai .wt i{transition:none;animation:none}}",
     "html.pctmin #pcai .ip{padding-bottom:22px}",
     "#pcai .ip{position:sticky;bottom:0;padding:12px 0 84px;background:linear-gradient(180deg,transparent,var(--pcbg) 30%)}",
@@ -285,11 +294,13 @@
   }
   function onKey(e) { if (e.key === "Escape" && S.el && !D.querySelector("#pcotm,#pccfm,#pceqm")) { e.stopPropagation(); close(); } }
   var NIA_URL = "https://nia.ninebell-vendor.pages.dev/Ai_Sheet";
+  function entr() { var R = S.el; if (!R) return; R.classList.remove("in", "in2"); void R.offsetWidth; R.classList.add("in", "in2"); clearTimeout(S.inT); S.inT = setTimeout(function () { if (S.el) S.el.classList.remove("in2"); }, 1200); }   // 여는 효과 (대화 줄 효과는 끝나면 지워서 답이 올 때 다시 깜빡이지 않게)
   function setTab(t) {
     var R = S.el; if (!R) return;
     if (!S.ok) t = "nia";
     S.tab = t; try { sessionStorage.setItem("aiTab", t); } catch (e) {}
     var ai = t === "ai", w = q(".aiw", R), nf = q(".nf", R);
+    if (ai) entr();
     w.style.display = ai ? "" : "none"; nf.style.display = ai ? "none" : "block";
     qa(".aih .pseg button", R).forEach(function (b) { b.classList.toggle("on", b.dataset.t === t); b.setAttribute("aria-pressed", b.dataset.t === t ? "true" : "false"); });
     var st = q(".aih span", R); if (st) st.style.display = ai ? "" : "none";
@@ -317,7 +328,7 @@
       hd.appendChild(sg);
     }
     hd.appendChild(E("span")); hd.appendChild(E("i", "sp"));
-    var nw = E("button", "aib nw", "새 대화"); nw.type = "button"; nw.onclick = function () { if (S.busy) return; S.conv = []; S.at = ""; saveConv(); render(); var w1 = q(".aiw", R); if (w1) w1.scrollTop = 0; var ta1 = q("textarea", R); if (ta1) ta1.focus(); };
+    var nw = E("button", "aib nw", "새 대화"); nw.type = "button"; nw.onclick = function () { if (S.busy) return; S.conv = []; S.at = ""; saveConv(); render(); entr(); var w1 = q(".aiw", R); if (w1) w1.scrollTop = 0; var ta1 = q("textarea", R); if (ta1) ta1.focus(); };
     var ow = E("button", "aib ow", "새 창으로 열기"); ow.type = "button"; ow.title = "NIA(니아)를 따로 엽니다 (설치한 NIA 앱이 있으면 앱으로 열립니다)";
     ow.onclick = function () { try { var na = D.createElement("a"); na.href = NIA_URL; na.target = "_blank"; na.rel = "noopener"; na.style.display = "none"; D.body.appendChild(na); na.click(); setTimeout(function () { try { na.remove(); } catch (e2) {} }, 0); } catch (e) {} };
     var cx = E("button", "aib", "닫기"); cx.type = "button"; cx.onclick = function () { close(); }; hd.appendChild(nw); hd.appendChild(ow); hd.appendChild(cx); R.appendChild(hd);
