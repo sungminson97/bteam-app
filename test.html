@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-20-7";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-20-8";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -3655,7 +3655,7 @@ body.kb #totop{display:none}
 .zm2 .ng{color:var(--warn)}
 .zcnt{font-size:13px;font-weight:900;padding:0 4px}
 .zng{font-size:13px;font-weight:700;line-height:1.45;word-break:break-all;color:var(--text)}.zng.a{color:var(--sub);font-weight:600}
-#insp .ie.ngent{margin:12px 0 2px}#insp .ie.ngent.on{border-left:4px solid var(--warn)}
+#insp .inote{margin:0 0 12px;padding:10px 12px;border-left:3px solid #cc7620;background:rgba(204,118,32,.1);color:var(--text);font-size:13px;line-height:1.5;word-break:keep-all;border-radius:0 8px 8px 0}#insp .ie.ngent{margin:12px 0 2px}#insp .ie.ngent.on{border-left:4px solid var(--warn)}
 #insp .ir.zi.tap{cursor:pointer}
 #insp .lfbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 4px 10px}#insp .lfbar b{font-size:14px;font-weight:900}#insp .lfbar button{height:32px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:13px;font-weight:800}#insp .zil.ngw{margin-bottom:12px}
 
@@ -7918,6 +7918,7 @@ function renderInsp() {
   if (!d) { box.appendChild(el("div", "msg", "불러오는 중…")); return; }
   if (d.error) { var w = el("div", "warn", d.error); w.style.whiteSpace = "pre-line"; box.appendChild(w); return; }
   $("upd").textContent = updTxt(d, "insp");
+  if (d.notice) box.appendChild(el("div", "inote", d.notice));   // 📅 2026-12-20 올해 수입검사 자료가 아직 없을 때
   if (IN.eq) { inspDetail(box); return; }
   if (IN.ngv) { inspNgView(box); return; }   // 🔴 NG 이력
   // 🏭 사업장 (전체 · 성남 · 동탄) — 서버가 사업장별 숫자(ss)를 줄 때만 · 폰에 기억
@@ -15071,7 +15072,7 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-20-7";
+var APP_VER = "2026-12-20-8";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [

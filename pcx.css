@@ -4549,3 +4549,5 @@ html.pcx #toast{z-index:200}
 #insp .xrs>table th:nth-child(1){width:34px}#insp .xrs>table th:nth-child(2){width:50px}#insp .xrs>table th:nth-child(3){width:24%}#insp .xrs>table th:nth-child(5){width:40px}#insp .xrs>table th:nth-child(6){width:82px}#insp .xrs>table th:nth-child(7){width:88px}#insp .xrs>table th:nth-child(8){width:56px}
 #insp .xrs>table td.pn{overflow:hidden;text-overflow:ellipsis}
 #insp .xrs>table td{word-break:keep-all;overflow-wrap:anywhere}
+
+html.pcx .xnote3{margin:0 0 14px;padding:10px 14px;border-left:3px solid #cc7620;background:rgba(204,118,32,.08);color:var(--pcink,inherit);font-size:13px;line-height:1.55;border-radius:0 8px 8px 0}

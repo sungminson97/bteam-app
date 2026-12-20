@@ -5095,6 +5095,7 @@
     if (!d) { g.appendChild(E("div", "pcempty", "수입검사 자료를 불러오는 중입니다")); return; }
     if (d.error) { g.appendChild(E("div", "warn", d.error)); return; }
     $("upd").textContent = updTxt(d, "insp");
+    if (d.notice) g.appendChild(E("div", "xnote3", d.notice));   // 📅 2026-12-20 올해 수입검사 자료가 아직 없을 때
     if (IN.ngv) { g.appendChild(inNg(d)); return; }
     var LV = inLV(d), q0 = inspKey(IN.q || "");
     (function () {   /* 🖥️ 2026-12-19 위 숫자 한 줄 (오른쪽 칸과 겹치지 않게 · 오른쪽은 NG 조치 중 목록) */
