@@ -98,7 +98,7 @@
     "#pcai.mob .pseg{display:flex;gap:3px;padding:3px;border-radius:10px;background:var(--pcsoft)}#pcai.mob .pseg button{all:unset;flex:1;text-align:center;padding:7px 0;border-radius:8px;font-size:13px;font-weight:700;color:var(--pcsub);cursor:pointer}#pcai.mob .pseg button.on{background:var(--pcpane);color:var(--pcink);box-shadow:0 1px 3px rgba(0,0,0,.25)}",
     "#pcai .act{display:flex;align-items:center;gap:14px;margin:4px 0 6px;padding:12px 12px 12px 16px;border-radius:14px;border:1.5px solid transparent;background:linear-gradient(var(--pcpane),var(--pcpane)) padding-box,linear-gradient(100deg,#4F8CFF,#9B7BFF) border-box}#pcai .act .ai{flex:1;min-width:0}#pcai .act .ai b{display:block;font-size:13px;color:var(--pcsub);font-weight:700}#pcai .act .ai span{font-size:22px;font-weight:800;letter-spacing:-.02em}#pcai .act .ago{all:unset;cursor:pointer;background:linear-gradient(120deg,#4F8CFF,#8a6bff);color:#fff;font-weight:800;font-size:14px;padding:10px 20px;border-radius:999px;white-space:nowrap}#pcai .act .ago[disabled]{opacity:.55;cursor:default}#pcai .act .ago:focus-visible{outline:2px solid var(--pcink);outline-offset:2px}#pcai .as{font-size:12.5px;color:var(--pcsub);margin:0 0 8px;min-height:1px}",
     "#pcai .ld h2,#pcai .qq,#pcai .ttl{word-break:keep-all;overflow-wrap:anywhere}",
-    "#pcai.mob{z-index:2147483000}",
+    "#pcai.mob{z-index:2147483000;overflow:hidden;overscroll-behavior:none;transform:none!important;transition:opacity .18s}#pcai.mob .aiw{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}#pcai.mob .aih{flex:none}",
     "#pcai.mob .ip{padding:10px 0 calc(12px + env(safe-area-inset-bottom))}#pcai.mob .nf{padding-bottom:env(safe-area-inset-bottom)}#pcai.mob textarea{font-size:16px}"
   ].join("\n");
 
@@ -107,7 +107,7 @@
     ["품질", ["부적합 미처리가 많은 장비", "출하 전인데 부적합 남은 장비"]],
     ["팀", ["오늘 · 내일 연차", "사람별 남은 연차", "이번 주 52시간 가까운 사람", "이번 달 평일 연장 · 주말 근무 정리"]],
     ["나", ["내 담당 장비 일정", "내 남은 연차"]]];
-  var SK = "aiConv", RK = "aiRecent";
+  var SK = "aiConv2", RK = "aiRecent";   // 2026-12-20 aiConv2: 팀원을 못 알아보던 때의 대화는 새로 시작
   var S = { conv: [], busy: false, at: "", el: null, H: null };
   try { S.conv = JSON.parse(sessionStorage.getItem(SK) || "[]") || []; } catch (e) { S.conv = []; }
   function saveConv() { try { sessionStorage.setItem(SK, JSON.stringify(S.conv.slice(-30))); } catch (e) {} }
@@ -255,8 +255,9 @@
     var R = S.el, a = D.getElementById("app"); if (!R || !a) return;
     if (isMob()) {   /* 📱 휴대폰은 화면 전체 · 키보드가 올라오면 보이는 칸(visualViewport)에 맞춰 줄여서 위 줄 · 대화가 안 사라지게 */
       R.classList.add("mob"); R.style.left = R.style.right = "";
-      var vv = window.visualViewport;
-      if (vv) { R.style.top = vv.offsetTop + "px"; R.style.height = vv.height + "px"; R.style.bottom = "auto"; } else { R.style.top = R.style.bottom = ""; R.style.height = ""; }
+      var vv = window.visualViewport, kb = !!(vv && window.innerHeight - vv.height > 120);   // 키보드가 올라와 있을 때만 보이는 칸에 맞춤 · 아니면 화면 전체
+      if (kb) { R.style.top = Math.max(0, vv.offsetTop) + "px"; R.style.height = vv.height + "px"; R.style.bottom = "auto"; }
+      else { R.style.top = "0px"; R.style.bottom = "0px"; R.style.height = ""; if (S.lockCss != null && window.scrollY) try { window.scrollTo(0, 0); } catch (eS) {} }
       return;
     }
     R.classList.remove("mob");
@@ -268,7 +269,7 @@
   function onPop() { if (S.hs) { S.hs = 0; close(true); } }   /* 📱 휴대폰 뒤로 가기 = 닫기 */
   function close(fromPop) {
     var R = S.el; if (!R) return; S.el = null;
-    window.removeEventListener("popstate", onPop); if (S.vvf && window.visualViewport) { window.visualViewport.removeEventListener("resize", S.vvf); window.visualViewport.removeEventListener("scroll", S.vvf); S.vvf = null; } if (S.hs && fromPop !== true) { S.hs = 0; try { history.back(); } catch (eH) {} } S.hs = 0;
+    window.removeEventListener("popstate", onPop); if (S.lockCss != null) { try { D.body.setAttribute("style", S.lockCss); if (!S.lockCss) D.body.removeAttribute("style"); window.scrollTo(0, S.lockY || 0); } catch (eL) {} S.lockCss = null; } if (S.vvf && window.visualViewport) { window.visualViewport.removeEventListener("resize", S.vvf); window.visualViewport.removeEventListener("scroll", S.vvf); S.vvf = null; } if (S.hs && fromPop !== true) { S.hs = 0; try { history.back(); } catch (eH) {} } S.hs = 0;
     D.removeEventListener("keydown", onKey, true); window.removeEventListener("resize", place); try { if (PO) PO.disconnect(); } catch (e) {}
     R.classList.remove("on"); setTimeout(function () { if (R.parentNode) R.parentNode.removeChild(R); }, 200);
     try { if (S.H && S.H.pcSync) S.H.pcSync(); } catch (e) {}
@@ -296,11 +297,12 @@
   function open(H) {
     H = H || {}; S.H = H.rail ? H : S.H; S.ok = H.ok !== false;
     var want = H.tab || (function () { try { return sessionStorage.getItem("aiTab"); } catch (e) { return ""; } })() || "ai";
+    if (isMob()) { want = "ai"; H.tab = "ai"; }   /* 📱 휴대폰은 NIA 탭 없이 AI 비서만 (2026-12-20) */
     if (!D.getElementById("pcaicss")) { var st = E("style"); st.id = "pcaicss"; st.textContent = CSS; D.head.appendChild(st); }
     if (S.el) { setTab(H.tab || S.tab || want); return; }
     var R = E("section"); R.id = "pcai"; R.setAttribute("aria-label", "AI 비서");
     var hd = E("div", "aih"); hd.appendChild(E("b", null, S.ok ? "AI 비서" : "NIA(니아)"));
-    if (S.ok) {
+    if (S.ok && !isMob()) {
       var sg = E("div", "pseg"); sg.setAttribute("role", "group"); sg.setAttribute("aria-label", "AI 비서 화면");
       [["ai", "AI 비서"], ["nia", "NIA(니아)"]].forEach(function (x) { var b = E("button", null, x[1]); b.type = "button"; b.dataset.t = x[0]; b.onclick = function () { setTab(x[0]); }; sg.appendChild(b); });
       hd.appendChild(sg);
@@ -325,6 +327,11 @@
     D.body.appendChild(R); S.el = R; place();
     if (isMob()) ta.placeholder = "무엇이든 물어봅니다";
     if (isMob()) { try { history.pushState({ pcai: 1 }, ""); S.hs = 1; window.addEventListener("popstate", onPop); } catch (eP) {} }
+    if (isMob()) {   /* 📱 뒤 화면이 같이 밀리지 않게 잠금 (닫으면 보던 위치로 돌아감) */
+      var b0 = D.body; S.lockY = window.scrollY || 0; S.lockCss = b0.getAttribute("style") || "";
+      b0.style.position = "fixed"; b0.style.top = (-S.lockY) + "px"; b0.style.left = "0"; b0.style.right = "0"; b0.style.overflow = "hidden"; b0.style.width = "100%";
+      S.fo = function () { setTimeout(function () { if (S.el) place(); }, 250); }; R.addEventListener("focusout", S.fo);
+    }
     if (isMob() && window.visualViewport) { S.vvf = function () { place(); var w2 = q(".aiw", R); if (w2 && D.activeElement && D.activeElement.tagName === "TEXTAREA") w2.scrollTop = w2.scrollHeight; }; window.visualViewport.addEventListener("resize", S.vvf); window.visualViewport.addEventListener("scroll", S.vvf); }
     window.addEventListener("resize", place);
     try { PO = new MutationObserver(function () { requestAnimationFrame(place); }); PO.observe(D.documentElement, { attributes: true, attributeFilter: ["class", "style", "data-pct"] }); } catch (e) {}
