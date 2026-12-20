@@ -255,10 +255,13 @@
     var R = S.el, a = D.getElementById("app"); if (!R || !a) return;
     if (isMob()) {   /* 📱 휴대폰은 화면 전체 · 키보드가 올라오면 보이는 칸(visualViewport)에 맞춰 줄여서 위 줄 · 대화가 안 사라지게 */
       R.classList.add("mob"); R.style.left = R.style.right = "";
-      var vv = window.visualViewport; if (vv) S.fullH = Math.max(S.fullH || 0, vv.height, D.documentElement.clientHeight || 0); var kb = !!(vv && S.fullH - vv.height > 120);   /* 아이폰은 키보드가 올라오면 innerHeight도 같이 줄어서, 열린 뒤 가장 컸던 높이(S.fullH)와 비교 */   // 키보드가 올라와 있을 때만 보이는 칸에 맞춤 · 아니면 화면 전체
+      /* 2026-12-20 아이폰: 화면 전체(뒤 화면이 비치지 않게)를 덮은 채로, 키보드 높이만큼 아래 여백을 줘서 입력칸이 키보드 바로 위에 오게 함
+       *  (화면 높이를 줄이는 방식은 키보드 위 막대 · 애니메이션 때문에 틈이 생겨 뒤 화면이 보였음) */
+      R.style.top = "0px"; R.style.bottom = "0px"; R.style.height = "";
+      var vv = window.visualViewport, lh = R.clientHeight || window.innerHeight, kbH = vv ? Math.max(0, Math.round(lh - vv.offsetTop - vv.height)) : 0, kb = kbH > 120;
       R.classList.toggle("kb", kb);
-      if (kb) { R.style.top = Math.max(0, vv.offsetTop) + "px"; R.style.height = vv.height + "px"; R.style.bottom = "auto"; }
-      else { R.style.top = "0px"; R.style.bottom = "0px"; R.style.height = ""; if (S.lockCss != null && window.scrollY) try { window.scrollTo(0, 0); } catch (eS) {} }
+      R.style.paddingBottom = kb ? kbH + "px" : "";
+      R.style.paddingTop = kb && vv.offsetTop > 0 ? "calc(env(safe-area-inset-top) + " + Math.round(vv.offsetTop) + "px)" : "";
       return;
     }
     R.classList.remove("mob");
@@ -270,7 +273,7 @@
   function onPop() { if (S.hs) { S.hs = 0; close(true); } }   /* 📱 휴대폰 뒤로 가기 = 닫기 */
   function close(fromPop) {
     var R = S.el; if (!R) return; S.el = null;
-    window.removeEventListener("popstate", onPop); S.fullH = 0; if (S.lockCss != null) { try { D.body.setAttribute("style", S.lockCss); if (!S.lockCss) D.body.removeAttribute("style"); window.scrollTo(0, S.lockY || 0); } catch (eL) {} S.lockCss = null; } if (S.vvf && window.visualViewport) { window.visualViewport.removeEventListener("resize", S.vvf); window.visualViewport.removeEventListener("scroll", S.vvf); S.vvf = null; } if (S.hs && fromPop !== true) { S.hs = 0; try { history.back(); } catch (eH) {} } S.hs = 0;
+    window.removeEventListener("popstate", onPop); if (S.lockCss != null) { try { D.body.setAttribute("style", S.lockCss); if (!S.lockCss) D.body.removeAttribute("style"); window.scrollTo(0, S.lockY || 0); } catch (eL) {} S.lockCss = null; } if (S.vvf && window.visualViewport) { window.visualViewport.removeEventListener("resize", S.vvf); window.visualViewport.removeEventListener("scroll", S.vvf); S.vvf = null; } if (S.hs && fromPop !== true) { S.hs = 0; try { history.back(); } catch (eH) {} } S.hs = 0;
     D.removeEventListener("keydown", onKey, true); window.removeEventListener("resize", place); try { if (PO) PO.disconnect(); } catch (e) {}
     R.classList.remove("on"); setTimeout(function () { if (R.parentNode) R.parentNode.removeChild(R); }, 200);
     try { if (S.H && S.H.pcSync) S.H.pcSync(); } catch (e) {}
@@ -332,6 +335,10 @@
       var b0 = D.body; S.lockY = window.scrollY || 0; S.lockCss = b0.getAttribute("style") || "";
       b0.style.position = "fixed"; b0.style.top = (-S.lockY) + "px"; b0.style.left = "0"; b0.style.right = "0"; b0.style.overflow = "hidden"; b0.style.width = "100%";
       S.fo = function () { setTimeout(function () { if (S.el) place(); }, 250); }; R.addEventListener("focusout", S.fo);
+      R.addEventListener("touchmove", function (ev) {   /* 대화 칸 밖을 끌면 뒤 화면이 끌려가지 않게 (아이폰 키보드 상태 포함) */
+        var w = q(".aiw", R), t = ev.target;
+        if (!w || !w.contains(t) || w.scrollHeight <= w.clientHeight + 1) { if (!(t && t.tagName === "TEXTAREA" && t.scrollHeight > t.clientHeight)) ev.preventDefault(); }
+      }, { passive: false });
     }
     if (isMob() && window.visualViewport) { S.vvf = function () { place(); var w2 = q(".aiw", R); if (w2 && D.activeElement && D.activeElement.tagName === "TEXTAREA") w2.scrollTop = w2.scrollHeight; }; window.visualViewport.addEventListener("resize", S.vvf); window.visualViewport.addEventListener("scroll", S.vvf); }
     window.addEventListener("resize", place);
