@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-20-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-20-5";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -15071,10 +15071,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-20-4";
+var APP_VER = "2026-12-20-5";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-20-5", ["앱을 켜 둔 채로도 새 버전이 나오면 1분 안에 알아서 업데이트 화면이 뜹니다 · 껐다 켤 필요가 없습니다"]],
   ["2026-12-20-4", ["아이폰에서 키보드를 올린 채 화면을 끌어도 AI 비서 뒤로 앱 화면이 비치거나 같이 밀리지 않습니다"]],
   ["2026-12-20-3", ["아이폰에서 키보드가 올라오면 AI 비서 입력칸이 키보드 바로 위에 보입니다"]],
   ["2026-12-20-2", ["휴대폰 AI 비서가 화면 전체로 열리고, 뒤 화면이 같이 밀리거나 아래로 비쳐 보이지 않습니다 · 대화만 위아래로 넘어가고 닫으면 보던 자리로 돌아갑니다", "휴대폰 AI 비서는 NIA 탭 없이 AI 비서만 보입니다"]],
@@ -15633,6 +15634,7 @@ function verLabel(v) { return "v" + String(v).slice(5).replace("-", "."); }
 function showUpdate(nv, notes) {
   if (window.PCX) { if (window.pcUpdCard) window.pcUpdCard(nv, notes); else window.PCX_UPD = [nv, notes]; return; }   // 💻 PC: 오른쪽 아래 안내 + [지금 업데이트] · 5분 뒤 자동 (pcx.js)
   if (UPD.shown) return;
+  try { if (window.AIP && window.AIP.isOpen()) window.AIP.close(); } catch (eAI) {}   // 📱 AI 비서가 열려 있으면 닫고 업데이트 화면을 보여 줌 (AI 화면이 맨 위라 가려지던 것)
   UPD.shown = true;
   $("upttl").textContent = window.REV_ON ? "새 버전으로\n바꾸고 있습니다" : "새 버전이 나왔습니다";
   $("upfrom").textContent = verLabel(APP_VER);
@@ -15990,6 +15992,17 @@ function hAutoRefresh() {
   });
 }
 setInterval(function () { idle(hAutoRefresh, "hauto"); }, 300000);   // 🚦 2026-11-12: 3분 → 5분 · 다른 요청 없을 때 (시트에서 고친 건 3분마다 변경 확인으로 바로 알려 줌)
+/* 🔄 2026-12-20 앱을 켜 둔 채로도 새 버전을 알아챔: 화면이 보이는 동안 1분마다 파일 머리(HEAD · 내용 없이 수정 표시만)만 확인
+ *  → 바뀌었을 때만 checkUpdate (본문 1.7MB는 그때만 받음) · 화면이 꺼져 있으면 안 함 · 글자 입력 · 저장 중이면 checkUpdate가 다음으로 미룸 */
+var UPW = { tag: "" };
+setInterval(function () {
+  if (document.hidden || UPD.busy || UPD.shown) return;
+  try { fetch(location.pathname + "?_h=" + Date.now(), { method: "HEAD", cache: "no-store" }).then(function (r) {
+    var tg = (r && r.ok) ? (r.headers.get("etag") || r.headers.get("last-modified") || "") : ""; if (!tg) return;
+    if (!UPW.tag) { UPW.tag = tg; return; }
+    if (tg !== UPW.tag) { UPW.tag = tg; UPD.last = 0; checkUpdate(); }
+  }).catch(function () {}); } catch (e) {}
+}, 60000);
 function onResume() { if (Date.now() - UPN.at > 1800000) upNag(); checkUpdate(); try { relCheck(); } catch (eR) {} refreshIfStale(); idle(chgCheck, "chg"); idle(hAutoRefresh, "hauto"); try { adminUI(); } catch (e) {} try { pushBar(); } catch (e2) {} }
 document.addEventListener("visibilitychange", function () { if (!document.hidden) onResume(); });
 window.addEventListener("pageshow", function (e) { if (e.persisted) onResume(); });
