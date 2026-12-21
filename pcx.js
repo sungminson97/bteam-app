@@ -1169,7 +1169,7 @@
     var hd = E("div", "sphd"), h1 = E("div"); hd.appendChild(h1); if (yb) { yb.className = "lpyr"; hd.appendChild(yb); } g.appendChild(hd);
     if (!d || d.error) { h1.appendChild(E("h1", null, LV.y + "년 연차")); g.appendChild(d ? E("div", "warn", d.error) : homeSkel()); box.appendChild(g); return; }
     var past = d !== d0, P = d.people || [], tr = 0, tu = 0, tpl = 0, tl = 0, tg0 = 0;
-    P.forEach(function (p) { tr += +p.remain || 0; tu += +p.used || 0; tpl += +p.planned || 0; tg0 += +p.gen || 0; if (!past && p.remain != null && p.remain <= 2) tl++; });
+    P.forEach(function (p) { var mm = p.m && !past ? p.m : null; tr += +p.remain || 0; tu += (+p.used || 0) + (mm ? +mm.used || 0 : 0); tpl += (+p.planned || 0) + (mm ? +mm.plan || 0 : 0); tg0 += +p.gen || 0; if (!past && p.remain != null && p.remain <= 2) tl++; });
     h1.appendChild(E("h1", null, past ? d.year + "년 연차" : "올해 연차")); h1.appendChild(E("p", null, P.length + "명 · " + (past ? "반차 0.5일 · 반반차 0.25일" : "2일 이하는 빨간색") + " · 행을 누르면 쓴 날짜"));
     if (d.warn) g.appendChild(E("div", "warn", d.warn));
     var gb = typeof lvGenBox === "function" ? lvGenBox(d) : null; if (gb) { gb.className = gb.className.replace("card ", "pcpane "); g.appendChild(gb); }
@@ -1184,7 +1184,10 @@
       r.appendChild(E("td", "pn", pnm(p.name)));
       var rv = E("td", "lrv"); rv.appendChild(E("b", null, fn1(p.remain))); rv.appendChild(E("small", null, p.gen == null && !p.m ? "생성 미입력" : p.m && !past ? "일 · 월차 " + fn1(p.m.left) + " 포함" : "일")); if (!past && p.name === me && p.gen != null && !LV.ge && typeof lvCanGen === "function" && lvCanGen(d)) { var gx = E("button", "lpgx", "생성 고치기"); gx.type = "button"; gx.onclick = function (ev) { ev.stopPropagation(); LV.ge = true; leavePc(LV.data); }; rv.appendChild(gx); } r.appendChild(rv);
       var bc = E("td", "bc"), bar = E("span", "lpb"), u = E("i", "u"), rm = E("i", "m"); u.dataset.g = ((+p.used || 0) / mxg).toFixed(3); rm.dataset.g = ((+p.remain || 0) / mxg).toFixed(3); bar.appendChild(u); bar.appendChild(rm); bar.title = "사용 " + fn1(p.used) + "일 · 남음 " + fn1(p.remain) + "일 / 생성 " + fn1(p.gen) + "일"; bc.appendChild(bar); r.appendChild(bc);
-      [p.gen, p.used, p.planned].forEach(function (v) { var td = E("td", "nm"); td.appendChild(E("b", null, fn1(v))); if (v != null && v !== "") td.appendChild(E("small", null, "일")); r.appendChild(td); });   // 2026-12-01 일수 단위
+      /* 2026-12-21 사용 · 예정에 월차에서 빠진 것도 더함 (전에는 회계연도 연차만 보여서 1년 미만은 반차를 올려도 0으로 보였음) */
+      var mU = p.m && !past ? +p.m.used || 0 : 0, mP = p.m && !past ? +p.m.plan || 0 : 0, uT = p.used == null && !mU ? p.used : (+p.used || 0) + mU, pT = p.planned == null && !mP ? p.planned : (+p.planned || 0) + mP;
+      [[p.gen, 0], [uT, mU], [pT, mP]].forEach(function (v) { var td = E("td", "nm"); td.appendChild(E("b", null, fn1(v[0]))); if (v[0] != null && v[0] !== "") td.appendChild(E("small", null, "일")); if (v[1]) td.appendChild(E("small", "lpm", "월차 " + fn1(v[1]))); r.appendChild(td); });
+      if (!past && p.remain != null && pT > 0) rv.appendChild(E("small", "lpaf", "예정까지 쓰면 " + fn1(Math.round((p.remain - pT) * 100) / 100) + "일"));
       var tyc = E("td", "ty", [p.hire ? "입사 " + p.hire : "", p.tenure || ""].filter(Boolean).join(" · ") || "-");
       if (p.m && !past) tyc.appendChild(E("small", "lpm", "월차 " + fn1(p.m.gen) + "일 생김 · " + lvMd(p.m.end) + " 소멸"));   // 🗓 1년 미만
       r.appendChild(tyc);
