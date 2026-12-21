@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.0.0 (2026-12-21)"
+VER = "2.0.1 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1824,7 +1824,7 @@ JS_GL_WINS = r"""() => [...document.querySelectorAll('.k-window')].filter(w => w
 # 창 제목으로 찾아 그 안의 코드 그리드에서 행을 골라 '적용'
 #   code: [필드, 값] 딱 맞는 행 · text: 값이 글자와 같은 행 · match: {필드: 값} 모두 같은 행 · names: 행 값들에 이 글자들이 모두 그대로 있는 행 · all: 전체 체크
 JS_GL_PICK = r"""(a) => {
-  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x))))); })();
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
   if (!w) return { ok: false, err: 'nowin' };
   const ge = w.querySelector('.dews-ui-grid'); const g = ge && $(ge).data('dewsControl'); if (!g) return { ok: false, err: 'nogrid' };
   const rows = g.dataItems(); let idx = -1;
@@ -1836,6 +1836,7 @@ JS_GL_PICK = r"""(a) => {
     if (idx < 0 && a.code) idx = rows.findIndex(r => S(r[a.code[0]]) === a.code[1]);
     if (idx < 0 && a.names) idx = rows.findIndex(r => { const vs = Object.values(r).map(S); return a.names.filter(Boolean).every(n => vs.includes(S(n))); });
     if (idx < 0 && a.text) idx = rows.findIndex(r => Object.values(r).some(v => S(v) === a.text));
+    if (idx < 0 && a.first && rows.length) idx = 0;
     if (idx < 0) return { ok: false, err: 'norow', n: rows.length, sample: rows.slice(0, 3).map(r => Object.values(r).slice(0, 6).join('|')) };
     g.select(idx); try { g._grid._gv.checkItem(idx, true); } catch (e) {}
   }
@@ -1844,12 +1845,12 @@ JS_GL_PICK = r"""(a) => {
 }"""
 # 창 제목으로 찾아 버튼 누르기 (닫기 · 조회 · 일괄적용 · 적용)
 JS_WIN_BTN = r"""(a) => {
-  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x))))); })();
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
   if (!w) return false; const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === a.btn); if (!b) return false; b.click(); return true;
 }"""
 # 창 안의 그리드 읽기: 머리글 글자 → 필드 이름, 행 값 (코드 도움창 · 승인내역)
 JS_WIN_GRID = r"""(a) => {
-  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x))))); })();
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
   if (!w) return null;
   // 2026-12-21: 창 안 그리드가 여러 개(트리 그리드 포함)일 수 있음 → 줄이 가장 많은 그리드를 씀 (프로젝트(WBS) 창 0줄 문제)
   const cands = a.id ? [w.querySelector('#' + a.id)] : [...w.querySelectorAll('.dews-ui-grid, .dews-ui-treegrid, [class*="dews-ui-"][class*="grid"]')];
@@ -1865,7 +1866,7 @@ JS_WIN_GRID = r"""(a) => {
 }"""
 # 창 안에서 이름표(예산단위 · 프로젝트 · 적요 · 검색어)가 붙은 입력 칸 찾기 → 위치 · 글자 넣기
 JS_WIN_FIELD = r"""(a) => {
-  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x))))); })();
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
   if (!w) return null;
   const labs = [...w.querySelectorAll('th, label, span, div, dt, td')].filter(e => e.getClientRects().length && e.children.length <= 1 && (e.innerText || '').replace(/[\s*]/g, '') === a.label);
   for (const lb of labs) {
@@ -1957,24 +1958,24 @@ def cc_key(r):
     return "%s|%s|%s|%d" % (r.get("aprno") or "", r.get("dt"), (r.get("tm") or "")[:5], round(r.get("amt") or 0))
 
 
-def win_open(pg, title):
-    """창 제목이 딱 맞거나, 도움창 제목이 조금 달라도(예: '예산단위 도움창') 그 이름이 들어 있으면 열린 것으로 봄 (2026-12-21)"""
+def win_open(pg, title, exact=False):
+    """창 제목이 딱 맞거나, 도움창 제목이 조금 달라도(예: '예산단위 도움창') 그 이름이 들어 있으면 열린 것으로 봄 (2026-12-21) · exact: 딱 맞을 때만 ('프로젝트' 창 ↔ '프로젝트(WBS)' 창 구분)"""
     k = re.sub(r"\s", "", title)
     for w in ev(pg, JS_GL_WINS):
         t = re.sub(r"\s", "", w["t"] or "")
-        if t == k or (t and t not in ("법인카드", "결의서입력") and (k in t or (len(k) > 2 and len(t) > 2 and t in k))):
+        if t == k or (not exact and t and t not in ("법인카드", "결의서입력") and (k in t or (len(k) > 2 and len(t) > 2 and t in k))):
             return True
     return False
 
 
-def card_dialog_field(pg, label, dlg_title, tries=3):
+def card_dialog_field(pg, label, dlg_title, tries=3, win="법인카드", exact=False):
     """법인카드 창에서 이름표 옆 돋보기를 실제 마우스로 눌러 도움창(dlg_title)을 엶
     2026-12-21 실제 ERP 확인: 돋보기를 마우스로 누르면 제목 '예산단위' 창이 열림 · 스크립트로 여는 방식(_triggerCodeDialog)은 안 열리고 다음 클릭까지 막을 수 있어 뺌"""
     tried = []
     for k in range(tries):
-        f = ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": label})
+        f = ev(pg, JS_WIN_FIELD, {"title": win, "label": label, "exact": exact})
         if not f:
-            raise RuntimeError("법인카드 창에서 '%s' 칸을 찾지 못했습니다." % label)
+            raise RuntimeError("%s 창에서 '%s' 칸을 찾지 못했습니다." % (win, label))
         DIAG["card"]["field_" + label] = {k2: f.get(k2) for k2 in ("x", "y", "ix", "iy", "cx", "cy", "vw", "vh", "html")}
         ways = []
         if f.get("ix") is not None:
@@ -1989,7 +1990,7 @@ def card_dialog_field(pg, label, dlg_title, tries=3):
                 tried.append("%s:%s" % (nm, str(e)[:40]))
                 continue
             try:
-                B.wait(lambda: win_open(pg, dlg_title), 5 if nm == "돋보기" else 3, every=0.3)
+                B.wait(lambda: win_open(pg, dlg_title, exact), 5 if nm == "돋보기" else 3, every=0.3)
                 if k or nm != "돋보기":
                     log("'%s' 도움창을 %s(으)로 열었습니다." % (dlg_title, nm))
                 return True
@@ -2002,16 +2003,16 @@ def card_dialog_field(pg, label, dlg_title, tries=3):
     raise RuntimeError("'%s' 도움창이 열리지 않았습니다 (열린 창: %s)." % (dlg_title, ", ".join(wins) or "없음"))
 
 
-def dlg_rows(pg, title, need_query, keyword=""):
+def dlg_rows(pg, title, need_query, keyword="", exact=False):
     """도움창 목록 읽기 (조회가 필요하면 검색어를 넣고 조회)"""
     if keyword or need_query:
-        ev(pg, JS_WIN_FIELD, {"title": title, "label": "검색어", "set": keyword, "enter": not need_query})
+        ev(pg, JS_WIN_FIELD, {"title": title, "label": "검색어", "set": keyword, "enter": not need_query, "exact": exact})
         if need_query:
-            ev(pg, JS_WIN_BTN, {"title": title, "btn": "조회"})
+            ev(pg, JS_WIN_BTN, {"title": title, "btn": "조회", "exact": exact})
     last, same, end, t0 = -1, 0, time.time() + 15, time.time()
     while time.time() < end:
         B.pump(300)
-        g = ev(pg, JS_WIN_GRID, {"title": title})
+        g = ev(pg, JS_WIN_GRID, {"title": title, "exact": exact})
         n = (g or {}).get("n", 0)
         if n == last:
             same += 1
@@ -2020,7 +2021,7 @@ def dlg_rows(pg, title, need_query, keyword=""):
         else:
             same = 0
         last = n
-    return ev(pg, JS_WIN_GRID, {"title": title}) or {"heads": {}, "rows": [], "n": 0}
+    return ev(pg, JS_WIN_GRID, {"title": title, "exact": exact}) or {"heads": {}, "rows": [], "n": 0}
 
 
 def _hf(hd, *names):
@@ -2032,7 +2033,7 @@ def load_refs(pg, job):
     who = STATE.get("erpId") or "-"
     if not (CARD_REF["budgets"] and CARD_REF["projects"]) or CARD_REF.get("who") != who:   # 2026-12-21: 디스크에 저장해 둔 목록부터 (에이전트를 다시 켜도 다시 받지 않음 · 51초 → 0초)
         try:
-            c = json.loads((BASE / "card_refs.json").read_text("utf-8")).get(who) or {}
+            c = json.loads((BASE / "card_refs2.json").read_text("utf-8")).get(who) or {}
             if c.get("budgets") and c.get("projects"):
                 CARD_REF.update(c)
                 CARD_REF["who"] = who
@@ -2043,47 +2044,52 @@ def load_refs(pg, job):
         return
     t_ref = time.time()
     job.sub("예산단위 목록을 받는 중입니다")
-    card_dialog_field(pg, "예산단위", "예산단위")
-    g = dlg_rows(pg, "예산단위", True)
+    card_dialog_field(pg, "예산단위", "예산단위", exact=True)
+    g = dlg_rows(pg, "예산단위", True, exact=True)
     hd = g.get("heads") or {}
     fu, fp, fa = _hf(hd, "예산단위명", "예산단위"), _hf(hd, "사업계획명", "사업계획"), _hf(hd, "예산계정명", "예산계정")
     hv = set(v for h, v in hd.items() if h not in ("No", "NO", "번호"))
     bs = []
     for r in g.get("rows") or []:
         n = [str(r.get(fu, "") if fu else ""), str(r.get(fp, "") if fp else ""), str(r.get(fa, "") if fa else "")]
-        if not any(n):
-            vs = [str(v) for v in r.values() if isinstance(v, str)]
+        if not all(n):   # 2026-12-21: 머리글을 못 읽으면 코드(D2505)가 이름 자리에 들어가던 것 → 한글이 든 값(제조1-B팀 · 운영비(제조) · (제)복리후생비-석식)을 순서대로
+            vs = [str(v) for v in r.values() if isinstance(v, str) and re.search(r"[가-힣]", str(v))]
             n = (vs + ["", "", ""])[:3]
         bs.append({"n": n, "m": {k: v for k, v in r.items() if k in hv and isinstance(v, (str, int, float)) and str(v) != ""}})
-    ev(pg, JS_WIN_BTN, {"title": "예산단위", "btn": "닫기"})
-    B.wait(lambda: not win_open(pg, "예산단위"), 5, every=0.3)
-    log("예산단위 목록 %d줄을 받았습니다." % len(bs))
+    DIAG["card"]["bgrid"] = {"n": g.get("n"), "heads": hd, "sample": (g.get("rows") or [])[:3]}
+    ev(pg, JS_WIN_BTN, {"title": "예산단위", "btn": "닫기", "exact": True})
+    B.wait(lambda: not win_open(pg, "예산단위", True), 5, every=0.3)
+    log("예산단위 목록 %d줄을 받았습니다 (예: %s)." % (len(bs), " · ".join(bs[0]["n"]) if bs else "-"))
     job.sub("프로젝트 목록을 받는 중입니다")
+    # 2026-12-21 실제 ERP(팀장님 화면): 법인카드 '프로젝트' 돋보기 → '프로젝트(WBS)' 창 → 그 창 '프로젝트' 칸 돋보기 → '프로젝트' 창에 프로젝트코드 · 프로젝트명 (500 제조원가 · 1500 HH-SG55-125 …)
+    #  → 고른 프로젝트의 WBS(500이면 500 제조원가 하나)가 WBS 창에 뜸. 그래서 목록은 '프로젝트' 창에서 받음
     card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
-    g2 = dlg_rows(pg, "프로젝트(WBS)", False)
+    card_dialog_field(pg, "프로젝트", "프로젝트", win="프로젝트(WBS)", exact=True)
+    g2 = dlg_rows(pg, "프로젝트", False, exact=True)
     if not g2.get("n"):
-        g2 = dlg_rows(pg, "프로젝트(WBS)", False, " ")
+        g2 = dlg_rows(pg, "프로젝트", True, exact=True)
     h2 = g2.get("heads") or {}
-    f1, f2, f3, f4 = _hf(h2, "프로젝트번호", "프로젝트코드", "프로젝트"), _hf(h2, "프로젝트명"), _hf(h2, "WBS요소", "WBS"), _hf(h2, "WBS요소명")
+    f1, f2 = _hf(h2, "프로젝트코드", "프로젝트번호", "프로젝트"), _hf(h2, "프로젝트명")
     rs0 = (g2.get("rows") or [])[:3]
     DIAG["card"]["pgrid"] = {"n": g2.get("n"), "heads": h2, "sample": rs0}
-    if not f1 and rs0:   # 머리글을 못 읽었으면 값 모양으로 짐작 (프로젝트번호: PJ 코드 · 숫자)
-        ks = list(rs0[0].keys())
-        f1 = next((k for k in ks if re.search(r"(pjt|prj|proj).*(no|cd)", k, re.I)), None)
-        f2 = f2 or next((k for k in ks if re.search(r"(pjt|prj|proj).*(nm|name)", k, re.I)), None)
-        f3 = f3 or next((k for k in ks if re.search(r"wbs.*(no|cd)", k, re.I)), None)
-        f4 = f4 or next((k for k in ks if re.search(r"wbs.*(nm|name)", k, re.I)), None)
-    log("프로젝트 창 %s줄 · 머리글 %s · 번호칸 %s · 이름칸 %s" % (g2.get("n"), ",".join(list(h2.keys())[:8]), f1, f2))
     ps = []
     for r in g2.get("rows") or []:
-        ps.append({"no": str(r.get(f1, "") if f1 else ""), "nm": str(r.get(f2, "") if f2 else ""), "wbs": str(r.get(f3, "") if f3 else ""), "wn": str(r.get(f4, "") if f4 else ""),
-                   "m": {k: v for k, v in r.items() if k in (f1, f3) and v is not None}})
-    ev(pg, JS_WIN_BTN, {"title": "프로젝트(WBS)", "btn": "닫기"})
-    B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 5, every=0.3)
-    log("프로젝트 목록 %d줄을 받았습니다." % len(ps))
+        no = str(r.get(f1, "") if f1 else "").strip()
+        nm = str(r.get(f2, "") if f2 else "").strip()
+        if not no or not nm:   # 머리글을 못 읽으면: 코드 = 숫자 값 · 이름 = 글자 값 (첫 것)
+            sv = [str(v).strip() for v in r.values() if isinstance(v, (str, int)) and str(v).strip()]
+            no = no or next((v for v in sv if re.fullmatch(r"[0-9A-Z\-_]{2,20}", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
+            nm = nm or next((v for v in sv if v != no and re.search(r"[가-힣A-Za-z]", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
+        if no:
+            ps.append({"no": no, "nm": nm, "wbs": no, "wn": nm, "m": {f1: r.get(f1)} if f1 else {}})
+    ev(pg, JS_WIN_BTN, {"title": "프로젝트", "btn": "닫기", "exact": True})
+    B.wait(lambda: not win_open(pg, "프로젝트", True), 5, every=0.3)
+    ev(pg, JS_WIN_BTN, {"title": "프로젝트(WBS)", "btn": "닫기", "exact": True})
+    B.wait(lambda: not win_open(pg, "프로젝트(WBS)", True), 5, every=0.3)
+    log("프로젝트 목록 %d줄을 받았습니다 (예: %s)." % (len(ps), ", ".join("%s %s" % (x["no"], x["nm"]) for x in ps[:3]) or "-"))
     CARD_REF.update({"at": time.time(), "budgets": bs, "projects": ps, "bh": hd, "ph": h2, "who": who})
     try:
-        f = BASE / "card_refs.json"
+        f = BASE / "card_refs2.json"
         allc = json.loads(f.read_text("utf-8")) if f.exists() else {}
         allc[who] = {k: CARD_REF[k] for k in ("at", "budgets", "projects", "bh", "ph")}
         if bs and ps:
@@ -2094,25 +2100,31 @@ def load_refs(pg, job):
 
 
 def pick_budget(pg, bu):
-    card_dialog_field(pg, "예산단위", "예산단위")
-    dlg_rows(pg, "예산단위", True, (bu.get("n") or [""])[0])
-    r = ev(pg, JS_GL_PICK, {"title": "예산단위", "match": bu.get("m") or None, "names": bu.get("n")})
+    card_dialog_field(pg, "예산단위", "예산단위", exact=True)
+    dlg_rows(pg, "예산단위", True, "", exact=True)
+    r = ev(pg, JS_GL_PICK, {"title": "예산단위", "exact": True, "match": bu.get("m") or None, "names": [x for x in (bu.get("n") or []) if x]})
     if not r.get("ok"):
         raise RuntimeError("예산단위 '%s'를 고르지 못했습니다 (%s)." % (" · ".join(x for x in bu.get("n") or [] if x), r.get("err")))
-    B.wait(lambda: not win_open(pg, "예산단위"), 6, every=0.3)
+    B.wait(lambda: not win_open(pg, "예산단위", True), 6, every=0.3)
 
 
 def pick_project(pg, pj):
+    """프로젝트(WBS) 창 → '프로젝트' 칸 돋보기 → 프로젝트 창에서 번호로 찾아 적용 → WBS 창에 그 프로젝트 WBS가 뜨면 고르고 적용 (팀장님 실제 순서)"""
     card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
-    dlg_rows(pg, "프로젝트(WBS)", False)
-    a = {"title": "프로젝트(WBS)", "match": pj.get("m") or None, "names": [pj.get("no"), pj.get("wbs")]}
-    r = ev(pg, JS_GL_PICK, a)
+    card_dialog_field(pg, "프로젝트", "프로젝트", win="프로젝트(WBS)", exact=True)
+    dlg_rows(pg, "프로젝트", False, pj.get("no") or "", exact=True)
+    r = ev(pg, JS_GL_PICK, {"title": "프로젝트", "exact": True, "match": pj.get("m") or None, "names": [pj.get("no")]})
     if not r.get("ok"):
-        dlg_rows(pg, "프로젝트(WBS)", False, pj.get("no") or pj.get("nm") or "")
-        r = ev(pg, JS_GL_PICK, a)
+        dlg_rows(pg, "프로젝트", True, pj.get("no") or "", exact=True)
+        r = ev(pg, JS_GL_PICK, {"title": "프로젝트", "exact": True, "match": pj.get("m") or None, "names": [pj.get("no")]})
     if not r.get("ok"):
         raise RuntimeError("프로젝트 '%s %s'를 고르지 못했습니다 (%s)." % (pj.get("no"), pj.get("nm"), r.get("err")))
-    B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 6, every=0.3)
+    B.wait(lambda: not win_open(pg, "프로젝트", True), 6, every=0.3)
+    dlg_rows(pg, "프로젝트(WBS)", False, exact=True)
+    r = ev(pg, JS_GL_PICK, {"title": "프로젝트(WBS)", "exact": True, "names": [pj.get("no")], "first": True})
+    if not r.get("ok"):
+        raise RuntimeError("프로젝트 '%s'의 WBS를 고르지 못했습니다 (%s)." % (pj.get("no"), r.get("err")))
+    B.wait(lambda: not win_open(pg, "프로젝트(WBS)", True), 6, every=0.3)
 
 
 def card_fill(pg, rows, sel, job, label):
