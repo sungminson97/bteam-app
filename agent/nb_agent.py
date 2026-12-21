@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.8.7 (2026-12-21)"
+VER = "1.8.8 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -515,7 +515,8 @@ JS_STATE = r"""() => {
   const t = document.body ? document.body.innerText : '';
   return { url: location.href, login: /LOG\s*IN/.test(t) && !document.querySelector('#btn_vaca'),
            vaca: !!document.querySelector('#btn_vaca'),
-           dlg: !!(document.querySelector('#btnApply') && document.querySelector('#btnApply').offsetParent) };
+           dlg: !!(document.querySelector('#btnApply') && document.querySelector('#btnApply').offsetParent),
+           loading: document.readyState !== 'complete' || /LOADING/.test(t.slice(0, 400)) };
 }"""
 
 # ERP 첫 화면 공지 팝업(ERP공지 · 회사공지, 검색칸 있는 창) 등 휴가신청서 창이 아닌 떠 있는 창을 '닫기'로 닫음 (2026-12-16 회사 PC에서 공지 창이 버튼을 가림)
@@ -906,8 +907,11 @@ def run_leave(p):
             if s["login"]:
                 wt["t"] = 0
                 return False
+            if s.get("loading") and "PAMAAH00100" in s["url"]:   # ERP가 그리는 중이면 다시 열지 않고 기다림
+                wt["t"] = 0
+                return False
             wt["t"] = wt["t"] or time.time()
-            if "PAMAAH00100" not in s["url"] or time.time() - wt["t"] > 8:
+            if "PAMAAH00100" not in s["url"] or time.time() - wt["t"] > 12:
                 B.go(pg, ERP_LEAVE)
                 wt["t"] = time.time()
             return False
@@ -1673,7 +1677,8 @@ JS_GL_STATE = r"""() => {
   const t = document.body ? document.body.innerText : '';
   const pw = [...document.querySelectorAll('input[type=password]')].some(e => e.getClientRects().length);
   let ready = false; try { ready = !!(window.$ && $('#s_abdocu_fg_cd').data('dewsControl') && $('#grid').data('dewsControl')); } catch (e) {}
-  return { login: pw && /LOG\s*IN/.test(t), ready, url: location.href, noAuth: /권한이 없|접근 권한|모듈 또는 메뉴를 찾을 수 없/.test(t) };
+  const loading = document.readyState !== 'complete' || /LOADING/.test(t.slice(0, 400));
+  return { login: pw && /LOG\s*IN/.test(t), ready, loading, url: location.href, noAuth: /권한이 없|접근 권한|모듈 또는 메뉴를 찾을 수 없/.test(t) };
 }"""
 
 # 결의구분 '카드'
@@ -2115,9 +2120,13 @@ def run_card(p):
             if s0["login"]:
                 wt["t"] = 0
                 return False
-            # 로그인은 됐는데 결의서입력이 아님 → 바로 결의서입력으로 · 주소가 맞는데 8초 넘게 안 열리면 다시 엶 (로그인 직후 첫 화면 · 공지 창에 걸린 경우)
+            # 로그인은 됐는데 결의서입력이 아님 → 바로 결의서입력으로 · 주소가 맞는데 ERP가 다 그린 뒤에도 12초 넘게 안 열리면 다시 엶
+            # (2026-12-21: ERP가 LOADING 중인데 8초마다 다시 열어 처음부터 다시 그리게 해서 느려지던 것 고침 — 그리는 중에는 기다림)
+            if s0.get("loading") and "GLDDOC00300" in s0["url"]:
+                wt["t"] = 0
+                return False
             wt["t"] = wt["t"] or time.time()
-            if "GLDDOC00300" not in s0["url"] or time.time() - wt["t"] > 8:
+            if "GLDDOC00300" not in s0["url"] or time.time() - wt["t"] > 12:
                 log("로그인 뒤 결의서입력 화면을 다시 엽니다.")
                 B.go(pg, ERP_CARD)
                 wt["t"] = time.time()
