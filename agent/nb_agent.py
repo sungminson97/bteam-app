@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.9.9 (2026-12-21)"
+VER = "2.0.0 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1850,11 +1850,16 @@ JS_WIN_BTN = r"""(a) => {
 # 창 안의 그리드 읽기: 머리글 글자 → 필드 이름, 행 값 (코드 도움창 · 승인내역)
 JS_WIN_GRID = r"""(a) => {
   const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x))))); })();
-  if (!w) return null; const ge = a.id ? w.querySelector('#' + a.id) : w.querySelector('.dews-ui-grid'); const g = ge && $(ge).data('dewsControl'); if (!g) return null;
+  if (!w) return null;
+  // 2026-12-21: 창 안 그리드가 여러 개(트리 그리드 포함)일 수 있음 → 줄이 가장 많은 그리드를 씀 (프로젝트(WBS) 창 0줄 문제)
+  const cands = a.id ? [w.querySelector('#' + a.id)] : [...w.querySelectorAll('.dews-ui-grid, .dews-ui-treegrid, [class*="dews-ui-"][class*="grid"]')];
+  let g = null, best = -1;
+  for (const ge of cands) { let c = null; try { c = ge && $(ge).data('dewsControl'); } catch (e) {} if (!c || typeof c.dataItems !== 'function') continue; let n = 0; try { n = (c.dataItems() || []).length; } catch (e) {} if (n > best) { best = n; g = c; } }
+  if (!g) return null;
   const heads = {}; const walk = cs => (cs || []).forEach(c => { if (c.columns) walk(c.columns); const f = c.fieldName || c.name; const h = c.header ? (typeof c.header === 'string' ? c.header : c.header.text) : ''; if (f && h) heads[String(h).replace(/\s+/g, '')] = f; });
   try { const gv = g._grid._gv || g._grid; walk(gv.getColumns ? gv.getColumns() : []); } catch (e) {}
   try { (g.columns || g.options && g.options.columns || []).forEach(c => { if (c.field && c.title) heads[String(c.title).replace(/\s+/g, '')] = c.field; }); } catch (e) {}
-  const rows = g.dataItems(); const out = [];
+  const rows = []; (function flat(arr) { (arr || []).forEach(r => { rows.push(r); const ch = r && (r.children || r.items || r._children); if (Array.isArray(ch) && ch.length) flat(ch); }); })(g.dataItems()); const out = [];
   for (const r of rows.slice(0, a.max || 5000)) { const o = {}; for (const k in r) { const v = r[k]; if (v == null || typeof v === 'object' && !(v instanceof Date)) continue; o[k] = v instanceof Date ? v.toISOString().slice(0, 10) : v; } out.push(o); }
   return { heads, rows: out, n: rows.length };
 }"""
@@ -2059,7 +2064,16 @@ def load_refs(pg, job):
     if not g2.get("n"):
         g2 = dlg_rows(pg, "프로젝트(WBS)", False, " ")
     h2 = g2.get("heads") or {}
-    f1, f2, f3, f4 = _hf(h2, "프로젝트번호", "프로젝트코드"), _hf(h2, "프로젝트명"), _hf(h2, "WBS요소"), _hf(h2, "WBS요소명")
+    f1, f2, f3, f4 = _hf(h2, "프로젝트번호", "프로젝트코드", "프로젝트"), _hf(h2, "프로젝트명"), _hf(h2, "WBS요소", "WBS"), _hf(h2, "WBS요소명")
+    rs0 = (g2.get("rows") or [])[:3]
+    DIAG["card"]["pgrid"] = {"n": g2.get("n"), "heads": h2, "sample": rs0}
+    if not f1 and rs0:   # 머리글을 못 읽었으면 값 모양으로 짐작 (프로젝트번호: PJ 코드 · 숫자)
+        ks = list(rs0[0].keys())
+        f1 = next((k for k in ks if re.search(r"(pjt|prj|proj).*(no|cd)", k, re.I)), None)
+        f2 = f2 or next((k for k in ks if re.search(r"(pjt|prj|proj).*(nm|name)", k, re.I)), None)
+        f3 = f3 or next((k for k in ks if re.search(r"wbs.*(no|cd)", k, re.I)), None)
+        f4 = f4 or next((k for k in ks if re.search(r"wbs.*(nm|name)", k, re.I)), None)
+    log("프로젝트 창 %s줄 · 머리글 %s · 번호칸 %s · 이름칸 %s" % (g2.get("n"), ",".join(list(h2.keys())[:8]), f1, f2))
     ps = []
     for r in g2.get("rows") or []:
         ps.append({"no": str(r.get(f1, "") if f1 else ""), "nm": str(r.get(f2, "") if f2 else ""), "wbs": str(r.get(f3, "") if f3 else ""), "wn": str(r.get(f4, "") if f4 else ""),
