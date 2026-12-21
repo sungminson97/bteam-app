@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-21-25";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-22-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -7053,7 +7053,8 @@ function revDayTop(d) {
   var tiles = [[cur === 0 ? "끝나는 공정" : "내일 끝나는 공정", n, "건"], ["긴급", urg, "대", urg > 0]];
   if (cur === 0) tiles.push(["업로드", up == null ? "-" : up, up == null ? "" : "대", false, null, function (e) { e.stopPropagation(); setTab(2); }]);
   else tiles.push(["진행 장비", list.length, "대"]);
-  var h = heroX((cur === 0 ? "오늘 " : "내일 ") + (d.label || ""), null, null, tiles, list.length ? "진행 장비 " + list.length + "대" : null);
+  var odd = cur === 0 && dashOldDay({ d0: d });   // 📅 어제 만든 화면이면 '오늘'이라고 쓰지 않음
+  var h = heroX(odd ? (d.label || "") + " 자료 · 오늘 자료를 받는 중입니다" : (cur === 0 ? "오늘 " : "내일 ") + (d.label || ""), null, null, tiles, list.length ? "진행 장비 " + list.length + "대" : null);
   h.classList.add("rvday");
   if (h.querySelector(".ch")) h.querySelector(".ch").classList.add("n");
   if (list.length) h.onclick = function () { openEqs(); };
@@ -7408,12 +7409,20 @@ function renderSchedCal(box, s) {
 }
 
 // 금일+명일을 한 번에 불러와요 (시트를 한 번만 읽어서 빠름)
+function dashOldDay(r) {   // 📅 금일 화면 날짜가 오늘(폰 날짜)과 다른지
+  var d = r && r.d0; if (!d || d.error) return false;
+  if (d.ymd) return d.ymd !== ymdLocal();
+  var t = new Date(); return !!d.label && d.label.indexOf((t.getMonth() + 1) + "/" + t.getDate() + "(") !== 0;
+}
 function loadDash(force) {
   R.dash = true;
   if (cur < 2) render();
   // 끝나면 "" (성공) 또는 오류 문구를 돌려줌 → 새로고침 알림에 사용
   return call("getDashboardAll", [!!force])
-    .then(function (r) { R.dash = false; applyDash(r); return (r.d0 && r.d0.error) || ""; })
+    .then(function (r) { R.dash = false; applyDash(r);
+      /* 📅 2026-12-22 받은 화면이 어제 날짜면(밤사이 만든 화면) 바로 새로 계산을 한 번 더 요청 (아침에 '오늘 12/21(월)'로 보이던 문제) */
+      if (dashOldDay(r) && !force && !(loadDash.od && Date.now() - loadDash.od < 180000)) { loadDash.od = Date.now(); setTimeout(function () { loadDash(true); }, 300); }
+      return (r.d0 && r.d0.error) || ""; })
     .catch(function (e) {
       R.dash = false;
       if (/알 수 없는/.test(errText(e))) { load(0, force); load(1, force); return ""; }   // 예전 Api.gs 호환
@@ -15112,10 +15121,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-21-25";
+var APP_VER = "2026-12-22-1";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-22-1", ["아침에 앱을 열었을 때 전날 밤 금일 화면이 '오늘'로 보이던 문제를 고쳤습니다 · 날짜가 지난 화면이면 바로 오늘 화면을 다시 받고, 받기 전까지는 '12/21(월) 자료'처럼 날짜를 그대로 보여 드립니다"]],
   ["2026-12-21-25", ["ERP 자동화 실행 중 실시간 화면이 '화면을 여는 중입니다'에 멈춰 있던 것을 고쳤습니다. 화면이 안 오면 스스로 다시 연결합니다"]],
   ["2026-12-21-24", ["연차 현황에서 입사 1년이 안 된 사람이 쓴 연차 · 반차도 사용 · 예정에 더해서 보여 드립니다 · 월차에서 빠진 양은 작게 따로 표시합니다", "예정된 연차가 있으면 '예정까지 쓰면 N일'을 함께 보여 드립니다"]],
   ["2026-12-21-23", ["ERP 자동화 워크플로우가 진행 중인 단계를 따라 아래로 부드럽게 내려가, 지금 하는 단계가 항상 보입니다", "법인카드 예산단위 · 프로젝트 도움창을 실제 돋보기를 눌러 여는 방식으로 고쳤습니다"]],

@@ -827,7 +827,7 @@
     wrap.appendChild(fl);
     var pn = E("div", "pcpane pcdtb"), ph = E("div", "pcph");   /* 2026-12-03 금일 · 명일도 대시보드와 같은 공정 표 */
     ph.appendChild(E("h2", null, DY.st >= 0 ? d.stages[DY.st].label : "공정별 장비"));
-    ph.appendChild(E("span", "c", (cur === 0 ? "오늘" : "내일") + " " + (d.label || "") + " · 진행 장비 " + total + "대"));
+    ph.appendChild(E("span", "c", (cur === 0 && typeof dashOldDay === "function" && dashOldDay({ d0: d }) ? (d.label || "") + " 자료 · 오늘 자료를 받는 중입니다" : (cur === 0 ? "오늘" : "내일") + " " + (d.label || "")) + " · 진행 장비 " + total + "대"));
     ph.appendChild(E("span", "sp"));
     var chp = E("div", "pcchips");
     [["", "전체"], ["u", "긴급만"]].forEach(function (x) { var c = E("button", "pcchip" + (DY.site === x[0] ? " on" : ""), x[1]); c.type = "button"; c.onclick = function () { DY.site = x[0]; dayPc(); }; chp.appendChild(c); });
