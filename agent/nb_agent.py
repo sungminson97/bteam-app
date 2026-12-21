@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.0.2 (2026-12-21)"
+VER = "2.0.3 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1880,18 +1880,24 @@ JS_WIN_GRID = r"""(a) => {
 JS_WIN_FIELD = r"""(a) => {
   const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
   if (!w) return null;
-  const labs = [...w.querySelectorAll('th, label, span, div, dt, td')].filter(e => e.getClientRects().length && e.children.length <= 1 && (e.innerText || '').replace(/[\s*]/g, '') === a.label);
+  // 2026-12-21: 이름표 찾기를 넓힘 (프로젝트(WBS) 창 '프로젝트' 칸을 못 찾던 것) · 글자 = 이름표(공백 · * · : 빼고)인 가장 안쪽 요소
+  const N = e => (e.innerText || e.textContent || '').replace(/[\s*:·]/g, '');
+  const inGrid = e => e.closest('.dews-ui-grid, .dews-ui-treegrid, [class*="rg-"], .k-grid');
+  let labs = [...w.querySelectorAll('th, label, span, div, dt, dd, td, p, strong, b, li')].filter(e => e.getClientRects().length && !inGrid(e) && N(e) === a.label && !e.querySelector('input, select, textarea'));
+  labs = labs.filter(e => !labs.some(o => o !== e && e.contains(o)));
+  const ctl = [...w.querySelectorAll('input, .k-widget, [class*="dews-ui-codepicker"], [class*="dews-ui-dropdown"], [class*="dews-ui-multicodepicker"], .k-dropdown-wrap, select')].filter(i => !(i.tagName === 'INPUT' && (i.type === 'hidden' || i.type === 'checkbox')) && i.getClientRects().length && !inGrid(i)).map(i => ({ i, r: i.getBoundingClientRect() })).filter(o => o.r.width > 20 && o.r.height > 8);
   for (const lb of labs) {
-    if (lb.closest('.dews-ui-grid')) continue;
-    const lr = lb.getBoundingClientRect();
-    const ins = [...w.querySelectorAll('input')].filter(i => i.type !== 'hidden' && i.type !== 'checkbox' && i.getClientRects().length && !i.closest('.dews-ui-grid')).map(i => ({ i, r: i.getBoundingClientRect() }))
-      .filter(o => Math.abs((o.r.top + o.r.bottom) / 2 - (lr.top + lr.bottom) / 2) < 12 && o.r.left >= lr.right - 4).sort((p, q) => p.r.left - q.r.left);
+    const lr = lb.getBoundingClientRect(), ly = (lr.top + lr.bottom) / 2;
+    let ins = ctl.filter(o => Math.abs((o.r.top + o.r.bottom) / 2 - ly) < 16 && o.r.left >= lr.right - 6).sort((p, q) => (p.r.left - q.r.left) || ((p.i.tagName === 'INPUT' ? 0 : 1) - (q.i.tagName === 'INPUT' ? 0 : 1)));
+    if (!ins.length) ins = ctl.filter(o => o.r.top >= lr.bottom - 4 && o.r.top - lr.bottom < 40 && o.r.left < lr.right + 40 && o.r.right > lr.left).sort((p, q) => p.r.top - q.r.top);   // 이름표 아래에 칸이 있는 배치
     if (!ins.length) continue;
-    const inp = ins[0].i; const box = inp.closest('.dews-ui-codepicker, .dews-ui-multicodepicker, .dews-ui-textbox, .dews-ui-datepicker, .dews-ui-dropdownlist, span.k-widget, .k-widget') || inp.parentElement;
+    const el = ins[0].i; const inp = el.tagName === 'INPUT' ? el : (el.querySelector('input:not([type=hidden])') || el.querySelector('input') || el);
+    const box = el.closest('.dews-ui-codepicker, .dews-ui-multicodepicker, .dews-ui-textbox, .dews-ui-datepicker, .dews-ui-dropdownlist, span.k-widget, .k-widget') || (el.tagName === 'INPUT' ? el.parentElement : el);
     const br = box.getBoundingClientRect();
     if (a.set != null) {
       let done = false; const id = (box.querySelector('[id]') || inp).id || inp.id;
       try { const c = $('#' + id).data('dewsControl'); if (c && c.value) { c.value(a.set); done = true; } } catch (e) {}
+      if (inp.tagName !== 'INPUT') return { miss: true, why: 'noinput', labs: labs.length };
       const st = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; st.call(inp, a.set);
       inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
       if (a.enter) { inp.focus(); inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, which: 13, bubbles: true })); inp.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', keyCode: 13, which: 13, bubbles: true })); }
@@ -1903,6 +1909,8 @@ JS_WIN_FIELD = r"""(a) => {
     return { x: br.right - 11, y: br.top + br.height / 2, ix: ic ? ic.left + ic.width / 2 : null, iy: ic ? ic.top + ic.height / 2 : null, cx: ir.left + Math.min(30, ir.width / 2), cy: ir.top + ir.height / 2,
       vw: innerWidth, vh: innerHeight, html: (box.outerHTML || '').slice(0, 700), val: inp.value || '', trig };
   }
+  if (a.dump) return { miss: true, labs: labs.length, texts: [...w.querySelectorAll('th, label, span, div, td, dt')].filter(e => e.getClientRects().length && !inGrid(e) && e.children.length <= 2).map(e => N(e)).filter(t => t && t.length < 14).filter((t, i, A) => A.indexOf(t) === i).slice(0, 40),
+    ctl: ctl.slice(0, 12).map(o => ({ tag: o.i.tagName, id: o.i.id || '', cls: String(o.i.className || '').slice(0, 60), x: Math.round(o.r.left), y: Math.round(o.r.top), w: Math.round(o.r.width) })) };
   return null;
 }"""
 # 확인 창(예/아니요)에서 글자가 맞으면 '예'
@@ -1980,14 +1988,21 @@ def win_open(pg, title, exact=False):
     return False
 
 
+class FieldMissing(RuntimeError):
+    pass
+
+
 def card_dialog_field(pg, label, dlg_title, tries=3, win="법인카드", exact=False):
     """법인카드 창에서 이름표 옆 돋보기를 실제 마우스로 눌러 도움창(dlg_title)을 엶
     2026-12-21 실제 ERP 확인: 돋보기를 마우스로 누르면 제목 '예산단위' 창이 열림 · 스크립트로 여는 방식(_triggerCodeDialog)은 안 열리고 다음 클릭까지 막을 수 있어 뺌"""
     tried = []
     for k in range(tries):
-        f = ev(pg, JS_WIN_FIELD, {"title": win, "label": label, "exact": exact})
-        if not f:
-            raise RuntimeError("%s 창에서 '%s' 칸을 찾지 못했습니다." % (win, label))
+        f = ev(pg, JS_WIN_FIELD, {"title": win, "label": label, "exact": exact, "dump": True})
+        if not f or f.get("miss"):
+            if f:
+                DIAG["card"]["nofield_" + label] = f
+                log("%s 창 구조: 이름표 %s · 칸 %s" % (win, ", ".join(f.get("texts") or [])[:200], "; ".join("%s#%s.%s" % (c["tag"], c["id"], c["cls"][:24]) for c in f.get("ctl") or [])[:240]))
+            raise FieldMissing("%s 창에서 '%s' 칸을 찾지 못했습니다." % (win, label))
         DIAG["card"]["field_" + label] = {k2: f.get(k2) for k2 in ("x", "y", "ix", "iy", "cx", "cy", "vw", "vh", "html")}
         ways = []
         if f.get("ix") is not None:
@@ -2040,6 +2055,28 @@ def _hf(hd, *names):
     return next((hd[n] for n in names if n in hd), None)
 
 
+def wbs_projects(pg, extra=("500",)):
+    """프로젝트(WBS) 창 목록에서 프로젝트번호 · 프로젝트명을 겹치지 않게 모음"""
+    seen, ps, hd = set(), [], {}
+    for kw in ("",) + tuple(extra):
+        g = dlg_rows(pg, "프로젝트(WBS)", True, kw, exact=True)
+        hd = g.get("heads") or hd
+        f1, f2 = _hf(hd, "프로젝트번호", "프로젝트코드", "프로젝트") or "PJT_NO", _hf(hd, "프로젝트명") or "PJT_NM"
+        if not kw:
+            DIAG["card"]["wgrid"] = {"n": g.get("n"), "heads": hd, "sample": (g.get("rows") or [])[:3]}
+        for r in g.get("rows") or []:
+            no, nm = str(r.get(f1, "")).strip(), str(r.get(f2, "")).strip()
+            if no and no not in seen:
+                seen.add(no)
+                ps.append({"no": no, "nm": nm, "wbs": no, "wn": nm, "m": {}})
+        if kw and kw in seen:
+            log("프로젝트 %s(%s)를 검색으로 찾았습니다." % (kw, next((x["nm"] for x in ps if x["no"] == kw), "")))
+        elif kw:
+            log("프로젝트 %s는 WBS 목록에서 찾지 못했습니다." % kw)
+    ps.sort(key=lambda x: (0 if x["no"] == "500" else 1, len(x["no"]), x["no"]))
+    return ps, hd
+
+
 def load_refs(pg, job):
     """예산단위(예산단위 · 사업계획 · 예산계정) · 프로젝트 목록 · 하루 동안 다시 씀"""
     who = STATE.get("erpId") or "-"
@@ -2080,26 +2117,704 @@ def load_refs(pg, job):
     # 2026-12-21 실제 ERP(팀장님 화면): 법인카드 '프로젝트' 돋보기 → '프로젝트(WBS)' 창 → 그 창 '프로젝트' 칸 돋보기 → '프로젝트' 창에 프로젝트코드 · 프로젝트명 (500 제조원가 · 1500 HH-SG55-125 …)
     #  → 고른 프로젝트의 WBS(500이면 500 제조원가 하나)가 WBS 창에 뜸. 그래서 목록은 '프로젝트' 창에서 받음
     card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
-    card_dialog_field(pg, "프로젝트", "프로젝트", win="프로젝트(WBS)", exact=True)
-    g2 = dlg_rows(pg, "프로젝트", False, exact=True)
-    if not g2.get("n"):
-        g2 = dlg_rows(pg, "프로젝트", True, exact=True)
-    h2 = g2.get("heads") or {}
-    f1, f2 = _hf(h2, "프로젝트코드", "프로젝트번호", "프로젝트"), _hf(h2, "프로젝트명")
-    rs0 = (g2.get("rows") or [])[:3]
-    DIAG["card"]["pgrid"] = {"n": g2.get("n"), "heads": h2, "sample": rs0}
-    ps = []
-    for r in g2.get("rows") or []:
-        no = str(r.get(f1, "") if f1 else "").strip()
-        nm = str(r.get(f2, "") if f2 else "").strip()
-        if not no or not nm:   # 머리글을 못 읽으면: 코드 = 숫자 값 · 이름 = 글자 값 (첫 것)
-            sv = [str(v).strip() for v in r.values() if isinstance(v, (str, int)) and str(v).strip()]
-            no = no or next((v for v in sv if re.fullmatch(r"[0-9A-Z\-_]{2,20}", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
-            nm = nm or next((v for v in sv if v != no and re.search(r"[가-힣A-Za-z]", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
-        if no:
-            ps.append({"no": no, "nm": nm, "wbs": no, "wn": nm, "m": {f1: r.get(f1)} if f1 else {}})
-    ev(pg, JS_WIN_BTN, {"title": "프로젝트", "btn": "닫기", "exact": True})
-    B.wait(lambda: not win_open(pg, "프로젝트", True), 5, every=0.3)
+    ps, h2 = [], {}
+    try:
+        card_dialog_field(pg, "프로젝트", "프로젝트", win="프로젝트(WBS)", exact=True)
+        g2 = dlg_rows(pg, "프로젝트", False, exact=True)
+        if not g2.get("n"):
+            g2 = dlg_rows(pg, "프로젝트", True, exact=True)
+        h2 = g2.get("heads") or {}
+        f1, f2 = _hf(h2, "프로젝트코드", "프로젝트번호", "프로젝트"), _hf(h2, "프로젝트명")
+        DIAG["card"]["pgrid"] = {"n": g2.get("n"), "heads": h2, "sample": (g2.get("rows") or [])[:3]}
+        for r in g2.get("rows") or []:
+            no = str(r.get(f1, "") if f1 else "").strip()
+            nm = str(r.get(f2, "") if f2 else "").strip()
+            if not no or not nm:   # 머리글을 못 읽으면: 코드 = 숫자 값 · 이름 = 글자 값 (첫 것)
+                sv = [str(v).strip() for v in r.values() if isinstance(v, (str, int)) and str(v).strip()]
+                no = no or next((v for v in sv if re.fullmatch(r"[0-9A-Z\-_]{2,20}", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
+                nm = nm or next((v for v in sv if v != no and re.search(r"[가-힣A-Za-z]", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
+            if no:
+                ps.append({"no": no, "nm": nm, "wbs": no, "wn": nm, "m": {}})
+        ev(pg, JS_WIN_BTN, {"title": "프로젝트", "btn": "닫기", "exact": True})
+        B.wait(lambda: not win_open(pg, "프로젝트", True), 5, every=0.3)
+    except FieldMissing:
+        log("프로젝트(WBS) 창의 '프로젝트' 칸 대신 WBS 목록에서 프로젝트를 읽습니다.")
+    if not ps:   # 2026-12-21: WBS 창 목록(프로젝트번호 · 프로젝트명)에서 겹치지 않게 모음 · 500(제조원가)이 없으면 검색어로 한 번 더
+        ps, h2 = wbs_projects(pg)
+    ev(pg, JS_WIN_BTN, {"title": "프로젝트(WBS)", "btn": "닫기", "exact": True})
+    B.wait(lambda: not win_open(pg, "프로젝트(WBS)", True), 5, every=0.3)
+    log("프로젝트 목록 %d줄을 받았습니다 (예: %s)." % (len(ps), ", ".join("%s %s" % (x["no"], x["nm"]) for x in ps[:3]) or "-"))
+    CARD_REF.update({"at": time.time(), "budgets": bs, "projects": ps, "bh": hd, "ph": h2, "who": who})
+    try:
+        f = BASE / "card_refs2.json"
+        allc = json.loads(f.read_text("utf-8")) if f.exists() else {}
+        allc[who] = {k: CARD_REF[k] for k in ("at", "budgets", "projects", "bh", "ph")}
+        if bs and ps:
+            f.write_text(json.dumps(allc, ensure_ascii=False), "utf-8")
+    except Exception:
+        pass
+    log("예산단위 · 프로젝트 목록을 받는 데 %.1f초 걸렸습니다 (다음부터는 하루 동안 저장해 둔 목록을 씁니다)." % (time.time() - t_ref))
+
+
+def pick_budget(pg, bu):
+    card_dialog_field(pg, "예산단위", "예산단위", exact=True)
+    dlg_rows(pg, "예산단위", True, "", exact=True)
+    r = ev(pg, JS_GL_PICK, {"title": "예산단위", "exact": True, "match": bu.get("m") or None, "names": [x for x in (bu.get("n") or []) if x]})
+    if not r.get("ok"):
+        raise RuntimeError("예산단위 '%s'를 고르지 못했습니다 (%s)." % (" · ".join(x for x in bu.get("n") or [] if x), r.get("err")))
+    B.wait(lambda: not win_open(pg, "예산단위", True), 6, every=0.3)
+
+
+def pick_project(pg, pj):
+    """프로젝트(WBS) 창 → '프로젝트' 칸 돋보기 → 프로젝트 창에서 번호로 찾아 적용 → WBS 창에 그 프로젝트 WBS가 뜨면 고르고 적용 (팀장님 실제 순서)
+    '프로젝트' 칸을 못 찾으면 WBS 창 검색어에 번호를 넣고 조회 → 프로젝트번호가 같은 줄을 고름 (2026-12-21)"""
+    no = str(pj.get("no") or "")
+    card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
+    via = True
+    try:
+        card_dialog_field(pg, "프로젝트", "프로젝트", win="프로젝트(WBS)", exact=True)
+    except FieldMissing:
+        via = False
+    if via:
+        dlg_rows(pg, "프로젝트", False, no, exact=True)
+        r = ev(pg, JS_GL_PICK, {"title": "프로젝트", "exact": True, "names": [no]})
+        if not r.get("ok"):
+            dlg_rows(pg, "프로젝트", True, no, exact=True)
+            r = ev(pg, JS_GL_PICK, {"title": "프로젝트", "exact": True, "names": [no]})
+        if not r.get("ok"):
+            raise RuntimeError("프로젝트 '%s %s'를 고르지 못했습니다 (%s)." % (no, pj.get("nm"), r.get("err")))
+        B.wait(lambda: not win_open(pg, "프로젝트", True), 6, every=0.3)
+        g = dlg_rows(pg, "프로젝트(WBS)", False, exact=True)
+    else:
+        g = dlg_rows(pg, "프로젝트(WBS)", True, no, exact=True)
+    hd = (g or {}).get("heads") or {}
+    f1 = _hf(hd, "프로젝트번호", "프로젝트코드", "프로젝트") or "PJT_NO"
+    r = ev(pg, JS_GL_PICK, {"title": "프로젝트(WBS)", "exact": True, "code": [f1, no], "names": [no], "first": via})
+    if not r.get("ok"):
+        raise RuntimeError("프로젝트 '%s'의 WBS를 고르지 못했습니다 (%s · %s줄)." % (no, r.get("err"), r.get("n")))
+    B.wait(lambda: not win_open(pg, "프로젝트(WBS)", True), 6, every=0.3)
+
+
+def card_fill(fr, label, value, n=0):
+    k = "i" + str(int(time.time() * 1000) % 100000) + str(n)
+    r = fr.evaluate(JS_MARK_INPUT, {"label": label, "k": k, "n": n})
+    if not r.get("ok"):
+        return {"ok": False, "err": "'%s' 칸을 찾지 못했습니다" % label}
+    el = fr.locator('[data-nbk="%s"]' % k).first
+    try:
+        el.click(timeout=3000)
+        el.fill("", timeout=3000)
+        el.type(value.replace("-", ""), delay=20)   # 더존 날짜칸은 숫자만 쳐도 됨
+        el.press("Enter")
+    except Exception:
+        try:
+            el.fill(value, timeout=3000)
+            el.press("Enter")
+        except Exception as e:
+            return {"ok": False, "err": "'%s' 칸에 넣지 못했습니다 (%s)" % (label, str(e)[:60])}
+    time.sleep(0.4)
+    v = el.input_value() if el.count() else ""
+    ok = re.sub(r"\D", "", v) == re.sub(r"\D", "", value)
+    return {"ok": ok, "v": v}
+
+
+def card_rows_from_json(items):
+    """검색 때 받은 데이터 중 카드 승인 목록처럼 보이는 것을 골라 앱에 보일 칸으로 바꿈 (금액 · 승인일시 · 가맹점)"""
+    best = None
+    for url, data in items:
+        stack = [data]
+        while stack:
+            x = stack.pop()
+            if isinstance(x, dict):
+                stack.extend(x.values())
+            elif isinstance(x, list) and x and all(isinstance(o, dict) for o in x[:5]):
+                o = x[0]
+                ks = " ".join(o.keys()).upper()
+                score = sum(1 for w in ("AMT", "APPR", "MERC", "CARD", "DT", "DATE", "AMOUNT", "STORE") if w in ks)
+                if score >= 2 and (best is None or score > best[0] or (score == best[0] and len(x) > len(best[2]))):
+                    best = (score, url, x)
+                stack.extend(x[:3])
+    if not best:
+        return [], None
+    _, url, arr = best
+
+    def pick(o, pats, num=False):
+        for k, v in o.items():
+            K = k.upper()
+            if any(pt in K for pt in pats) and v not in (None, ""):
+                if num:
+                    try:
+                        return float(str(v).replace(",", ""))
+                    except Exception:
+                        continue
+                return str(v)
+        return None
+    rows = []
+    for o in arr[:300]:
+        dtv = pick(o, ("APPR_DT", "APPRDT", "APPR_DATE", "USE_DT", "DT", "DATE")) or ""
+        tm = pick(o, ("APPR_TM", "TIME", "TM")) or ""
+        amt = pick(o, ("TOT_AMT", "APPR_AMT", "AMT", "AMOUNT"), num=True)
+        mer = pick(o, ("MERC_NM", "MERCH", "STORE", "SHOP", "TR_NM", "PARTNER", "NM")) or ""
+        cancel = any(str(v) in ("취소", "Y") for k, v in o.items() if "CANCEL" in k.upper() or "CNCL" in k.upper())
+        rows.append({"dt": dtv[:10], "tm": tm[:8], "mer": mer[:40], "amt": amt, "cancel": cancel})
+    keys = list(arr[0].keys())[:60]
+    return rows, {"url": url[:160], "keys": keys, "n": len(arr)}
+
+
+ERP_CARD = os.environ.get("NB_ERP_CARD") or "https://erp.ninebell.co.kr/FI/GLDDOC00300"   # 재무회계 > 총괄관리 > 전표관리 > 결의서입력 (전사공통(회계) 소속)
+
+# 2026-12-18 Smart PM 법인카드 에이전트와 같은 흐름 (6묶음 18단계) · 저장(F7)까지 하고 상신은 직접
+#   접속(로그인 · 회계 사용자 · 결의서입력) → 결의서 준비(결의구분 카드 · F3 · 회계일 · 증빙 · 법인카드) → 승인내역 조회(카드 전체 · 기간 · 조회)
+#   → 건별 입력(예산단위 · 프로젝트 목록 준비 → 제조1-B 화면에서 행마다 고르고 '입력 완료' → 행별 반영) → 문서 반영(과세 적용 → F3 · 불공 → 재조회 · 반영 · 적용) → 저장(F7)
+# ERP 소속(부서) 전환: 오른쪽 위 프로필 → 소속 목록에서 이름 고르기 → 변경적용 (화면 구조는 진단 기록에 남김)
+JS_SW_DISMISS = r"""() => { let n = 0; const seen = new Set();
+  for (const b of document.querySelectorAll('button, a, input[type=button], span, div')) {
+    if (!b.getClientRects().length) continue; const t = (b.innerText || b.value || '').trim(); if (t !== '확인') continue;
+    const c = b.closest('button, a') || b; if (seen.has(c)) continue; seen.add(c); c.click(); n++; }
+  return n; }"""
+JS_SW_GROUPNOW = r"""() => { const t = document.body ? document.body.innerText : ''; const m = t.match(/전사공통\([^)]{1,8}\)/); return m ? m[0] : ''; }"""
+JS_SW_OPEN = r"""() => {
+  const W = innerWidth, vis = e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.top < 90 && r.left > W * 0.55; };
+  const cand = [...document.querySelectorAll('img, [class*=profile i], [class*=user i], [class*=photo i], [class*=thumb i], [class*=avatar i], [class*=myinfo i], [id*=profile i], [id*=user i]')].filter(vis);
+  cand.sort((a, b) => b.getBoundingClientRect().left - a.getBoundingClientRect().left);
+  const pick = cand.find(e => e.tagName === 'IMG') || cand[0]; if (!pick) return '';
+  const r = pick.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, el: (pick.tagName + '.' + (pick.className || '') + '#' + (pick.id || '')).slice(0, 80) }; }"""
+# 2026-12-21 실제 옴니솔 확인: 프로필 창 안 소속은 숨은 <select>(옵션 '전사공통(회계)' value 9000) + 보이는 드롭다운 → 드롭다운을 눌러 목록에서 고르고 '변경적용'
+JS_SW_DD = r"""(name) => {
+  const sel = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => (o.text || '').trim() === name));
+  if (!sel) return null;
+  const cur = (sel.options[sel.selectedIndex] || {}).text || '';
+  let w = sel.closest('[role=listbox]') || sel.parentElement; let r = w.getBoundingClientRect();
+  for (let k = 0; k < 4 && (r.width < 5 || r.height < 5); k++) { w = w.parentElement; r = w.getBoundingClientRect(); }
+  return { cur: cur.trim(), x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+}"""
+JS_SW_OPT = r"""(name) => {
+  const N = name.replace(/\s/g, '');
+  const c = [...document.querySelectorAll('li, span, div, a, p')].filter(e => !e.closest('select') && e.offsetWidth > 5 && e.offsetHeight > 5 && (e.innerText || '').replace(/\s/g, '').startsWith(N) && (e.innerText || '').replace(/\s/g, '').length <= N.length + 3);
+  c.sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length || a.offsetHeight - b.offsetHeight);
+  const vh = innerHeight;
+  for (const e of c) { const r = e.getBoundingClientRect(); if (r.top >= 0 && r.top < vh) return { x: r.left + Math.min(40, r.width / 2), y: r.top + r.height / 2, t: (e.innerText || '').trim().slice(0, 20), tag: e.tagName }; }
+  return null;
+}"""
+JS_SW_SELVAL = r"""(name) => { const sel = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => (o.text || '').trim() === name)); return sel ? ((sel.options[sel.selectedIndex] || {}).text || '').trim() : ''; }"""
+JS_SW_APPLY_AT = r"""() => { const b = [...document.querySelectorAll('button, a, input[type=button]')].find(x => x.getClientRects().length && /^변경\s*적용$/.test((x.innerText || x.value || '').trim()));
+  if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }"""
+JS_SW_PICK = JS_SW_DD
+JS_SW_APPLY = r"""() => { const b = [...document.querySelectorAll('button, a, input[type=button], span')].filter(x => x.getClientRects().length && /^(변경\s*적용|적용)$/.test((x.innerText || x.value || '').trim()));
+  if (!b.length) return ''; (b[0].closest('button, a') || b[0]).click(); return (b[0].innerText || b[0].value || '').trim(); }"""
+JS_SW_SNAP = r"""() => [...document.querySelectorAll('body *')].filter(e => !e.children.length && e.getClientRects().length && (e.getBoundingClientRect().left > innerWidth * 0.45))
+  .map(e => (e.innerText || e.value || '').trim()).filter(t => t && t.length < 40).slice(0, 120)"""
+
+
+def ev_frames(pg, js, arg=None, collect=False):
+    """메인 화면과 안쪽 화면(iframe) 모두에서 실행 · 옴니솔 알림창 · 프로필 창은 iframe 안에 뜨기도 함"""
+    out = []
+    for fr in [pg.main_frame] + [f for f in pg.frames if f != pg.main_frame]:
+        try:
+            r = fr.evaluate(js, arg) if arg is not None else fr.evaluate(js)
+        except Exception:
+            continue
+        if collect:
+            if r:
+                out.append({"frame": (fr.url or "")[-60:], "v": r})
+        elif r:
+            return r
+    return out if collect else None
+
+
+def sw_dismiss(pg):
+    """'해당 모듈 또는 메뉴를 찾을 수 없습니다' 같은 알림의 확인을 모든 화면에서 누름 (못 찾으면 Enter) · ERP공지/회사공지 창도 닫음"""
+    n = 0
+    try:
+        n += ev_frames(pg, JS_CLOSE_POPUPS) or 0
+    except Exception:
+        pass
+    try:   # 2026-12-21 실제 화면: 옴니솔 알림의 '확인'은 스크립트 클릭으로 안 닫힘 → 실제 마우스로 누름 (겹쳐 뜬 것까지)
+        for _ in range(4):
+            r = pg.evaluate("""() => { const b = [...document.querySelectorAll('button, a, input[type=button]')].filter(x => x.offsetWidth > 5 && (x.innerText || x.value || '').trim() === '확인');
+              const t = b[b.length - 1]; if (!t) return null; const r = t.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }""")
+            if not r:
+                break
+            pg.mouse.click(r["x"], r["y"])
+            n += 1
+            B.pump(300)
+    except Exception:
+        pass
+    for fr in [pg.main_frame] + [f for f in pg.frames if f != pg.main_frame]:
+        try:
+            n += fr.evaluate(JS_SW_DISMISS) or 0
+        except Exception:
+            pass
+    if not n:
+        for fr in pg.frames:
+            try:
+                el = fr.get_by_text("확인", exact=True).first
+                if el.count() and el.is_visible():
+                    el.click(timeout=1500)
+                    n += 1
+            except Exception:
+                pass
+    if not n:
+        try:
+            pg.keyboard.press("Enter")
+        except Exception:
+            pass
+    return n
+
+
+def erp_switch_group(pg, name, back_url):
+    """결의서입력 등이 '해당 모듈 또는 메뉴를 찾을 수 없습니다'일 때 소속을 바꿈 · 결과 한 줄을 돌려줌 (실패해도 예외 없이)"""
+    st = {"name": name}
+    try:
+        for _ in range(3):
+            sw_dismiss(pg)
+            B.pump(400)
+        u = urlparse(back_url)
+        B.go(pg, "%s://%s/" % (u.scheme, u.netloc))   # ERP 첫 화면 (머리 줄에 프로필이 있음)
+        B.pump(2500)
+        st["dismiss"] = 0
+        for _ in range(4):   # 첫 화면이 지난번 메뉴(결의서입력)를 다시 열어 같은 알림이 또 뜸 → 닫고 진행
+            st["dismiss"] += sw_dismiss(pg)
+            B.pump(500)
+        st["frames"] = [(f.url or "")[-80:] for f in pg.frames][:12]
+        st["screen0"] = ev_frames(pg, JS_SW_SNAP, collect=True)
+        st["before"] = ev_frames(pg, JS_SW_GROUPNOW)
+        JS_ERRDLG = "() => [...document.querySelectorAll('body *')].some(e => !e.children.length && e.getClientRects().length && /모듈 또는 메뉴를 찾을 수 없/.test(e.innerText || ''))"
+        quiet = 0
+        for _ in range(16):   # '해당 모듈 또는 메뉴를 찾을 수 없습니다' 알림(여러 개 겹쳐 뜸) · 공지 창을 다 닫을 때까지 (최대 8초)
+            n0 = sw_dismiss(pg)
+            B.pump(500)
+            if not n0 and not ev(pg, JS_ERRDLG):
+                quiet += 1
+                if quiet >= 2:
+                    break
+            else:
+                quiet = 0
+        op0 = ev(pg, JS_SW_OPEN)   # 오른쪽 위 프로필 사진 위치 → 실제 마우스로 누름
+        if op0:
+            pg.mouse.click(op0["x"], op0["y"])
+        st["open"] = op0 and op0["el"]
+        B.pump(1500)
+        dd0 = ev(pg, JS_SW_DD, name)
+        if op0 and not (dd0 and dd0.get("w", 0) > 5):   # 창이 안 열렸으면 한 번 더
+            ev_frames(pg, JS_CLOSE_POPUPS)
+            pg.mouse.click(op0["x"], op0["y"])
+            B.pump(1500)
+        st["panel"] = ev_frames(pg, JS_SW_SNAP, collect=True)
+        dd = ev(pg, JS_SW_DD, name)
+        st["dd"] = dd
+        if dd and dd["cur"] == name:
+            st["pick"] = "이미 " + name
+        elif dd and dd.get("w", 0) > 5:
+            pg.mouse.click(dd["x"], dd["y"])   # 드롭다운 열기 (화면 위젯이라 실제 마우스로 누름)
+            B.pump(600)
+            op = ev(pg, JS_SW_OPT, name)
+            st["opt"] = op
+            if op:
+                pg.mouse.click(op["x"], op["y"])
+                B.pump(500)
+            st["pick"] = ev(pg, JS_SW_SELVAL, name) == name and "목록"
+            if not st["pick"]:   # 목록을 못 눌렀으면 키보드로 (드롭다운을 다시 열고 아래 화살표로 이름이 될 때까지)
+                pg.mouse.click(dd["x"], dd["y"])
+                B.pump(400)
+                for _ in range(6):
+                    pg.keyboard.press("ArrowDown")
+                    B.pump(200)
+                    pg.keyboard.press("Enter")
+                    B.pump(300)
+                    if ev(pg, JS_SW_SELVAL, name) == name:
+                        st["pick"] = "키보드"
+                        break
+                    pg.mouse.click(dd["x"], dd["y"])
+                    B.pump(300)
+        if st.get("pick") and not str(st["pick"]).startswith("이미"):
+            ap = ev(pg, JS_SW_APPLY_AT)
+            if ap:
+                pg.mouse.click(ap["x"], ap["y"])
+                st["apply"] = "변경적용"
+            B.pump(1500)
+            for _ in range(30):   # 변경적용 → ERP가 다시 그림 (LOADING) · 끝날 때까지
+                try:
+                    if pg.evaluate("() => document.readyState === 'complete' && !/LOADING/.test((document.body.innerText || '').slice(0, 400))"):
+                        break
+                except Exception:
+                    pass
+                B.pump(500)
+        elif st.get("pick"):
+            st["apply"] = "그대로"
+        sw_dismiss(pg)
+        st["after"] = ev_frames(pg, JS_SW_GROUPNOW)
+    except Exception as e:
+        st["err"] = str(e)[:160]
+    DIAG["card"]["group"] = st
+    if not st.get("open"):
+        return "오른쪽 위 프로필을 찾지 못함"
+    if not st.get("pick"):
+        return "소속 목록에서 %s을(를) 찾지 못함" % name
+    if not st.get("apply"):
+        return "변경적용 버튼을 찾지 못함"
+    return "프로필 → %s → %s" % (name, st["apply"])
+
+
+JS_GL_STATE = r"""() => {
+  const t = document.body ? document.body.innerText : '';
+  const pw = [...document.querySelectorAll('input[type=password]')].some(e => e.getClientRects().length);
+  let ready = false; try { ready = !!(window.$ && $('#s_abdocu_fg_cd').data('dewsControl') && $('#grid').data('dewsControl')); } catch (e) {}
+  const loading = document.readyState !== 'complete' || /LOADING/.test(t.slice(0, 400));
+  return { login: pw && /LOG\s*IN/.test(t), ready, loading, url: location.href, noAuth: /권한이 없|접근 권한|모듈 또는 메뉴를 찾을 수 없/.test(t) };
+}"""
+
+# 결의구분 '카드'
+JS_GL_GUBUN = r"""() => {
+  const C = id => $('#' + id).data('dewsControl');
+  try { const n = document.getElementById('notice-dialog-close'); if (n && n.getClientRects().length) n.click(); } catch (e) {}
+  const fg = C('s_abdocu_fg_cd'); fg.value('52'); try { fg.trigger && fg.trigger('change'); } catch (e) {}
+  return fg.value() === '52';
+}"""
+JS_GL_ADD = r"""() => { const g = $('#grid').data('dewsControl'); const before = g.dataItems().length; dews.ui.mainbuttons.add.click(); return before; }"""
+JS_GL_HDR = r"""(a) => {
+  const g = $('#grid').data('dewsControl'); const rows = g.dataItems(); const i = g.select();
+  if (i == null || i < 0 || !rows[i]) return { ok: false, n: rows.length };
+  if (a.acc) { const [y, m, d] = a.acc.split('-').map(Number); try { g.setCellValue(i, 'ACTG_DT', new Date(y, m - 1, d)); } catch (e) {} }
+  if (a.memo) { try { g.setCellValue(i, 'CNSUL_DC', a.memo); } catch (e) {} }
+  const r2 = g.dataItems()[i]; const dt = r2.ACTG_DT instanceof Date ? r2.ACTG_DT : null;
+  return { ok: r2.ABDOCU_FG_CD === '52', fg: r2.ABDOCU_FG_CD, acc: dt ? dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0') : String(r2.ACTG_DT), memo: r2.CNSUL_DC || '', idx: i, no: r2.ABDOCU_NO || '' };
+}"""
+# 상세 n번째 행 '증빙' 칸 위치 (돋보기 누를 자리) · n이 없으면 마지막 행
+JS_GL_SAVED = r"""(a) => { const g = $('#grid').data('dewsControl'); const D = d => d instanceof Date ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : String(d || '').slice(0, 10);
+  return g.dataItems().filter(x => x.ABDOCU_NO && (x.CNSUL_DC || '') === a.memo && (!a.acc || D(x.ACTG_DT) === a.acc)).map(x => x.ABDOCU_NO); }"""
+JS_GL_EVDN_POS = r"""(n) => {
+  const gd = $('#gridDetail').data('dewsControl'); const L = gd.dataItems().length; const r = n == null || n < 0 ? L - 1 : n; if (r < 0) return null;
+  gd.setFocus(); gd.select(r, 'EVDN_TP_NM');
+  const b = gd._grid.getCellBounds(r, 'EVDN_TP_NM', true);
+  return b ? { x: b.x + b.width - 6, y: b.y + b.height / 2, tx: b.x + b.width / 2, r, L } : null;
+}"""
+JS_GL_DET = r"""() => { const gd = $('#gridDetail').data('dewsControl'); return gd.dataItems().map(x => ({ ev: x.EVDN_TP_NM || '', cd: x.EVDN_TP_CD || '', amt: +x.TOTAL_AMT || +x.SUPPLY_AMT || 0, card: x.CARD_APRVL_DT || '' })); }"""
+# 떠 있는 창(k-window) 목록: 제목 · 그리드 · 버튼
+JS_GL_WINS = r"""() => [...document.querySelectorAll('.k-window')].filter(w => w.getClientRects().length).map(w => ({
+  t: ((w.querySelector('.k-window-title') || {}).innerText || '').trim(), text: (w.innerText || '').replace(/\s+/g, ' ').slice(0, 160),
+  grids: [...w.querySelectorAll('.dews-ui-grid')].map(g => g.id), btns: [...w.querySelectorAll('button')].filter(b => b.getClientRects().length).map(b => (b.innerText || '').trim()).filter(Boolean) }))"""
+# 창 제목으로 찾아 그 안의 코드 그리드에서 행을 골라 '적용'
+#   code: [필드, 값] 딱 맞는 행 · text: 값이 글자와 같은 행 · match: {필드: 값} 모두 같은 행 · names: 행 값들에 이 글자들이 모두 그대로 있는 행 · all: 전체 체크
+JS_GL_PICK = r"""(a) => {
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
+  if (!w) return { ok: false, err: 'nowin' };
+  const ge = w.querySelector('.dews-ui-grid'); const g = ge && $(ge).data('dewsControl'); if (!g) return { ok: false, err: 'nogrid' };
+  const rows = g.dataItems(); let idx = -1;
+  const close = () => { const c = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === '닫기'); if (c) c.click(); };
+  const S = v => String(v == null ? '' : v).trim();
+  if (a.all) { if (!rows.length) { if (a.final !== false) close(); return { ok: false, err: 'empty', n: 0 }; } try { g._grid._gv.checkAll(true); } catch (e) { try { g.select(0); } catch (e2) {} } }
+  else {
+    if (a.match) idx = rows.findIndex(r => Object.keys(a.match).every(k => S(r[k]) === S(a.match[k])));
+    if (idx < 0 && a.code) idx = rows.findIndex(r => S(r[a.code[0]]) === a.code[1]);
+    if (idx < 0 && a.names) idx = rows.findIndex(r => { const vs = Object.values(r).map(S); return a.names.filter(Boolean).every(n => vs.includes(S(n))); });
+    if (idx < 0 && a.text) idx = rows.findIndex(r => Object.values(r).some(v => S(v) === a.text));
+    if (idx < 0 && a.first && rows.length) idx = 0;
+    if (idx < 0) return { ok: false, err: 'norow', n: rows.length, sample: rows.slice(0, 3).map(r => Object.values(r).slice(0, 6).join('|')) };
+    g.select(idx); try { g._grid._gv.checkItem(idx, true); } catch (e) {}
+  }
+  const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === '적용'); if (!b) return { ok: false, err: 'nobtn' };
+  b.click(); return { ok: true, n: rows.length, idx };
+}"""
+# 창 제목으로 찾아 버튼 누르기 (닫기 · 조회 · 일괄적용 · 적용)
+JS_WIN_BTN = r"""(a) => {
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
+  if (!w) return false; const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === a.btn); if (!b) return false; b.click(); return true;
+}"""
+# 창 안의 그리드 읽기: 머리글 글자 → 필드 이름, 행 값 (코드 도움창 · 승인내역)
+JS_WIN_GRID = r"""(a) => {
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
+  if (!w) return null;
+  // 2026-12-21: 창 안 그리드가 여러 개(트리 그리드 포함)일 수 있음 → 줄이 가장 많은 그리드를 씀 (프로젝트(WBS) 창 0줄 문제)
+  const cands = a.id ? [w.querySelector('#' + a.id)] : [...w.querySelectorAll('.dews-ui-grid, .dews-ui-treegrid, [class*="dews-ui-"][class*="grid"]')];
+  let g = null, best = -1;
+  for (const ge of cands) { let c = null; try { c = ge && $(ge).data('dewsControl'); } catch (e) {} if (!c || typeof c.dataItems !== 'function') continue; let n = 0; try { n = (c.dataItems() || []).length; } catch (e) {} if (n > best) { best = n; g = c; } }
+  if (!g) return null;
+  const heads = {}; const walk = cs => (cs || []).forEach(c => { if (c.columns) walk(c.columns); const f = c.fieldName || c.name; const h = c.header ? (typeof c.header === 'string' ? c.header : c.header.text) : ''; if (f && h) heads[String(h).replace(/\s+/g, '')] = f; });
+  try { const gv = g._grid._gv || g._grid; walk(gv.getColumns ? gv.getColumns() : []); } catch (e) {}
+  // 2026-12-21: 머리글을 못 읽던 것(예산단위 이름 자리에 D2505 · 암호 같은 값) → 그리드 안에서 getColumns가 있는 것을 찾아 머리글 ↔ 필드 이름을 읽음
+  if (!Object.keys(heads).length) {
+    const seen = new Set(), q = [[g, 0]];
+    while (q.length) { const [o, d] = q.shift(); if (!o || typeof o !== 'object' || seen.has(o) || d > 3) continue; seen.add(o);
+      try { if (typeof o.getColumns === 'function') { walk(o.getColumns()); if (Object.keys(heads).length) break; } } catch (e) {}
+      try { if (Array.isArray(o.columns)) o.columns.forEach(c => { const f = c.field || c.fieldName || c.name, h = c.title || (c.header && (c.header.text || c.header)) || ''; if (f && typeof h === 'string' && h) heads[h.replace(/\s+/g, '')] = f; }); } catch (e) {}
+      if (Object.keys(heads).length) break;
+      for (const k of Object.keys(o).slice(0, 80)) { const v = o[k]; if (v && typeof v === 'object' && !(v instanceof Element) && !Array.isArray(v)) q.push([v, d + 1]); }
+    }
+  }
+  try { (g.columns || g.options && g.options.columns || []).forEach(c => { if (c.field && c.title) heads[String(c.title).replace(/\s+/g, '')] = c.field; }); } catch (e) {}
+  const rows = []; (function flat(arr) { (arr || []).forEach(r => { rows.push(r); const ch = r && (r.children || r.items || r._children); if (Array.isArray(ch) && ch.length) flat(ch); }); })(g.dataItems()); const out = [];
+  for (const r of rows.slice(0, a.max || 5000)) { const o = {}; for (const k in r) { const v = r[k]; if (v == null) continue;
+      if (typeof v === 'object' && !(v instanceof Date)) { if (!Array.isArray(v)) for (const k2 in v) { const v2 = v[k2]; if (v2 != null && typeof v2 !== 'object' && typeof v2 !== 'function') o[k + '.' + k2] = v2; } continue; }
+      if (typeof v === 'function') continue; o[k] = v instanceof Date ? v.toISOString().slice(0, 10) : v; } out.push(o); }
+  return { heads, rows: out, n: rows.length };
+}"""
+# 창 안에서 이름표(예산단위 · 프로젝트 · 적요 · 검색어)가 붙은 입력 칸 찾기 → 위치 · 글자 넣기
+JS_WIN_FIELD = r"""(a) => {
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
+  if (!w) return null;
+  // 2026-12-21: 이름표 찾기를 넓힘 (프로젝트(WBS) 창 '프로젝트' 칸을 못 찾던 것) · 글자 = 이름표(공백 · * · : 빼고)인 가장 안쪽 요소
+  const N = e => (e.innerText || e.textContent || '').replace(/[\s*:·]/g, '');
+  const inGrid = e => e.closest('.dews-ui-grid, .dews-ui-treegrid, [class*="rg-"], .k-grid');
+  let labs = [...w.querySelectorAll('th, label, span, div, dt, dd, td, p, strong, b, li')].filter(e => e.getClientRects().length && !inGrid(e) && N(e) === a.label && !e.querySelector('input, select, textarea'));
+  labs = labs.filter(e => !labs.some(o => o !== e && e.contains(o)));
+  const ctl = [...w.querySelectorAll('input, .k-widget, [class*="dews-ui-codepicker"], [class*="dews-ui-dropdown"], [class*="dews-ui-multicodepicker"], .k-dropdown-wrap, select')].filter(i => !(i.tagName === 'INPUT' && (i.type === 'hidden' || i.type === 'checkbox')) && i.getClientRects().length && !inGrid(i)).map(i => ({ i, r: i.getBoundingClientRect() })).filter(o => o.r.width > 20 && o.r.height > 8);
+  for (const lb of labs) {
+    const lr = lb.getBoundingClientRect(), ly = (lr.top + lr.bottom) / 2;
+    let ins = ctl.filter(o => Math.abs((o.r.top + o.r.bottom) / 2 - ly) < 16 && o.r.left >= lr.right - 6).sort((p, q) => (p.r.left - q.r.left) || ((p.i.tagName === 'INPUT' ? 0 : 1) - (q.i.tagName === 'INPUT' ? 0 : 1)));
+    if (!ins.length) ins = ctl.filter(o => o.r.top >= lr.bottom - 4 && o.r.top - lr.bottom < 40 && o.r.left < lr.right + 40 && o.r.right > lr.left).sort((p, q) => p.r.top - q.r.top);   // 이름표 아래에 칸이 있는 배치
+    if (!ins.length) continue;
+    const el = ins[0].i; const inp = el.tagName === 'INPUT' ? el : (el.querySelector('input:not([type=hidden])') || el.querySelector('input') || el);
+    const box = el.closest('.dews-ui-codepicker, .dews-ui-multicodepicker, .dews-ui-textbox, .dews-ui-datepicker, .dews-ui-dropdownlist, span.k-widget, .k-widget') || (el.tagName === 'INPUT' ? el.parentElement : el);
+    const br = box.getBoundingClientRect();
+    if (a.set != null) {
+      let done = false; const id = (box.querySelector('[id]') || inp).id || inp.id;
+      try { const c = $('#' + id).data('dewsControl'); if (c && c.value) { c.value(a.set); done = true; } } catch (e) {}
+      if (inp.tagName !== 'INPUT') return { miss: true, why: 'noinput', labs: labs.length };
+      const st = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set; st.call(inp, a.set);
+      inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true }));
+      if (a.enter) { inp.focus(); inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, which: 13, bubbles: true })); inp.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', keyCode: 13, which: 13, bubbles: true })); }
+      try { inp.blur(); } catch (e) {}
+    }
+    let trig = false; if (a.dlg) { try { const id = inp.id || (box.querySelector('[id]') || {}).id; const c = id && $('#' + id).data('dewsControl'); if (c && c._triggerCodeDialog) { c._triggerCodeDialog(); trig = true; } } catch (e) {} }
+    const ic = [...box.querySelectorAll('button, a, span, i, em')].filter(e => e.getClientRects().length && e !== inp && /search|btn|icon|code|help|trigger|magn/i.test((e.className && e.className.baseVal != null ? e.className.baseVal : e.className) || '')).map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.width < 40).sort((p, q) => q.right - p.right)[0];
+    const ir = inp.getBoundingClientRect();
+    return { x: br.right - 11, y: br.top + br.height / 2, ix: ic ? ic.left + ic.width / 2 : null, iy: ic ? ic.top + ic.height / 2 : null, cx: ir.left + Math.min(30, ir.width / 2), cy: ir.top + ir.height / 2,
+      vw: innerWidth, vh: innerHeight, html: (box.outerHTML || '').slice(0, 700), val: inp.value || '', trig };
+  }
+  if (a.dump) return { miss: true, labs: labs.length, texts: [...w.querySelectorAll('th, label, span, div, td, dt')].filter(e => e.getClientRects().length && !inGrid(e) && e.children.length <= 2).map(e => N(e)).filter(t => t && t.length < 14).filter((t, i, A) => A.indexOf(t) === i).slice(0, 40),
+    ctl: ctl.slice(0, 12).map(o => ({ tag: o.i.tagName, id: o.i.id || '', cls: String(o.i.className || '').slice(0, 60), x: Math.round(o.r.left), y: Math.round(o.r.top), w: Math.round(o.r.width) })) };
+  return null;
+}"""
+# 확인 창(예/아니요)에서 글자가 맞으면 '예'
+JS_GL_YES = r"""(re) => {
+  const ws = [...document.querySelectorAll('.k-window, [class*="dews-ui-dialog"], [class*="confirm"], [class*="alert"], [role="dialog"]')].filter(x => x.getClientRects().length);
+  for (const w of ws) { if (!new RegExp(re).test(w.innerText || '')) continue; const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && /^(예|확인|Yes|OK)$/.test((x.innerText || '').trim())); if (b) { b.click(); return (w.innerText || '').replace(/\s+/g, ' ').slice(0, 120) || true; } }
+  return false;
+}"""
+# 화면에 떠 있는 알림 · 확인 창 글자 (제목이 있는 창 빼고)
+JS_GL_ALERTS = r"""(skip) => [...document.querySelectorAll('.k-window, [class*="dews-ui-dialog"], [class*="confirm"], [class*="alert"], [role="dialog"], [class*="toast"]')].filter(x => x.getClientRects().length)
+  .filter(w => !skip.includes(((w.querySelector('.k-window-title') || {}).innerText || '').trim())).map(w => (w.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 160)).filter(Boolean)"""
+# 법인카드 창: 카드 · 승인일 기간 · 조회 · 체크
+JS_CC_STATE = r"""() => { const C = id => { try { return $('#' + id).data('dewsControl'); } catch (e) { return null; } };
+  const cg = C('creditGrid'), fp = C('finproduct_cd'), pd = C('period'); const vis = !!(cg && document.getElementById('creditGrid') && document.getElementById('creditGrid').getClientRects().length);
+  let codes = []; try { codes = fp ? (fp.codes() || []) : []; } catch (e) {}
+  return { open: vis, cards: codes.length, s: pd ? pd.getStartDate() : '', e: pd ? pd.getEndDate() : '', n: cg && vis ? cg.dataItems().length : 0 }; }"""
+JS_CC_CARDDLG = r"""() => { const fp = $('#finproduct_cd').data('dewsControl'); try { fp._triggerCodeDialog(); return true; } catch (e) {}
+  const w = $('#finproduct_cd').closest('.dews-ui-multicodepicker, .dews-multicodepicker, span, div')[0]; const b = w && w.querySelector('button, .k-i-search, [class*="search"]'); if (b) { b.click(); return true; } return false; }"""
+JS_CC_PERIOD = r"""(a) => { const pd = $('#period').data('dewsControl'); pd.setStartDate(a.s); pd.setEndDate(a.e); return [pd.getStartDate(), pd.getEndDate()]; }"""
+JS_CC_SEARCH = r"""() => { const b = document.getElementById('btnSearch'); if (!b) return false; b.click(); return true; }"""
+JS_CC_CHECK = r"""(idx) => { const cg = $('#creditGrid').data('dewsControl'); const gv = cg._grid._gv; try { gv.checkAll(false); } catch (e) {}
+  for (const i of idx) { try { gv.checkItem(i, true); } catch (e) { try { cg.checkRow && cg.checkRow(i, true); } catch (e2) {} } }
+  let got = []; try { got = gv.getCheckedItems(); } catch (e) { try { got = gv.getCheckedRows(); } catch (e2) {} } return got.length; }"""
+
+CARD_STEPS = ["로그인", "회계 사용자 전환", "결의서입력 화면", "결의구분: 카드", "상세행 추가(F3)", "회계일 설정", "증빙유형 선택", "법인카드 선택",
+              "카드 전체선택", "승인일 기간", "조회", "예산단위 · 프로젝트 준비", "건별 입력", "입력값 반영", "과세분 적용", "불공 전환", "불공분 반영 · 적용", "저장(F7)"]
+CARD_IDS = ["login", "user_type", "menu_nav", "set_gubun", "add_row", "set_acct_date", "open_evdn", "select_evdn", "select_all_cards", "set_period", "query",
+            "prefill", "collect_rows", "fill_rows", "apply_doc", "switch_evdn", "apply_pass2", "save_final"]
+CARD_IN = queue.Queue()      # 제조1-B 화면에서 '입력 완료'로 보낸 행별 값
+CARD_REF = {"at": 0, "budgets": [], "projects": [], "dept": "", "bh": {}, "ph": {}}   # 예산단위 · 프로젝트 목록 (하루 동안 다시 씀)
+CC_HEAD = {"date": ["승인일", "승인일자", "거래일자"], "time": ["거래시간", "승인시간"], "mer": ["가맹점명", "가맹점"], "spp": ["공급가액"], "vat": ["세액", "부가세"], "sum": ["합계"], "amt": ["승인액", "승인금액"],
+           "card": ["카드번호"], "cname": ["카드명"], "user": ["관리사원", "사용자"], "docno": ["결의번호"], "apr": ["카드승인여부", "승인여부"], "vtp": ["부가세구분"], "aprno": ["승인번호"], "note": ["적요"]}
+CC_OLD = {"date": "TRAN_DT", "time": "TRAN_TM", "mer": "TRAN_NM", "spp": "SPPRC_AMT", "vat": "VAT_AMT", "sum": "SUM_AMT", "amt": "TRAN_AMT", "card": "FINPRODUCT_NO", "cname": "FINPRODUCT_NM", "docno": "ABDOCU_NO", "apr": "APRVL_YN", "vtp": "VAT_TP"}
+
+
+def _num(v):
+    try:
+        return float(str(v).replace(",", "").strip() or 0)
+    except Exception:
+        return 0.0
+
+
+def cc_rows(pg):
+    """승인내역 읽기: 머리글로 필드를 찾고(없으면 예전 필드 이름) 카드번호는 가림"""
+    g = ev(pg, JS_WIN_GRID, {"title": "법인카드", "id": "creditGrid"}) or {"heads": {}, "rows": []}
+    hd = g.get("heads") or {}
+    fm = {}
+    for k, hs in CC_HEAD.items():
+        fm[k] = next((hd[h] for h in hs if h in hd), CC_OLD.get(k))
+    out = []
+    for i, r in enumerate(g.get("rows") or []):
+        G = lambda k: r.get(fm.get(k) or "", "") if fm.get(k) else ""
+        d0 = re.sub(r"\D", "", str(G("date")))[:8]
+        t0 = re.sub(r"\D", "", str(G("time")))
+        card = re.sub(r"(\d{4})[- ]?\d{4}[- ]?\d{4}[- ]?(\d{3,4})", r"****-\2", str(G("card")))
+        amt = _num(G("sum")) or _num(G("amt"))
+        apr = str(G("apr")).strip()
+        out.append({"i": i, "dt": "%s-%s-%s" % (d0[:4], d0[4:6], d0[6:8]) if len(d0) == 8 else str(G("date")), "tm": ("%s:%s" % (t0[:2], t0[2:4])) if len(t0) >= 4 else "",
+                    "mer": str(G("mer"))[:40], "amt": amt, "spp": _num(G("spp")), "vat": _num(G("vat")), "card": card[-9:], "cname": str(G("cname"))[:30], "user": str(G("user"))[:20],
+                    "cancel": apr in ("N", "취소", "승인취소") or amt < 0, "used": bool(str(G("docno")).strip()), "vtp": str(G("vtp")).strip(), "aprno": str(G("aprno")).strip(), "note": str(G("note"))[:60]})
+    return out, fm
+
+
+def cc_key(r):
+    return "%s|%s|%s|%d" % (r.get("aprno") or "", r.get("dt"), (r.get("tm") or "")[:5], round(r.get("amt") or 0))
+
+
+def win_open(pg, title, exact=False):
+    """창 제목이 딱 맞거나, 도움창 제목이 조금 달라도(예: '예산단위 도움창') 그 이름이 들어 있으면 열린 것으로 봄 (2026-12-21) · exact: 딱 맞을 때만 ('프로젝트' 창 ↔ '프로젝트(WBS)' 창 구분)"""
+    k = re.sub(r"\s", "", title)
+    for w in ev(pg, JS_GL_WINS):
+        t = re.sub(r"\s", "", w["t"] or "")
+        if t == k or (not exact and t and t not in ("법인카드", "결의서입력") and (k in t or (len(k) > 2 and len(t) > 2 and t in k))):
+            return True
+    return False
+
+
+class FieldMissing(RuntimeError):
+    pass
+
+
+def card_dialog_field(pg, label, dlg_title, tries=3, win="법인카드", exact=False):
+    """법인카드 창에서 이름표 옆 돋보기를 실제 마우스로 눌러 도움창(dlg_title)을 엶
+    2026-12-21 실제 ERP 확인: 돋보기를 마우스로 누르면 제목 '예산단위' 창이 열림 · 스크립트로 여는 방식(_triggerCodeDialog)은 안 열리고 다음 클릭까지 막을 수 있어 뺌"""
+    tried = []
+    for k in range(tries):
+        f = ev(pg, JS_WIN_FIELD, {"title": win, "label": label, "exact": exact, "dump": True})
+        if not f or f.get("miss"):
+            if f:
+                DIAG["card"]["nofield_" + label] = f
+                log("%s 창 구조: 이름표 %s · 칸 %s" % (win, ", ".join(f.get("texts") or [])[:200], "; ".join("%s#%s.%s" % (c["tag"], c["id"], c["cls"][:24]) for c in f.get("ctl") or [])[:240]))
+            raise FieldMissing("%s 창에서 '%s' 칸을 찾지 못했습니다." % (win, label))
+        DIAG["card"]["field_" + label] = {k2: f.get(k2) for k2 in ("x", "y", "ix", "iy", "cx", "cy", "vw", "vh", "html")}
+        ways = []
+        if f.get("ix") is not None:
+            ways.append(("돋보기", lambda: pg.mouse.click(f["ix"], f["iy"])))
+        ways.append(("칸 오른쪽", lambda: pg.mouse.click(f["x"], f["y"])))
+        ways.append(("두 번 누르기", lambda: pg.mouse.dblclick(f["cx"], f["cy"])))
+        ways.append(("F2", lambda: (pg.mouse.click(f["cx"], f["cy"]), pg.keyboard.press("F2"))))
+        for nm, act in ways:
+            try:
+                act()
+            except Exception as e:
+                tried.append("%s:%s" % (nm, str(e)[:40]))
+                continue
+            try:
+                B.wait(lambda: win_open(pg, dlg_title, exact), 5 if nm == "돋보기" else 3, every=0.3)
+                if k or nm != "돋보기":
+                    log("'%s' 도움창을 %s(으)로 열었습니다." % (dlg_title, nm))
+                return True
+            except TimeoutError:
+                tried.append(nm)
+        B.pump(600)
+    wins = [w["t"] for w in ev(pg, JS_GL_WINS)]
+    DIAG["card"]["dlgfail"] = {"label": label, "tried": tried, "wins": wins}
+    log("'%s' 도움창 못 엶 · 해 본 방법: %s · 열린 창: %s" % (dlg_title, ", ".join(tried), ", ".join(wins) or "없음"))
+    raise RuntimeError("'%s' 도움창이 열리지 않았습니다 (열린 창: %s)." % (dlg_title, ", ".join(wins) or "없음"))
+
+
+def dlg_rows(pg, title, need_query, keyword="", exact=False):
+    """도움창 목록 읽기 (조회가 필요하면 검색어를 넣고 조회)"""
+    if keyword or need_query:
+        ev(pg, JS_WIN_FIELD, {"title": title, "label": "검색어", "set": keyword, "enter": not need_query, "exact": exact})
+        if need_query:
+            ev(pg, JS_WIN_BTN, {"title": title, "btn": "조회", "exact": exact})
+    last, same, end, t0 = -1, 0, time.time() + 15, time.time()
+    while time.time() < end:
+        B.pump(300)
+        g = ev(pg, JS_WIN_GRID, {"title": title, "exact": exact})
+        n = (g or {}).get("n", 0)
+        if n == last:
+            same += 1
+            if (n and same >= 2) or (not n and time.time() - t0 > 8 and same >= 6):   # 줄이 멈추면 바로 · 0줄이면 8초까지만 (예전: 0줄이면 15초를 다 기다림)
+                return g
+        else:
+            same = 0
+        last = n
+    return ev(pg, JS_WIN_GRID, {"title": title, "exact": exact}) or {"heads": {}, "rows": [], "n": 0}
+
+
+def _hf(hd, *names):
+    return next((hd[n] for n in names if n in hd), None)
+
+
+def wbs_projects(pg, extra=("500",)):
+    """프로젝트(WBS) 창 목록에서 프로젝트번호 · 프로젝트명을 겹치지 않게 모음"""
+    seen, ps, hd = set(), [], {}
+    for kw in ("",) + tuple(extra):
+        g = dlg_rows(pg, "프로젝트(WBS)", True, kw, exact=True)
+        hd = g.get("heads") or hd
+        f1, f2 = _hf(hd, "프로젝트번호", "프로젝트코드", "프로젝트") or "PJT_NO", _hf(hd, "프로젝트명") or "PJT_NM"
+        if not kw:
+            DIAG["card"]["wgrid"] = {"n": g.get("n"), "heads": hd, "sample": (g.get("rows") or [])[:3]}
+        for r in g.get("rows") or []:
+            no, nm = str(r.get(f1, "")).strip(), str(r.get(f2, "")).strip()
+            if no and no not in seen:
+                seen.add(no)
+                ps.append({"no": no, "nm": nm, "wbs": no, "wn": nm, "m": {}})
+        if kw and kw in seen:
+            log("프로젝트 %s(%s)를 검색으로 찾았습니다." % (kw, next((x["nm"] for x in ps if x["no"] == kw), "")))
+        elif kw:
+            log("프로젝트 %s는 WBS 목록에서 찾지 못했습니다." % kw)
+    ps.sort(key=lambda x: (0 if x["no"] == "500" else 1, len(x["no"]), x["no"]))
+    return ps, hd
+
+
+def load_refs(pg, job):
+    """예산단위(예산단위 · 사업계획 · 예산계정) · 프로젝트 목록 · 하루 동안 다시 씀"""
+    who = STATE.get("erpId") or "-"
+    if not (CARD_REF["budgets"] and CARD_REF["projects"]) or CARD_REF.get("who") != who:   # 2026-12-21: 디스크에 저장해 둔 목록부터 (에이전트를 다시 켜도 다시 받지 않음 · 51초 → 0초)
+        try:
+            c = json.loads((BASE / "card_refs2.json").read_text("utf-8")).get(who) or {}
+            if c.get("budgets") and c.get("projects"):
+                CARD_REF.update(c)
+                CARD_REF["who"] = who
+        except Exception:
+            pass
+    if CARD_REF["budgets"] and CARD_REF["projects"] and CARD_REF.get("who") == who and time.time() - CARD_REF["at"] < 24 * 3600:
+        log("예산단위 %d줄 · 프로젝트 %d줄은 저장해 둔 목록을 씁니다 (%s 받음)." % (len(CARD_REF["budgets"]), len(CARD_REF["projects"]), time.strftime("%m/%d %H:%M", time.localtime(CARD_REF["at"]))))
+        return
+    t_ref = time.time()
+    job.sub("예산단위 목록을 받는 중입니다")
+    card_dialog_field(pg, "예산단위", "예산단위", exact=True)
+    g = dlg_rows(pg, "예산단위", True, exact=True)
+    hd = g.get("heads") or {}
+    fu, fp, fa = _hf(hd, "예산단위명", "예산단위"), _hf(hd, "사업계획명", "사업계획"), _hf(hd, "예산계정명", "예산계정")
+    hv = set(v for h, v in hd.items() if h not in ("No", "NO", "번호"))
+    bs = []
+    for r in g.get("rows") or []:
+        n = [str(r.get(fu, "") if fu else ""), str(r.get(fp, "") if fp else ""), str(r.get(fa, "") if fa else "")]
+        if not all(n):   # 2026-12-21: 머리글을 못 읽으면 코드(D2505)가 이름 자리에 들어가던 것 → 한글이 든 값(제조1-B팀 · 운영비(제조) · (제)복리후생비-석식)을 순서대로
+            vs = [str(v) for v in r.values() if isinstance(v, str) and re.search(r"[가-힣]", str(v))]
+            n = (vs + ["", "", ""])[:3]
+        bs.append({"n": n, "m": {k: v for k, v in r.items() if k in hv and isinstance(v, (str, int, float)) and str(v) != ""}})
+    DIAG["card"]["bgrid"] = {"n": g.get("n"), "heads": hd, "sample": (g.get("rows") or [])[:3]}
+    bs = [b for b in bs if re.search(r"[가-힣]", "".join(b["n"]))]   # 이름(한글)을 못 읽은 줄은 앱에 보내지 않음 (D2505 · 암호 같은 값이 뜨던 것)
+    if not bs:
+        ev(pg, JS_WIN_BTN, {"title": "예산단위", "btn": "닫기", "exact": True})
+        raise RuntimeError("예산단위 목록의 이름(예산계정명 등)을 읽지 못했습니다. 실행 기록의 진단으로 화면 구조를 맞춥니다.")
+    ev(pg, JS_WIN_BTN, {"title": "예산단위", "btn": "닫기", "exact": True})
+    B.wait(lambda: not win_open(pg, "예산단위", True), 5, every=0.3)
+    log("예산단위 목록 %d줄을 받았습니다 (예: %s)." % (len(bs), " · ".join(bs[0]["n"]) if bs else "-"))
+    job.sub("프로젝트 목록을 받는 중입니다")
+    # 2026-12-21 실제 ERP(팀장님 화면): 법인카드 '프로젝트' 돋보기 → '프로젝트(WBS)' 창 → 그 창 '프로젝트' 칸 돋보기 → '프로젝트' 창에 프로젝트코드 · 프로젝트명 (500 제조원가 · 1500 HH-SG55-125 …)
+    #  → 고른 프로젝트의 WBS(500이면 500 제조원가 하나)가 WBS 창에 뜸. 그래서 목록은 '프로젝트' 창에서 받음
+    card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
+    ps, h2 = [], {}
+    try:
+        card_dialog_field(pg, "프로젝트", "프로젝트", win="프로젝트(WBS)", exact=True)
+        g2 = dlg_rows(pg, "프로젝트", False, exact=True)
+        if not g2.get("n"):
+            g2 = dlg_rows(pg, "프로젝트", True, exact=True)
+        h2 = g2.get("heads") or {}
+        f1, f2 = _hf(h2, "프로젝트코드", "프로젝트번호", "프로젝트"), _hf(h2, "프로젝트명")
+        DIAG["card"]["pgrid"] = {"n": g2.get("n"), "heads": h2, "sample": (g2.get("rows") or [])[:3]}
+        for r in g2.get("rows") or []:
+            no = str(r.get(f1, "") if f1 else "").strip()
+            nm = str(r.get(f2, "") if f2 else "").strip()
+            if not no or not nm:   # 머리글을 못 읽으면: 코드 = 숫자 값 · 이름 = 글자 값 (첫 것)
+                sv = [str(v).strip() for v in r.values() if isinstance(v, (str, int)) and str(v).strip()]
+                no = no or next((v for v in sv if re.fullmatch(r"[0-9A-Z\-_]{2,20}", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
+                nm = nm or next((v for v in sv if v != no and re.search(r"[가-힣A-Za-z]", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
+            if no:
+                ps.append({"no": no, "nm": nm, "wbs": no, "wn": nm, "m": {}})
+        ev(pg, JS_WIN_BTN, {"title": "프로젝트", "btn": "닫기", "exact": True})
+        B.wait(lambda: not win_open(pg, "프로젝트", True), 5, every=0.3)
+    except FieldMissing:
+        log("프로젝트(WBS) 창의 '프로젝트' 칸 대신 WBS 목록에서 프로젝트를 읽습니다.")
+    if not ps:   # 2026-12-21: WBS 창 목록(프로젝트번호 · 프로젝트명)에서 겹치지 않게 모음 · 500(제조원가)이 없으면 검색어로 한 번 더
+        ps, h2 = wbs_projects(pg)
     ev(pg, JS_WIN_BTN, {"title": "프로젝트(WBS)", "btn": "닫기", "exact": True})
     B.wait(lambda: not win_open(pg, "프로젝트(WBS)", True), 5, every=0.3)
     log("프로젝트 목록 %d줄을 받았습니다 (예: %s)." % (len(ps), ", ".join("%s %s" % (x["no"], x["nm"]) for x in ps[:3]) or "-"))
