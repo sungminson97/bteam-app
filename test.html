@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-20-9";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-21-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -11616,7 +11616,7 @@ function layPick(id, list) {
   list.forEach(function (o) {
     var b = el("button"); b.type = "button";
     var nm = el("b", o.u ? "u" : null, o.n); b.appendChild(nm);
-    b.appendChild(el("span", "laypi", [o.t, o.inD ? layMd(o.inD) + " 입고" : "", o.inD && o.inD <= SR.idx.today ? LAYS[Math.max(0, o.st)] : "입고 예정"].filter(Boolean).join(" · ")));
+    b.appendChild(el("span", "laypi", [o.t, o.inD ? layMd(o.inD) + " 입고" : "", o.inD && o.inD <= SR.idx.today ? LAYS[Math.max(0, o.st)] + (layWait(o) ? " 대기" : "") : "입고 예정"].filter(Boolean).join(" · ")));
     b.onclick = function () { ov.className = "ov"; openEquip(o.n); };
     ml.appendChild(b);
   });
@@ -11690,7 +11690,7 @@ function layHalf(k, o, top, T) {
   if (sb) { var hs = el("span", "lhs"), hn = sb.match(/#\s*\d+/); hs.appendChild(el("span", "lhsf", sb)); hs.appendChild(el("span", "lhss", hn ? hn[0].replace(/\s/g, "") : sb)); nm.appendChild(hs); }   // 한눈에 = 번호만 (#8) · 확대 = 전부 (HIZ #8)
   nm.title = o.n;
   var dd = el("span", "lhd" + (inn ? "" : " lhq"));
-  if (inn) dd.textContent = LAYS[stI]; else { dd.appendChild(el("span", null, o.inD ? layMd(o.inD) : "")); dd.appendChild(el("span", "lhqx", o.inD ? " 입고 예정" : "입고 예정")); }
+  if (inn) dd.textContent = LAYS[stI] + (layWait(o) ? " 대기" : ""); else { dd.appendChild(el("span", null, o.inD ? layMd(o.inD) : "")); dd.appendChild(el("span", "lhqx", o.inD ? " 입고 예정" : "입고 예정")); }
   if (fl) { h.appendChild(nm); h.appendChild(dd); h.appendChild(kl); } else { h.appendChild(kl); h.appendChild(nm); h.appendChild(dd); }
   if (fx) h.appendChild(el("i", "lhb"));   // EFEM 고정 표시: 바깥쪽 굵은 선 (실제 EFEM이 있을 때만)
   if (inn) { var pb = el("i", "lhp"); pb.style.setProperty("--p", ((stI + 1) / 11 * 100).toFixed(0) + "%"); h.appendChild(pb); }
@@ -12167,9 +12167,14 @@ function eqNowNext(r, stages, today) {
   if (started) { if (!all.length) all = [fut >= 0 ? fut : last]; nowI = all[0]; } else all = [];
   var nxI = -1, from = all.length ? all[all.length - 1] : -1;
   for (var i = from + 1; i < stages.length; i++) { var d2 = ds[i]; if (d2 && d2 > today && all.indexOf(i) < 0) { nxI = i; break; } }
-  return { nowI: nowI, nxI: nxI, wire: nowI >= 0 && ds[nowI] > today, all: all };
+  /* 2026-12-21 하루짜리 공정(QC · ACM · Packing · 출하)은 날짜가 아직 안 왔으면 '진행 중'이 아니라 '대기'
+   *  (예: 제조완료 12/19 · QC 12/22 · 오늘 12/21 → 'QC 대기' · 오늘이 QC인 줄 오해하지 않게) */
+  var wt = nowI >= 0 && all.length === 1 && ds[nowI] > today && /^(qc|acm|pack|ship)$/.test((stages[nowI] && stages[nowI][0]) || "");
+  return { nowI: nowI, nxI: nxI, wire: nowI >= 0 && ds[nowI] > today && !wt, wait: wt, all: all };
 }
-function eqNowLabel(nn, stages) { return (nn.all || []).map(function (i) { return stages[i][1]; }).join(" · "); }   // 지금 공정 이름 (여럿이면 함께)
+function nnWait(nn) { return nn && nn.wait ? " 대기" : ""; }   // 2026-12-21 '지금 공정' 글자 뒤에 붙임
+function layWait(o) { try { var r = o && (o.r || (typeof idxRow === "function" ? idxRow(o.n) : null)); return !!(r && SR.idx && eqNowNext(r, SR.idx.stages || [], SR.idx.today).wait); } catch (e) { return false; } }
+function eqNowLabel(nn, stages) { return (nn.all || []).map(function (i) { return stages[i][1]; }).join(" · ") + nnWait(nn); }   // 지금 공정 이름 (여럿이면 함께)
 function venInfo(r, stages, today) {
   var si = -1; stages.forEach(function (s, i) { if (s[0] === "ship") si = i; });
   var nn = eqNowNext(r, stages, today);
@@ -12432,7 +12437,7 @@ function renderEquipDetail(box, r, stages, today, canBack) {
   var tl2 = el("div", "tl");
   var t1 = el("div"); t1.appendChild(el("span", null, "지금"));
   var b1 = el("b", null, nowI >= 0 ? eqNowLabel(nn, stages) : "시작 전");
-  if (nowI >= 0) b1.appendChild(el("small", null, nn.wire ? "~" + mdw(r[5][nowI]) + " · D-" + ymdDiff(today, r[5][nowI]) : r[5][nowI] === today ? "오늘" : mdw(r[5][nowI]) + "~"));   // 🧱 배선 중: 끝나는 날까지
+  if (nowI >= 0) b1.appendChild(el("small", null, nn.wait ? "대기 · " + mdw(r[5][nowI]) + " 시작" : nn.wire ? "~" + mdw(r[5][nowI]) + " · D-" + ymdDiff(today, r[5][nowI]) : r[5][nowI] === today ? "오늘" : mdw(r[5][nowI]) + "~"));   // 🧱 배선 중: 끝나는 날까지
   t1.appendChild(b1); tl2.appendChild(t1);
   var t2 = el("div"); t2.appendChild(el("span", null, "다음"));
   var b2 = el("b", null, nxI >= 0 ? stages[nxI][1] : "남은 공정 없음");
@@ -15072,10 +15077,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-20-9";
+var APP_VER = "2026-12-21-1";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-21-1", ["QC · ACM · Packing · 출하 날짜가 아직 안 온 장비는 'QC 대기'처럼 대기로 표시합니다", "배치도에서 한 자리에 여러 대가 있으면 장비마다 눌러서 볼 수 있고, 오른쪽에서 골라 볼 수 있습니다 · 장비명 글자 크기를 같게 맞췄습니다"]],
   ["2026-12-20-9", ["AI 비서를 열면 인사말 · 설명 · 입력 칸 · 오른쪽 질문 목록이 위에서부터 차례로 부드럽게 나타납니다"]],
   ["2026-12-20-7", ["AI 비서 연장근로 답을 고쳤습니다 · 앱 근무시간과 전자결재 신청서를 날짜별로 맞춰 표로 보여 주고, 주 합계는 월~일 한 주 전체로 셉니다"]],
   ["2026-12-20-6", ["휴대폰 AI 비서 답 화면을 폭에 맞게 다듬었습니다 · 질문 번호 자리를 없애 답이 넓게 보이고, 조회 단계와 걸린 시간이 한 줄에 깔끔하게 맞습니다"]],

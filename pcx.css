@@ -4551,3 +4551,13 @@ html.pcx #toast{z-index:200}
 #insp .xrs>table td{word-break:keep-all;overflow-wrap:anywhere}
 
 html.pcx .xnote3{margin:0 0 14px;padding:10px 14px;border-left:3px solid #cc7620;background:rgba(204,118,32,.08);color:var(--pcink,inherit);font-size:13px;line-height:1.55;border-radius:0 8px 8px 0}
+
+/* 2026-12-21 배치도 여러 대 칸: 장비마다 누르는 자리 · 오른쪽 패널 고르는 목록 */
+html.pcx svg.lyplan rect.yhit{fill:transparent;cursor:pointer}
+html.pcx svg.lyplan rect.yhit:hover{fill:rgba(255,255,255,.07)}
+html.pcx .ichs{display:flex;flex-direction:column;gap:4px;margin:2px 0 12px}
+html.pcx .ichs .ich{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px 10px;border:1px solid var(--pcline,rgba(255,255,255,.1));border-radius:8px;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}
+html.pcx .ichs .ich b{font-size:13px;font-weight:700}
+html.pcx .ichs .ich span{font-size:11.5px;opacity:.7}
+html.pcx .ichs .ich.on{border-color:#4f8cff;background:rgba(79,140,255,.12)}
+html.pcx .ichs .ich:not(.on):hover{background:rgba(255,255,255,.05)}
