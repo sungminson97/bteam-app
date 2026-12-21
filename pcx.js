@@ -4632,7 +4632,9 @@
     D.body.appendChild(ov); layout(); draw(); requestAnimationFrame(function () { ov.classList.add("on"); });
     if (AG.st && AG.st.job && AG.st.job.state === "running") { AG.live = AG.st.job.id; S.tab = 1; }
     var verAsked = false;
-    agLatest().then(function () { if (!closed) verDraw(); }); agPerm().then(function () { if (!closed) { draw(); poll(); } });
+    agLatest().then(function () { if (!closed) verDraw(); });
+    (function vtick() { setTimeout(function () { if (closed) return; if (D.visibilityState === "visible") agLatest().then(function () { if (!closed) verDraw(); }); vtick(); }, 60000); })();   // 2026-12-21: 창을 열어 둔 동안 1분마다 새 버전 확인 (작은 파일 하나)
+    agPerm().then(function () { if (!closed) { draw(); poll(); } });
     (function verOnce(n) {   // 창을 열 때: 예전 버전이면 바꾸기 창 · 지난번 이후 에이전트가 알아서 바뀌었으면 '최신 버전으로 바뀌었습니다' 창 (한 번)
       if (closed || verAsked || n > 20) return;
       if (AG.ok && AG.latest) {
