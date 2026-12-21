@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.8.6 (2026-12-21)"
+VER = "1.8.7 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1590,34 +1590,73 @@ JS_SW_SNAP = r"""() => [...document.querySelectorAll('body *')].filter(e => !e.c
   .map(e => (e.innerText || e.value || '').trim()).filter(t => t && t.length < 40).slice(0, 120)"""
 
 
+def ev_frames(pg, js, arg=None, collect=False):
+    """메인 화면과 안쪽 화면(iframe) 모두에서 실행 · 옴니솔 알림창 · 프로필 창은 iframe 안에 뜨기도 함"""
+    out = []
+    for fr in [pg.main_frame] + [f for f in pg.frames if f != pg.main_frame]:
+        try:
+            r = fr.evaluate(js, arg) if arg is not None else fr.evaluate(js)
+        except Exception:
+            continue
+        if collect:
+            if r:
+                out.append({"frame": (fr.url or "")[-60:], "v": r})
+        elif r:
+            return r
+    return out if collect else None
+
+
+def sw_dismiss(pg):
+    """'해당 모듈 또는 메뉴를 찾을 수 없습니다' 같은 알림의 확인을 모든 화면에서 누름 (못 찾으면 Enter)"""
+    n = 0
+    for fr in [pg.main_frame] + [f for f in pg.frames if f != pg.main_frame]:
+        try:
+            n += fr.evaluate(JS_SW_DISMISS) or 0
+        except Exception:
+            pass
+    if not n:
+        for fr in pg.frames:
+            try:
+                el = fr.get_by_text("확인", exact=True).first
+                if el.count() and el.is_visible():
+                    el.click(timeout=1500)
+                    n += 1
+            except Exception:
+                pass
+    if not n:
+        try:
+            pg.keyboard.press("Enter")
+        except Exception:
+            pass
+    return n
+
+
 def erp_switch_group(pg, name, back_url):
     """결의서입력 등이 '해당 모듈 또는 메뉴를 찾을 수 없습니다'일 때 소속을 바꿈 · 결과 한 줄을 돌려줌 (실패해도 예외 없이)"""
     st = {"name": name}
     try:
-        for _ in range(3):   # '해당 모듈 또는 메뉴를 찾을 수 없습니다' 알림 닫기 (버튼 · 글자 · Enter)
-            if not ev(pg, JS_SW_DISMISS):
-                try:
-                    pg.keyboard.press("Enter")
-                except Exception:
-                    pass
+        for _ in range(3):
+            sw_dismiss(pg)
             B.pump(400)
         u = urlparse(back_url)
         B.go(pg, "%s://%s/" % (u.scheme, u.netloc))   # ERP 첫 화면 (머리 줄에 프로필이 있음)
         B.pump(2500)
-        for _ in range(3):   # 첫 화면이 지난번 메뉴(결의서입력)를 다시 열어 같은 알림이 또 뜸 → 닫고 진행
-            ev(pg, JS_SW_DISMISS)
+        st["dismiss"] = 0
+        for _ in range(4):   # 첫 화면이 지난번 메뉴(결의서입력)를 다시 열어 같은 알림이 또 뜸 → 닫고 진행
+            st["dismiss"] += sw_dismiss(pg)
             B.pump(500)
-        st["screen0"] = ev(pg, JS_SW_SNAP)
-        st["before"] = ev(pg, JS_SW_GROUPNOW)
-        st["open"] = ev(pg, JS_SW_OPEN)
-        B.pump(1200)
-        st["panel"] = ev(pg, JS_SW_SNAP)
-        st["pick"] = ev(pg, JS_SW_PICK, name)
-        B.pump(600)
-        st["apply"] = ev(pg, JS_SW_APPLY) if st["pick"] else ""
+        st["frames"] = [(f.url or "")[-80:] for f in pg.frames][:12]
+        st["screen0"] = ev_frames(pg, JS_SW_SNAP, collect=True)
+        st["before"] = ev_frames(pg, JS_SW_GROUPNOW)
+        st["open"] = ev_frames(pg, JS_SW_OPEN)
+        B.pump(1500)
+        st["panel"] = ev_frames(pg, JS_SW_SNAP, collect=True)
+        st["pick"] = ev_frames(pg, JS_SW_PICK, name)
+        B.pump(800)
+        st["apply"] = ev_frames(pg, JS_SW_APPLY) if st["pick"] else ""
         B.pump(3500)
-        ev(pg, JS_SW_DISMISS)
-        st["after"] = ev(pg, JS_SW_GROUPNOW)
+        sw_dismiss(pg)
+        st["after"] = ev_frames(pg, JS_SW_GROUPNOW)
     except Exception as e:
         st["err"] = str(e)[:160]
     DIAG["card"]["group"] = st
@@ -1628,6 +1667,7 @@ def erp_switch_group(pg, name, back_url):
     if not st.get("apply"):
         return "변경적용 버튼을 찾지 못함"
     return "프로필 → %s → %s" % (name, st["apply"])
+
 
 JS_GL_STATE = r"""() => {
   const t = document.body ? document.body.innerText : '';
