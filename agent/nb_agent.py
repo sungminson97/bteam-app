@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.9.1 (2026-12-21)"
+VER = "1.9.2 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1805,7 +1805,7 @@ JS_GL_PICK = r"""(a) => {
   const rows = g.dataItems(); let idx = -1;
   const close = () => { const c = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === '닫기'); if (c) c.click(); };
   const S = v => String(v == null ? '' : v).trim();
-  if (a.all) { if (!rows.length) { close(); return { ok: false, err: 'empty', n: 0 }; } try { g._grid._gv.checkAll(true); } catch (e) { try { g.select(0); } catch (e2) {} } }
+  if (a.all) { if (!rows.length) { if (a.final !== false) close(); return { ok: false, err: 'empty', n: 0 }; } try { g._grid._gv.checkAll(true); } catch (e) { try { g.select(0); } catch (e2) {} } }
   else {
     if (a.match) idx = rows.findIndex(r => Object.keys(a.match).every(k => S(r[k]) === S(a.match[k])));
     if (idx < 0 && a.code) idx = rows.findIndex(r => S(r[a.code[0]]) === a.code[1]);
@@ -2083,6 +2083,17 @@ def card_apply(pg, idx, job, what):
     return len(ev(pg, JS_GL_DET) or []) - n0
 
 
+def pick_wait(pg, a, secs=8):
+    """코드 창이 열린 직후엔 목록이 아직 안 들어와 있음(0줄) → 줄이 들어올 때까지 다시 시도 (2026-12-21 증빙유형 norow 0줄)"""
+    end = time.time() + secs
+    while True:
+        last = time.time() > end
+        r = ev(pg, JS_GL_PICK, dict(a, final=last)) or {}   # 마지막 시도 전에는 빈 목록이어도 창을 닫지 않음
+        if r.get("ok") or r.get("n") or last or r.get("err") not in ("norow", "empty", "nogrid"):
+            return r
+        B.pump(400)
+
+
 def open_evdn(pg, row, code, name, job, first=False):
     """상세 row행 증빙 돋보기 → 증빙유형에서 code 고르기 → 법인카드 승인내역 창"""
     pos = ev(pg, JS_GL_EVDN_POS, row)
@@ -2102,7 +2113,7 @@ def open_evdn(pg, row, code, name, job, first=False):
     job.mark("open_evdn")
     if first:
         job.step(7)
-    r = ev(pg, JS_GL_PICK, {"title": "증빙유형", "text": name, "code": ["EVDN_TP_CD", code]})
+    r = pick_wait(pg, {"title": "증빙유형", "text": name, "code": ["EVDN_TP_CD", code]})
     if not r.get("ok"):
         raise RuntimeError("증빙유형에서 '%s'를 고르지 못했습니다 (%s)." % (name, r))
 
@@ -2117,7 +2128,7 @@ def cc_query(pg, a, b, job, first):
     ev(pg, JS_CC_CARDDLG)
     try:
         B.wait(lambda: win_open(pg, "카드"), 8, every=0.4)
-        rc = ev(pg, JS_GL_PICK, {"title": "카드", "all": True})
+        rc = pick_wait(pg, {"title": "카드", "all": True})
         if rc.get("err") == "empty":
             raise RuntimeError("이 ERP 계정에 등록된 법인카드가 없습니다. 법인카드를 가진 사람(카드 명의자) 계정으로 실행합니다.")
         B.wait(lambda: not win_open(pg, "카드"), 6, every=0.3)
