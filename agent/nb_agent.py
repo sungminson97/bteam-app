@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.0.1 (2026-12-21)"
+VER = "2.0.2 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1859,9 +1859,21 @@ JS_WIN_GRID = r"""(a) => {
   if (!g) return null;
   const heads = {}; const walk = cs => (cs || []).forEach(c => { if (c.columns) walk(c.columns); const f = c.fieldName || c.name; const h = c.header ? (typeof c.header === 'string' ? c.header : c.header.text) : ''; if (f && h) heads[String(h).replace(/\s+/g, '')] = f; });
   try { const gv = g._grid._gv || g._grid; walk(gv.getColumns ? gv.getColumns() : []); } catch (e) {}
+  // 2026-12-21: 머리글을 못 읽던 것(예산단위 이름 자리에 D2505 · 암호 같은 값) → 그리드 안에서 getColumns가 있는 것을 찾아 머리글 ↔ 필드 이름을 읽음
+  if (!Object.keys(heads).length) {
+    const seen = new Set(), q = [[g, 0]];
+    while (q.length) { const [o, d] = q.shift(); if (!o || typeof o !== 'object' || seen.has(o) || d > 3) continue; seen.add(o);
+      try { if (typeof o.getColumns === 'function') { walk(o.getColumns()); if (Object.keys(heads).length) break; } } catch (e) {}
+      try { if (Array.isArray(o.columns)) o.columns.forEach(c => { const f = c.field || c.fieldName || c.name, h = c.title || (c.header && (c.header.text || c.header)) || ''; if (f && typeof h === 'string' && h) heads[h.replace(/\s+/g, '')] = f; }); } catch (e) {}
+      if (Object.keys(heads).length) break;
+      for (const k of Object.keys(o).slice(0, 80)) { const v = o[k]; if (v && typeof v === 'object' && !(v instanceof Element) && !Array.isArray(v)) q.push([v, d + 1]); }
+    }
+  }
   try { (g.columns || g.options && g.options.columns || []).forEach(c => { if (c.field && c.title) heads[String(c.title).replace(/\s+/g, '')] = c.field; }); } catch (e) {}
   const rows = []; (function flat(arr) { (arr || []).forEach(r => { rows.push(r); const ch = r && (r.children || r.items || r._children); if (Array.isArray(ch) && ch.length) flat(ch); }); })(g.dataItems()); const out = [];
-  for (const r of rows.slice(0, a.max || 5000)) { const o = {}; for (const k in r) { const v = r[k]; if (v == null || typeof v === 'object' && !(v instanceof Date)) continue; o[k] = v instanceof Date ? v.toISOString().slice(0, 10) : v; } out.push(o); }
+  for (const r of rows.slice(0, a.max || 5000)) { const o = {}; for (const k in r) { const v = r[k]; if (v == null) continue;
+      if (typeof v === 'object' && !(v instanceof Date)) { if (!Array.isArray(v)) for (const k2 in v) { const v2 = v[k2]; if (v2 != null && typeof v2 !== 'object' && typeof v2 !== 'function') o[k + '.' + k2] = v2; } continue; }
+      if (typeof v === 'function') continue; o[k] = v instanceof Date ? v.toISOString().slice(0, 10) : v; } out.push(o); }
   return { heads, rows: out, n: rows.length };
 }"""
 # 창 안에서 이름표(예산단위 · 프로젝트 · 적요 · 검색어)가 붙은 입력 칸 찾기 → 위치 · 글자 넣기
@@ -2057,6 +2069,10 @@ def load_refs(pg, job):
             n = (vs + ["", "", ""])[:3]
         bs.append({"n": n, "m": {k: v for k, v in r.items() if k in hv and isinstance(v, (str, int, float)) and str(v) != ""}})
     DIAG["card"]["bgrid"] = {"n": g.get("n"), "heads": hd, "sample": (g.get("rows") or [])[:3]}
+    bs = [b for b in bs if re.search(r"[가-힣]", "".join(b["n"]))]   # 이름(한글)을 못 읽은 줄은 앱에 보내지 않음 (D2505 · 암호 같은 값이 뜨던 것)
+    if not bs:
+        ev(pg, JS_WIN_BTN, {"title": "예산단위", "btn": "닫기", "exact": True})
+        raise RuntimeError("예산단위 목록의 이름(예산계정명 등)을 읽지 못했습니다. 실행 기록의 진단으로 화면 구조를 맞춥니다.")
     ev(pg, JS_WIN_BTN, {"title": "예산단위", "btn": "닫기", "exact": True})
     B.wait(lambda: not win_open(pg, "예산단위", True), 5, every=0.3)
     log("예산단위 목록 %d줄을 받았습니다 (예: %s)." % (len(bs), " · ".join(bs[0]["n"]) if bs else "-"))
