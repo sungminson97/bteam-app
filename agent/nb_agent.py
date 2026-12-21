@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.9.4 (2026-12-21)"
+VER = "1.9.5 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -97,7 +97,7 @@ def save_cfg(**kw):
 
 HEART = {"t": time.time(), "where": "시작"}   # 작업 스레드가 살아 있는지 (2026-12-21: 20:47 이후 멈춰 실행이 무반응이던 것 → 감시해서 다시 켬)
 LOCK = threading.RLock()
-LOGS = deque(maxlen=80)
+LOGS = deque(maxlen=400)   # 2026-12-21: 80 → 400 (긴 실행도 처음부터 남게)
 JOBS = queue.Queue()
 STATE = {"job": None, "login": None, "browser": False, "hidden": False, "busy": False, "erpId": CFG.get("erpId") or ""}
 SHOT = {"jpg": b"", "at": 0.0, "want": 0.0, "n": 0}
@@ -151,6 +151,8 @@ class Job:
     def sub(self, s):
         with LOCK:
             self.d["sub"] = s
+        if s:
+            log("    · " + s)   # 2026-12-21: 세부 진행도 기록에 남김 (실행 기록 파일로 원인 확인)
 
     def mark(self, *keys):
         with LOCK:
@@ -2710,12 +2712,51 @@ def worker():
                 msg = "전용 브라우저 창이 닫혀 멈췄습니다. 다시 실행하면 새로 엽니다."
                 B.close()
             log(traceback.format_exc().splitlines()[-1])
+            RUNLOG["tb"] = traceback.format_exc()[-4000:]
             if j and j.d.get("state") == "running":
                 j.end("error", msg)
         finally:
             B.shot()
             with LOCK:
                 STATE["busy"] = False
+            save_run(kind)
+
+
+RUNLOG = {"t0": 0, "tb": ""}
+RUN_DIR = BASE / "runs"
+
+
+def save_run(kind):
+    """작업 한 번 = 실행 기록 파일 하나 (runs/작업_날짜_시각.json + 끝난 화면 .jpg) · 최근 40개만 둠
+    단계 · 걸린 시간 · 결과 · 오류 전체 · 그 사이 기록 · 진단(화면 구조)까지 → Claude가 PC에서 바로 열어 보고 고침"""
+    try:
+        if kind not in ("card", "leave", "overtime", "login"):
+            return
+        RUN_DIR.mkdir(exist_ok=True)
+        j = CUR.get("job")
+        d = dict(j.d) if j else {}
+        t0 = d.get("t0") or time.time()
+        stem = "%s_%s" % (kind, time.strftime("%y%m%d_%H%M%S", time.localtime(t0)))
+        since = time.strftime("%H:%M:%S", time.localtime(t0 - 1))
+        rec = {"ver": VER, "kind": kind, "erpId": STATE.get("erpId") or "", "start": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(t0)),
+               "secs": round(time.time() - t0, 1), "state": d.get("state"), "msg": d.get("msg"), "steps": d.get("steps"), "i": d.get("i"),
+               "times": d.get("times"), "marks": d.get("marks"), "mt": d.get("mt"), "result": d.get("result"),
+               "traceback": RUNLOG.get("tb") or "", "logs": [x for x in list(LOGS) if x[0] >= since],
+               "diag": DIAG.get("card") if kind == "card" else None}
+        (RUN_DIR / (stem + ".json")).write_text(json.dumps(rec, ensure_ascii=False, indent=1, default=str), "utf-8")
+        if SHOT.get("jpg"):
+            (RUN_DIR / (stem + ".jpg")).write_bytes(SHOT["jpg"])
+        RUNLOG["tb"] = ""
+        fs = sorted(RUN_DIR.glob("*.json"))
+        for f in fs[:-40]:
+            for x in (f, f.with_suffix(".jpg")):
+                try:
+                    x.unlink()
+                except Exception:
+                    pass
+        log("실행 기록 저장: runs/%s.json" % stem)
+    except Exception as e:
+        log("실행 기록 저장 실패: %s" % str(e)[:120])
 
 
 # ───────────────────────── 127.0.0.1 서버 ─────────────────────────
