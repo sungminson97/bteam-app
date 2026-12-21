@@ -2644,7 +2644,7 @@ html.pcx[data-pct="dark"] .xlg .zb.nc{background:rgba(248,113,113,.18);color:#fc
 #pcotm .agf b{display:block;font-size:14px;font-weight:800;letter-spacing:-.01em}
 #pcotm .agf span{display:block;font-size:12px;color:var(--pcsub);margin-top:1px}
 #pcotm .agf em{font-style:normal;font-size:11.5px;font-weight:750;color:var(--pcmute);padding:3px 9px;border-radius:999px;border:1px solid var(--pcline2);white-space:nowrap}
-#pcotm .agf em.me{color:var(--pcwarn);border-color:currentColor}
+#pcotm .agf em.me{color:var(--pcok);border-color:currentColor}
 #pcotm .agf li.done i{background:var(--pcok);border-color:var(--pcok);color:#fff}
 #pcotm .agf li.done em{color:var(--pcok);border-color:transparent}
 #pcotm .agf li.run{background:var(--pcaccS)}
@@ -4581,3 +4581,9 @@ html.pcx .xmts table.xmtt td .zb{display:inline-block;margin:2px 0 0 3px}
 .upside .updl{overflow-y:auto;min-height:0;overscroll-behavior:contain;scrollbar-width:thin}
 .upside .upshp .updl{max-height:none}
 .upside>.pcdet>.pcph{flex:none}
+
+/* 2026-12-21 ERP 자동화 워크플로우: 사람이 직접 하는 단계('직접') 초록으로 티 나게 */
+#pcotm.agp .agwf em.me{display:inline-block;margin-left:7px;padding:1px 7px;border-radius:999px;font-style:normal;font-size:10.5px;font-weight:800;color:var(--pcok);background:var(--pcokS);border:1px solid color-mix(in srgb,var(--pcok) 45%,transparent);vertical-align:1px;letter-spacing:0}
+#pcotm.agp .agwf.cdwf ul.cds li.me{border-left-color:color-mix(in srgb,var(--pcok) 55%,transparent)}
+#pcotm.agp .agwf.cdwf ul.cds li b em.me{display:inline-block}
+#pcotm.agp .agwf.cdwf ul.cds li small.me{color:var(--pcok);font-weight:800}

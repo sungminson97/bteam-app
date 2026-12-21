@@ -3966,17 +3966,17 @@
         var ks = g[1].map(function (c) { return c[0]; }), dn = ks.every(function (k) { return M[k] != null; }), has = ks.indexOf(cur) >= 0;
         var stt = dn ? "done" : j && has ? (need && cur === "collect_rows" ? "me" : run ? "run" : fin ? "" : "bad") : "";
         var li = E("li", stt); li.appendChild(E("i", null, String(gi + 1)));
-        var t = E("div"); t.appendChild(E("b", null, g[0]));
+        var t = E("div"), gb = E("b", null, g[0]); if (ks.indexOf("collect_rows") >= 0) gb.appendChild(E("em", "me", "직접")); t.appendChild(gb);
         var ul = E("ul", "cds");
         ks.forEach(function (k) {
           var on = M[k] != null, isCur = j && k === cur, sc = on ? "d" : isCur ? (need && k === "collect_rows" ? "m" : run ? "c" : "x") : "";
-          var row = E("li", sc), lab = E("div"); lab.appendChild(E("b", null, CD_STEP[k][0])); lab.appendChild(E("span", null, CD_STEP[k][1])); row.appendChild(lab);
+          var row = E("li", sc + (k === "collect_rows" ? " me" : "")), lab = E("div"), lb0 = E("b", null, CD_STEP[k][0]); if (k === "collect_rows") lb0.appendChild(E("em", "me", "직접")); lab.appendChild(lb0); lab.appendChild(E("span", null, CD_STEP[k][1])); row.appendChild(lab);   // 2026-12-21 사람이 직접 하는 단계는 초록으로 티 나게
           var tm = "";
           if (on && typeof M[k] === "number") { tm = Math.max(0.1, Math.round((M[k] - prev) * 10) / 10) + "초"; prev = Math.max(prev, M[k]); }
           else if (on) tm = "완료";
           else if (isCur) tm = sc === "m" ? "입력 차례" : sc === "c" ? "진행 중" : "멈춤";
           else tm = k === "collect_rows" ? "직접" : "약 " + CD_STEP[k][2] + "초";
-          row.appendChild(E("small", null, tm)); ul.appendChild(row);
+          row.appendChild(E("small", k === "collect_rows" && !on && !isCur ? "me" : null, tm)); ul.appendChild(row);
         });
         t.appendChild(ul); li.appendChild(t);
         var right = dn ? "완료" : stt === "run" ? "진행 중" : stt === "me" ? "입력 차례" : stt === "bad" ? "멈춤" : ks.filter(function (k) { return M[k] != null; }).length + "/" + ks.length;
