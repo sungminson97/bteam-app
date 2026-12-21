@@ -4561,3 +4561,7 @@ html.pcx .ichs .ich b{font-size:13px;font-weight:700}
 html.pcx .ichs .ich span{font-size:11.5px;opacity:.7}
 html.pcx .ichs .ich.on{border-color:#4f8cff;background:rgba(79,140,255,.12)}
 html.pcx .ichs .ich:not(.on):hover{background:rgba(255,255,255,.05)}
+
+/* 2026-12-21 장비 묶음을 접어 둔 채 그 안 화면을 볼 때: 머리에 지금 화면 이름 */
+#pcrail .eqh .eqcur{font-style:normal;font-size:12px;font-weight:700;color:var(--pcink,#e6ebf5);margin-left:8px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#pcrail .eqh.hon{box-shadow:inset 3px 0 0 #4f8cff}

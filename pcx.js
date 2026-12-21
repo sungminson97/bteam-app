@@ -508,7 +508,7 @@
     if (window.AIP && AIP.isOpen()) { k = "ai"; srch = false; }
     qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b.dataset.k === k && !srch); });
     if (H0.classList.contains("rpt") || H0.classList.contains("rpb")) { var on1 = q(".nv.on", rail); if (on1) { var rl = rail.getBoundingClientRect(), bl = on1.getBoundingClientRect(); if (bl.left < rl.left + 20 || bl.right > rl.right - 50) rail.scrollTo({ left: rail.scrollLeft + bl.left - rl.left - rl.width / 2 + bl.width / 2, behavior: "smooth" }); } }   // 가로 메뉴: 지금 화면이 보이게
-    if (window.pcEqOpen && q(".eqw .nv.on", rail)) window.pcEqOpen();
+    if (window.pcEqOpen && q(".eqw .nv.on", rail)) window.pcEqOpen(); else if (window.pcEqMark) window.pcEqMark();
     var t = $("ttlbtn"); if (t) { var sm = q("small", t); t.firstChild.nodeValue = (vn ? "업체 현황" : srch ? "장비 검색" : (NAME[k] || "제조1-B")); if (sm) t.appendChild(sm); }
     if (HM.on && window.store && bS(store[0]) && !bS(store[0]).error) { try { $("upd").textContent = updTxt(bS(store[0]), "dash"); } catch (e) {} }
     try { var hOn = helpOk(); qa('.nv[data-k="14"]', rail).forEach(function (b) { b.style.display = hOn ? "" : "none"; }); } catch (eH) {}
@@ -1989,11 +1989,16 @@
       var hd = E("button", "gp eqh"); hd.type = "button"; hd.dataset.grp = "qa"; hd.setAttribute("aria-expanded", "false");
       hd.innerHTML = '<span>장비</span><small><b>' + list.length + '</b><i>펼치기</i></small>';
       eh.parentNode.replaceChild(hd, eh);
-      var setEq = function (o) { rail.classList.toggle("eqo", o); hd.setAttribute("aria-expanded", o ? "true" : "false"); q("i", hd).textContent = o ? "접기" : "펼치기"; };
+      var setEq = function (o) { rail.classList.toggle("eqo", o); hd.setAttribute("aria-expanded", o ? "true" : "false"); q("i", hd).textContent = o ? "접기" : "펼치기"; window.pcEqMark && window.pcEqMark(); };
+      /* 2026-12-21 직접 접으면 계속 접힌 채로 (화면이 바뀌거나 새로 그려질 때 다시 펼쳐지던 것 고침 · 다음에 켜도 기억)
+       *  접혀 있을 때 지금 보는 화면이 장비 묶음 안이면 머리에 그 이름을 같이 보여 줌 */
+      var EQX = false; try { EQX = localStorage.getItem("pcEqX") === "1"; } catch (eX) {}
+      var nmS = E("em", "eqcur"); hd.insertBefore(nmS, q("small", hd));
+      window.pcEqMark = function () { var on = q(".eqw .nv.on", rail), sh = on && !rail.classList.contains("eqo"); nmS.textContent = sh ? (on.textContent || "").replace(/^\d+/, "").trim() : ""; hd.classList.toggle("hon", !!sh); };
       setEq(false);
-      hd.onclick = function () { setEq(!rail.classList.contains("eqo")); };
-      window.pcEqOpen = function () { if (!rail.classList.contains("eqo")) setEq(true); };
-      qa("button", seg).forEach(function (sb) { if (sb.dataset.g === "qa") sb.addEventListener("click", window.pcEqOpen); });
+      hd.onclick = function () { var o = !rail.classList.contains("eqo"); EQX = !o; try { localStorage.setItem("pcEqX", EQX ? "1" : "0"); } catch (eS) {} setEq(o); };
+      window.pcEqOpen = function (force) { if (EQX && force !== true) { window.pcEqMark(); return; } if (!rail.classList.contains("eqo")) setEq(true); };
+      qa("button", seg).forEach(function (sb) { if (sb.dataset.g === "qa") sb.addEventListener("click", function () { EQX = false; try { localStorage.setItem("pcEqX", "0"); } catch (eS) {} window.pcEqOpen(true); }); });
     }
   })();
   // 아래 떠 있는 도구 줄
