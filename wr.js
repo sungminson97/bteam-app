@@ -568,7 +568,7 @@
     try { var nv = q('.nv[data-k="wr"]', H.rail); qa(".nv", H.rail).forEach(function (b) { b.classList.toggle("on", b === nv); }); } catch (e) {}
     function status(t, bad) { fl.textContent = t; fl.className = "l" + (bad ? " bad" : ""); }
     var wT = null;
-    function waitOn() { var t0 = Date.now(); stage.innerHTML = '<div class="wld"><i></i><span>KPI관리 (주보용)에서 최신 숫자를 받는 중입니다</span><em>0초</em></div>'; clearInterval(wT); wT = setInterval(function () { var e = q(".wld em", stage); if (!e) { clearInterval(wT); return; } e.textContent = Math.floor((Date.now() - t0) / 1000) + "초"; }, 500); }
+    function waitOn() { var t0 = Date.now(); stage.innerHTML = '<div class="wld"><i></i><span>제조1팀 KPI관리에서 최신 숫자를 받는 중입니다</span><em>0초</em></div>'; clearInterval(wT); wT = setInterval(function () { var e = q(".wld em", stage); if (!e) { clearInterval(wT); return; } e.textContent = Math.floor((Date.now() - t0) / 1000) + "초"; }, 500); }
     // 슬라이드 맞춤 크기
     function fit() { var sl = q(".wsw", stage); if (!sl || !S.pk) return; var r = stage.getBoundingClientRect(), k = Math.min((r.width - 48) / BASEW, (r.height - 40) / (BASEW * S.pk.H / S.pk.W)); sl.style.transform = "scale(" + k + ")"; sl.parentNode.style.width = (BASEW * k) + "px"; sl.parentNode.style.height = (BASEW * S.pk.H / S.pk.W * k) + "px"; }
     var ro = window.ResizeObserver ? new ResizeObserver(fit) : null; if (ro) ro.observe(stage); else window.addEventListener("resize", fit);
@@ -645,7 +645,7 @@
       var c0 = S.d ? cardOf(S.d) : null;
       fnm.textContent = "제조본부 주간 보고" + (c0 ? " · " + c0.m + "월 " + (S.d.wk || "") + "주차" : "");
       bD.textContent = S.d && S.d.mode === "rep" && S.d.rep ? "보고일 " + md(S.d.rep) + "(" + dw(S.d.rep) + ")" : S.d && S.d.base ? "보고 기준일 " + md(S.d.base) + "(" + dw(S.d.base) + ")" : "보고 기준일";
-      fsub.textContent = !S.d ? "" : S.chk ? "KPI관리 (주보용) " + (S.d.at || "") + " 기준 숫자입니다 · 최신 숫자를 확인하고 있습니다" : "제조1팀 KPI관리 (주보용)에서 " + (S.d.at || "") + "에 받은 최신 숫자로 채웠습니다";
+      fsub.textContent = !S.d ? "" : S.chk ? SRCN() + " " + (S.d.at || "") + " 기준 숫자입니다 · 최신 숫자를 확인하고 있습니다" : "제조1팀 " + SRCN() + "에서 " + (S.d.at || "") + "에 받은 최신 숫자로 채웠습니다";
     }
     // 채운 칸의 지금 글자 · 차트 숫자 (새로 받기 · 기준일 바꾼 뒤 무엇이 바뀌었는지 비교)
     function snapOf(res) { var o = {}; if (!res) return o; res.fill.forEach(function (el) { var nmE = all(el, X.P, "cNvPr")[0], key = (nmE ? nmE.getAttribute("name") : "") + "|" + yOf(el); o[key] = res.ctext.get(el) || textOf(el); }); return o; }
@@ -666,8 +666,8 @@
         if (S.cur >= pk.slides.length) S.cur = 0;
         clearInterval(wT); header(); drawAll(); drawSide();
         bS.disabled = !!S.chk; bS.textContent = S.chk ? "최신 확인 중" : "PPT 내려받기";
-        if (S.d && S.d.loading) notice("KPI관리 (주보용)가 생산관리 자료를 아직 불러오는 중이라 숫자가 0으로 보일 수 있습니다. 잠시 뒤 새로 받기를 누릅니다.", true);
-        status(S.res.s2 || S.res.s3 ? "KPI관리 (주보용) 숫자로 " + S.res.n + "곳을 채웠습니다 · " + (Date.now() - t0) + "ms" : "틀에서 채울 칸을 찾지 못했습니다.", !(S.res.s2 || S.res.s3));
+        if (S.d && S.d.loading) notice(SRCN() + "가 생산관리 자료를 아직 불러오는 중이라 숫자가 0으로 보일 수 있습니다. 잠시 뒤 새로 받기를 누릅니다.", true);
+        status(S.res.s2 || S.res.s3 ? SRCN() + " 숫자로 " + S.res.n + "곳을 채웠습니다 · " + (Date.now() - t0) + "ms" : "틀에서 채울 칸을 찾지 못했습니다.", !(S.res.s2 || S.res.s3));
         return nChg;
       }, function (e) { bS.disabled = false; status((e && e.message) || "PPT를 열지 못했습니다.", true); console.error(e); });
     }
@@ -701,11 +701,21 @@
         notice((n ? "최신 숫자로 바꿨습니다 · 바뀐 칸 " + n + "곳을 노란 테두리로 표시했습니다" : "최신 숫자와 같습니다") + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
       });
     }
-    function start() { status("KPI관리 (주보용) 숫자를 받는 중입니다"); waitOn(); return Promise.all([S.src ? null : srcLoad(), loadData(false), zipLib()]).then(function () { if (!S.d) { clearInterval(wT); stage.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "최신 숫자를 받지 못했습니다. " + (S.err || ""))); var bb = E("button", "pb", "다시 받기"); bb.type = "button"; bb.onclick = function () { start(); }; eb.appendChild(bb); stage.appendChild(eb); return; } var cached = !!S.d.cached; S.chk = cached; return refill(false).then(function () { if (cached) return fresh(); }); }, function (e) { status((e && e.message) || "열지 못했습니다.", true); }); }
+    function start() { status("제조1팀 KPI관리 숫자를 받는 중입니다"); waitOn(); return Promise.all([S.src ? null : srcLoad(), loadData(false), zipLib()]).then(function () { if (!S.d) { clearInterval(wT); stage.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "최신 숫자를 받지 못했습니다. " + (S.err || ""))); var bb = E("button", "pb", "다시 받기"); bb.type = "button"; bb.onclick = function () { start(); }; eb.appendChild(bb); stage.appendChild(eb); return; } var cached = !!S.d.cached; S.chk = cached; return refill(false).then(function () { if (cached) return fresh(); }); }, function (e) { status((e && e.message) || "열지 못했습니다.", true); }); }
     // 📅 보고 기준일 바꾸기 → KPI관리 (주보용) 보고 기준일 칸에 바로 씀 → 주차 · 금주 기간 · 숫자가 그 날짜로 다시 계산됨
+    function SRCN() { return S.d && S.d.src === "copy" ? "KPI관리 (주보용)" : "KPI관리 원본"; }
     function basePop() {
       var old = q(".wdp", hd); if (old) { old.parentNode.removeChild(old); return; }
       if (!S.d) return;
+      /* 2026-12-21 원본에서 받을 때: 보고일은 원본에 넣은 날짜를 그대로 따름 (원본엔 쓰지 않음) → 안내만 */
+      if (S.d.src !== "copy") {
+        var pi = E("div", "wdp"); pi.setAttribute("role", "dialog"); pi.setAttribute("aria-label", "보고일");
+        pi.appendChild(E("b", null, S.d.mode === "rep" ? "보고일" : "보고 기준일"));
+        pi.appendChild(E("p", null, "보고 숫자는 제조1팀 KPI관리 원본에서 받습니다. 보고일은 원본에 넣은 날짜를 그대로 따릅니다." + (S.d.rep ? " 지금 보고일은 " + md(S.d.rep) + "(" + dw(S.d.rep) + ")이고 실적 기준일은 " + md(S.d.base) + "(" + dw(S.d.base) + ")입니다." : S.d.base ? " 지금 보고 기준일은 " + md(S.d.base) + "(" + dw(S.d.base) + ")입니다." : "")));
+        hd.appendChild(pi);
+        setTimeout(function () { D.addEventListener("mousedown", function off(e) { if (!pi.contains(e.target) && e.target !== bD) { if (pi.parentNode) pi.parentNode.removeChild(pi); D.removeEventListener("mousedown", off, true); } }, true); }, 0);
+        return;
+      }
       /* 2026-12-21 새 방식(원본과 같음): 보고일(월요일)을 고르면 실적은 그 전주 금요일 기준 · 예전 방식이면 보고 기준일(금요일) */
       var RM = S.d.mode === "rep", WD = RM ? 1 : 5, WN = RM ? "월요일" : "금요일";
       var t = todayY(), fri = addY(wrMon(t), 4), nmo = addY(wrMon(t), 7), cur = (RM ? S.d.rep : S.d.base) || (RM ? nmo : fri), pick = cur;
@@ -743,7 +753,7 @@
       loadData(true).then(function () { if (S.err) return null; return refill(true, true); }).then(function (n) {
         stage.classList.remove("ld"); if (n == null) return;
         var tm = new Date().toTimeString().slice(0, 5), sl = Object.keys(S.chgSlides || {}).map(function (i) { return slideNo(S.pk.slides[+i]) + "번"; }).join(" · ");
-        notice(tm + "에 KPI관리 (주보용)에서 새로 받았습니다 · " + (n ? "바뀐 칸 " + n + "곳" + (sl ? " (" + sl + " 슬라이드)" : "") + "을 노란 테두리로 표시했습니다" : "바뀐 숫자는 없습니다") + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
+        notice(tm + "에 " + SRCN() + "에서 새로 받았습니다 · " + (n ? "바뀐 칸 " + n + "곳" + (sl ? " (" + sl + " 슬라이드)" : "") + "을 노란 테두리로 표시했습니다" : "바뀐 숫자는 없습니다") + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
       }, function () { stage.classList.remove("ld"); });
     };
     bS.onclick = function () {
