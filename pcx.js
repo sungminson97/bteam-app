@@ -5372,7 +5372,7 @@
     });
     var cmp = function (a, b) { return a < b ? -1 : a > b ? 1 : 0; }, KF = { due: function (r) { return [mtDk(r[0]), mtVen(r[3]), r[4]]; }, ven: function (r) { return [mtVen(r[3]) || "힣", mtDk(r[0]), r[4]]; }, pn: function (r) { return [String(r[4]).toUpperCase(), "", ""]; }, po: function (r) { return [String(r[12] || "힣"), String(r[4]), ""]; } }[MT.o] || null;
     if (KF) L = L.map(function (r, i) { return [KF(r), i, r]; }).sort(function (a, b) { return cmp(a[0][0], b[0][0]) || cmp(a[0][1], b[0][1]) || cmp(a[0][2], b[0][2]) || a[1] - b[1]; }).map(function (x) { return x[2]; });
-    var t = tb0([["구매발주번호", "so po", "128px"], ["상위품목", "", ""], ["거래처", "so ven", ""], ["품번", "so pn", ""], ["품명", "", ""], ["규격", "", ""], ["발주", "nm", "52px"], ["입고", "nm", "52px"], ["상태", "", "118px"], ["3공장", "nm", "54px"], ["1공장", "nm", "54px"], ["납기", "so due nm", "70px"]]);
+    var t = tb0([["구매발주번호", "so po", "9.5%"], ["상위품목", "", "12%"], ["거래처", "so ven", "8%"], ["품번", "so pn", "11%"], ["품명", "", "15%"], ["규격", "", "11%"], ["발주", "nm", "3.6%"], ["입고", "nm", "3.6%"], ["상태", "", "12%"], ["3공장", "nm", "3.8%"], ["1공장", "nm", "3.8%"], ["납기", "so due nm", "4.6%"]]); t[0].classList.add("xmtt");   // 2026-12-21 좌우 스크롤 없이 한 화면 (폭 고정 · 긴 칸 줄바꿈)
     qa("th.so", t[0]).forEach(function (th0) { var k = th0.className.split(" ")[1]; th0.classList.add("sb"); if (MT.o === k) th0.classList.add("on"); th0.title = "누르면 이 칸 순서로"; th0.onclick = function () { MT.o = k; try { sset("matSort", k); } catch (e) {} renderMat(); }; });
     L.slice(0, 900).forEach(function (r) {
       var st = mtStat(r), lack = mtWait(r), tr = E("tr", "z-" + st + (r[17] ? " znc" : r[16] ? " zsn" : ""));

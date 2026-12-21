@@ -4565,3 +4565,11 @@ html.pcx .ichs .ich:not(.on):hover{background:rgba(255,255,255,.05)}
 /* 2026-12-21 장비 묶음을 접어 둔 채 그 안 화면을 볼 때: 머리에 지금 화면 이름 */
 #pcrail .eqh .eqcur{font-style:normal;font-size:12px;font-weight:700;color:var(--pcink,#e6ebf5);margin-left:8px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
 #pcrail .eqh.hon{box-shadow:inset 3px 0 0 #4f8cff}
+
+/* 2026-12-21 입고 · 불출: 좌우 스크롤 없이 화면 폭에 맞춤 (납기 칸이 잘리던 것) */
+html.pcx .xmts{overflow-x:hidden}
+html.pcx .xmts table.xmtt{width:100%!important;min-width:0!important;table-layout:fixed}
+html.pcx .xmts table.xmtt th,html.pcx .xmts table.xmtt td{white-space:normal;overflow-wrap:anywhere;word-break:break-word;padding-left:6px;padding-right:6px}
+html.pcx .xmts table.xmtt th.pcno,html.pcx .xmts table.xmtt td.pcno{width:34px;padding-left:4px;padding-right:4px}
+html.pcx .xmts table.xmtt td.nm,html.pcx .xmts table.xmtt th.nm{white-space:nowrap;overflow-wrap:normal}
+html.pcx .xmts table.xmtt td .zb{display:inline-block;margin:2px 0 0 3px}
