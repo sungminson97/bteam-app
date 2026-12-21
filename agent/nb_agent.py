@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.8.4 (2026-12-21)"
+VER = "1.8.5 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1560,6 +1560,64 @@ ERP_CARD = os.environ.get("NB_ERP_CARD") or "https://erp.ninebell.co.kr/FI/GLDDO
 # 2026-12-18 Smart PM 법인카드 에이전트와 같은 흐름 (6묶음 18단계) · 저장(F7)까지 하고 상신은 직접
 #   접속(로그인 · 회계 사용자 · 결의서입력) → 결의서 준비(결의구분 카드 · F3 · 회계일 · 증빙 · 법인카드) → 승인내역 조회(카드 전체 · 기간 · 조회)
 #   → 건별 입력(예산단위 · 프로젝트 목록 준비 → 제조1-B 화면에서 행마다 고르고 '입력 완료' → 행별 반영) → 문서 반영(과세 적용 → F3 · 불공 → 재조회 · 반영 · 적용) → 저장(F7)
+# ERP 소속(부서) 전환: 오른쪽 위 프로필 → 소속 목록에서 이름 고르기 → 변경적용 (화면 구조는 진단 기록에 남김)
+JS_SW_DISMISS = r"""() => { let n = 0; for (const b of document.querySelectorAll('button, a, input[type=button]')) {
+  const t = (b.innerText || b.value || '').trim(); if (/^확인$/.test(t) && b.getClientRects().length) { b.click(); n++; } } return n; }"""
+JS_SW_GROUPNOW = r"""() => { const t = document.body ? document.body.innerText : ''; const m = t.match(/전사공통\([^)]{1,8}\)/); return m ? m[0] : ''; }"""
+JS_SW_OPEN = r"""() => {
+  const W = innerWidth, vis = e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.top < 90 && r.left > W * 0.55; };
+  const cand = [...document.querySelectorAll('img, [class*=profile i], [class*=user i], [class*=photo i], [class*=thumb i], [class*=avatar i], [class*=myinfo i], [id*=profile i], [id*=user i]')].filter(vis);
+  cand.sort((a, b) => b.getBoundingClientRect().left - a.getBoundingClientRect().left);
+  const pick = cand.find(e => e.tagName === 'IMG') || cand[0]; if (!pick) return '';
+  const c = pick.closest('a, button, [onclick], [role=button], li, div') || pick; c.click();
+  return (pick.tagName + '.' + (pick.className || '') + '#' + (pick.id || '')).slice(0, 80); }"""
+JS_SW_PICK = r"""(name) => {
+  const vis = e => !!e.getClientRects().length;
+  for (const s of document.querySelectorAll('select')) { if (!vis(s)) continue;
+    const o = [...s.options].find(x => (x.text || '').replace(/\s/g, '').includes(name.replace(/\s/g, '')));
+    if (o) { s.value = o.value; s.dispatchEvent(new Event('change', {bubbles: true})); return 'select'; } }
+  const leaf = [...document.querySelectorAll('li, a, span, label, td, div, p, button')].filter(e => vis(e) && (e.innerText || '').replace(/\s/g, '') === name.replace(/\s/g, ''));
+  leaf.sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length);
+  const e = leaf[0]; if (!e) return '';
+  const row = e.closest('li, tr, label') || e; const rd = row.querySelector('input[type=radio], input[type=checkbox]');
+  if (rd) { rd.click(); } e.click(); return 'list:' + e.tagName; }"""
+JS_SW_APPLY = r"""() => { const b = [...document.querySelectorAll('button, a, input[type=button], span')].filter(x => x.getClientRects().length && /^(변경\s*적용|적용)$/.test((x.innerText || x.value || '').trim()));
+  if (!b.length) return ''; (b[0].closest('button, a') || b[0]).click(); return (b[0].innerText || b[0].value || '').trim(); }"""
+JS_SW_SNAP = r"""() => [...document.querySelectorAll('body *')].filter(e => !e.children.length && e.getClientRects().length && (e.getBoundingClientRect().left > innerWidth * 0.45))
+  .map(e => (e.innerText || e.value || '').trim()).filter(t => t && t.length < 40).slice(0, 120)"""
+
+
+def erp_switch_group(pg, name, back_url):
+    """결의서입력 등이 '해당 모듈 또는 메뉴를 찾을 수 없습니다'일 때 소속을 바꿈 · 결과 한 줄을 돌려줌 (실패해도 예외 없이)"""
+    st = {"name": name}
+    try:
+        ev(pg, JS_SW_DISMISS)
+        B.pump(400)
+        u = urlparse(back_url)
+        B.go(pg, "%s://%s/" % (u.scheme, u.netloc))   # ERP 첫 화면 (머리 줄에 프로필이 있음)
+        B.pump(2500)
+        ev(pg, JS_SW_DISMISS)
+        st["before"] = ev(pg, JS_SW_GROUPNOW)
+        st["open"] = ev(pg, JS_SW_OPEN)
+        B.pump(1200)
+        st["panel"] = ev(pg, JS_SW_SNAP)
+        st["pick"] = ev(pg, JS_SW_PICK, name)
+        B.pump(600)
+        st["apply"] = ev(pg, JS_SW_APPLY) if st["pick"] else ""
+        B.pump(3500)
+        ev(pg, JS_SW_DISMISS)
+        st["after"] = ev(pg, JS_SW_GROUPNOW)
+    except Exception as e:
+        st["err"] = str(e)[:160]
+    DIAG["card"]["group"] = st
+    if not st.get("open"):
+        return "오른쪽 위 프로필을 찾지 못함"
+    if not st.get("pick"):
+        return "소속 목록에서 %s을(를) 찾지 못함" % name
+    if not st.get("apply"):
+        return "변경적용 버튼을 찾지 못함"
+    return "프로필 → %s → %s" % (name, st["apply"])
+
 JS_GL_STATE = r"""() => {
   const t = document.body ? document.body.innerText : '';
   const pw = [...document.querySelectorAll('input[type=password]')].some(e => e.getClientRects().length);
@@ -2002,7 +2060,7 @@ def run_card(p):
             if s0["ready"]:
                 return True
             if s0["noAuth"] or "메뉴를 찾을 수 없" in (STATE.get("lastDialog") or ""):
-                raise RuntimeError("지금 ERP 소속에서는 결의서입력 메뉴가 열리지 않습니다 (ERP: 해당 모듈 또는 메뉴를 찾을 수 없습니다). ERP 오른쪽 위 사진 → 소속을 '전사공통(회계)'로 바꾸고 변경적용한 뒤 다시 실행합니다.")
+                return True   # 로그인은 됨 · 소속이 회계가 아님 → 아래에서 소속을 바꿈
             if s0["login"]:
                 wt["t"] = 0
                 return False
@@ -2020,8 +2078,23 @@ def run_card(p):
         finally:
             with LOCK:
                 STATE["needLogin"] = False
-    elif not st["ready"]:
-        raise RuntimeError("지금 ERP 소속에서는 결의서입력 메뉴가 열리지 않습니다 (ERP: 해당 모듈 또는 메뉴를 찾을 수 없습니다). ERP 오른쪽 위 사진 → 소속을 '전사공통(회계)'로 바꾸고 변경적용한 뒤 다시 실행합니다.")
+    if not ev(pg, JS_GL_STATE)["ready"]:
+        # 결의서입력이 안 열림 = ERP 소속이 전사공통(회계)가 아님 → 에이전트가 오른쪽 위 프로필에서 소속을 바꾸고 다시 엶
+        job.sub("ERP 소속을 전사공통(회계)로 바꾸는 중입니다")
+        log("ERP 소속을 전사공통(회계)로 바꿉니다.")
+        how = erp_switch_group(pg, "전사공통(회계)", ERP_CARD)
+        with LOCK:
+            STATE["lastDialog"] = ""
+        B.go(pg, ERP_CARD)
+        try:
+            B.wait(lambda: (lambda s1: s1["ready"] or None)(ev(pg, JS_GL_STATE)), 45, what="")
+        except Stopped:
+            raise
+        except Exception:
+            pass
+        if not ev(pg, JS_GL_STATE)["ready"]:
+            raise RuntimeError(("ERP 소속을 전사공통(회계)로 바꾸지 못했습니다 (%s). " % how) + "ERP 오른쪽 위 사진 → 소속을 '전사공통(회계)'로 바꾸고 변경적용한 뒤 다시 실행합니다. 계속 안 되면 진단 기록 복사를 눌러 보냅니다.")
+        log("ERP 소속을 전사공통(회계)로 바꿨습니다 (%s)." % how)
     with LOCK:
         STATE["login"] = True
         STATE["loginMsg"] = ""
