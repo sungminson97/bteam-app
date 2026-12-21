@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.8.3 (2026-12-21)"
+VER = "1.8.4 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1564,7 +1564,7 @@ JS_GL_STATE = r"""() => {
   const t = document.body ? document.body.innerText : '';
   const pw = [...document.querySelectorAll('input[type=password]')].some(e => e.getClientRects().length);
   let ready = false; try { ready = !!(window.$ && $('#s_abdocu_fg_cd').data('dewsControl') && $('#grid').data('dewsControl')); } catch (e) {}
-  return { login: pw && /LOG\s*IN/.test(t), ready, url: location.href, noAuth: /권한이 없|접근 권한/.test(t) };
+  return { login: pw && /LOG\s*IN/.test(t), ready, url: location.href, noAuth: /권한이 없|접근 권한|모듈 또는 메뉴를 찾을 수 없/.test(t) };
 }"""
 
 # 결의구분 '카드'
@@ -1975,8 +1975,16 @@ def run_card(p):
     job.step(0)
     B.ensure()
     pg = B.page
+    with LOCK:
+        STATE["lastDialog"] = ""
     B.go(pg, ERP_CARD)
-    st = B.wait(lambda: (lambda s: s if (s["ready"] or s["login"] or s["noAuth"]) else None)(ev(pg, JS_GL_STATE)), 45, what="ERP 결의서입력 화면이 열리지 않았습니다.")
+
+    def gl_state():
+        s = ev(pg, JS_GL_STATE)
+        if "메뉴를 찾을 수 없" in (STATE.get("lastDialog") or ""):
+            s["noAuth"] = True
+        return s if (s["ready"] or s["login"] or s["noAuth"]) else None
+    st = B.wait(gl_state, 45, what="ERP 결의서입력 화면이 열리지 않았습니다.")
     if st["login"] and not st["ready"]:
         with LOCK:
             STATE["needLogin"] = True
@@ -1993,8 +2001,8 @@ def run_card(p):
             s0 = ev(pg, JS_GL_STATE)
             if s0["ready"]:
                 return True
-            if s0["noAuth"]:
-                raise RuntimeError("결의서입력 화면을 열 권한이 없습니다. ERP 오른쪽 위 사진 → 소속을 '전사공통(회계)'로 바꾸고 변경적용한 뒤 다시 실행합니다.")
+            if s0["noAuth"] or "메뉴를 찾을 수 없" in (STATE.get("lastDialog") or ""):
+                raise RuntimeError("지금 ERP 소속에서는 결의서입력 메뉴가 열리지 않습니다 (ERP: 해당 모듈 또는 메뉴를 찾을 수 없습니다). ERP 오른쪽 위 사진 → 소속을 '전사공통(회계)'로 바꾸고 변경적용한 뒤 다시 실행합니다.")
             if s0["login"]:
                 wt["t"] = 0
                 return False
@@ -2013,7 +2021,7 @@ def run_card(p):
             with LOCK:
                 STATE["needLogin"] = False
     elif not st["ready"]:
-        raise RuntimeError("결의서입력 화면을 열 권한이 없습니다. ERP 오른쪽 위 사진 → 소속을 '전사공통(회계)'로 바꾸고 변경적용한 뒤 다시 실행합니다.")
+        raise RuntimeError("지금 ERP 소속에서는 결의서입력 메뉴가 열리지 않습니다 (ERP: 해당 모듈 또는 메뉴를 찾을 수 없습니다). ERP 오른쪽 위 사진 → 소속을 '전사공통(회계)'로 바꾸고 변경적용한 뒤 다시 실행합니다.")
     with LOCK:
         STATE["login"] = True
         STATE["loginMsg"] = ""
