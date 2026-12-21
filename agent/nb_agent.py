@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.8.2 (2026-12-21)"
+VER = "1.8.3 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -819,6 +819,10 @@ def erp_login(pg, req):
         pwb.fill(req["pw"], timeout=5000)
         with LOCK:
             STATE["lastDialog"] = ""
+        try:   # 누르기 전부터 화면에 있던 문구는 오류로 보지 않음
+            pg.evaluate("() => { window.__nbLoginBase = [...document.querySelectorAll('body *')].filter(e => !e.children.length).map(e => (e.innerText || '').trim()).filter(t => t && t.length < 120); }")
+        except Exception:
+            pass
         clicked = False
         for sel in ["button:has-text('LOG IN')", "button:has-text('로그인')", "a:has-text('LOG IN')", "[class*='login' i] button", "input[type=submit]"]:
             try:
@@ -832,9 +836,16 @@ def erp_login(pg, req):
         if not clicked:
             pwb.press("Enter")
         log("ERP 로그인을 눌렀습니다 (아이디 %s)." % req["id"])
-        for _ in range(16):
+        for _ in range(50):   # 옴니솔 로그인이 느려도 25초까지 기다림 (8초에서 늘림 · 일찍 '안 됨'으로 끊으면 비밀번호가 틀린 것처럼 보임)
             time.sleep(0.5)
             d = STATE.get("lastDialog") or ""
+            if not d:
+                try:
+                    d = pg.evaluate(r"""() => { const base = window.__nbLoginBase || []; const re = /(비밀번호|아이디|계정).{0,30}(일치|틀|잘못|잠|실패|존재|확인)|(로그인).{0,10}(실패)|횟수/;
+                      for (const e of document.querySelectorAll('body *')) { if (e.children.length || !e.getClientRects().length) continue;
+                        const t = (e.innerText || '').trim(); if (t && t.length < 120 && re.test(t) && !base.includes(t)) return t; } return ''; }""") or ""
+                except Exception:
+                    d = ""
             if d:
                 msg("ERP: " + d.replace("\n", " ")[:120])
                 return
@@ -883,6 +894,7 @@ def run_leave(p):
             STATE["loginMsg"] = ""
         job.sub("제조1-B 화면에서 ERP 아이디 · 비밀번호를 넣고 로그인합니다 (처음 한 번)")
         log("ERP 로그인이 필요합니다. 제조1-B 화면에서 로그인합니다.")
+        wt = {"t": 0}
 
         def logged():
             req = LOGIN_REQ.pop("r", None)
@@ -891,8 +903,13 @@ def run_leave(p):
             s = ev(pg, JS_STATE)
             if s["vaca"]:
                 return True
-            if not s["login"] and "PAMAAH00100" not in s["url"]:
+            if s["login"]:
+                wt["t"] = 0
+                return False
+            wt["t"] = wt["t"] or time.time()
+            if "PAMAAH00100" not in s["url"] or time.time() - wt["t"] > 8:
                 B.go(pg, ERP_LEAVE)
+                wt["t"] = time.time()
             return False
         try:
             B.wait(logged, 600, every=1, what="10분 안에 로그인하지 않아 멈췄습니다.")
@@ -1967,14 +1984,29 @@ def run_card(p):
         job.sub("제조1-B 화면에서 ERP 아이디 · 비밀번호를 넣고 로그인합니다 (처음 한 번)")
         log("ERP 로그인이 필요합니다. 제조1-B 화면에서 로그인합니다.")
 
+        wt = {"t": 0}
+
         def logged():
             req = LOGIN_REQ.pop("r", None)
             if req:
                 erp_login(pg, req)
             s0 = ev(pg, JS_GL_STATE)
-            if not s0["login"] and not s0["ready"] and "GLDDOC00300" not in s0["url"]:
+            if s0["ready"]:
+                return True
+            if s0["noAuth"]:
+                raise RuntimeError("결의서입력 화면을 열 권한이 없습니다. ERP 오른쪽 위 사진 → 소속을 '전사공통(회계)'로 바꾸고 변경적용한 뒤 다시 실행합니다.")
+            if s0["login"]:
+                wt["t"] = 0
+                return False
+            # 로그인은 됐는데 결의서입력이 아님 → 바로 결의서입력으로 · 주소가 맞는데 8초 넘게 안 열리면 다시 엶 (로그인 직후 첫 화면 · 공지 창에 걸린 경우)
+            wt["t"] = wt["t"] or time.time()
+            if "GLDDOC00300" not in s0["url"] or time.time() - wt["t"] > 8:
+                log("로그인 뒤 결의서입력 화면을 다시 엽니다.")
                 B.go(pg, ERP_CARD)
-            return s0["ready"]
+                wt["t"] = time.time()
+            else:
+                ev(pg, JS_CLOSE_POPUPS)
+            return False
         try:
             B.wait(logged, 600, every=1, what="10분 안에 로그인하지 않아 멈췄습니다.")
         finally:
