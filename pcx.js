@@ -4382,7 +4382,9 @@
         }
         var cl0 = E("button", "pcbtn", "닫고 화면 보기"); cl0.type = "button"; cl0.onclick = function () { S.ovHide = ovK; SO.className = "agov"; SO.innerHTML = ""; }; SO.appendChild(cl0); }
       else if (run && !SI.naturalWidth) { SO.classList.add("on"); SO.appendChild(E("b", null, "화면을 여는 중입니다")); SO.appendChild(E("p", null, "잠시 뒤 이 자리에 ERP 화면이 실시간으로 나옵니다.")); }
-      if (s && s.stream) { if (SI.dataset.live !== AG.tok) { SI.dataset.live = AG.tok; SI.src = agUrl("/stream.mjpg") + "&t=" + Date.now(); } }   // 실시간 영상 (연결 하나로 계속 받음)
+      // 실시간 영상 (연결 하나로 계속 받음) · 2026-12-21: 에이전트가 새 버전으로 다시 켜지면 예전 연결이 조용히 끊겨 '화면을 여는 중'에 멈추던 것 → 에이전트 버전이 바뀌거나, 진행 중인데 4초 넘게 첫 화면이 안 오면 다시 붙음
+      var liveK = AG.tok + "|" + (s && s.ver || "");
+      if (s && s.stream && (SI.dataset.live !== liveK || (run && !SI.naturalWidth && Date.now() - (SI._at || 0) > 4000))) { SI.dataset.live = liveK; SI._at = Date.now(); SI.src = agUrl("/stream.mjpg") + "&t=" + Date.now(); }
       else shot(true);
     }
     function agDlg(o) {   // 이 화면 안에서 띄우는 안내 · 확인 창 (브라우저 기본 확인 창 대신)
@@ -4464,6 +4466,7 @@
       if (e.isComposing || e.keyCode === 229) return;
       if (/^(Enter|Backspace|Tab|Delete|Escape|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Home|End|PageUp|PageDown)$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); rcSend({ t: "key", k: e.key }); }
     });
+    SI.onload = function () { if (SI.dataset.live && !SI.naturalWidth) SI.dataset.live = ""; };   // 영상이 끝나 버린 경우 다음 그리기에서 다시 붙음
     SI.onerror = function () { if (SI.dataset.live) { SI.dataset.live = ""; setTimeout(function () { if (!closed && AG.st && AG.st.stream) flowDraw(); }, 1000); } };   // 영상이 끊기면 1초 뒤 다시 붙음
     function shot(force) {   // 에이전트 화면 캡처 (예전 에이전트용 · 실시간 영상이 있으면 안 씀)
       if (!shotImg || !AG.ok || (AG.st && AG.st.stream)) return;
