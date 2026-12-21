@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-21-14";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-21-15";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4709,7 +4709,7 @@ html:not(.pcx) #asgt .hptop p{font-size:13px}
 #ncrt .hptb thead th.now small.nsw{color:var(--hpacc)}
 /* 🏷️ 2026-12-19 사내업체 부적합 여부 칩 (색 + 글자) */
 .vdc{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap;line-height:1;background:color-mix(in srgb,currentColor 13%,transparent)}
-.vdc.w{color:var(--hpbad,#e5484d)}
+.vdc.w{color:var(--hpbad,#e5484d)}.vdc.w.cf{color:#cc7620}
 .vdc.ok{color:#1f9d55}
 .vdc.mu{color:var(--hpsub,#7a8594)}
 .vdc.n{color:var(--hpacc,#2f6fed)}
@@ -4720,7 +4720,7 @@ html:not(.pcx) #asgt .hptop p{font-size:13px}
 #ncrt td.vdo .vdx{margin-left:2px;font-size:11.5px;font-weight:800;color:var(--hpbad)}
 #ncrt td.vdo .vdn{margin-left:8px;font-size:11.5px;color:var(--hpsub);font-variant-numeric:tabular-nums}
 #ncrt td.vdo .vdc{margin:1px 2px}
-.nsdl .vdc{margin-left:auto}
+.nsdl .vdc{margin-left:auto}#nsov .nsdl span.vdc{overflow:visible}#nsov .nsdl span.vdc.w{color:var(--hpbad,#e5484d)}#nsov .nsdl span.vdc.w.cf{color:#cc7620}#nsov .nsdl span.vdc.ok{color:#1f9d55}#nsov .nsdl span.vdc.n{color:var(--hpacc,#2f6fed)}#nsov .nsdl small.vdx{grid-column:2/-1;font-size:11.5px;color:var(--sub);margin-top:-4px}
 #ncrt .nsrp{display:inline-block;margin-left:6px;font-size:11px;font-weight:750;color:var(--hpbad);background:color-mix(in srgb,var(--hpbad) 12%,transparent);padding:2px 7px;border-radius:999px;vertical-align:1px;white-space:nowrap}
 @media (max-width:360px){:is(#helpt,#ncrt,#asgt) .hpk b{font-size:24px}:is(#helpt,#ncrt,#asgt) .hpqd{padding:0 10px}}
 
@@ -13137,11 +13137,20 @@ function ncrStatPull(force) {
 function vdCls(o) { o = String(o || "").trim(); if (!o || /미입력/.test(o)) return "e"; if (/불필요|해당 ?없음/.test(o)) return "mu"; if (/필요|확인/.test(o)) return "w"; if (/완료/.test(o)) return "ok"; return "n"; }
 function vdLab(o) { return String(o || "").trim() || "미입력"; }
 function vdRank(o) { return { w: 0, e: 1, n: 2, ok: 3, mu: 4 }[vdCls(o)]; }
-function vdChip(o, n) { var c = el("span", "vdc " + vdCls(o), vdLab(o) + (n != null ? " " + n : "")); return c; }
+function vdChip(o, n) { var c = el("span", "vdc " + vdCls(o) + (/확인/.test(o || "") ? " cf" : ""), vdLab(o) + (n != null ? " " + n : "")); return c; }
 function vdRows() { return NS.vd && NS.vd.rows ? NS.vd.rows.map(function (r) { return { key: r[0], id: r[1], d: r[2], site: r[3], proj: r[4], alt: r[5], ty: r[6], pn: r[7], desc: r[8], ven: r[9], act: r[10], own: r[11], qty: r[12], o: r[13], note: r[14] }; }) : null; }
 function vdFor(ven, prj, R) {   // 대책서 한 줄(업체 + 장비)과 같은 사내업체 부적합 기록 (PROJECT NO. 또는 대체 출하명으로 찾음)
   var k = normQ(prj); if (!R || !k) return [];
-  return R.filter(function (y) { return (!ven || !y.ven || y.ven === ven) && (normQ(y.proj) === k || (y.alt && normQ(y.alt) === k)); });
+  var up = vdUp(ven, k);
+  return R.filter(function (y) { return (!ven || !y.ven || y.ven === ven) && (normQ(y.proj) === k || (y.alt && normQ(y.alt) === k)); })
+    .map(function (y) {   // 2026-12-21 여부가 '대책서 작성 필요'인데 발생일 이후 대책서가 올라왔으면 '확인 필요'로 보여 줌 (처리는 여부가 발주 완료일 때)
+      if (!up || !/대책서/.test(y.o || "") || /완료|불필요/.test(y.o) || (y.d && up < y.d)) return y;
+      var z = {}; for (var q in y) z[q] = y[q]; z.o0 = y.o; z.o = "확인 필요"; z.up = up; return z;
+    });
+}
+function vdUp(ven, k) {   // 이 업체 · 장비로 대책서를 마지막으로 올린 날 (YYYY-MM-DD)
+  var m = ""; (NS.rows || []).forEach(function (x) { if (normQ(x[2]) === k && (!ven || !x[1] || x[1] === ven)) { var d = nsYmd(x[0]); if (d > m) m = d; } });
+  return m;
 }
 function vdSum(list) { var c = {}; list.forEach(function (y) { var l = vdLab(y.o); c[l] = (c[l] || 0) + 1; }); return Object.keys(c).sort(function (a, b) { return vdRank(a) - vdRank(b) || c[b] - c[a]; }).map(function (l) { return [l, c[l]]; }); }
 function vdAt(s) { var m = String(s || "").match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/); return m ? (+m[2]) + "/" + (+m[3]) + " " + m[4] + ":" + m[5] : ""; }
@@ -13375,7 +13384,7 @@ function openNsd(x, L) {
   if (VR2) {
     var s4 = el("section", "nsdsec"); s4.appendChild(el("h4", null, "사내업체 부적합 · 발주 여부 " + vf2.length + "건"));
     if (!vf2.length) s4.appendChild(el("p", "nsdn", "이 업체 · 장비의 사내업체 부적합 기록이 없습니다."));
-    else { var ul4 = el("div", "nsdl"); vf2.forEach(function (y) { var li = el("div"); li.appendChild(el("time", null, y.d ? mdw(y.d) : "-")); li.appendChild(el("b", null, y.pn || "-")); li.appendChild(el("span", null, [y.desc, y.act, y.own ? "품질 " + y.own : ""].filter(Boolean).join(" · "))); li.appendChild(vdChip(y.o)); ul4.appendChild(li); }); s4.appendChild(ul4); }
+    else { var ul4 = el("div", "nsdl"); vf2.forEach(function (y) { var li = el("div"); li.appendChild(el("time", null, y.d ? mdw(y.d) : "-")); li.appendChild(el("b", null, y.pn || "-")); li.appendChild(el("span", null, [y.desc, y.act, y.own ? "품질 " + y.own : ""].filter(Boolean).join(" · "))); li.appendChild(vdChip(y.o)); if (y.o0) li.appendChild(el("small", "vdx", "대책서 " + nsMd(y.up) + " 제출 · 발주 완료면 처리됩니다")); ul4.appendChild(li); }); s4.appendChild(ul4); }
     bx.appendChild(s4);
   }
   var vb = L.filter(function (y) { return y.v === x.v; }), vEq = {}; vb.forEach(function (y) { vEq[normQ(y.prj)] = 1; });
@@ -15077,10 +15086,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-21-14";
+var APP_VER = "2026-12-21-15";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-21-15", ["재발방지 대책서 작성 기록에서 여부가 '대책서 작성 필요'인 부적합도 업체가 그 뒤에 대책서를 올렸으면 '확인 필요'로 보여 드립니다 · 대책서를 확인하고 여부가 발주 완료가 되면 처리로 셉니다", "대책서 줄을 눌러 여는 창에서 그 부적합 옆에 대책서를 올린 날을 함께 보여 드립니다"]],
   ["2026-12-21-14", ["PC 입고 · 불출 표가 좌우로 밀지 않아도 화면 폭에 다 보입니다 · 긴 품명 · 규격은 줄을 바꿔 보여 줍니다", "전자결재로 연차를 올리면 근무시간과 연차 현황에 자동으로 표시됩니다"]],
   ["2026-12-21-12", ["근무시간 · 장비 등 오른쪽 칸이 있는 화면에서 AI 비서를 열어도 오른쪽 칸이 겹치지 않고 AI 비서가 화면 끝까지 넓게 열립니다"]],
   ["2026-12-21-11", ["AI 비서 답이 글을 쓰듯 한 글자씩 나타나고, 표는 줄마다 차례로 부드럽게 나타납니다. 답을 누르면 바로 전부 보입니다"]],
