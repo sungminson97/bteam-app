@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.8.5 (2026-12-21)"
+VER = "1.8.6 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1561,8 +1561,11 @@ ERP_CARD = os.environ.get("NB_ERP_CARD") or "https://erp.ninebell.co.kr/FI/GLDDO
 #   접속(로그인 · 회계 사용자 · 결의서입력) → 결의서 준비(결의구분 카드 · F3 · 회계일 · 증빙 · 법인카드) → 승인내역 조회(카드 전체 · 기간 · 조회)
 #   → 건별 입력(예산단위 · 프로젝트 목록 준비 → 제조1-B 화면에서 행마다 고르고 '입력 완료' → 행별 반영) → 문서 반영(과세 적용 → F3 · 불공 → 재조회 · 반영 · 적용) → 저장(F7)
 # ERP 소속(부서) 전환: 오른쪽 위 프로필 → 소속 목록에서 이름 고르기 → 변경적용 (화면 구조는 진단 기록에 남김)
-JS_SW_DISMISS = r"""() => { let n = 0; for (const b of document.querySelectorAll('button, a, input[type=button]')) {
-  const t = (b.innerText || b.value || '').trim(); if (/^확인$/.test(t) && b.getClientRects().length) { b.click(); n++; } } return n; }"""
+JS_SW_DISMISS = r"""() => { let n = 0; const seen = new Set();
+  for (const b of document.querySelectorAll('button, a, input[type=button], span, div')) {
+    if (!b.getClientRects().length) continue; const t = (b.innerText || b.value || '').trim(); if (t !== '확인') continue;
+    const c = b.closest('button, a') || b; if (seen.has(c)) continue; seen.add(c); c.click(); n++; }
+  return n; }"""
 JS_SW_GROUPNOW = r"""() => { const t = document.body ? document.body.innerText : ''; const m = t.match(/전사공통\([^)]{1,8}\)/); return m ? m[0] : ''; }"""
 JS_SW_OPEN = r"""() => {
   const W = innerWidth, vis = e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.top < 90 && r.left > W * 0.55; };
@@ -1591,12 +1594,20 @@ def erp_switch_group(pg, name, back_url):
     """결의서입력 등이 '해당 모듈 또는 메뉴를 찾을 수 없습니다'일 때 소속을 바꿈 · 결과 한 줄을 돌려줌 (실패해도 예외 없이)"""
     st = {"name": name}
     try:
-        ev(pg, JS_SW_DISMISS)
-        B.pump(400)
+        for _ in range(3):   # '해당 모듈 또는 메뉴를 찾을 수 없습니다' 알림 닫기 (버튼 · 글자 · Enter)
+            if not ev(pg, JS_SW_DISMISS):
+                try:
+                    pg.keyboard.press("Enter")
+                except Exception:
+                    pass
+            B.pump(400)
         u = urlparse(back_url)
         B.go(pg, "%s://%s/" % (u.scheme, u.netloc))   # ERP 첫 화면 (머리 줄에 프로필이 있음)
         B.pump(2500)
-        ev(pg, JS_SW_DISMISS)
+        for _ in range(3):   # 첫 화면이 지난번 메뉴(결의서입력)를 다시 열어 같은 알림이 또 뜸 → 닫고 진행
+            ev(pg, JS_SW_DISMISS)
+            B.pump(500)
+        st["screen0"] = ev(pg, JS_SW_SNAP)
         st["before"] = ev(pg, JS_SW_GROUPNOW)
         st["open"] = ev(pg, JS_SW_OPEN)
         B.pump(1200)
