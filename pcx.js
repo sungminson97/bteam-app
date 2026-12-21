@@ -1277,6 +1277,14 @@
     t.appendChild(tb); var tw = E("div", "uptw"); tw.appendChild(t); wrap.appendChild(tw);
     return wrap;
   }
+  function upSideFit() {
+    var rc = D.querySelector("#upload .upside"); if (!rc) return;
+    if (getComputedStyle(rc).position !== "sticky") { rc.style.maxHeight = ""; return; }   /* 좁은 화면(한 줄로 쌓일 때)은 그대로 */
+    var tb = D.getElementById("pctool"), tbH = tb && tb.getClientRects().length ? tb.getBoundingClientRect().height + 24 : 20;
+    var top = Math.max(84, rc.getBoundingClientRect().top);
+    rc.style.maxHeight = Math.max(360, Math.floor(window.innerHeight - top - tbH)) + "px";
+  }
+  if (!window.__upFitR) { window.__upFitR = 1; window.addEventListener("resize", function () { if ($("upload") && $("upload").offsetParent) upSideFit(); }); }
   function upDonePane(d) {
     var dn = pane("pcdet", "최근 완료", d.done.length + "건 · 3일 안 · 잘못 누른 것은 되돌리기", null), lst = E("div", "updl");
     d.done.forEach(function (x) {
@@ -1322,7 +1330,8 @@
     var hasR = (d.done && d.done.length) || shL;
     var sp = E("div", "upsp" + (hasR ? "" : " one"));
     var pn = E("div", "pcpane upmain"); pn.appendChild(upTable(d, st, function () { upPc(U.data); })); sp.appendChild(pn);
-    if (hasR) { var rc = E("div", "upside"); if (shL) rc.appendChild(upShipPane(shL)); if (d.done && d.done.length) rc.appendChild(upDonePane(d)); sp.appendChild(rc); }   /* 오른쪽 위 = 이번 달 출하 완료 · 아래 = 최근 완료 */
+    if (hasR) { var rc = E("div", "upside"); if (shL) rc.appendChild(upShipPane(shL)); if (d.done && d.done.length) rc.appendChild(upDonePane(d)); sp.appendChild(rc); }
+    if (hasR) requestAnimationFrame(upSideFit);   /* 2026-12-21 오른쪽 두 칸이 화면 아래(도구 줄 위)에서 끝나게 → 목록은 안에서 스크롤 */   /* 오른쪽 위 = 이번 달 출하 완료 · 아래 = 최근 완료 */
     g.appendChild(sp); box.appendChild(g);
     if (anim) { box.classList.add("pa"); setTimeout(function () { box.classList.remove("pa"); }, 1600); }
     runNums(box, anim);
