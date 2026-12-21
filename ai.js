@@ -15,7 +15,7 @@
   function whenTxt(t) { var d = new Date(t), n = new Date(); var same = d.toDateString() === n.toDateString(); var y = new Date(n.getFullYear(), n.getMonth(), n.getDate() - 1).toDateString() === d.toDateString(); return (same ? "오늘 " : y ? "어제 " : (d.getMonth() + 1) + "/" + d.getDate() + " ") + hm(d); }
 
   var CSS = [
-    "#pcai{position:fixed;top:64px;bottom:10px;right:10px;left:278px;z-index:19;display:flex;flex-direction:column;background-color:var(--pcbg);color:var(--pcink);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .24s cubic-bezier(.2,.7,.2,1)}",
+    "#pcai{position:fixed;top:64px;bottom:10px;right:10px;left:278px;z-index:29;display:flex;flex-direction:column;background-color:var(--pcbg);color:var(--pcink);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .24s cubic-bezier(.2,.7,.2,1)}",
     "#pcai.on{opacity:1;transform:none}",
     "#pcai .aih{display:flex;align-items:center;gap:12px;padding:12px 26px;border-bottom:1px solid var(--pcline2);background:color-mix(in srgb,var(--pcbg) 88%,transparent);flex:none}",
     "#pcai .aih b{font-size:20px;font-weight:800;letter-spacing:-.035em}",
@@ -331,7 +331,9 @@
     }
     R.classList.remove("mob");
     var cs = getComputedStyle(a);
-    R.style.top = cs.paddingTop; R.style.left = cs.paddingLeft; R.style.right = cs.paddingRight; R.style.bottom = cs.paddingBottom;
+    var rt = parseFloat(cs.paddingRight) || 0, ip = D.getElementById("pcinsp");
+    if (D.documentElement.classList.contains("pcinsp") && ip) rt = Math.max(10, rt - (ip.offsetWidth || parseFloat(getComputedStyle(D.documentElement).getPropertyValue("--pci")) || 0));   // 2026-12-21 오른쪽 칸(근무시간 입력 등)은 AI 비서가 덮음 → 그 자리까지 넓게
+    R.style.top = cs.paddingTop; R.style.left = cs.paddingLeft; R.style.right = rt + "px"; R.style.bottom = cs.paddingBottom;
     requestAnimationFrame(function () { var w = q(".aiw", R); if (w) R.style.setProperty("--aiH", w.clientHeight + "px"); });   // 오른쪽 목록은 화면 높이 안에서만 (따로 스크롤 · 대화 스크롤을 늘리지 않음)
   }
   var PO = null;
