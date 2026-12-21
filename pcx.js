@@ -4180,7 +4180,8 @@
         vt.appendChild(E("b", oldV ? "w" : "g", oldV ? "새 버전(v" + vNew + ")이 있습니다" : vNew ? "최신 버전" : "버전 확인 중"));
         if (s && s.login != null) vt.appendChild(D.createTextNode(s.login ? " · ERP 로그인됨" : " · ERP 로그인 필요"));
       } else vt.textContent = AG.ok === false ? (AG.perm === "prompt" ? "에이전트 연결 전" : AG.perm === "denied" ? "크롬에서 연결이 막혀 있습니다" : "에이전트가 꺼져 있습니다") : AG.perm === "prompt" ? "에이전트 연결 전" : "에이전트 연결 확인 중입니다";
-      upb.style.display = oldV && !(s && s.busy && !s.needLogin) ? "" : "none";   // 로그인만 기다리는 중이면 바꿀 수 있음
+      upb.style.display = oldV ? "" : "none";   // 2026-12-21: 작업 중에도 보임 (누르면 작업을 멈추고 바꿈 · 저장 전이라 ERP에 남는 것 없음)
+      upb.textContent = s && s.busy && !s.needLogin ? "작업을 멈추고 새 버전으로 바꾸기" : "지금 새 버전으로 바꾸기";
     }
     function tabsDraw(j) {
       var n = ((AG.st && AG.st.logs) || []).length, names = ["신청", "워크플로우", "기록 " + n];
@@ -4357,8 +4358,10 @@
     }
     function agOld() { var a = String(AG.ver || "").split(" ")[0], b = String(AG.latest || "").split(" ")[0]; return !!(AG.ok && a && b && agVcmp(a, b) < 0); }
     function agUpgrade(then) {   // 새 버전으로 바꾸고 다시 붙을 때까지 기다림 (최대 30초) → then()
-      var want = String(AG.latest || "").split(" ")[0], t0 = Date.now();
-      agFetch("/update").then(function (r) {
+      var want = String(AG.latest || "").split(" ")[0], t0 = Date.now(), bz = AG.st && AG.st.busy && !AG.st.needLogin;
+      // 작업 중이면 먼저 멈추고(작업 중지와 같음) 멈출 때까지 기다린 뒤 바꿈
+      var pre = bz ? agFetch("/stop").then(function () { return new Promise(function (ok) { (function w(n) { agStatus().then(function () { if (!(AG.st && AG.st.busy) || n > 20) ok(); else setTimeout(function () { w(n + 1); }, 500); }); })(0); }); }) : Promise.resolve();
+      pre.then(function () { return agFetch("/update"); }).then(function (r) {
         if (!r.ok) { toast(r.error || "바꾸지 못했습니다", true); return; }
         toast("새 버전으로 바꾸고 있습니다 · 5초쯤 걸립니다"); AG.ok = null; AG.kick = Date.now(); flowDraw();
         (function wait() {
@@ -4378,7 +4381,7 @@
     function verDlg(run) {   // 새 버전이 있으면 실행 전에 크게 알림
       var a = String(AG.ver || "").split(" ")[0], b = String(AG.latest || "").split(" ")[0];
       // 2026-12-16 '나중에'는 없앰 — 예전 버전으로 쓰지 않게 바로 바꿈 (5초 · 다시 설치 안 함)
-      agDlg({ cap: "에이전트 업데이트", title: "새 버전(v" + b + ")으로 바꿉니다", text: run ? "새 버전으로 바꾼 뒤 바로 이어서 실행합니다. 5초쯤 걸립니다." : "지금 쓰는 에이전트가 예전 버전입니다. 새 버전으로 바꿔야 고친 점이 적용됩니다. 5초쯤 걸립니다.",
+      agDlg({ cap: "에이전트 업데이트", title: "새 버전(v" + b + ")으로 바꿉니다", text: run ? "새 버전으로 바꾼 뒤 바로 이어서 실행합니다. 5초쯤 걸립니다." : (AG.st && AG.st.busy && !AG.st.needLogin ? "진행 중인 작업을 멈추고 새 버전으로 바꿉니다. 바꾼 뒤 실행을 다시 누르면 됩니다. 10초쯤 걸립니다." : "지금 쓰는 에이전트가 예전 버전입니다. 새 버전으로 바꿔야 고친 점이 적용됩니다. 5초쯤 걸립니다."),
         rows: [["지금 버전", "v" + a], ["새 버전", "v" + b, "acc"], ["바꾸는 방법", "버튼 한 번 · 다시 설치하지 않습니다"]], must: 1,
         buttons: run ? [{ t: "새 버전으로 바꾸고 실행", pri: 1, fn: function () { agUpgrade(function () { run(true); }); } }]
           : [{ t: "지금 새 버전으로 바꾸기", pri: 1, fn: function () { agUpgrade(); } }] });
