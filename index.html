@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-21-18";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-21-19";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4542,7 +4542,7 @@ html:not(.pcx) #asgt .apsec>.hpsh{padding:0 2px 2px}
 #asgt .apcd.ed{border-color:var(--hpacc)}
 #asgt .apsm{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--hpsub);font:inherit;font-size:12px;font-weight:700;padding:4px 2px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
 #asgt .apsm i{flex:none;width:14px;height:14px;border:1.5px solid var(--hpsub);border-radius:4px;display:grid;place-items:center}
-#asgt .apsm.on{color:var(--hpacc)}
+#asgt .apsm.on{color:var(--hpacc)}.apsm:disabled{opacity:.38;cursor:default}.aped .er.bkon .apns{opacity:.38}.apn0.apbk{color:var(--hpacc);font-size:13px}
 #asgt .apsm.on i{background:var(--hpacc);border-color:var(--hpacc)}
 #asgt .apsm.on i::after{content:"";width:7px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 #asgt .apcd.shp{background:transparent;opacity:.62}
@@ -12520,6 +12520,7 @@ function asgBk(r, key, M) { var i = M.ki[key]; return i != null && r && r[5] ? (
 function asgCalc(x, M) {
   var r = x.r, b = {}; ASG_PK.forEach(function (k) { b[k[0]] = r ? asgBk(r, k[0], M) : ""; });
   var pl = { insp1: b.insp1, done: "", qc: "", acm: "", pack: "", ship: "" }, s = b.insp1;
+  if (x.b) { ASG_PK.forEach(function (k) { pl[k[0]] = b[k[0]]; }); s = ""; }   // 2026-12-21 Backlog 같은 날: 계획 = Backlog 일정 그대로
   if (s) {
     pl.done = asgWork(s, x.n); pl.qc = asgWork(pl.done, 1);
     var hasAcm = !!b.acm;
@@ -12534,7 +12535,7 @@ function asgList() {
   var T = ymdLocal(), L = [];
   Object.keys(AS.rows).forEach(function (k) {
     var a = AS.rows[k], r = M.by[k] || null;
-    var x = { k: k, p: a.p, w: a.w || "", n: +a.n || 3, s: a.s ? 1 : 0, a: a, r: r, slot: r ? asgSlot(r) : "", ven: r ? String(r[8] || "").trim() : "", type: r ? r[1] || "" : "" };
+    var x = { k: k, p: a.p, w: a.w || "", n: +a.n || 3, s: a.s ? 1 : 0, b: a.b ? 1 : 0, a: a, r: r, slot: r ? asgSlot(r) : "", ven: r ? String(r[8] || "").trim() : "", type: r ? r[1] || "" : "" };
     var c = asgCalc(x, M); x.bk = c.bk; x.pl = c.pl; x.df = c.df; x.d = c.pl.done;
     // 🚚 2026-12-18 출하: Backlog 출하일이 지나면(오늘은 아직) 출하 완료 · 맨 아래 '출하 완료' 묶음에 7일 동안 보이고 그 뒤 목록에서 빠짐 (바뀐 기록은 남음)
     x.sh = x.bk.ship && x.bk.ship < T ? x.bk.ship : "";
@@ -12569,12 +12570,12 @@ function asgGroups(L, T) {   // 제조완료 기준: 지난 것 · 이번 주 ·
 /* 저장 (누르면 화면에 바로 · 서버는 뒤에서 · 실패하면 되돌림) */
 function asgSave(x, patch, done) {
   var k = asgK(x.p), prev = AS.rows[k] ? JSON.parse(JSON.stringify(AS.rows[k])) : null;
-  var nr = patch.del ? null : { p: prev ? prev.p : x.p, w: patch.w != null ? patch.w : (prev ? prev.w : ""), n: patch.n != null ? patch.n : (prev ? prev.n : 3), s: patch.s != null ? (patch.s ? 1 : 0) : (prev ? prev.s : 0), at: "", by: myName() };
+  var nr = patch.del ? null : { p: prev ? prev.p : x.p, w: patch.w != null ? patch.w : (prev ? prev.w : ""), n: patch.n != null ? patch.n : (prev ? prev.n : 3), s: patch.s != null ? (patch.s ? 1 : 0) : (prev ? prev.s : 0), b: patch.b != null ? (patch.b ? 1 : 0) : (prev ? prev.b || 0 : 0), at: "", by: myName() };
   AS.busy[k] = { del: !!patch.del, r: nr };
   if (nr) AS.rows[k] = nr; else delete AS.rows[k];
   renderAsg();
   var undo = function (t) { delete AS.busy[k]; if (prev) AS.rows[k] = prev; else delete AS.rows[k]; renderAsg(); toast(t, true); };
-  var arg = { p: x.p, d: x.d || "" }; ["w", "n", "s", "del"].forEach(function (f) { if (patch[f] != null) arg[f] = patch[f]; });
+  var arg = { p: x.p, d: x.d || "" }; ["w", "n", "s", "b", "del"].forEach(function (f) { if (patch[f] != null) arg[f] = patch[f]; });
   callEdit("setAsg", [arg]).then(function (res) {
     if (res && res.error) { undo(res.error); return; }
     delete AS.busy[k];
@@ -12595,7 +12596,7 @@ function asgPick(x, cb) {
   var close = function () { try { document.body.removeChild(ov); } catch (e) {} try { ovLock(false); } catch (e2) {} };
   ov.onclick = function (e) { if (e.target === ov) close(); };
   bx.appendChild(el("b", "ast", x.p));
-  bx.appendChild(el("p", "asst", x.d ? "제조완료 " + mdw(x.d) + " (우리 계획) · 제조 " + x.n + "일" : "담당을 고릅니다"));
+  bx.appendChild(el("p", "asst", x.d ? "제조완료 " + mdw(x.d) + (x.b ? " (Backlog 같은 날)" : " (우리 계획) · 제조 " + x.n + "일") : "담당을 고릅니다"));
   var cnt = {}; (asgList() || []).forEach(function (y) { if (y.w) cnt[y.w] = (cnt[y.w] || 0) + 1; });
   var g = el("div", "asg2");
   asgPpl().forEach(function (n) { var b = el("button", n === x.w ? "on" : ""); b.type = "button"; b.appendChild(el("b", null, n)); b.appendChild(el("span", null, (cnt[n] || 0) + "대 맡음")); b.onclick = function () { close(); if (cb) cb(n); else asgSave(x, { w: n }); }; g.appendChild(b); });
@@ -12717,6 +12718,7 @@ function asgCmp(x, hd) {
   return wrap;
 }
 function asgNS(x, can) {   // 제조 기간 칸
+  if (x.b) return el("b", "apn0 apbk", "Backlog 같은 날");
   if (!can) return el("b", "apn0", x.n + "일");
   var s = el("span", "apns"), mi = el("button", null, "−"), pl = el("button", null, "+"); mi.type = pl.type = "button";
   mi.onclick = function (e) { e.stopPropagation(); asgStepN(x, -1); }; pl.onclick = function (e) { e.stopPropagation(); asgStepN(x, 1); };
@@ -12724,7 +12726,7 @@ function asgNS(x, can) {   // 제조 기간 칸
 }
 /* 2026-12-18 QC · ACM 같은 날: 장비마다 표에서 바로 켜고 끔 (Backlog에 ACM이 없는 장비는 ACM을 빼고 계산해서 안 보임) */
 function asgSameEl(x, ed, cls) {
-  if (!x.bk || !x.bk.acm) return null;
+  if (!x.bk || !x.bk.acm || x.b) return null;
   if (!ed) return null;   // 2026-12-18 보기에서는 표시 안 함 (수정 칸에서만 · 날짜로 보임)
   var b = el("button", "apsm" + (x.s ? " on" : "")); b.type = "button"; b.setAttribute("aria-pressed", x.s ? "true" : "false");
   b.title = x.s ? "누르면 QC 다음 날 ACM으로 계산합니다" : "누르면 QC와 ACM을 같은 날로 계산합니다";
@@ -12736,12 +12738,12 @@ function asgSameEl(x, ed, cls) {
  *   담당 고르기 · 제조 기간 −/+ · QC·ACM 같은 날을 바꾸면 아래 일정이 바로 다시 계산되고 '저장'을 눌러야 저장 (한 번에 한 번만 보냄) · 취소하면 그대로 */
 function asgEditOpen(x) {
   if (!asgCan()) return;
-  if (AS.eo === x.k) { AS.eo = null; AS.dr = null; } else { AS.eo = x.k; AS.dr = { w: x.w, n: x.n, s: x.s }; AS.open[x.k] = 0; }
+  if (AS.eo === x.k) { AS.eo = null; AS.dr = null; } else { AS.eo = x.k; AS.dr = { w: x.w, n: x.n, s: x.s, b: x.b }; AS.open[x.k] = 0; }
   renderAsg();
 }
 function asgEditPanel(x) {
-  var M = asgIdxMap(), D = AS.dr || { w: x.w, n: x.n, s: x.s }, c = asgCalc({ r: x.r, n: D.n, s: D.s }, M);
-  var ch = D.w !== x.w || D.n !== x.n || (D.s ? 1 : 0) !== (x.s ? 1 : 0);
+  var M = asgIdxMap(), D = AS.dr || { w: x.w, n: x.n, s: x.s, b: x.b }, c = asgCalc({ r: x.r, n: D.n, s: D.s, b: D.b }, M);
+  var ch = D.w !== x.w || D.n !== x.n || (D.s ? 1 : 0) !== (x.s ? 1 : 0) || (D.b ? 1 : 0) !== (x.b ? 1 : 0);
   var box = el("div", "aped"); box.onclick = function (e) { e.stopPropagation(); };
   var re = function () { renderAsg(); }, lf = el("div", "elf");
   // 담당
@@ -12751,14 +12753,18 @@ function asgEditPanel(x) {
   var nb = el("button", "none" + (D.w ? "" : " on"), "안 정함"); nb.type = "button"; nb.onclick = function () { D.w = ""; re(); }; cs.appendChild(nb);
   r1.appendChild(cs); lf.appendChild(r1);
   // 제조 기간 · QC·ACM 같은 날
-  var r2 = el("div", "er"); r2.appendChild(el("span", "el", "제조 기간"));
-  var st = el("span", "apns"), mi = el("button", null, "−"), pl = el("button", null, "+"); mi.type = pl.type = "button";
+  var r2 = el("div", "er" + (D.b ? " bkon" : "")); r2.appendChild(el("span", "el", "제조 기간"));
+  var st = el("span", "apns"), mi = el("button", null, "−"), pl = el("button", null, "+"); mi.type = pl.type = "button"; mi.disabled = pl.disabled = !!D.b;
   mi.onclick = function () { D.n = Math.max(1, D.n - 1); re(); }; pl.onclick = function () { D.n = Math.min(30, D.n + 1); re(); };
   st.appendChild(mi); st.appendChild(el("b", null, D.n + "일")); st.appendChild(pl); r2.appendChild(st);
   if (x.bk && x.bk.acm) {
     var sb = el("button", "apsm" + (D.s ? " on" : "")); sb.type = "button"; sb.setAttribute("aria-pressed", D.s ? "true" : "false");
-    sb.appendChild(el("i")); sb.appendChild(document.createTextNode("QC·ACM 같은 날")); sb.onclick = function () { D.s = D.s ? 0 : 1; re(); }; r2.appendChild(sb);
+    sb.appendChild(el("i")); sb.appendChild(document.createTextNode("QC·ACM 같은 날")); sb.onclick = function () { D.s = D.s ? 0 : 1; re(); }; sb.disabled = !!D.b; r2.appendChild(sb);
   }
+  /* 2026-12-21 Backlog 같은 날: 누르면 제조완료 ~ 출하를 Backlog 일정 그대로 (제조 기간 · QC·ACM 같은 날은 쓰지 않음) */
+  var bb = el("button", "apsm" + (D.b ? " on" : "")); bb.type = "button"; bb.setAttribute("aria-pressed", D.b ? "true" : "false");
+  bb.title = D.b ? "누르면 제조 기간으로 다시 계산합니다" : "누르면 계획 일정을 Backlog와 같게 맞춥니다";
+  bb.appendChild(el("i")); bb.appendChild(document.createTextNode("Backlog 같은 날")); bb.onclick = function () { D.b = D.b ? 0 : 1; re(); }; r2.appendChild(bb);
   lf.appendChild(r2); box.appendChild(lf);
   // 바뀐 일정 미리 보기
   var r3 = el("div", "epv");
@@ -12772,7 +12778,7 @@ function asgEditPanel(x) {
   var rb = el("div"), cn = el("button", "ecn", "취소"), sv = el("button", "esv", ch ? "저장" : "바뀐 것 없음"); cn.type = sv.type = "button"; sv.disabled = !ch;
   cn.onclick = function () { AS.eo = null; AS.dr = null; re(); };
   sv.onclick = function () {
-    var p = {}; if (D.w !== x.w) p.w = D.w; if (D.n !== x.n) p.n = D.n; if ((D.s ? 1 : 0) !== (x.s ? 1 : 0)) p.s = D.s ? 1 : 0;
+    var p = {}; if (D.w !== x.w) p.w = D.w; if (D.n !== x.n) p.n = D.n; if ((D.s ? 1 : 0) !== (x.s ? 1 : 0)) p.s = D.s ? 1 : 0; if ((D.b ? 1 : 0) !== (x.b ? 1 : 0)) p.b = D.b ? 1 : 0;
     AS.eo = null; AS.dr = null; x.d = c.pl.done; asgSave(x, p, function () { toast(x.p + " 계획을 저장했습니다"); });
   };
   rb.appendChild(cn); rb.appendChild(sv); ft.appendChild(rb); box.appendChild(ft);
@@ -15103,10 +15109,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-21-18";
+var APP_VER = "2026-12-21-19";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-21-19", ["장비 배정 수정 칸에 'Backlog 같은 날'을 넣었습니다 · 켜면 제조완료부터 출하까지 계획 일정이 Backlog와 같아지고, 표에는 제조 기간 대신 'Backlog 같은 날'로 보입니다"]],
   ["2026-12-21-18", ["PC 업로드 오른쪽의 이번 달 출하 완료와 최근 완료가 화면 높이에 맞게 나뉘고, 각 목록을 그 안에서 내려 볼 수 있습니다 · 최근 완료 아래쪽이 화면 밖으로 잘리지 않습니다"]],
   ["2026-12-21-17", ["재발방지 대책서 작성 기록 위의 '발주 여부 보는 법'을 누르면 바로 아래에 배지 뜻이 나옵니다 · 아래로 내려가지 않고 볼 수 있습니다"]],
   ["2026-12-21-16", ["재발방지 대책서 작성 기록 아래에 발주 여부 보는 법을 넣었습니다 · 확인 필요 · 대책서 작성 필요 · 미입력 · 모두 처리 · 기록 없음 · 처리 n/n이 각각 무슨 뜻인지 바로 볼 수 있습니다"]],
