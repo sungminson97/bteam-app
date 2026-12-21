@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.9.5 (2026-12-21)"
+VER = "1.9.7 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1824,7 +1824,7 @@ JS_GL_WINS = r"""() => [...document.querySelectorAll('.k-window')].filter(w => w
 # 창 제목으로 찾아 그 안의 코드 그리드에서 행을 골라 '적용'
 #   code: [필드, 값] 딱 맞는 행 · text: 값이 글자와 같은 행 · match: {필드: 값} 모두 같은 행 · names: 행 값들에 이 글자들이 모두 그대로 있는 행 · all: 전체 체크
 JS_GL_PICK = r"""(a) => {
-  const w = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length).find(x => ((x.querySelector('.k-window-title') || {}).innerText || '').trim() === a.title);
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x))))); })();
   if (!w) return { ok: false, err: 'nowin' };
   const ge = w.querySelector('.dews-ui-grid'); const g = ge && $(ge).data('dewsControl'); if (!g) return { ok: false, err: 'nogrid' };
   const rows = g.dataItems(); let idx = -1;
@@ -1844,12 +1844,12 @@ JS_GL_PICK = r"""(a) => {
 }"""
 # 창 제목으로 찾아 버튼 누르기 (닫기 · 조회 · 일괄적용 · 적용)
 JS_WIN_BTN = r"""(a) => {
-  const w = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length).find(x => ((x.querySelector('.k-window-title') || {}).innerText || '').trim() === a.title);
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x))))); })();
   if (!w) return false; const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === a.btn); if (!b) return false; b.click(); return true;
 }"""
 # 창 안의 그리드 읽기: 머리글 글자 → 필드 이름, 행 값 (코드 도움창 · 승인내역)
 JS_WIN_GRID = r"""(a) => {
-  const w = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length).find(x => ((x.querySelector('.k-window-title') || {}).innerText || '').trim() === a.title);
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x))))); })();
   if (!w) return null; const ge = a.id ? w.querySelector('#' + a.id) : w.querySelector('.dews-ui-grid'); const g = ge && $(ge).data('dewsControl'); if (!g) return null;
   const heads = {}; const walk = cs => (cs || []).forEach(c => { if (c.columns) walk(c.columns); const f = c.fieldName || c.name; const h = c.header ? (typeof c.header === 'string' ? c.header : c.header.text) : ''; if (f && h) heads[String(h).replace(/\s+/g, '')] = f; });
   try { const gv = g._grid._gv || g._grid; walk(gv.getColumns ? gv.getColumns() : []); } catch (e) {}
@@ -1860,7 +1860,7 @@ JS_WIN_GRID = r"""(a) => {
 }"""
 # 창 안에서 이름표(예산단위 · 프로젝트 · 적요 · 검색어)가 붙은 입력 칸 찾기 → 위치 · 글자 넣기
 JS_WIN_FIELD = r"""(a) => {
-  const w = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length).find(x => ((x.querySelector('.k-window-title') || {}).innerText || '').trim() === a.title);
+  const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x))))); })();
   if (!w) return null;
   const labs = [...w.querySelectorAll('th, label, span, div, dt, td')].filter(e => e.getClientRects().length && e.children.length <= 1 && (e.innerText || '').replace(/[\s*]/g, '') === a.label);
   for (const lb of labs) {
@@ -1950,7 +1950,13 @@ def cc_key(r):
 
 
 def win_open(pg, title):
-    return any(w["t"] == title for w in ev(pg, JS_GL_WINS))
+    """창 제목이 딱 맞거나, 도움창 제목이 조금 달라도(예: '예산단위 도움창') 그 이름이 들어 있으면 열린 것으로 봄 (2026-12-21)"""
+    k = re.sub(r"\s", "", title)
+    for w in ev(pg, JS_GL_WINS):
+        t = re.sub(r"\s", "", w["t"] or "")
+        if t == k or (t and t not in ("법인카드", "결의서입력") and (k in t or (len(k) > 2 and len(t) > 2 and t in k))):
+            return True
+    return False
 
 
 def card_dialog_field(pg, label, dlg_title, tries=3):
@@ -1965,8 +1971,18 @@ def card_dialog_field(pg, label, dlg_title, tries=3):
             B.wait(lambda: win_open(pg, dlg_title), 4, every=0.3)
             return True
         except TimeoutError:
+            pass
+        try:   # 돋보기로 안 열리면 칸 안을 누르고 F2(더존 코드도움)
+            pg.mouse.click(f["x"] - 40, f["y"])
+            B.pump(200)
+            pg.keyboard.press("F2")
+            B.wait(lambda: win_open(pg, dlg_title), 3, every=0.3)
+            return True
+        except TimeoutError:
             continue
-    raise RuntimeError("'%s' 도움창이 열리지 않았습니다." % dlg_title)
+    wins = [w["t"] for w in ev(pg, JS_GL_WINS)]
+    log("'%s' 도움창 못 엶 · 지금 열린 창: %s" % (dlg_title, ", ".join(wins) or "없음"))
+    raise RuntimeError("'%s' 도움창이 열리지 않았습니다 (열린 창: %s)." % (dlg_title, ", ".join(wins) or "없음"))
 
 
 def dlg_rows(pg, title, need_query, keyword=""):
@@ -2743,6 +2759,8 @@ def save_run(kind):
                "times": d.get("times"), "marks": d.get("marks"), "mt": d.get("mt"), "result": d.get("result"),
                "traceback": RUNLOG.get("tb") or "", "logs": [x for x in list(LOGS) if x[0] >= since],
                "diag": DIAG.get("card") if kind == "card" else None}
+        rec["id"] = d.get("id")
+        RUNLOG["last"] = rec   # 제조1-B 화면이 /run_last로 받아 서버 '실행 기록'에 올림 (다른 PC에서 멈춰도 원인 확인)
         (RUN_DIR / (stem + ".json")).write_text(json.dumps(rec, ensure_ascii=False, indent=1, default=str), "utf-8")
         if SHOT.get("jpg"):
             (RUN_DIR / (stem + ".jpg")).write_bytes(SHOT["jpg"])
@@ -2864,6 +2882,8 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/stop":
             STOP.set()
             return self._send(200, {"ok": True})
+        if u.path == "/run_last":
+            return self._send(200, {"ok": True, "rec": RUNLOG.get("last")})
         if u.path == "/erp_logout":   # 다른 사람 ERP 계정으로 실행하려고 지금 로그인을 지움 (전용 브라우저 쿠키만)
             if STATE["busy"]:
                 return self._send(200, {"ok": False, "error": "작업이 진행 중입니다. 작업 중지 후 다시 누릅니다."})

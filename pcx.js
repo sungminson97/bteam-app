@@ -3492,6 +3492,12 @@
     if (!r) { r = { id: j.id, at: j.id, title: j.title }; AG.log.unshift(r); }
     var ch = r.state !== j.state || r.i !== j.i; r.state = j.state; r.i = j.i; r.n = j.steps.length; r.msg = j.msg || ""; r.title = j.title;
     if (ch) agSave();
+    if (ch && j.state !== "running" && !r.up) {   // 2026-12-21: 작업이 끝나면(완료 · 멈춤 · 중지) 에이전트 실행 기록을 서버로 → 어느 PC에서 멈췄든 원인 확인
+      r.up = 1; agSave();
+      setTimeout(function () {
+        agFetch("/run_last").then(function (x) { if (x && x.rec && (!x.rec.id || x.rec.id === j.id)) return call("agentRun", [x.rec]); }).catch(function () {});
+      }, 2500);
+    }
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
