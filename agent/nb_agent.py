@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.9.0 (2026-12-21)"
+VER = "1.9.1 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1591,9 +1591,11 @@ JS_SW_DD = r"""(name) => {
   return { cur: cur.trim(), x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
 }"""
 JS_SW_OPT = r"""(name) => {
-  const c = [...document.querySelectorAll('li, span, div, a')].filter(e => !e.closest('select') && e.getClientRects().length && (e.innerText || '').trim() === name);
-  c.sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length);
-  for (const e of c) { const r = e.getBoundingClientRect(); if (r.width > 5 && r.height > 5) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  const N = name.replace(/\s/g, '');
+  const c = [...document.querySelectorAll('li, span, div, a, p')].filter(e => !e.closest('select') && e.offsetWidth > 5 && e.offsetHeight > 5 && (e.innerText || '').replace(/\s/g, '').startsWith(N) && (e.innerText || '').replace(/\s/g, '').length <= N.length + 3);
+  c.sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length || a.offsetHeight - b.offsetHeight);
+  const vh = innerHeight;
+  for (const e of c) { const r = e.getBoundingClientRect(); if (r.top >= 0 && r.top < vh) return { x: r.left + Math.min(40, r.width / 2), y: r.top + r.height / 2, t: (e.innerText || '').trim().slice(0, 20), tag: e.tagName }; }
   return null;
 }"""
 JS_SW_SELVAL = r"""(name) => { const sel = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => (o.text || '').trim() === name)); return sel ? ((sel.options[sel.selectedIndex] || {}).text || '').trim() : ''; }"""
@@ -1627,6 +1629,17 @@ def sw_dismiss(pg):
     n = 0
     try:
         n += ev_frames(pg, JS_CLOSE_POPUPS) or 0
+    except Exception:
+        pass
+    try:   # 2026-12-21 실제 화면: 옴니솔 알림의 '확인'은 스크립트 클릭으로 안 닫힘 → 실제 마우스로 누름 (겹쳐 뜬 것까지)
+        for _ in range(4):
+            r = pg.evaluate("""() => { const b = [...document.querySelectorAll('button, a, input[type=button]')].filter(x => x.offsetWidth > 5 && (x.innerText || x.value || '').trim() === '확인');
+              const t = b[b.length - 1]; if (!t) return null; const r = t.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }""")
+            if not r:
+                break
+            pg.mouse.click(r["x"], r["y"])
+            n += 1
+            B.pump(300)
     except Exception:
         pass
     for fr in [pg.main_frame] + [f for f in pg.frames if f != pg.main_frame]:
@@ -1668,10 +1681,17 @@ def erp_switch_group(pg, name, back_url):
         st["frames"] = [(f.url or "")[-80:] for f in pg.frames][:12]
         st["screen0"] = ev_frames(pg, JS_SW_SNAP, collect=True)
         st["before"] = ev_frames(pg, JS_SW_GROUPNOW)
-        for _ in range(3):   # ERP공지 · 회사공지 창이 프로필을 가림 → 닫고 엶
-            if not ev_frames(pg, JS_CLOSE_POPUPS):
-                break
+        JS_ERRDLG = "() => [...document.querySelectorAll('body *')].some(e => !e.children.length && e.getClientRects().length && /모듈 또는 메뉴를 찾을 수 없/.test(e.innerText || ''))"
+        quiet = 0
+        for _ in range(16):   # '해당 모듈 또는 메뉴를 찾을 수 없습니다' 알림(여러 개 겹쳐 뜸) · 공지 창을 다 닫을 때까지 (최대 8초)
+            n0 = sw_dismiss(pg)
             B.pump(500)
+            if not n0 and not ev(pg, JS_ERRDLG):
+                quiet += 1
+                if quiet >= 2:
+                    break
+            else:
+                quiet = 0
         op0 = ev(pg, JS_SW_OPEN)   # 오른쪽 위 프로필 사진 위치 → 실제 마우스로 누름
         if op0:
             pg.mouse.click(op0["x"], op0["y"])
@@ -1689,12 +1709,26 @@ def erp_switch_group(pg, name, back_url):
             st["pick"] = "이미 " + name
         elif dd and dd.get("w", 0) > 5:
             pg.mouse.click(dd["x"], dd["y"])   # 드롭다운 열기 (화면 위젯이라 실제 마우스로 누름)
-            B.pump(500)
+            B.pump(600)
             op = ev(pg, JS_SW_OPT, name)
+            st["opt"] = op
             if op:
                 pg.mouse.click(op["x"], op["y"])
-                B.pump(400)
+                B.pump(500)
             st["pick"] = ev(pg, JS_SW_SELVAL, name) == name and "목록"
+            if not st["pick"]:   # 목록을 못 눌렀으면 키보드로 (드롭다운을 다시 열고 아래 화살표로 이름이 될 때까지)
+                pg.mouse.click(dd["x"], dd["y"])
+                B.pump(400)
+                for _ in range(6):
+                    pg.keyboard.press("ArrowDown")
+                    B.pump(200)
+                    pg.keyboard.press("Enter")
+                    B.pump(300)
+                    if ev(pg, JS_SW_SELVAL, name) == name:
+                        st["pick"] = "키보드"
+                        break
+                    pg.mouse.click(dd["x"], dd["y"])
+                    B.pump(300)
         if st.get("pick") and not str(st["pick"]).startswith("이미"):
             ap = ev(pg, JS_SW_APPLY_AT)
             if ap:
