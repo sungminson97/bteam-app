@@ -38,18 +38,23 @@
       v3: (c.conv == null || c.conv === "" ? "-" : (+c.conv).toFixed(1)) + "대", s3: "FULL " + wrN(c.full || 0) + "·EFEM " + wrN(c.efem || 0) + "·PROC " + wrN(c.proc || 0) + (+c.rb ? "·로봇 " + wrN(c.rb) : ""),
       note: "※ 준수·준수율은 ACM장비 기준 (단품로봇 출하 " + wrN(c.robot || 0) + "대) · 프레임 선입고 장비는 실제 투입일 기준" + (pl.length ? " · 금주 출하 예정 " + pl.length + "대 별도" : "") };
   }
+  /* 2026-12-21 'Work Day 초과 예상' → '납기 지연 예상' (쉬운 말) · 해당 장비를 3번 슬라이드에 전부 자동으로 넣음
+   *  뜻: 출하 예정일까지 남은 일정대로 가면, 작업 기간(입고 → 출하, 주말 · 휴일 · 제조 외 사유 빼고)이 표준 기간보다 길어지는 장비 */
+  var OVG = "납기 지연 예상";
+  function ovLine(x) { return nm(x.n) + ": " + md(x.d) + " 출하 · " + (x.wd - (x.rk || 0)) + "일 (표준 " + x.std + "일)"; }   // 칸이 좁아 짧게
+  function ovRow(ov) { return { g: OVG, a: ov.map(ovLine).join("\n"), c: "", s: "", auto: 1 }; }
   function draftOf(d) {
     var c = cardOf(d), pl = planOf(d), ov = overOf(d), miss = d.miss || [], r = [];
     if (miss.length) r.push({ g: "Work Day 미준수", a: miss.map(function (x) { return nm(x.n) + ": " + md(x.d) + " 출하, 보정 " + (x.gap || "지연"); }).join("\n"), c: miss.map(function (x) { return x.why; }).filter(Boolean).join("\n"), s: "" });
-    if (ov.length) r.push({ g: "Work Day 초과 예상", a: ov.slice(0, 2).map(function (x) { return nm(x.n) + ": " + md(x.d) + " 출하 예정, Work Day " + x.wd + "일 (기준 " + x.std + "일)"; }).join("\n") + (ov.length > 2 ? "\n외 " + (ov.length - 2) + "대 (" + ov.slice(2, 5).map(function (x) { return nm(x.n); }).join(", ") + (ov.length > 5 ? " 등" : "") + ")" : ""), c: "", s: "" });
+    if (ov.length) r.push(ovRow(ov));
     while (r.length < 3) r.push({ g: "", a: "", c: "", s: "" });
     var wkr = weeksOf(d).filter(function (x) { return !x.sum; })[(+d.wk || 1) - 1] || {};
     var j = "[종합판단] " + c.m + "월 " + (d.wk || "") + "주차 출하 " + wrN(wkr.act || 0) + "대, " + c.m + "월 누적 " + wrN(c.cum || 0) + "대·준수 " + wrN(c.ok || 0) + "대";
     if ((+c.ok || 0) + (+c.ng || 0)) j += "(" + wrP(c.pr) + (miss.length ? ", " + miss.map(function (x) { return nm(x.n) + " " + (x.gap || "지연"); }).join(", ") : "") + ")";
     if (pl.length) j += ". 금주 출하 예정 " + pl.length + "대(" + pl.map(function (x) { return nm(x.n) + " " + md(x.d); }).join(" · ") + ")";
-    if (ov.length) j += ". Work Day 초과 예상 " + ov.length + "대";
+    if (ov.length) j += ". 납기 지연 예상 " + ov.length + "대(" + ov.map(function (x) { return nm(x.n); }).join(" · ") + ")";
     var g = "[개선방향] ", k = 0, N = "①②③";
-    if (ov.length) g += N[k++] + " Work Day 관리: 초과 예상 장비 공정 일정 주간 점검, 출하일 사전 확보   ";
+    if (ov.length) g += N[k++] + " 납기 관리: 지연 예상 장비 공정 일정 주간 점검, 출하일 사전 확보   ";
     if (miss.length) g += N[k++] + " 지연 사유 관리: 미준수 장비 사유 즉시 입력, 원인별 대책 수립   ";
     if (!k) g += "① 출하 일정 관리: 공정별 진행 주간 점검, 주요부품 사전 확보";
     return { r: r.slice(0, 3), j: j, g: g.trim() };
@@ -63,6 +68,13 @@
     return out;
   }
   function dKey(d) { return "wrDraft2_" + (d.month || "").slice(0, 7) + "_" + (d.wk || ""); }
+  function ovSync() {   // 납기 지연 예상 줄은 늘 최신 장비 목록으로 (직접 고친 문안이 아니면)
+    if (!S.M || !S.d) return; var ov = overOf(S.d), i = -1;
+    S.M.r.forEach(function (x, k) { if (x.g === OVG || x.g === "Work Day 초과 예상") i = k; });
+    if (i >= 0 && (S.M.r[i].auto || S.M.r[i].g === "Work Day 초과 예상")) { if (ov.length) { var c0 = S.M.r[i].c, s0 = S.M.r[i].s; S.M.r[i] = ovRow(ov); S.M.r[i].c = c0; S.M.r[i].s = s0; } else S.M.r[i] = { g: "", a: "", c: "", s: "" }; }
+    else if (i < 0 && ov.length) { var e = -1; S.M.r.forEach(function (x, k) { if (e < 0 && !x.g && !x.a) e = k; }); if (e >= 0) S.M.r[e] = ovRow(ov); }
+    if (S.M.j) S.M.j = S.M.j.replace(/Work Day 초과 예상 (\d+)대/, "납기 지연 예상 $1대");
+  }
   function dLoad(d) { try { return JSON.parse(localStorage.getItem(dKey(d)) || "null"); } catch (e) { return null; } }
   function dSave(d, v) { try { v.at = Date.now(); localStorage.setItem(dKey(d), JSON.stringify(v)); } catch (e) {} }
 
@@ -596,7 +608,7 @@
           var ed = JSON.parse(el.dataset.ed), lines = qa(":scope > div", el).map(function (d) { return d.textContent.replace(/​/g, ""); });
           if (!lines.length) lines = [el.textContent];
           if (ed.j) { S.M.j = lines[0] || "[종합판단] "; S.M.g = lines.slice(1).join(" ").trim() || "[개선방향] "; }
-          else S.M.r[ed.r][ed.f] = lines.join("\n").replace(/\n+$/, "");
+          else { S.M.r[ed.r][ed.f] = lines.join("\n").replace(/\n+$/, ""); if (ed.f === "a" || ed.f === "g") delete S.M.r[ed.r].auto; }   // 직접 고친 줄은 자동으로 다시 바꾸지 않음
           dSave(S.d, S.M); refill(true);
         };
       });
@@ -618,17 +630,17 @@
       side.appendChild(box1);
       if (d.mode === "rep") { if (d.rep && d.rep !== addY(mon, 7)) side.appendChild(E("div", "wn", "KPI관리의 보고일이 " + md(d.rep) + "(" + dw(d.rep) + ")입니다. 다음 주 월요일 " + md(addY(mon, 7)) + "로 바꾸면 이번 주(" + md(mon) + "~" + md(addY(mon, 4)) + ") 실적이 들어갑니다.")); }
       else if (d.base && wrMon(d.base) !== mon) side.appendChild(E("div", "wn", "KPI관리의 보고 기준일이 " + md(d.base) + "(" + dw(d.base) + ")입니다. 이번 주 금요일 " + md(addY(mon, 4)) + "로 바꾸면 주차 숫자가 맞습니다."));
-      if (!window.SR || !SR.idx) side.appendChild(E("div", "wn", "장비 목록을 아직 받지 못해 금주 출하 예정과 Work Day 초과 예상이 비어 있을 수 있습니다."));
+      if (!window.SR || !SR.idx) side.appendChild(E("div", "wn", "장비 목록을 아직 받지 못해 금주 출하 예정과 납기 지연 예상이 비어 있을 수 있습니다."));
       // 표시 켜기
       var mk = E("label", "tg"), ck = E("input"); ck.type = "checkbox"; ck.checked = S.mark; ck.onchange = function () { S.mark = ck.checked; var w = q(".wsw", stage); if (w) w.classList.toggle("mk", S.mark); }; mk.appendChild(ck); mk.appendChild(E("span", null, "자동으로 채운 칸 표시")); side.appendChild(mk);
       side.appendChild(E("p", "sm", "3번 슬라이드의 동탄 리스크 표와 종합판단은 슬라이드에서 바로 눌러 고칩니다. 고친 문안은 이 PC에 이번 주 보고로 기억합니다."));
       var go3 = E("button", "sbt", "3번 슬라이드 동탄 칸으로"); go3.type = "button"; go3.onclick = function () { var i = S.pk ? S.pk.slides.indexOf(S.res.s3) : -1; if (i >= 0) { S.cur = i; drawAll(); setTimeout(function () { var e = q(".wsw .wed", stage); if (e) e.focus(); }, 60); } }; side.appendChild(go3);
       var rs = E("button", "sbt", "초안 다시 채우기"); rs.type = "button"; rs.onclick = function () { try { localStorage.removeItem(dKey(S.d)); } catch (e) {} S.M = draftOf(S.d); refill(true); }; side.appendChild(rs);
-      // Work Day 초과 예상 후보
-      var used = S.M ? S.M.r.map(function (x) { return x.a; }).join("\n") : "", cand = ov2.filter(function (x) { return used.indexOf(nm(x.n) + ":") < 0; });
-      if (cand.length) {
-        var cb = E("div", "sc"); cb.appendChild(E("h5", null, "Work Day 초과 예상 " + cand.length + "대 더 있습니다")); cb.appendChild(E("p", "sm", "누르면 3번 줄에 넣습니다."));
-        cand.slice(0, 10).forEach(function (x) { var b = E("button", null, nm(x.n) + " · " + md(x.d) + " · " + x.wd + "/" + x.std + "일"); b.type = "button"; b.onclick = function () { var r3 = S.M.r[2]; if (!r3.g) r3.g = "Work Day 초과 예상"; r3.a = (r3.a ? r3.a + "\n" : "") + nm(x.n) + ": " + md(x.d) + " 출하 예정, Work Day " + x.wd + "일 (기준 " + x.std + "일)"; dSave(S.d, S.M); refill(true); }; cb.appendChild(b); });
+      // 납기 지연 예상 (3번 슬라이드에 자동으로 들어감 · 설명)
+      if (ov2.length) {
+        var cb = E("div", "sc"); cb.appendChild(E("h5", null, "납기 지연 예상 " + ov2.length + "대 · 3번 슬라이드에 넣었습니다"));
+        cb.appendChild(E("p", "sm", "출하 예정일대로 가면 작업 기간(프레임 입고부터 출하까지, 주말 · 휴일 · 제조 외 사유 제외)이 표준 기간보다 길어지는 동탄 장비입니다. 출하 전에 미리 알리는 항목입니다."));
+        var ul0 = E("ul", "eq"); ov2.forEach(function (x) { var li = E("li", "ng"); li.appendChild(E("b", null, nm(x.n))); li.appendChild(E("span", null, md(x.d) + " " + dw(x.d) + " 출하 예정 · 작업 " + (x.wd - (x.rk || 0)) + "일 / 표준 " + x.std + "일")); ul0.appendChild(li); }); cb.appendChild(ul0);
         side.appendChild(cb);
       }
       // 이번 달 출하 · 금주 예정 (확인용)
@@ -636,7 +648,7 @@
       var lb = E("div", "sc"); lb.appendChild(E("h5", null, c.m + "월 동탄 출하 " + shipDt.length + "대 · 금주 예정 " + pl.length + "대"));
       var ul = E("ul", "eq");
       shipDt.forEach(function (s) { var li = E("li"); li.appendChild(E("b", null, nm(s.n))); li.appendChild(E("span", null, md(s.d) + " " + dw(s.d) + " · " + (s.ok === "준수" ? "준수" : s.ok === "지연" ? "미준수 " + (s.gap || "") : "출하"))); if (s.ok === "지연") li.className = "ng"; ul.appendChild(li); });
-      pl.forEach(function (s) { var li = E("li", "pl"); li.appendChild(E("b", null, nm(s.n))); li.appendChild(E("span", null, md(s.d) + " " + dw(s.d) + " · 예정" + (s.wd != null ? " · Work Day " + s.wd + "/" + s.std + "일" : ""))); ul.appendChild(li); });
+      pl.forEach(function (s) { var li = E("li", "pl"); li.appendChild(E("b", null, nm(s.n))); li.appendChild(E("span", null, md(s.d) + " " + dw(s.d) + " · 예정" + (s.wd != null ? " · 작업 " + (s.wd - (s.rk || 0)) + "일 / 표준 " + s.std + "일" : ""))); ul.appendChild(li); });
       if (!ul.childNodes.length) ul.appendChild(E("li", "z", "이번 달 동탄 출하 장비가 아직 없습니다."));
       lb.appendChild(ul); lb.appendChild(E("p", "sm", "확인용 목록이며 PPT에는 들어가지 않습니다.")); side.appendChild(lb);
     }
@@ -654,7 +666,7 @@
       var t0 = Date.now(), before = diff ? snapOf(S.res) : null; bS.disabled = true;
       return openPack(S.src.buf).then(function (pk) {
         closePack(S.pk); S.pk = pk;
-        if (!S.M) { var dr = dLoad(S.d); S.M = dr && dr.r ? dr : draftOf(S.d); while (S.M.r.length < 3) S.M.r.push({ g: "", a: "", c: "", s: "" }); }
+        if (!S.M) { var dr = dLoad(S.d); S.M = dr && dr.r ? dr : draftOf(S.d); while (S.M.r.length < 3) S.M.r.push({ g: "", a: "", c: "", s: "" }); ovSync(); }
         S.res = fillPack(pk, S.d, S.M);
         S.chg = null; var nChg = 0, chgSlides = {};
         if (before) {
