@@ -74,6 +74,11 @@
     "#pcai.in .ld h2{animation:aiUp .6s cubic-bezier(.2,.7,.2,1) both,aiHue 9s ease-in-out .6s infinite alternate}",
     "#pcai.in .ld p{animation:aiUp .6s cubic-bezier(.2,.7,.2,1) .12s both}",
     "#pcai.in2 .ms>.tn{animation:aiFd .45s ease both}",
+    "#pcai .aa .aicar{display:inline-block;width:2px;height:1.05em;margin-left:2px;vertical-align:-.15em;border-radius:1px;background:currentColor;opacity:.7;animation:aiBl .9s steps(1) infinite}",
+    "@keyframes aiBl{50%{opacity:0}}",
+    "#pcai .aa .tyh{opacity:0;transform:translateY(6px)}",
+    "#pcai .aa .tys{transition:opacity .38s ease,transform .45s cubic-bezier(.2,.7,.2,1);opacity:1;transform:none}",
+    "@media (prefers-reduced-motion:reduce){#pcai .aa .tys{transition:none}}",
     "#pcai.in .ip{animation:aiUp .6s cubic-bezier(.2,.7,.2,1) .22s both}",
     "#pcai.in .sd>*{animation:aiUp .55s cubic-bezier(.2,.7,.2,1) both}",
     "#pcai.in .sd>*:nth-child(1){animation-delay:.18s}#pcai.in .sd>*:nth-child(2){animation-delay:.18s}#pcai.in .sd>*:nth-child(3){animation-delay:.24s}#pcai.in .sd>*:nth-child(4){animation-delay:.24s}#pcai.in .sd>*:nth-child(5){animation-delay:.3s}#pcai.in .sd>*:nth-child(6){animation-delay:.3s}#pcai.in .sd>*:nth-child(7){animation-delay:.36s}#pcai.in .sd>*:nth-child(8){animation-delay:.36s}#pcai.in .sd>*:nth-child(n+9){animation-delay:.42s}",
@@ -214,6 +219,52 @@
     var done = function (ok) { bs.forEach(function (b) { b.disabled = false; b.textContent = ok ? lab + " 다시 받기" : lab + "로 받기"; b.classList.toggle("ok", !!ok); }); };
     return OUTL.then(function () { return window.AIOUT[kind](a, { q: q0, at: it.at, me: me }); }).then(function (fn) { done(true); try { if (window.toast) window.toast(lab + " 파일을 만들었습니다 · " + fn); } catch (e) {} }, function (e) { done(false); try { if (window.toast) window.toast(lab + " 파일을 만들지 못했습니다 · 새로고침한 뒤 다시 누릅니다", true); } catch (e2) {} console.error(e); });
   }
+  /* 2026-12-21 답이 글 쓰듯 나타남: 제목 · 문장은 한 글자씩(커서 깜빡임) → 표는 줄마다 차례로 → 근거 · 버튼은 마지막에 부드럽게
+   *  전체 1.2~2.6초 안에 끝나게 글자 속도를 맞춤 · 답을 누르면 바로 다 보임 · 지난 답은 그대로(처음 받은 답만) */
+  function typeIn(box) {
+    var kids = [].slice.call(box.children).filter(function (el) { return !/(^|\s)(who|stp)(\s|$)/.test(el.className || ""); });
+    if (!kids.length) return;
+    var w = q(".aiw", S.el), follow = function () { if (w && w.scrollHeight - w.scrollTop - w.clientHeight < 140) w.scrollTop = w.scrollHeight; };
+    var jobs = [], total = 0;
+    kids.forEach(function (el) {
+      var tag = el.tagName, cls = el.className || "";
+      if ((tag === "P" || /(^|\s)(ttl|er)(\s|$)/.test(cls))) {
+        var tw = D.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), ns = [], n0;
+        while ((n0 = tw.nextNode())) { ns.push({ n: n0, t: n0.nodeValue }); total += n0.nodeValue.length; n0.nodeValue = ""; }
+        jobs.push({ k: "t", el: el, ns: ns });
+      } else if (el.querySelector && el.querySelector("tbody tr")) {
+        var rows = [].slice.call(el.querySelectorAll("tbody tr")); el.classList.add("tyh"); rows.forEach(function (r) { r.classList.add("tyh"); });
+        jobs.push({ k: "r", el: el, rows: rows });
+      } else { el.classList.add("tyh"); jobs.push({ k: "f", el: el }); }
+    });
+    var per = Math.max(6, Math.min(26, 1800 / Math.max(total, 1))), car = E("span", "aicar"), done = false, timer = 0;
+    function show(el) { el.classList.add("tys"); el.classList.remove("tyh"); }
+    function finish() {
+      if (done) return; done = true; clearTimeout(timer); if (car.parentNode) car.parentNode.removeChild(car);
+      jobs.forEach(function (j) { if (j.k === "t") j.ns.forEach(function (x) { x.n.nodeValue = x.t; }); else { show(j.el); (j.rows || []).forEach(show); } });
+      box.removeEventListener("click", finish); follow();
+    }
+    box.addEventListener("click", finish);
+    var ji = 0;
+    function next() {
+      if (done) return; if (ji >= jobs.length) return finish();
+      var j = jobs[ji++];
+      if (j.k === "t") {
+        var ni = 0, ci = 0, t0 = performance.now(), shown = 0; j.el.appendChild(car);
+        (function step() {
+          if (done) return;
+          var want = Math.floor((performance.now() - t0) / per) + 1, add = want - shown;
+          while (add > 0 && ni < j.ns.length) { var x = j.ns[ni], take = Math.min(add, x.t.length - ci); ci += take; add -= take; shown += take; x.n.nodeValue = x.t.slice(0, ci); if (ci >= x.t.length) { ni++; ci = 0; } }
+          if (ni < j.ns.length) { follow(); timer = setTimeout(step, 16); } else { timer = setTimeout(next, 90); }
+        })();
+      } else if (j.k === "r") {
+        if (car.parentNode) car.parentNode.removeChild(car);
+        show(j.el); var ri = 0;
+        (function row() { if (done) return; if (ri < j.rows.length) { show(j.rows[ri++]); follow(); timer = setTimeout(row, Math.max(35, Math.min(90, 700 / j.rows.length))); } else timer = setTimeout(next, 120); })();
+      } else { if (car.parentNode) car.parentNode.removeChild(car); show(j.el); follow(); timer = setTimeout(next, 70); }
+    }
+    next();
+  }
   function render() {
     var R = S.el; if (!R) return;
     var ms = q(".ms", R); ms.innerHTML = ""; S.wtEl = null;
@@ -221,7 +272,7 @@
     var n = 0, cur = null;
     S.conv.forEach(function (it) {
       if (it.q != null) { n++; cur = E("div", "tn"); cur.appendChild(E("span", "no", ("0" + n).slice(-2))); var body = E("div"); body.appendChild(E("div", "qq", it.q)); cur.appendChild(body); cur._b = body; ms.appendChild(cur); }
-      else if (cur) { var b2 = E("div", "aa"); drawAns(b2, it); cur._b.appendChild(b2); cur = null; }
+      else if (cur) { var b2 = E("div", "aa"); drawAns(b2, it); cur._b.appendChild(b2); cur = null; if (it === S.fresh) { S.fresh = null; typeIn(b2); } }
     });
     if (S.busy && cur) { var w = E("div", "aa"); w.appendChild(E("span", "who", "AI 비서")); drawSteps(w, [{ t: S.phase || "질문을 해석하는 중", go: 1 }], true); cur._b.appendChild(w); }
     var nb = q(".aih .nw", R); if (nb) nb.style.display = S.conv.length && S.tab !== "nia" ? "" : "none";
@@ -254,7 +305,7 @@
     S.conv.push(qi); S.busy = true; addRecent(t); saveConv(); render(); setBusyUI(); scrollEnd();
     var t0 = Date.now(); S.phase = "질문을 해석하는 중 · 0초";
     var tick = setInterval(function () { var sec = Math.round((Date.now() - t0) / 1000); S.phase = (sec < 2 ? "질문을 해석하는 중" : sec < 5 ? "앱 자료를 읽는 중" : sec < 15 ? "필요한 자료를 찾아 세는 중" : "자료를 모아 답을 쓰는 중") + " · " + sec + "초"; if (S.wtEl) S.wtEl.textContent = S.phase; }, 500);
-    var fin = function (it) { clearInterval(tick); S.busy = false; S.conv.push(it); saveConv(); render(); setBusyUI(); scrollEnd(); var ta = q("textarea", S.el); if (ta) ta.focus(); };
+    var fin = function (it) { clearInterval(tick); S.busy = false; S.conv.push(it); S.fresh = it; saveConv(); render(); setBusyUI(); scrollEnd(); var ta = q("textarea", S.el); if (ta) ta.focus(); };
     window.call("aiAsk", [{ q: t, h: h }]).then(function (d) {
       if (!d || d.error) { fin({ err: (d && d.error) || "답을 받지 못했습니다." }); return; }
       S.at = d.at || ""; var it0 = { a: d.a, at: d.at, steps: d.steps || [], sec: Math.round((Date.now() - t0) / 100) / 10 }; fin(it0);
