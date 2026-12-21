@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.8.1 (2026-12-21)"
+VER = "1.8.2 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -769,25 +769,52 @@ def erp_login(pg, req):
         if not idb.count():
             idb = pg.locator("input[type=text]:visible, input:not([type]):visible").first
         uid = req["id"]
-        idb.fill(uid, timeout=5000)
-        try:
-            got = idb.input_value(timeout=2000)
-        except Exception:
-            got = uid
-        if got != uid:   # 칸이 fill을 받지 않으면 (입력 제한 · 화면 스크립트) 한 글자씩 다시 넣음
+
+        def val():
+            try:
+                return idb.input_value(timeout=2000)
+            except Exception:
+                return ""
+
+        def held():   # 칸을 벗어난 뒤에도 값이 남아 있는지 (화면 스크립트가 한글 조합 완료를 못 받으면 지움)
+            try:
+                idb.evaluate("e => e.blur()")
+            except Exception:
+                pass
+            pg.wait_for_timeout(300)
+            return val() == uid
+
+        def by_fill():
+            idb.fill(uid, timeout=5000)
+
+        def by_compose():   # 한글 입력기처럼 조합 시작 → 입력 → 조합 완료 · keyup까지 보냄 (옴니솔 아이디는 한글)
+            idb.evaluate("""(e, v) => { e.focus(); const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+              set.call(e, ''); e.dispatchEvent(new InputEvent('input', {bubbles: true, inputType: 'deleteContentBackward'}));
+              e.dispatchEvent(new CompositionEvent('compositionstart', {bubbles: true, data: ''}));
+              set.call(e, v); e.dispatchEvent(new InputEvent('input', {bubbles: true, data: v, inputType: 'insertCompositionText', isComposing: true}));
+              e.dispatchEvent(new CompositionEvent('compositionend', {bubbles: true, data: v}));
+              e.dispatchEvent(new InputEvent('input', {bubbles: true, data: v, inputType: 'insertText'}));
+              e.dispatchEvent(new KeyboardEvent('keyup', {bubbles: true, key: 'Process', keyCode: 229}));
+              e.dispatchEvent(new Event('change', {bubbles: true})); }""", uid)
+
+        def by_type():
             idb.click(timeout=3000)
             idb.press("Control+A")
             idb.press("Backspace")
             idb.press_sequentially(uid, delay=40, timeout=8000)
+
+        ok = False
+        for how in (by_fill, by_compose, by_type):
             try:
-                got = idb.input_value(timeout=2000)
+                how()
+                if held():
+                    ok = True
+                    break
             except Exception:
-                got = uid
-        if got != uid:
-            hangul = any("\uac00" <= ch <= "\ud7a3" for ch in uid)
-            msg(("ERP 아이디 칸에 '%s'이(가) 들어가지 않았습니다. ERP 아이디는 한글 이름이 아니라 ERP에 로그인할 때 쓰는 영문 · 숫자 아이디입니다" % uid) if hangul
-                else "ERP 아이디 칸에 아이디가 들어가지 않았습니다. 크롬 창 앞으로를 눌러 직접 로그인합니다")
-            log("ERP 아이디 칸에 값이 들어가지 않았습니다 (넣은 값 %s · 칸 값 %s)." % (uid, got))
+                pass
+        if not ok:
+            msg("ERP 아이디 칸에 '%s'이(가) 남지 않았습니다. 크롬 창 앞으로를 눌러 아이디만 직접 넣고 다시 로그인합니다" % uid)
+            log("ERP 아이디 칸에 값이 남지 않았습니다 (넣은 값 %s · 칸 값 %s)." % (uid, val()))
             return
         pwb.fill(req["pw"], timeout=5000)
         with LOCK:
@@ -817,7 +844,7 @@ def erp_login(pg, req):
                     return
             except Exception:
                 return
-        msg("로그인되지 않았습니다. 아이디 · 비밀번호를 다시 확인합니다")
+        msg("로그인되지 않았습니다. ERP 아이디 칸이 비어 있었습니다. 크롬 창 앞으로를 눌러 아이디만 직접 넣고 로그인합니다" if not val() else "로그인되지 않았습니다. 아이디 · 비밀번호를 다시 확인합니다")
     except Exception as e:
         msg("로그인 칸에 넣지 못했습니다 (%s)" % str(e)[:80])
 

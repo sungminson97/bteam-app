@@ -3637,12 +3637,11 @@
     function loginPanel(slim) {
       if (!LG) {
         LG = E("form", "aplg"); var idI = E("input"), pwI = E("input"), sb = E("button", "pcbtn pri", "로그인"), ms = E("span", "aplgm");
-        idI.placeholder = "ERP 아이디 (영문 · 숫자)"; idI.autocomplete = "username"; pwI.type = "password"; pwI.placeholder = "비밀번호"; pwI.autocomplete = "current-password"; sb.type = "submit";
+        idI.placeholder = "ERP 아이디"; idI.autocomplete = "username"; pwI.type = "password"; pwI.placeholder = "비밀번호"; pwI.autocomplete = "current-password"; sb.type = "submit";
         try { idI.value = localStorage.getItem("agErpId") || ""; } catch (eI) {}
         LG.appendChild(idI); LG.appendChild(pwI); LG.appendChild(sb); LG._m = ms;
         LG.onsubmit = function (e) {
           e.preventDefault(); var id = idI.value.trim(), pw = pwI.value; if (!id || !pw) { ms.textContent = "아이디와 비밀번호를 넣습니다."; return; }
-          if (/[\u3131-\u318e\uac00-\ud7a3]/.test(id)) { ms.textContent = "ERP 아이디는 한글 이름이 아니라 영문 · 숫자 아이디입니다."; idI.focus(); return; }
           try { localStorage.setItem("agErpId", id); } catch (eS) {}
           sb.disabled = true; ms.textContent = "로그인하는 중입니다"; AP.busy = true; AP.withLogin = true; AP.stage = "wait"; AP.marks = {}; AP.el = 0; draw();
           agFetch("/aplogin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: id, pw: pw }) }).then(function (r) {
@@ -4235,7 +4234,7 @@
     }
     // ERP 로그인 (제조1-B 화면에서 바로 · 크롬 창을 띄우지 않음) — 한 번 만든 칸을 계속 써서 입력 중에 지워지지 않게 함
     var LF = E("form", "aglf"), lfId = E("input", "otin"), lfPw = E("input", "otin"), lfGo = E("button", "pcbtn pri", "로그인"), lfMsg = E("p", "aglm"), lfSv = E("label", "agtest"), lfCb = E("input");
-    lfId.type = "text"; lfId.placeholder = "ERP 아이디 (영문 · 숫자)"; lfId.autocomplete = "username"; lfPw.type = "password"; lfPw.placeholder = "비밀번호"; lfPw.autocomplete = "current-password"; lfGo.type = "submit"; lfCb.type = "checkbox";
+    lfId.type = "text"; lfId.placeholder = "ERP 아이디"; lfId.autocomplete = "username"; lfPw.type = "password"; lfPw.placeholder = "비밀번호"; lfPw.autocomplete = "current-password"; lfGo.type = "submit"; lfCb.type = "checkbox";
     try { lfId.value = localStorage.getItem("agErpId") || ""; lfCb.checked = !!lfId.value; } catch (eI) {}
     lfSv.appendChild(lfCb); lfSv.appendChild(E("span", null, "아이디 기억 · 비밀번호는 저장하지 않습니다"));
     var lfH = E("div", "aglh"); lfH.appendChild(E("b", null, "ERP 로그인")); lfH.appendChild(E("span", null, "에이전트가 아래 ERP 화면의 로그인 칸에 넣고 LOG IN을 누릅니다. 처음 한 번만 하면 됩니다."));
@@ -4243,7 +4242,6 @@
     LF.appendChild(lfH); LF.appendChild(lfR); LF.appendChild(lfSv); LF.appendChild(lfMsg);
     LF.onsubmit = function (e) {
       e.preventDefault(); var id = lfId.value.trim(), pw = lfPw.value; if (!id || !pw) { lfMsg.textContent = "아이디와 비밀번호를 넣어야 합니다."; lfMsg.className = "aglm r"; return; }
-      if (/[\u3131-\u318e\uac00-\ud7a3]/.test(id)) { lfMsg.textContent = "ERP 아이디는 한글 이름이 아니라 ERP에 로그인할 때 쓰는 영문 · 숫자 아이디입니다."; lfMsg.className = "aglm r"; lfId.focus(); lfId.select(); return; }
       try { if (lfCb.checked) localStorage.setItem("agErpId", id); else localStorage.removeItem("agErpId"); } catch (eS) {}
       lfGo.disabled = true; lfMsg.textContent = "로그인하는 중입니다."; lfMsg.className = "aglm";
       agFetch("/erplogin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: id, pw: pw }) })
