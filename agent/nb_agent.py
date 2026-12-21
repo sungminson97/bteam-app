@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.8.9 (2026-12-21)"
+VER = "1.9.0 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -526,7 +526,10 @@ JS_CLOSE_POPUPS = r"""() => {
   for (const w of ws) {
     const t = w.innerText || '';
     if (!(w.querySelector('#notice-search') || /공지|하루동안 보지 않기/.test(t))) continue;
-    const b = [...w.querySelectorAll('button, a, span')].find(x => (x.innerText || '').trim() === '닫기' && x.getClientRects().length);
+    // 2026-12-21: '하루동안 보지 않기'에 체크하고 닫음 → 오늘은 다시 안 뜸 (다음 실행이 빨라짐)
+    try { const lb = [...w.querySelectorAll('label, span, div')].find(x => !x.children.length && (x.innerText || '').trim() === '하루동안 보지 않기');
+      const cb = w.querySelector('input[type=checkbox]'); if (cb && !cb.checked) { (lb || cb).click(); if (!cb.checked) cb.click(); } } catch (e) {}
+    const b = [...w.querySelectorAll('button, a, span')].find(x => (x.innerText || '').trim() === '닫기' && (x.offsetWidth || x.getClientRects().length));
     if (b) { b.click(); n++; continue; }
     try { const c = w.querySelector('.k-window-content'); const kw = window.jQuery && window.jQuery(c).data('kendoWindow'); if (kw) { kw.close(); n++; } } catch (e) {}
   }
@@ -1576,8 +1579,8 @@ JS_SW_OPEN = r"""() => {
   const cand = [...document.querySelectorAll('img, [class*=profile i], [class*=user i], [class*=photo i], [class*=thumb i], [class*=avatar i], [class*=myinfo i], [id*=profile i], [id*=user i]')].filter(vis);
   cand.sort((a, b) => b.getBoundingClientRect().left - a.getBoundingClientRect().left);
   const pick = cand.find(e => e.tagName === 'IMG') || cand[0]; if (!pick) return '';
-  const c = pick.closest('a, button, [onclick], [role=button], li, div') || pick; c.click();
-  return (pick.tagName + '.' + (pick.className || '') + '#' + (pick.id || '')).slice(0, 80); }"""
+  const r = pick.getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, el: (pick.tagName + '.' + (pick.className || '') + '#' + (pick.id || '')).slice(0, 80) }; }"""
 # 2026-12-21 실제 옴니솔 확인: 프로필 창 안 소속은 숨은 <select>(옵션 '전사공통(회계)' value 9000) + 보이는 드롭다운 → 드롭다운을 눌러 목록에서 고르고 '변경적용'
 JS_SW_DD = r"""(name) => {
   const sel = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => (o.text || '').trim() === name));
@@ -1620,8 +1623,12 @@ def ev_frames(pg, js, arg=None, collect=False):
 
 
 def sw_dismiss(pg):
-    """'해당 모듈 또는 메뉴를 찾을 수 없습니다' 같은 알림의 확인을 모든 화면에서 누름 (못 찾으면 Enter)"""
+    """'해당 모듈 또는 메뉴를 찾을 수 없습니다' 같은 알림의 확인을 모든 화면에서 누름 (못 찾으면 Enter) · ERP공지/회사공지 창도 닫음"""
     n = 0
+    try:
+        n += ev_frames(pg, JS_CLOSE_POPUPS) or 0
+    except Exception:
+        pass
     for fr in [pg.main_frame] + [f for f in pg.frames if f != pg.main_frame]:
         try:
             n += fr.evaluate(JS_SW_DISMISS) or 0
@@ -1661,8 +1668,20 @@ def erp_switch_group(pg, name, back_url):
         st["frames"] = [(f.url or "")[-80:] for f in pg.frames][:12]
         st["screen0"] = ev_frames(pg, JS_SW_SNAP, collect=True)
         st["before"] = ev_frames(pg, JS_SW_GROUPNOW)
-        st["open"] = ev_frames(pg, JS_SW_OPEN)
+        for _ in range(3):   # ERP공지 · 회사공지 창이 프로필을 가림 → 닫고 엶
+            if not ev_frames(pg, JS_CLOSE_POPUPS):
+                break
+            B.pump(500)
+        op0 = ev(pg, JS_SW_OPEN)   # 오른쪽 위 프로필 사진 위치 → 실제 마우스로 누름
+        if op0:
+            pg.mouse.click(op0["x"], op0["y"])
+        st["open"] = op0 and op0["el"]
         B.pump(1500)
+        dd0 = ev(pg, JS_SW_DD, name)
+        if op0 and not (dd0 and dd0.get("w", 0) > 5):   # 창이 안 열렸으면 한 번 더
+            ev_frames(pg, JS_CLOSE_POPUPS)
+            pg.mouse.click(op0["x"], op0["y"])
+            B.pump(1500)
         st["panel"] = ev_frames(pg, JS_SW_SNAP, collect=True)
         dd = ev(pg, JS_SW_DD, name)
         st["dd"] = dd
