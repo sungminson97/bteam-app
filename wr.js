@@ -612,11 +612,12 @@
       if (!d) { side.appendChild(E("p", "sm", S.err || "보고 숫자를 받는 중입니다.")); return; }
       var c = cardOf(d), t = todayY(), mon = wrMon(t), pl = planOf(d), ov2 = overOf(d);
       var box1 = E("div", "sb"); box1.appendChild(E("b", null, c.m + "월 " + (d.wk || "") + "주차 · " + (d.wkRange || "")));
-      box1.appendChild(E("p", null, (d.src === "orig" ? "KPI관리 원본" : "KPI관리 (주보용)") + " 숫자를 " + (d.at || "") + "에 받았습니다." + (d.base ? " 보고 기준일은 " + md(d.base) + "(" + dw(d.base) + ")입니다." : "")));
+      box1.appendChild(E("p", null, (d.src === "orig" ? "KPI관리 원본" : "KPI관리 (주보용)") + " 숫자를 " + (d.at || "") + "에 받았습니다." + (d.mode === "rep" && d.rep ? " 보고일은 " + md(d.rep) + "(" + dw(d.rep) + ")이고 실적 기준일은 " + md(d.base) + "(" + dw(d.base) + ")입니다." : d.base ? " 보고 기준일은 " + md(d.base) + "(" + dw(d.base) + ")입니다." : "")));
       if (res) box1.appendChild(E("p", null, "2번 슬라이드 전체와 3번 슬라이드 동탄 칸 " + res.n + "곳을 이 숫자로 자동으로 채웠습니다. 3번 슬라이드 성남 리스크는 성남 담당이 작성합니다."));
       if (res && res.miss.length) box1.appendChild(E("p", "bad", "찾지 못한 칸: " + res.miss.join(", ")));
       side.appendChild(box1);
-      if (d.base && wrMon(d.base) !== mon) side.appendChild(E("div", "wn", "KPI관리의 보고 기준일이 " + md(d.base) + "(" + dw(d.base) + ")입니다. 이번 주 금요일 " + md(addY(mon, 4)) + "로 바꾸면 주차 숫자가 맞습니다."));
+      if (d.mode === "rep") { if (d.rep && d.rep !== addY(mon, 7)) side.appendChild(E("div", "wn", "KPI관리의 보고일이 " + md(d.rep) + "(" + dw(d.rep) + ")입니다. 다음 주 월요일 " + md(addY(mon, 7)) + "로 바꾸면 이번 주(" + md(mon) + "~" + md(addY(mon, 4)) + ") 실적이 들어갑니다.")); }
+      else if (d.base && wrMon(d.base) !== mon) side.appendChild(E("div", "wn", "KPI관리의 보고 기준일이 " + md(d.base) + "(" + dw(d.base) + ")입니다. 이번 주 금요일 " + md(addY(mon, 4)) + "로 바꾸면 주차 숫자가 맞습니다."));
       if (!window.SR || !SR.idx) side.appendChild(E("div", "wn", "장비 목록을 아직 받지 못해 금주 출하 예정과 Work Day 초과 예상이 비어 있을 수 있습니다."));
       // 표시 켜기
       var mk = E("label", "tg"), ck = E("input"); ck.type = "checkbox"; ck.checked = S.mark; ck.onchange = function () { S.mark = ck.checked; var w = q(".wsw", stage); if (w) w.classList.toggle("mk", S.mark); }; mk.appendChild(ck); mk.appendChild(E("span", null, "자동으로 채운 칸 표시")); side.appendChild(mk);
@@ -643,7 +644,7 @@
       if (!S.src) return;
       var c0 = S.d ? cardOf(S.d) : null;
       fnm.textContent = "제조본부 주간 보고" + (c0 ? " · " + c0.m + "월 " + (S.d.wk || "") + "주차" : "");
-      bD.textContent = S.d && S.d.base ? "보고 기준일 " + md(S.d.base) + "(" + dw(S.d.base) + ")" : "보고 기준일";
+      bD.textContent = S.d && S.d.mode === "rep" && S.d.rep ? "보고일 " + md(S.d.rep) + "(" + dw(S.d.rep) + ")" : S.d && S.d.base ? "보고 기준일 " + md(S.d.base) + "(" + dw(S.d.base) + ")" : "보고 기준일";
       fsub.textContent = !S.d ? "" : S.chk ? "KPI관리 (주보용) " + (S.d.at || "") + " 기준 숫자입니다 · 최신 숫자를 확인하고 있습니다" : "제조1팀 KPI관리 (주보용)에서 " + (S.d.at || "") + "에 받은 최신 숫자로 채웠습니다";
     }
     // 채운 칸의 지금 글자 · 차트 숫자 (새로 받기 · 기준일 바꾼 뒤 무엇이 바뀌었는지 비교)
@@ -705,17 +706,19 @@
     function basePop() {
       var old = q(".wdp", hd); if (old) { old.parentNode.removeChild(old); return; }
       if (!S.d) return;
-      var t = todayY(), fri = addY(wrMon(t), 4), cur = S.d.base || fri, pick = cur;
-      var pp = E("div", "wdp"); pp.setAttribute("role", "dialog"); pp.setAttribute("aria-label", "보고 기준일 바꾸기");
-      pp.appendChild(E("b", null, "보고 기준일"));
-      pp.appendChild(E("p", null, "고른 날짜를 KPI관리 (주보용)의 보고 기준일 칸에 바로 넣습니다. 보고 주차 · 금주 기간 · 숫자가 이 날짜에 맞춰 다시 계산됩니다."));
+      /* 2026-12-21 새 방식(원본과 같음): 보고일(월요일)을 고르면 실적은 그 전주 금요일 기준 · 예전 방식이면 보고 기준일(금요일) */
+      var RM = S.d.mode === "rep", WD = RM ? 1 : 5, WN = RM ? "월요일" : "금요일";
+      var t = todayY(), fri = addY(wrMon(t), 4), nmo = addY(wrMon(t), 7), cur = (RM ? S.d.rep : S.d.base) || (RM ? nmo : fri), pick = cur;
+      var pp = E("div", "wdp"); pp.setAttribute("role", "dialog"); pp.setAttribute("aria-label", RM ? "보고일 바꾸기" : "보고 기준일 바꾸기");
+      pp.appendChild(E("b", null, RM ? "보고일" : "보고 기준일"));
+      pp.appendChild(E("p", null, RM ? "고른 월요일을 KPI관리 (주보용)의 보고일 칸에 바로 넣습니다. 실적은 그 전주(월~금) 기준으로 다시 계산됩니다." : "고른 날짜를 KPI관리 (주보용)의 보고 기준일 칸에 바로 넣습니다. 보고 주차 · 금주 기간 · 숫자가 이 날짜에 맞춰 다시 계산됩니다."));
       var qs = E("div", "q");
-      [[addY(fri, -7), "지난주 금요일"], [fri, "이번 주 금요일"], [addY(fri, 7), "다음 주 금요일"]].forEach(function (o) { var b = E("button", null, o[1] + " " + md(o[0])); b.type = "button"; b.dataset.k = o[0]; b.onclick = function () { pick = o[0]; inp.value = pick; mark(); }; qs.appendChild(b); });
+      (RM ? [[addY(nmo, -7), "이번 주 월요일"], [nmo, "다음 주 월요일"], [addY(nmo, 7), "다다음 주 월요일"]] : [[addY(fri, -7), "지난주 금요일"], [fri, "이번 주 금요일"], [addY(fri, 7), "다음 주 금요일"]]).forEach(function (o) { var b = E("button", null, o[1] + " " + md(o[0])); b.type = "button"; b.dataset.k = o[0]; b.onclick = function () { pick = o[0]; inp.value = pick; mark(); }; qs.appendChild(b); });
       pp.appendChild(qs);
       var row = E("div", "r"), inp = E("input"); inp.type = "date"; inp.value = cur; inp.onchange = function () { pick = inp.value || pick; mark(); }; row.appendChild(inp);
       var tip = E("span", "tp"); row.appendChild(tip); pp.appendChild(row);
       var go = E("button", "pb pr", "KPI관리에 반영"); go.type = "button"; pp.appendChild(go);
-      function mark() { qa(".q button", pp).forEach(function (b) { b.classList.toggle("on", b.dataset.k === pick); }); tip.textContent = /^\d{4}-\d{2}-\d{2}$/.test(pick) ? md(pick) + "(" + dw(pick) + ")" + (dowOf(pick) !== 5 ? " · 금요일이 아닙니다" : "") + (pick === cur ? " · 지금 날짜와 같습니다" : "") : ""; tip.className = "tp" + (dowOf(pick) !== 5 ? " w" : ""); go.disabled = pick === cur; }
+      function mark() { qa(".q button", pp).forEach(function (b) { b.classList.toggle("on", b.dataset.k === pick); }); tip.textContent = /^\d{4}-\d{2}-\d{2}$/.test(pick) ? md(pick) + "(" + dw(pick) + ")" + (dowOf(pick) !== WD ? " · " + WN + "이 아닙니다" : RM ? " · 실적 " + md(addY(pick, -3)) + "(금) 기준" : "") + (pick === cur ? " · 지금 날짜와 같습니다" : "") : ""; tip.className = "tp" + (dowOf(pick) !== WD ? " w" : ""); go.disabled = pick === cur; }
       mark();
       go.onclick = function () {
         go.disabled = true; go.textContent = "반영하는 중"; stage.classList.add("ld");
@@ -726,7 +729,7 @@
           if (pp.parentNode) pp.parentNode.removeChild(pp);
           return refill(true, true).then(function (n) {
             stage.classList.remove("ld");
-            notice("보고 기준일을 " + md(d.base) + "(" + dw(d.base) + ")로 바꿔 KPI관리 (주보용)에 반영했습니다 · " + cardOf(d).m + "월 " + (d.wk || "") + "주차 · " + (n ? "바뀐 칸 " + n + "곳을 노란 테두리로 표시했습니다" : "바뀐 숫자는 없습니다") + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
+            notice((d.mode === "rep" && d.rep ? "보고일을 " + md(d.rep) + "(" + dw(d.rep) + ")로 바꿔 KPI관리 (주보용)에 반영했습니다 · 실적 기준일 " + md(d.base) + "(" + dw(d.base) + ")" : "보고 기준일을 " + md(d.base) + "(" + dw(d.base) + ")로 바꿔 KPI관리 (주보용)에 반영했습니다") + " · " + cardOf(d).m + "월 " + (d.wk || "") + "주차 · " + (n ? "바뀐 칸 " + n + "곳을 노란 테두리로 표시했습니다" : "바뀐 숫자는 없습니다") + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
           });
         }).catch(function (e) { stage.classList.remove("ld"); go.disabled = false; go.textContent = "KPI관리에 반영"; tip.textContent = (e && e.message) || "바꾸지 못했습니다."; tip.className = "tp w"; });
       };
