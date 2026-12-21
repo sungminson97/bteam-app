@@ -4192,7 +4192,12 @@
       if (AG.ok) {
         vt.appendChild(D.createTextNode("에이전트 연결됨 · v" + vNow + " · "));
         vt.appendChild(E("b", oldV ? "w" : "g", oldV ? "새 버전(v" + vNew + ")이 있습니다" : vNew ? "최신 버전" : "버전 확인 중"));
-        if (s && s.login != null) vt.appendChild(D.createTextNode(s.login ? " · ERP 로그인됨" : " · ERP 로그인 필요"));
+        if (s && s.login != null) vt.appendChild(D.createTextNode(s.login ? " · ERP 로그인됨" + (s.erpId ? " (" + s.erpId + ")" : "") : " · ERP 로그인 필요"));
+        if (s && s.login && !s.busy) {   // 2026-12-21: 이 PC 에이전트에 다른 사람 계정이 로그인돼 있으면 바꿀 수 있게
+          var lo = E("button", "otext", "다른 계정으로"); lo.type = "button"; lo.style.marginLeft = "8px";
+          lo.onclick = function () { lo.disabled = true; lo.textContent = "로그아웃하는 중입니다"; agFetch("/erp_logout").then(function () { setTimeout(function () { agStatus().then(verDraw); }, 1500); }); };
+          vt.appendChild(lo);
+        }
       } else vt.textContent = AG.ok === false ? (AG.perm === "prompt" ? "에이전트 연결 전" : AG.perm === "denied" ? "크롬에서 연결이 막혀 있습니다" : "에이전트가 꺼져 있습니다") : AG.perm === "prompt" ? "에이전트 연결 전" : "에이전트 연결 확인 중입니다";
       upb.style.display = oldV ? "" : "none";   // 2026-12-21: 작업 중에도 보임 (누르면 작업을 멈추고 바꿈 · 저장 전이라 ERP에 남는 것 없음)
       upb.textContent = s && s.busy && !s.needLogin ? "작업을 멈추고 새 버전으로 바꾸기" : "지금 새 버전으로 바꾸기";
@@ -4346,7 +4351,14 @@
       SV.classList.toggle("rc", !!(s && s.remote)); shotImg = SI;
       SO.innerHTML = ""; SO.className = "agov";   // 화면 위 안내: 멈췄을 때 '다시 실행' · 처음 화면이 오기 전 '여는 중'
       var ovK = (j.id || j.started || j.title || "") + "|" + j.state + "|" + (j.msg || "");   // 2026-12-21: '닫고 화면 보기'를 누른 멈춤 안내는 다시 그려도 안 띄움
-      if (!run && !fin && S.ovHide !== ovK) { SO.classList.add("on", "bad"); SO.appendChild(E("b", null, j.state === "stopped" ? "작업을 중지했습니다" : "실행이 멈췄습니다")); if (j.msg && j.state !== "stopped") SO.appendChild(E("p", "why", j.msg)); SO.appendChild(E("p", null, "같은 내용으로 새로 실행할 수 있습니다. 화면은 그대로 눌러 볼 수 있습니다.")); var rb0 = E("button", "pcbtn pri", "다시 실행"); rb0.type = "button"; rb0.onclick = function () { AG.live = null; S.tab = 0; flowDraw(); start(false); }; SO.appendChild(rb0); var cl0 = E("button", "pcbtn", "닫고 화면 보기"); cl0.type = "button"; cl0.onclick = function () { S.ovHide = ovK; SO.className = "agov"; SO.innerHTML = ""; }; SO.appendChild(cl0); }
+      if (!run && !fin && S.ovHide !== ovK) { SO.classList.add("on", "bad"); SO.appendChild(E("b", null, j.state === "stopped" ? "작업을 중지했습니다" : "실행이 멈췄습니다")); if (j.msg && j.state !== "stopped") SO.appendChild(E("p", "why", j.msg)); SO.appendChild(E("p", null, "같은 내용으로 새로 실행할 수 있습니다. 화면은 그대로 눌러 볼 수 있습니다.")); var rb0 = E("button", "pcbtn pri", "다시 실행"); rb0.type = "button"; rb0.onclick = function () { AG.live = null; S.tab = 0; flowDraw(); start(false); }; SO.appendChild(rb0);
+        if (/법인카드가 없습니다/.test(j.msg || "")) {   // 2026-12-21: 다른 사람(카드 명의자) 계정으로 바로 바꿔 실행
+          var who0 = AG.st && AG.st.erpId ? AG.st.erpId : ""; rb0.textContent = "같은 계정으로 다시 실행"; rb0.className = "pcbtn";
+          var sw0 = E("button", "pcbtn pri", "다른 ERP 계정으로 로그인해 실행"); sw0.type = "button";
+          sw0.onclick = function () { sw0.disabled = true; sw0.textContent = "로그아웃하는 중입니다"; agFetch("/erp_logout").then(function () { setTimeout(function () { AG.live = null; S.tab = 0; S.ovHide = ovK; flowDraw(); start(false); }, 1500); }).catch(function () { sw0.disabled = false; sw0.textContent = "다른 ERP 계정으로 로그인해 실행"; }); };
+          SO.insertBefore(sw0, rb0); if (who0) SO.insertBefore(E("p", null, "지금 에이전트에 로그인된 ERP 계정은 " + who0 + "입니다. 카드 명의자 계정으로 바꿔 실행합니다."), sw0);
+        }
+        var cl0 = E("button", "pcbtn", "닫고 화면 보기"); cl0.type = "button"; cl0.onclick = function () { S.ovHide = ovK; SO.className = "agov"; SO.innerHTML = ""; }; SO.appendChild(cl0); }
       else if (run && !SI.naturalWidth) { SO.classList.add("on"); SO.appendChild(E("b", null, "화면을 여는 중입니다")); SO.appendChild(E("p", null, "잠시 뒤 이 자리에 ERP 화면이 실시간으로 나옵니다.")); }
       if (s && s.stream) { if (SI.dataset.live !== AG.tok) { SI.dataset.live = AG.tok; SI.src = agUrl("/stream.mjpg") + "&t=" + Date.now(); } }   // 실시간 영상 (연결 하나로 계속 받음)
       else shot(true);

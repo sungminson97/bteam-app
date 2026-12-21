@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.9.3 (2026-12-21)"
+VER = "1.9.4 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -84,10 +84,22 @@ def load_cfg():
 
 CFG = load_cfg()
 TOKEN = CFG["token"]
+
+
+def save_cfg(**kw):
+    """config.json에 값 저장 (ERP에 마지막으로 로그인한 아이디 등)"""
+    try:
+        CFG.update(kw)
+        CFG_FILE.write_text(json.dumps(CFG, ensure_ascii=False, indent=1), "utf-8")
+    except Exception:
+        pass
+
+
+HEART = {"t": time.time(), "where": "시작"}   # 작업 스레드가 살아 있는지 (2026-12-21: 20:47 이후 멈춰 실행이 무반응이던 것 → 감시해서 다시 켬)
 LOCK = threading.RLock()
 LOGS = deque(maxlen=80)
 JOBS = queue.Queue()
-STATE = {"job": None, "login": None, "browser": False, "hidden": False, "busy": False}
+STATE = {"job": None, "login": None, "browser": False, "hidden": False, "busy": False, "erpId": CFG.get("erpId") or ""}
 SHOT = {"jpg": b"", "at": 0.0, "want": 0.0, "n": 0}
 FRAME_CV = threading.Condition()
 STOP = threading.Event()
@@ -386,6 +398,7 @@ class Browser:
     def pump(self, ms=100):
         """Playwright가 크롬에서 오는 프레임 · 알림을 처리할 틈을 줌 (time.sleep 대신)"""
         try:
+            HEART["t"] = time.time()
             p = self.front if (self.front and not self.front.is_closed()) else self.page
             if p:
                 self.cast()
@@ -440,6 +453,7 @@ class Browser:
         """cond()가 참이 될 때까지 기다림 · 기다리는 동안 화면도 찍고 중지 버튼도 확인"""
         end = time.time() + timeout
         while time.time() < end:
+            HEART["t"] = time.time()
             if STOP.is_set():
                 raise Stopped()
             try:
@@ -753,6 +767,7 @@ def leave_title(kind, a, b):
 
 
 def ev(page, js, arg=None):
+    HEART["t"] = time.time()
     return page.evaluate(js, arg) if arg is not None else page.evaluate(js)
 
 
@@ -861,6 +876,9 @@ def erp_login(pg, req):
             try:
                 if not pg.locator("input[type=password]:visible").count():
                     msg("로그인했습니다")
+                    with LOCK:
+                        STATE["erpId"] = req["id"]
+                    save_cfg(erpId=req["id"])   # 이 브라우저에 로그인돼 있는 ERP 아이디 (다른 사람이 실행할 때 알아보게)
                     return
             except Exception:
                 return
@@ -2620,6 +2638,8 @@ RUNNERS = {"leave": run_leave, "login": run_login, "overtime": run_overtime, "ca
 
 def worker():
     while True:
+        HEART["t"] = time.time()
+        HEART["where"] = "대기"
         try:
             item = JOBS.get(timeout=0.02 if B.alive() else 0.3)
         except queue.Empty:
@@ -2645,6 +2665,26 @@ def worker():
             continue
         if kind == "window":
             B.window(payload)
+            continue
+        if kind == "logout":
+            try:
+                B.ensure()
+                B.ctx.clear_cookies()
+                for pg0 in list(B.ctx.pages):
+                    try:
+                        if "ninebell.co.kr" in (pg0.url or ""):
+                            pg0.goto("about:blank", timeout=8000)
+                    except Exception:
+                        pass
+                log("ERP 로그인을 지웠습니다 (%s). 다음 실행 때 새로 로그인합니다." % (STATE.get("erpId") or "-"))
+            except Exception as e:
+                log("ERP 로그아웃 실패: %s" % str(e)[:120])
+            with LOCK:
+                STATE["login"] = False
+                STATE["erpId"] = ""
+                STATE["loginMsg"] = ""
+            APPROVALS["login"] = True
+            save_cfg(erpId="")
             continue
         if kind == "quit":
             os._exit(0)   # 전용 브라우저 창은 닫지 않음 (새 버전이 그대로 이어서 씀)
@@ -2684,7 +2724,7 @@ def status_json():
         j = dict(STATE["job"]) if STATE["job"] else None
         if j:
             j["elapsed"] = round(time.time() - j["t0"], 1)
-        return {"app": "nb-agent", "ver": VER, "browser": STATE["browser"], "bname": STATE.get("bname") or ("오페라" if find_opera() else "크롬"), "login": STATE["login"], "hidden": STATE["hidden"],
+        return {"app": "nb-agent", "ver": VER, "erpId": STATE.get("erpId") or "", "browser": STATE["browser"], "bname": STATE.get("bname") or ("오페라" if find_opera() else "크롬"), "login": STATE["login"], "hidden": STATE["hidden"],
                 "busy": STATE["busy"], "job": j, "logs": list(LOGS)[-40:], "shotAt": SHOT["at"],
                 "needLogin": bool(STATE.get("needLogin")), "loginMsg": STATE.get("loginMsg") or "", "remote": HIDDEN_MODE, "stream": True}
 
@@ -2782,6 +2822,11 @@ class H(BaseHTTPRequestHandler):
             return self._send(200, {"ok": True})
         if u.path == "/stop":
             STOP.set()
+            return self._send(200, {"ok": True})
+        if u.path == "/erp_logout":   # 다른 사람 ERP 계정으로 실행하려고 지금 로그인을 지움 (전용 브라우저 쿠키만)
+            if STATE["busy"]:
+                return self._send(200, {"ok": False, "error": "작업이 진행 중입니다. 작업 중지 후 다시 누릅니다."})
+            JOBS.put(("logout", {}))
             return self._send(200, {"ok": True})
         if u.path == "/login":
             if STATE["busy"]:
@@ -2904,6 +2949,25 @@ class H(BaseHTTPRequestHandler):
             JOBS.put(("leave", body))
             return self._send(200, {"ok": True, "title": leave_title(kind, body["from"], body.get("to") or body["from"])})
         return self._send(404, {"ok": False})
+
+
+def watchdog():
+    """작업 스레드가 4분 넘게 한 번도 안 돌면(브라우저 호출이 걸려 멈춤) 에이전트를 새로 켬 — 런처로 켰을 때만"""
+    launcher = os.environ.get("NB_LAUNCHER")
+    while True:
+        time.sleep(20)
+        idle = time.time() - HEART["t"]
+        if idle < 240:
+            continue
+        log("작업 스레드가 %d초째 응답이 없어 에이전트를 새로 켭니다 (%s)." % (idle, HEART.get("where")))
+        if not launcher:
+            continue
+        try:
+            cmd = [sys.executable, launcher, "--quiet"] if launcher.lower().endswith((".pyw", ".py")) else [launcher, "--quiet"]
+            subprocess.Popen(cmd, creationflags=getattr(subprocess, "DETACHED_PROCESS", 0))
+            time.sleep(1)
+        finally:
+            os._exit(3)
 
 
 def update_loop():
@@ -3062,6 +3126,7 @@ def main():
         return
     threading.Thread(target=worker, daemon=True).start()
     threading.Thread(target=update_loop, daemon=True).start()
+    threading.Thread(target=watchdog, daemon=True).start()
     threading.Thread(target=ap_loop, daemon=True).start()
     threading.Thread(target=self_maint, daemon=True).start()
     log("1-B ERP 에이전트 %s 시작 (127.0.0.1:%d)" % (VER, PORT))
