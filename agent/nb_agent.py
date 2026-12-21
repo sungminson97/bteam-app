@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.9.7 (2026-12-21)"
+VER = "1.9.8 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1880,7 +1880,10 @@ JS_WIN_FIELD = r"""(a) => {
       try { inp.blur(); } catch (e) {}
     }
     let trig = false; if (a.dlg) { try { const id = inp.id || (box.querySelector('[id]') || {}).id; const c = id && $('#' + id).data('dewsControl'); if (c && c._triggerCodeDialog) { c._triggerCodeDialog(); trig = true; } } catch (e) {} }
-    return { x: br.right - 11, y: br.top + br.height / 2, val: inp.value || '', trig };
+    const ic = [...box.querySelectorAll('button, a, span, i, em')].filter(e => e.getClientRects().length && e !== inp && /search|btn|icon|code|help|trigger|magn/i.test((e.className && e.className.baseVal != null ? e.className.baseVal : e.className) || '')).map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.width < 40).sort((p, q) => q.right - p.right)[0];
+    const ir = inp.getBoundingClientRect();
+    return { x: br.right - 11, y: br.top + br.height / 2, ix: ic ? ic.left + ic.width / 2 : null, iy: ic ? ic.top + ic.height / 2 : null, cx: ir.left + Math.min(30, ir.width / 2), cy: ir.top + ir.height / 2,
+      vw: innerWidth, vh: innerHeight, html: (box.outerHTML || '').slice(0, 700), val: inp.value || '', trig };
   }
   return null;
 }"""
@@ -1960,28 +1963,37 @@ def win_open(pg, title):
 
 
 def card_dialog_field(pg, label, dlg_title, tries=3):
-    """법인카드 창에서 이름표 옆 돋보기를 눌러 도움창(dlg_title)을 엶"""
+    """법인카드 창에서 이름표 옆 돋보기를 실제 마우스로 눌러 도움창(dlg_title)을 엶
+    2026-12-21 실제 ERP 확인: 돋보기를 마우스로 누르면 제목 '예산단위' 창이 열림 · 스크립트로 여는 방식(_triggerCodeDialog)은 안 열리고 다음 클릭까지 막을 수 있어 뺌"""
+    tried = []
     for k in range(tries):
-        f = ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": label, "dlg": k == 0})
+        f = ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": label})
         if not f:
             raise RuntimeError("법인카드 창에서 '%s' 칸을 찾지 못했습니다." % label)
-        if not f.get("trig"):
-            pg.mouse.click(f["x"], f["y"])
-        try:
-            B.wait(lambda: win_open(pg, dlg_title), 4, every=0.3)
-            return True
-        except TimeoutError:
-            pass
-        try:   # 돋보기로 안 열리면 칸 안을 누르고 F2(더존 코드도움)
-            pg.mouse.click(f["x"] - 40, f["y"])
-            B.pump(200)
-            pg.keyboard.press("F2")
-            B.wait(lambda: win_open(pg, dlg_title), 3, every=0.3)
-            return True
-        except TimeoutError:
-            continue
+        DIAG["card"]["field_" + label] = {k2: f.get(k2) for k2 in ("x", "y", "ix", "iy", "cx", "cy", "vw", "vh", "html")}
+        ways = []
+        if f.get("ix") is not None:
+            ways.append(("돋보기", lambda: pg.mouse.click(f["ix"], f["iy"])))
+        ways.append(("칸 오른쪽", lambda: pg.mouse.click(f["x"], f["y"])))
+        ways.append(("두 번 누르기", lambda: pg.mouse.dblclick(f["cx"], f["cy"])))
+        ways.append(("F2", lambda: (pg.mouse.click(f["cx"], f["cy"]), pg.keyboard.press("F2"))))
+        for nm, act in ways:
+            try:
+                act()
+            except Exception as e:
+                tried.append("%s:%s" % (nm, str(e)[:40]))
+                continue
+            try:
+                B.wait(lambda: win_open(pg, dlg_title), 5 if nm == "돋보기" else 3, every=0.3)
+                if k or nm != "돋보기":
+                    log("'%s' 도움창을 %s(으)로 열었습니다." % (dlg_title, nm))
+                return True
+            except TimeoutError:
+                tried.append(nm)
+        B.pump(600)
     wins = [w["t"] for w in ev(pg, JS_GL_WINS)]
-    log("'%s' 도움창 못 엶 · 지금 열린 창: %s" % (dlg_title, ", ".join(wins) or "없음"))
+    DIAG["card"]["dlgfail"] = {"label": label, "tried": tried, "wins": wins}
+    log("'%s' 도움창 못 엶 · 해 본 방법: %s · 열린 창: %s" % (dlg_title, ", ".join(tried), ", ".join(wins) or "없음"))
     raise RuntimeError("'%s' 도움창이 열리지 않았습니다 (열린 창: %s)." % (dlg_title, ", ".join(wins) or "없음"))
 
 

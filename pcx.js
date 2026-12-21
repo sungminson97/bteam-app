@@ -4214,6 +4214,18 @@
       qa("button", tabs).forEach(function (b, i) { b.textContent = names[i]; b.classList.toggle("on", i === S.tab); });
       var pnd = [S.job === "ot" ? OF : S.job === "card" ? CF : F, WF, LG][S.tab]; if (pane.firstChild !== pnd || pane.childNodes.length !== 1) { pane.innerHTML = ""; pane.appendChild(pnd); }   /* 같은 화면이면 다시 붙이지 않음 → 입력 중인 칸이 안 풀림 (2026-12-17) */
     }
+    var wfLast = "";
+    function wfFollow(j) {   // 2026-12-21 진행 중인 단계가 바뀌면 워크플로우 목록도 그 단계까지 부드럽게 따라 내려감 (멈춤 · 입력 차례도)
+      if (!j || S.tab !== 1) return;
+      var cur = WF.querySelector("ul.cds li.c, ul.cds li.m, ul.cds li.x") || WF.querySelector("li.run, li.me, li.bad"); if (!cur) return;
+      var k = j.id + ":" + (j.i || 0) + ":" + j.state; if (k === wfLast) return; wfLast = k;
+      var sc = cur.parentElement; while (sc && sc !== D.body) { var oy = getComputedStyle(sc).overflowY; if ((oy === "auto" || oy === "scroll") && sc.scrollHeight > sc.clientHeight + 4) break; sc = sc.parentElement; }
+      if (!sc || sc === D.body) return;
+      requestAnimationFrame(function () {
+        var cr = cur.getBoundingClientRect(), sr = sc.getBoundingClientRect(), to = sc.scrollTop + (cr.top - sr.top) - sc.clientHeight * 0.35;
+        try { sc.scrollTo({ top: Math.max(0, to), behavior: "smooth" }); } catch (e) { sc.scrollTop = Math.max(0, to); }
+      });
+    }
     function flowDraw() {
       var s = AG.st, j = curJob(), isOt = S.job === "ot", isCd = S.job === "card", test = isOt || isCd ? false : j ? /^\[시험\]/.test(j.title) : S.test, G = isOt ? OT_G : isCd ? CARD_G : agGroups(test, lead), M = agMarks(j);
       if (isCd) cdResult(j);
@@ -4244,6 +4256,7 @@
         li.appendChild(E("small", null, right)); WF.appendChild(li);
       });
       if (isCd) cdFlow(j, M, run, fin); else WF.className = "agwf";
+      wfFollow(j);
       // 기록
       LG.innerHTML = ""; var lgs = ((s && s.logs) || []).slice().reverse();
       if (!lgs.length) LG.appendChild(E("p", "otnote", "아직 기록이 없습니다. 실행하면 에이전트가 하는 일이 한 줄씩 남습니다."));
