@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.9.2 (2026-12-21)"
+VER = "1.9.3 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -389,6 +389,9 @@ class Browser:
             p = self.front if (self.front and not self.front.is_closed()) else self.page
             if p:
                 self.cast()
+                if time.time() - SHOT["at"] > 2.5 and time.time() - SHOT.get("tried", 0) > 2.5:   # 크롬이 프레임을 안 보내면(창 숨김 · 화면 그대로) 사진으로 채움
+                    SHOT["tried"] = time.time()
+                    self.shot()
                 p.wait_for_timeout(ms)
                 return
         except Exception:
@@ -403,9 +406,11 @@ class Browser:
             return
         try:
             b = p.screenshot(type="jpeg", quality=86, timeout=3000)   # 2026-12-16 화질 올림 (60 → 86 · 1.5배 선명하게 켬)
-            with LOCK:
+            with FRAME_CV:   # 2026-12-21: 찍은 사진도 실시간 영상(MJPEG)으로 흘려보냄 — 전엔 번호를 안 올려 영상에 안 나가 '화면을 여는 중'만 보였음
                 SHOT["jpg"] = b
                 SHOT["at"] = time.time()
+                SHOT["n"] = SHOT.get("n", 0) + 1
+                FRAME_CV.notify_all()
         except Exception:
             pass
 
