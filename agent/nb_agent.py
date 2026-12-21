@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.8.0 (2026-12-18)"
+VER = "1.8.1 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -765,8 +765,30 @@ def erp_login(pg, req):
         if not pwb.count():
             msg("로그인 칸을 찾지 못했습니다. 크롬 창 앞으로를 눌러 직접 로그인합니다")
             return
-        idb = pg.locator("input[placeholder*='아이디']:visible, input[type=text]:visible").first
-        idb.fill(req["id"], timeout=5000)
+        idb = pg.locator("input[placeholder*='아이디']:visible").first
+        if not idb.count():
+            idb = pg.locator("input[type=text]:visible, input:not([type]):visible").first
+        uid = req["id"]
+        idb.fill(uid, timeout=5000)
+        try:
+            got = idb.input_value(timeout=2000)
+        except Exception:
+            got = uid
+        if got != uid:   # 칸이 fill을 받지 않으면 (입력 제한 · 화면 스크립트) 한 글자씩 다시 넣음
+            idb.click(timeout=3000)
+            idb.press("Control+A")
+            idb.press("Backspace")
+            idb.press_sequentially(uid, delay=40, timeout=8000)
+            try:
+                got = idb.input_value(timeout=2000)
+            except Exception:
+                got = uid
+        if got != uid:
+            hangul = any("\uac00" <= ch <= "\ud7a3" for ch in uid)
+            msg(("ERP 아이디 칸에 '%s'이(가) 들어가지 않았습니다. ERP 아이디는 한글 이름이 아니라 ERP에 로그인할 때 쓰는 영문 · 숫자 아이디입니다" % uid) if hangul
+                else "ERP 아이디 칸에 아이디가 들어가지 않았습니다. 크롬 창 앞으로를 눌러 직접 로그인합니다")
+            log("ERP 아이디 칸에 값이 들어가지 않았습니다 (넣은 값 %s · 칸 값 %s)." % (uid, got))
+            return
         pwb.fill(req["pw"], timeout=5000)
         with LOCK:
             STATE["lastDialog"] = ""
