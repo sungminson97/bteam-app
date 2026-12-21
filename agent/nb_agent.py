@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.9.8 (2026-12-21)"
+VER = "1.9.9 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -2003,14 +2003,14 @@ def dlg_rows(pg, title, need_query, keyword=""):
         ev(pg, JS_WIN_FIELD, {"title": title, "label": "검색어", "set": keyword, "enter": not need_query})
         if need_query:
             ev(pg, JS_WIN_BTN, {"title": title, "btn": "조회"})
-    last, same, end = -1, 0, time.time() + 15
+    last, same, end, t0 = -1, 0, time.time() + 15, time.time()
     while time.time() < end:
-        B.pump(350)
+        B.pump(300)
         g = ev(pg, JS_WIN_GRID, {"title": title})
         n = (g or {}).get("n", 0)
-        if n and n == last:
+        if n == last:
             same += 1
-            if same >= 2:
+            if (n and same >= 2) or (not n and time.time() - t0 > 8 and same >= 6):   # 줄이 멈추면 바로 · 0줄이면 8초까지만 (예전: 0줄이면 15초를 다 기다림)
                 return g
         else:
             same = 0
@@ -2024,8 +2024,19 @@ def _hf(hd, *names):
 
 def load_refs(pg, job):
     """예산단위(예산단위 · 사업계획 · 예산계정) · 프로젝트 목록 · 하루 동안 다시 씀"""
-    if CARD_REF["budgets"] and CARD_REF["projects"] and time.time() - CARD_REF["at"] < 8 * 3600:
+    who = STATE.get("erpId") or "-"
+    if not (CARD_REF["budgets"] and CARD_REF["projects"]) or CARD_REF.get("who") != who:   # 2026-12-21: 디스크에 저장해 둔 목록부터 (에이전트를 다시 켜도 다시 받지 않음 · 51초 → 0초)
+        try:
+            c = json.loads((BASE / "card_refs.json").read_text("utf-8")).get(who) or {}
+            if c.get("budgets") and c.get("projects"):
+                CARD_REF.update(c)
+                CARD_REF["who"] = who
+        except Exception:
+            pass
+    if CARD_REF["budgets"] and CARD_REF["projects"] and CARD_REF.get("who") == who and time.time() - CARD_REF["at"] < 24 * 3600:
+        log("예산단위 %d줄 · 프로젝트 %d줄은 저장해 둔 목록을 씁니다 (%s 받음)." % (len(CARD_REF["budgets"]), len(CARD_REF["projects"]), time.strftime("%m/%d %H:%M", time.localtime(CARD_REF["at"]))))
         return
+    t_ref = time.time()
     job.sub("예산단위 목록을 받는 중입니다")
     card_dialog_field(pg, "예산단위", "예산단위")
     g = dlg_rows(pg, "예산단위", True)
@@ -2056,7 +2067,16 @@ def load_refs(pg, job):
     ev(pg, JS_WIN_BTN, {"title": "프로젝트(WBS)", "btn": "닫기"})
     B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 5, every=0.3)
     log("프로젝트 목록 %d줄을 받았습니다." % len(ps))
-    CARD_REF.update({"at": time.time(), "budgets": bs, "projects": ps, "bh": hd, "ph": h2})
+    CARD_REF.update({"at": time.time(), "budgets": bs, "projects": ps, "bh": hd, "ph": h2, "who": who})
+    try:
+        f = BASE / "card_refs.json"
+        allc = json.loads(f.read_text("utf-8")) if f.exists() else {}
+        allc[who] = {k: CARD_REF[k] for k in ("at", "budgets", "projects", "bh", "ph")}
+        if bs and ps:
+            f.write_text(json.dumps(allc, ensure_ascii=False), "utf-8")
+    except Exception:
+        pass
+    log("예산단위 · 프로젝트 목록을 받는 데 %.1f초 걸렸습니다 (다음부터는 하루 동안 저장해 둔 목록을 씁니다)." % (time.time() - t_ref))
 
 
 def pick_budget(pg, bu):
