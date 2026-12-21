@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "1.8.8 (2026-12-21)"
+VER = "1.8.9 (2026-12-21)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1578,16 +1578,25 @@ JS_SW_OPEN = r"""() => {
   const pick = cand.find(e => e.tagName === 'IMG') || cand[0]; if (!pick) return '';
   const c = pick.closest('a, button, [onclick], [role=button], li, div') || pick; c.click();
   return (pick.tagName + '.' + (pick.className || '') + '#' + (pick.id || '')).slice(0, 80); }"""
-JS_SW_PICK = r"""(name) => {
-  const vis = e => !!e.getClientRects().length;
-  for (const s of document.querySelectorAll('select')) { if (!vis(s)) continue;
-    const o = [...s.options].find(x => (x.text || '').replace(/\s/g, '').includes(name.replace(/\s/g, '')));
-    if (o) { s.value = o.value; s.dispatchEvent(new Event('change', {bubbles: true})); return 'select'; } }
-  const leaf = [...document.querySelectorAll('li, a, span, label, td, div, p, button')].filter(e => vis(e) && (e.innerText || '').replace(/\s/g, '') === name.replace(/\s/g, ''));
-  leaf.sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length);
-  const e = leaf[0]; if (!e) return '';
-  const row = e.closest('li, tr, label') || e; const rd = row.querySelector('input[type=radio], input[type=checkbox]');
-  if (rd) { rd.click(); } e.click(); return 'list:' + e.tagName; }"""
+# 2026-12-21 실제 옴니솔 확인: 프로필 창 안 소속은 숨은 <select>(옵션 '전사공통(회계)' value 9000) + 보이는 드롭다운 → 드롭다운을 눌러 목록에서 고르고 '변경적용'
+JS_SW_DD = r"""(name) => {
+  const sel = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => (o.text || '').trim() === name));
+  if (!sel) return null;
+  const cur = (sel.options[sel.selectedIndex] || {}).text || '';
+  let w = sel.closest('[role=listbox]') || sel.parentElement; let r = w.getBoundingClientRect();
+  for (let k = 0; k < 4 && (r.width < 5 || r.height < 5); k++) { w = w.parentElement; r = w.getBoundingClientRect(); }
+  return { cur: cur.trim(), x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+}"""
+JS_SW_OPT = r"""(name) => {
+  const c = [...document.querySelectorAll('li, span, div, a')].filter(e => !e.closest('select') && e.getClientRects().length && (e.innerText || '').trim() === name);
+  c.sort((a, b) => a.querySelectorAll('*').length - b.querySelectorAll('*').length);
+  for (const e of c) { const r = e.getBoundingClientRect(); if (r.width > 5 && r.height > 5) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+  return null;
+}"""
+JS_SW_SELVAL = r"""(name) => { const sel = [...document.querySelectorAll('select')].find(x => [...x.options].some(o => (o.text || '').trim() === name)); return sel ? ((sel.options[sel.selectedIndex] || {}).text || '').trim() : ''; }"""
+JS_SW_APPLY_AT = r"""() => { const b = [...document.querySelectorAll('button, a, input[type=button]')].find(x => x.getClientRects().length && /^변경\s*적용$/.test((x.innerText || x.value || '').trim()));
+  if (!b) return null; const r = b.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }"""
+JS_SW_PICK = JS_SW_DD
 JS_SW_APPLY = r"""() => { const b = [...document.querySelectorAll('button, a, input[type=button], span')].filter(x => x.getClientRects().length && /^(변경\s*적용|적용)$/.test((x.innerText || x.value || '').trim()));
   if (!b.length) return ''; (b[0].closest('button, a') || b[0]).click(); return (b[0].innerText || b[0].value || '').trim(); }"""
 JS_SW_SNAP = r"""() => [...document.querySelectorAll('body *')].filter(e => !e.children.length && e.getClientRects().length && (e.getBoundingClientRect().left > innerWidth * 0.45))
@@ -1655,10 +1664,33 @@ def erp_switch_group(pg, name, back_url):
         st["open"] = ev_frames(pg, JS_SW_OPEN)
         B.pump(1500)
         st["panel"] = ev_frames(pg, JS_SW_SNAP, collect=True)
-        st["pick"] = ev_frames(pg, JS_SW_PICK, name)
-        B.pump(800)
-        st["apply"] = ev_frames(pg, JS_SW_APPLY) if st["pick"] else ""
-        B.pump(3500)
+        dd = ev(pg, JS_SW_DD, name)
+        st["dd"] = dd
+        if dd and dd["cur"] == name:
+            st["pick"] = "이미 " + name
+        elif dd and dd.get("w", 0) > 5:
+            pg.mouse.click(dd["x"], dd["y"])   # 드롭다운 열기 (화면 위젯이라 실제 마우스로 누름)
+            B.pump(500)
+            op = ev(pg, JS_SW_OPT, name)
+            if op:
+                pg.mouse.click(op["x"], op["y"])
+                B.pump(400)
+            st["pick"] = ev(pg, JS_SW_SELVAL, name) == name and "목록"
+        if st.get("pick") and not str(st["pick"]).startswith("이미"):
+            ap = ev(pg, JS_SW_APPLY_AT)
+            if ap:
+                pg.mouse.click(ap["x"], ap["y"])
+                st["apply"] = "변경적용"
+            B.pump(1500)
+            for _ in range(30):   # 변경적용 → ERP가 다시 그림 (LOADING) · 끝날 때까지
+                try:
+                    if pg.evaluate("() => document.readyState === 'complete' && !/LOADING/.test((document.body.innerText || '').slice(0, 400))"):
+                        break
+                except Exception:
+                    pass
+                B.pump(500)
+        elif st.get("pick"):
+            st["apply"] = "그대로"
         sw_dismiss(pg)
         st["after"] = ev_frames(pg, JS_SW_GROUPNOW)
     except Exception as e:
