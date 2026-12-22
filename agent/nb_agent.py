@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.1.0 (2026-12-22)"
+VER = "2.1.1 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -2393,6 +2393,55 @@ def pick_project(pg, pj):
     log("    법인카드 창 프로젝트 칸: %s" % (v or "(비어 있음)"))
 
 
+def pick_cc(pg, code):
+    """비용센터 (2026-12-22 팀장님 화면: 저장 때 '상세그리드에 비용센터 코드값을 확인해 주세요' · 제조1-B팀 = 2505 제조B팀)
+    법인카드 창 '비용센터' 칸에 코드를 치고 Enter → 이름이 채워지면 끝 · 아니면 비용센터 도움창에서 코드로 골라 적용"""
+    f0 = ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "비용센터"})
+    if not f0 or f0.get("miss"):
+        log("    법인카드 창에 비용센터 칸이 없습니다.")
+        return ""
+    try:
+        pg.mouse.click(f0["cx"], f0["cy"])
+        pg.keyboard.press("Control+A")
+        pg.keyboard.type(code, delay=30)
+        pg.keyboard.press("Enter")
+        end = time.time() + 4
+        while time.time() < end:
+            B.pump(300)
+            if win_open(pg, "비용센터", True):
+                break
+            v = (ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "비용센터"}) or {}).get("val") or ""
+            if v and v != code and re.search(r"[가-힣]", v):
+                log("    비용센터 %s를 번호로 바로 넣었습니다 (칸: %s)." % (code, v))
+                return v
+    except Exception as e:
+        log("    비용센터 바로 넣기 실패 (%s)." % str(e)[:60])
+    if not win_open(pg, "비용센터", True):
+        card_dialog_field(pg, "비용센터", "비용센터", exact=True)
+    T = real_title(pg, "비용센터", True) or "비용센터"
+    g = dlg_rows(pg, T, True, code, exact=True)
+    hd = g.get("heads") or {}
+    f1 = _hf(hd, "비용센터코드", "코드") or "CC_CD"
+    r = ev(pg, JS_GL_PICK, {"title": T, "exact": True, "code": [f1, code], "names": [code]})
+    if not r.get("ok"):
+        DIAG["card"]["ccfail"] = {"code": code, "r": r, "heads": hd, "sample": (g.get("rows") or [])[:3]}
+        raise RuntimeError("비용센터 '%s'를 고르지 못했습니다 (%s)." % (code, r.get("err")))
+    B.wait(lambda: not win_open(pg, "비용센터", True), 6, every=0.3)
+    v = (ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "비용센터"}) or {}).get("val") or ""
+    log("    비용센터 %s를 골랐습니다 (칸: %s)." % (code, v or "-"))
+    return v
+
+
+def cc_code(bu):
+    """예산단위 코드(D2505) → 비용센터 코드(2505) · 회계팀: 제조1-B팀 = 2505 제조B팀"""
+    m = (bu or {}).get("m") or {}
+    for k in ("BG_CD", "DEPT_CD"):
+        c = str(m.get(k) or "").strip()
+        if re.fullmatch(r"[A-Za-z]?\d{3,6}", c):
+            return re.sub(r"^[A-Za-z]", "", c)
+    return ""
+
+
 def card_fill(pg, rows, sel, job, label):
     """sel: 제출 값(i → 값) · rows: 지금 승인내역 · 같은 값끼리 묶어 체크 → 예산단위 · 프로젝트 · 적요 → 일괄적용"""
     groups = {}
@@ -2415,6 +2464,11 @@ def card_fill(pg, rows, sel, job, label):
         if v.get("pj"):
             pick_project(pg, v["pj"])
             log("    프로젝트: %s %s" % (v["pj"].get("no"), v["pj"].get("nm") or ""))
+        cc = v.get("cc") or cc_code(v.get("bu"))
+        if cc:
+            pick_cc(pg, cc)
+        else:
+            log("    예산단위에서 비용센터 코드를 찾지 못했습니다 (예산단위 값: %s)." % json.dumps((v.get("bu") or {}).get("m") or {}, ensure_ascii=False)[:120])
         if v.get("note") is not None:
             ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "적요", "set": v.get("note") or ""})
         ev(pg, JS_CC_CHECK, gr["idx"])   # 도움창을 다녀오면 체크가 풀리는 경우 다시 체크
@@ -2732,7 +2786,8 @@ def run_card(p):
         bn = (v.get("bu") or {}).get("n") or ["", "", ""]
         pj = v.get("pj") or {}
         pjt = ("%s\u00a0%s" % (pj.get("no", ""), pj.get("nm", ""))).strip() or "프로젝트 없음"
-        t = "%s %s원%s\n→ %s · %s · %s" % (r["mer"][:14], format(int(r["amt"]), ","), " (불공)" if v.get("vat") == "불공" else "", bn[2] or bn[0], pjt, v.get("note") or "적요 없음")
+        ccx = cc_code(v.get("bu"))
+        t = "%s %s원%s\n→ %s · %s · %s%s" % (r["mer"][:14], format(int(r["amt"]), ","), " (불공)" if v.get("vat") == "불공" else "", bn[2] or bn[0], pjt, v.get("note") or "적요 없음", (" · 비용센터\u00a0%s" % ccx) if ccx else "")
         lines.append(t)
         log("    입력: " + t.replace("\n", " ").replace("\u00a0", " "))
     job.note("collect_rows", "\n".join(lines[:6]) + ("\n외 %d건" % (len(lines) - 6) if len(lines) > 6 else ""))
@@ -2811,7 +2866,7 @@ def run_card(p):
     pressed = False
     while time.time() < end:
         B.pump(500)
-        y = ev(pg, JS_GL_YES, "저장|회계일|계속|하시겠습니까|진행")
+        y = ev(pg, JS_GL_YES, "저장|회계일|계속|하시겠습니까|진행|예산현황")   # 2026-12-22: 예산현황(잔여예산) 창은 확인 · 금액은 기록에 남김
         if y:
             msgs.append(str(y))
         nw = [x for x in (ev(pg, JS_GL_SAVED, {"memo": memo, "acc": acc}) or []) if x not in before]
@@ -2819,7 +2874,7 @@ def run_card(p):
             saved = nw[0]
             break
         al = ev(pg, JS_GL_ALERTS, [])
-        bad = [t for t in al if re.search(r"필수|입력하|없습니다|오류|실패|초과|확인하", t) and not re.search(r"하시겠습니까", t)]
+        bad = [t for t in al if re.search(r"필수|입력하|없습니다|오류|실패|초과|확인하|확인해|코드값", t) and not re.search(r"하시겠습니까|예산현황", t)]
         if bad:
             raise RuntimeError("저장하지 못했습니다. ERP 안내: %s · 결의서는 화면에 그대로 있습니다." % bad[0])
         if not pressed and time.time() > end - 34:   # 저장 버튼이 안 먹었으면 F7
