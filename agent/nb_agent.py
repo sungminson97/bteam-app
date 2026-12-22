@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.0.6 (2026-12-22)"
+VER = "2.0.7 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -400,9 +400,12 @@ class Browser:
         t0 = time.time()
         self.ensure()
         self.cast()
-        try:   # 2026-12-22: ERP 첫 화면까지 미리 열어 둠 (실행 때 로그인 단계 20초+ 줄임)
-            if (self.page.url or "about:blank").startswith(("about:", "chrome:", "opera:")):
-                self.page.goto(ERP_HOME, wait_until="domcontentloaded", timeout=30000)
+        try:   # 2026-12-22: 결의서입력 화면까지 미리 열어 둠 (실행 때 로그인 단계 20초+ → 바로) · 실행 때 이 화면을 그대로 씀
+            u0 = self.page.url or "about:blank"
+            if u0.startswith(("about:", "chrome:", "opera:")) or "GLDDOC00300" not in u0:
+                if JOBS.empty():
+                    self.page.goto(ERP_CARD, wait_until="domcontentloaded", timeout=30000)
+                    WARM["fresh"] = time.time()
         except Exception:
             pass
         if time.time() - t0 > 0.5:
@@ -2279,8 +2282,10 @@ def load_refs(pg, job):
     job.sub("프로젝트 목록을 받는 중입니다")
     # 2026-12-21 실제 ERP(팀장님 화면): 법인카드 '프로젝트' 돋보기 → '프로젝트(WBS)' 창 → 그 창 '프로젝트' 칸 돋보기 → '프로젝트' 창에 프로젝트코드 · 프로젝트명 (500 제조원가 · 1500 HH-SG55-125 …)
     #  → 고른 프로젝트의 WBS(500이면 500 제조원가 하나)가 WBS 창에 뜸. 그래서 목록은 '프로젝트' 창에서 받음
+    # 2026-12-22: 프로젝트 목록은 창을 열어 받지 않음 (창을 여닫느라 30~40초 버벅이던 것) · 배운 주소로 받은 목록 + 기본 500(제조원가)
+    #  회계팀 매뉴얼: 프로젝트 구분이 불명확하면 본부별 코드 → 제조본부 = 500(제조원가) · 다른 번호는 건별 입력에서 번호로 넣으면 ERP에서 찾아 넣음
     ps, h2 = [], {}
-    for nm0 in ("project", "wbs"):   # 2026-12-22: 배운 주소가 있으면 창을 열지 않고 바로 받음
+    for nm0 in ("project", "wbs"):
         fr = api_get(pg, nm0)
         if fr:
             h2 = APIS[nm0].get("heads") or {}
@@ -2288,31 +2293,8 @@ def load_refs(pg, job):
             if ps:
                 log("프로젝트 목록을 창 없이 바로 받았습니다 (%d줄)." % len(ps))
                 break
-    if not ps:
-        card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
-        W = real_title(pg, "프로젝트(WBS)") or "프로젝트(WBS)"   # 2026-12-22: 실제 창 제목이 '프로젝트(WBS)'와 딱 같지 않아 창을 못 찾던 것 → 떠 있는 창의 실제 제목을 씀
-        if W != "프로젝트(WBS)":
-            log("WBS 창 실제 제목: %s" % W)
-        try:
-            card_dialog_field(pg, "프로젝트", "프로젝트", win=W, exact=True)
-            P = real_title(pg, "프로젝트", True) or "프로젝트"
-            t_p = time.time() - 3
-            g2 = dlg_rows(pg, P, False, exact=True)
-            if not g2.get("n"):
-                g2 = dlg_rows(pg, P, True, exact=True)
-            h2 = g2.get("heads") or {}
-            DIAG["card"]["pgrid"] = {"t": P, "n": g2.get("n"), "heads": h2, "sample": (g2.get("rows") or [])[:3]}
-            ps = _proj_rows(g2.get("rows") or [], h2)
-            if ps:
-                api_learn("project", t_p, g2)
-            ev(pg, JS_WIN_BTN, {"title": P, "btn": "닫기", "exact": True})
-            B.wait(lambda: not win_open(pg, "프로젝트", True), 5, every=0.3)
-        except FieldMissing:
-            log("WBS 창의 '프로젝트' 칸 대신 WBS 목록에서 프로젝트를 읽습니다.")
-        if not ps:   # WBS 창 목록(프로젝트번호 · 프로젝트명)에서 겹치지 않게 모음 · 500(제조원가)이 없으면 검색어로 한 번 더
-            ps, h2 = wbs_projects(pg, W)
-        ev(pg, JS_WIN_BTN, {"title": W, "btn": "닫기", "exact": True})
-        B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 5, every=0.3)
+    if not any(x["no"] == "500" for x in ps):
+        ps.insert(0, {"no": "500", "nm": "제조원가", "wbs": "500", "wn": "제조원가", "m": {}})
     ps.sort(key=lambda x: (0 if x["no"] == "500" else 1, len(x["no"]), x["no"]))
     log("프로젝트 목록 %d줄을 받았습니다 (예: %s)." % (len(ps), ", ".join("%s %s" % (x["no"], x["nm"]) for x in ps[:3]) or "-"))
     CARD_REF.update({"at": time.time(), "budgets": bs, "projects": ps, "bh": hd, "ph": h2, "who": who})
@@ -2363,6 +2345,13 @@ def pick_project(pg, pj):
     hd = (g or {}).get("heads") or {}
     f1 = _hf(hd, "프로젝트번호", "프로젝트코드", "프로젝트") or "PJT_NO"
     r = ev(pg, JS_GL_PICK, {"title": W, "exact": True, "code": [f1, no], "names": [no], "first": via})
+    if not r.get("ok") and not via:   # 검색어로 안 나오면 검색어를 비우고 조회 → 번호가 같은 줄 (2026-12-22)
+        g = dlg_rows(pg, W, True, "", exact=True)
+        r = ev(pg, JS_GL_PICK, {"title": W, "exact": True, "code": [f1, no], "names": [no]})
+    if r.get("ok"):
+        log("    프로젝트 %s %s를 골랐습니다 (%s줄 중)." % (no, pj.get("nm") or "", r.get("n")))
+    else:
+        DIAG["card"]["pjfail"] = {"no": no, "r": r, "heads": hd, "sample": ((g or {}).get("rows") or [])[:3], "wins": [w["t"] for w in ev(pg, JS_GL_WINS)]}
     if not r.get("ok"):
         raise RuntimeError("프로젝트 '%s'의 WBS를 고르지 못했습니다 (%s · %s줄)." % (no, r.get("err"), r.get("n")))
     B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 6, every=0.3)
@@ -2529,7 +2518,11 @@ def run_card(p):
     pg = B.page
     with LOCK:
         STATE["lastDialog"] = ""
-    B.go(pg, ERP_CARD)
+    if WARM.get("fresh") and time.time() - WARM["fresh"] < 3 * 3600 and "GLDDOC00300" in (pg.url or "") and ev(pg, JS_GL_STATE).get("ready"):
+        log("미리 열어 둔 결의서입력 화면을 그대로 씁니다.")   # 2026-12-22: 화면을 다시 그리지 않음 (10~20초 줄임)
+    else:
+        B.go(pg, ERP_CARD)
+    WARM["fresh"] = 0
 
     def gl_state():
         s = ev(pg, JS_GL_STATE)
@@ -2662,6 +2655,7 @@ def run_card(p):
     job.step(12, "제조1-B 화면에서 행마다 예산단위 · 프로젝트 · 적요를 고르고 '입력 완료'를 누릅니다")
     with LOCK:
         job.d["need"] = {"type": "cardgrid", "ref": CARD_REF["at"], "rows": live[:400], "acc": acc, "since": time.time()}
+    save_run("card")   # 2026-12-22: 입력 차례까지의 기록을 먼저 남김 (앱이 서버 실행 기록에 '진행 중'으로 올림)
     SHOT["want"] = time.time()
     end = time.time() + 1800
     sub = None
@@ -2974,6 +2968,19 @@ def ap_loop():
 
 
 RUNNERS = {"leave": run_leave, "login": run_login, "overtime": run_overtime, "card": run_card}
+
+
+def put_first(item):
+    """사람이 누른 실행은 맨 앞으로 (결재 목록 받기 · 미리 켜기보다 먼저 · 2026-12-22 실행 뒤 10초 늦게 시작하던 것)"""
+    rest = []
+    try:
+        while True:
+            rest.append(JOBS.get_nowait())
+    except queue.Empty:
+        pass
+    JOBS.put(item)
+    for x in rest:
+        JOBS.put(x)
 
 
 def worker():
@@ -3311,7 +3318,8 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/card":
             if STATE["busy"]:
                 return self._send(200, {"ok": False, "error": "다른 작업이 진행 중입니다"})
-            JOBS.put(("card", body))
+            put_first(("card", body))
+            log("법인카드 실행 요청을 받았습니다 (지금 에이전트: %s)." % HEART.get("where", "-"))
             return self._send(200, {"ok": True})
         if u.path == "/overtime":
             if STATE["busy"]:

@@ -3501,6 +3501,10 @@
         agFetch("/run_last").then(function (x) { if (x && x.rec && (!x.rec.id || x.rec.id === j.id)) return call("agentRun", [x.rec]); }).catch(function () {});
       }, 2500);
     }
+    if (j.state === "running" && j.need && !r.upMid) {   // 2026-12-22: 건별 입력 차례가 되면 그때까지의 기록도 한 번 올림 (끝나기 전에도 느린 곳 · 프로젝트 목록 확인)
+      r.upMid = 1; agSave();
+      setTimeout(function () { agFetch("/run_last").then(function (x) { if (x && x.rec && x.rec.id === j.id) return call("agentRun", [x.rec]); }).catch(function () {}); }, 1500);
+    }
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
@@ -4019,7 +4023,7 @@
       if (h >= 17 || h < 6) return ["야근 식대", ["복리후생비-야근", "복리후생비-식대", "복리후생비"], "직원 야근식대(법인카드)-제품", 0];
       return ["외근 식대", ["복리후생비-외근", "복리후생비-식대", "복리후생비"], "외근식대(법인카드)-제품", 0];
     }
-    function cdVat(r, bu, cat) { if (cdBudgetVat(bu) || (cat && cat[3])) return "불공"; return r.vtp === "과세" ? "과세" : "불공"; }
+    function cdVat(r, bu, cat) { if (cdBudgetVat(bu) || (cat && cat[3])) return "불공"; return (r.vtp === "과세" || r.vtp === "1" || (+r.vat || 0) > 0) ? "과세" : "불공"; }   // 2026-12-22: ERP 부가세구분이 글자(과세)가 아니라 코드(1)로 와서 배민 식대까지 모두 불공으로 뜨던 것 → 세액이 있으면 과세
     function cdPrefill(rows) {   // 학습(이 PC에서 같은 가맹점에 확정한 값) → 없으면 회계팀 기준 추천
       var L = cdLearnLoad(), pj500 = cdFindProject("500");
       return rows.map(function (r) {
