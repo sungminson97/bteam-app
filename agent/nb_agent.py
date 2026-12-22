@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.1.2 (2026-12-22)"
+VER = "2.1.3 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1831,6 +1831,20 @@ JS_GL_EVDN_POS = r"""(n) => {
   const b = gd._grid.getCellBounds(r, 'EVDN_TP_NM', true);
   return b ? { x: b.x + b.width - 6, y: b.y + b.height / 2, tx: b.x + b.width / 2, r, L } : null;
 }"""
+JS_GL_RMK = r"""(a) => {   // 결의서 상세 그리드 '적요' 칸이 비었으면 채움 (2026-12-22)
+  const gd = $('#gridDetail').data('dewsControl'); if (!gd) return { err: 'nogrid' };
+  let f = null; const walk = cs => (cs || []).forEach(c => { if (c.columns) walk(c.columns); const h = c.header ? (typeof c.header === 'string' ? c.header : c.header.text) : ''; if (!f && String(h).replace(/\s/g, '') === '적요') f = c.fieldName || c.name; });
+  try { const gv = gd._grid._gv || gd._grid; walk(gv.getColumns ? gv.getColumns() : []); } catch (e) {}
+  if (!f) { try { (gd.columns || gd.options.columns || []).forEach(c => { if (!f && String(c.title || '').replace(/\s/g, '') === '적요') f = c.field; }); } catch (e) {} }
+  if (!f) return { err: 'nofield' };
+  const rows = gd.dataItems(), out = [];
+  rows.forEach((r, i) => { const want = (a.notes || {})[String(i)] || a.note || ''; if (!String(r[f] || '').trim() && want) {
+      let ok = false; try { gd.setCellValue(i, f, want); ok = true; } catch (e) {}
+      if (!ok) { try { gd._grid._dp.setValue(i, f, want); ok = true; } catch (e) {} }
+      if (!ok) { try { r[f] = want; gd.updateRow && gd.updateRow(i, r); ok = true; } catch (e) {} }
+      out.push([i, ok]); } });
+  return { f, filled: out, vals: gd.dataItems().map(r => r[f] || '') };
+}"""
 JS_GL_DET = r"""() => { const gd = $('#gridDetail').data('dewsControl'); return gd.dataItems().map(x => ({ ev: x.EVDN_TP_NM || '', cd: x.EVDN_TP_CD || '', amt: +x.TOTAL_AMT || +x.SUPPLY_AMT || 0, card: x.CARD_APRVL_DT || '' })); }"""
 # 떠 있는 창(k-window) 목록: 제목 · 그리드 · 버튼
 JS_GL_WINS = r"""() => [...document.querySelectorAll('.k-window')].filter(w => w.getClientRects().length).map(w => ({
@@ -2470,8 +2484,20 @@ def card_fill(pg, rows, sel, job, label):
             pick_cc(pg, cc)
         else:
             log("    예산단위에서 비용센터 코드를 찾지 못했습니다 (예산단위 값: %s)." % json.dumps((v.get("bu") or {}).get("m") or {}, ensure_ascii=False)[:120])
-        if v.get("note") is not None:
-            ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "적요", "set": v.get("note") or ""})
+        if v.get("note") is not None:   # 2026-12-22: 글자를 스크립트로 넣으면 ERP가 값으로 안 받아 결의서 상세 적요가 비어 저장이 안 되던 것 → 실제로 눌러 침
+            note = v.get("note") or ""
+            fz = ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "적요"})
+            if fz and not fz.get("miss"):
+                pg.mouse.click(fz["cx"], fz["cy"])
+                pg.keyboard.press("Control+A")
+                pg.keyboard.press("Backspace")
+                pg.keyboard.insert_text(note)
+                pg.keyboard.press("Tab")
+                B.pump(200)
+                got = (ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "적요"}) or {}).get("val") or ""
+                log("    적요: %s%s" % (got or "(비어 있음)", "" if got == note else " (넣은 값: %s)" % note))
+            else:
+                log("    법인카드 창에 적요 칸이 없습니다.")
         ev(pg, JS_CC_CHECK, gr["idx"])   # 도움창을 다녀오면 체크가 풀리는 경우 다시 체크
         if not ev(pg, JS_WIN_BTN, {"title": "법인카드", "btn": "일괄적용"}):
             raise RuntimeError("법인카드 창의 일괄적용 버튼을 찾지 못했습니다.")
@@ -2853,6 +2879,16 @@ def run_card(p):
 
     # 18) 저장(F7) · 회계일 경고는 '예' · 결의번호 확인
     job.step(17)
+    try:   # 2026-12-22: 상세 적요가 비어 있으면 채움 (비면 ERP가 저장을 안 함)
+        ordered = [want[k] for k in sorted(tax, key=lambda k: keymap[k]["i"])] + [want[k] for k in sorted(non, key=lambda k: keymap[k]["i"])]
+        notes_by_row = {str(i): (x.get("note") or "") for i, x in enumerate(ordered)}
+        rm = ev(pg, JS_GL_RMK, {"notes": notes_by_row, "note": (ordered[0].get("note") if ordered else "")})
+        if rm and rm.get("filled"):
+            log("    결의서 상세 적요를 채웠습니다: %s" % " · ".join(rm.get("vals") or []))
+        elif rm and rm.get("err"):
+            log("    결의서 상세 적요 확인 못 함 (%s)." % rm.get("err"))
+    except Exception as e:
+        log("    결의서 상세 적요 채우기 실패 (%s)." % str(e)[:80])
     det = ev(pg, JS_GL_DET) or []
     R["det"] = len(det)
     before = set(ev(pg, JS_GL_SAVED, {"any": True}) or [])
@@ -2865,12 +2901,15 @@ def run_card(p):
         pass
     saved, msgs, end, seen_al = "", [], time.time() + 40, []
     pressed = False
+    resave = 0.0
     while time.time() < end:
         B.pump(500)
         y = ev(pg, JS_GL_YES, "저장|회계일|계속|하시겠습니까|진행|예산현황")   # 2026-12-22: 예산현황(잔여예산) 창은 확인 · 금액은 기록에 남김
         if y:
             msgs.append(str(y))
             log("    저장 중 ERP 창: %s → 확인/예" % str(y)[:120])
+            if "예산현황" in str(y) and not resave:
+                resave = time.time() + 5   # 예산현황 확인 뒤에도 저장이 안 되면 한 번 더 저장
         for t in ev(pg, JS_GL_ALERTS, []) or []:
             if t not in seen_al:
                 seen_al.append(t)
@@ -2883,6 +2922,13 @@ def run_card(p):
         bad = [t for t in al if re.search(r"필수|입력하|없습니다|오류|실패|초과|확인하|확인해|코드값", t) and not re.search(r"하시겠습니까|예산현황", t)]
         if bad:
             raise RuntimeError("저장하지 못했습니다. ERP 안내: %s · 결의서는 화면에 그대로 있습니다." % bad[0])
+        if resave > 0 and time.time() > resave:
+            resave = -1
+            log("    예산현황 확인 뒤 저장을 한 번 더 누릅니다.")
+            try:
+                ev(pg, r"() => { (dews.ui.mainbuttons.save || {}).click ? dews.ui.mainbuttons.save.click() : null; }")
+            except Exception:
+                pass
         if not pressed and time.time() > end - 34:   # 저장 버튼이 안 먹었으면 F7
             pressed = True
             try:
