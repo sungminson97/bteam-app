@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.1.1 (2026-12-22)"
+VER = "2.1.2 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1823,7 +1823,8 @@ JS_GL_HDR = r"""(a) => {
 }"""
 # 상세 n번째 행 '증빙' 칸 위치 (돋보기 누를 자리) · n이 없으면 마지막 행
 JS_GL_SAVED = r"""(a) => { const g = $('#grid').data('dewsControl'); const D = d => d instanceof Date ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : String(d || '').slice(0, 10);
-  return g.dataItems().filter(x => x.ABDOCU_NO && (x.CNSUL_DC || '') === a.memo && (!a.acc || D(x.ACTG_DT) === a.acc)).map(x => x.ABDOCU_NO); }"""
+  return g.dataItems().filter(x => x.ABDOCU_NO && (a.any || ((x.CNSUL_DC || '').trim() === String(a.memo || '').trim() && (!a.acc || D(x.ACTG_DT) === a.acc)))).map(x => x.ABDOCU_NO); }"""
+JS_GL_HROWS = r"""() => { try { return $('#grid').data('dewsControl').dataItems().slice(0, 5).map(x => ({ no: x.ABDOCU_NO || '', st: x.DOCU_ST_NM || x.ABDOCU_ST_NM || x.ST_NM || '', memo: x.CNSUL_DC || '', amt: x.AMT || x.TOT_AMT || '', state: x.__state || x._state || '' })); } catch (e) { return String(e); } }"""
 JS_GL_EVDN_POS = r"""(n) => {
   const gd = $('#gridDetail').data('dewsControl'); const L = gd.dataItems().length; const r = n == null || n < 0 ? L - 1 : n; if (r < 0) return null;
   gd.setFocus(); gd.select(r, 'EVDN_TP_NM');
@@ -2854,7 +2855,7 @@ def run_card(p):
     job.step(17)
     det = ev(pg, JS_GL_DET) or []
     R["det"] = len(det)
-    before = set(ev(pg, JS_GL_SAVED, {"memo": memo, "acc": acc}) or [])
+    before = set(ev(pg, JS_GL_SAVED, {"any": True}) or [])
     try:
         ev(pg, r"() => { const g = $('#grid').data('dewsControl'); g.setFocus && g.setFocus(); (dews.ui.mainbuttons.save || {}).click ? dews.ui.mainbuttons.save.click() : null; }")
     except Exception:
@@ -2862,14 +2863,19 @@ def run_card(p):
     B.pump(600)
     if not ev(pg, JS_GL_YES, "저장|하시겠습니까"):
         pass
-    saved, msgs, end = "", [], time.time() + 40
+    saved, msgs, end, seen_al = "", [], time.time() + 40, []
     pressed = False
     while time.time() < end:
         B.pump(500)
         y = ev(pg, JS_GL_YES, "저장|회계일|계속|하시겠습니까|진행|예산현황")   # 2026-12-22: 예산현황(잔여예산) 창은 확인 · 금액은 기록에 남김
         if y:
             msgs.append(str(y))
-        nw = [x for x in (ev(pg, JS_GL_SAVED, {"memo": memo, "acc": acc}) or []) if x not in before]
+            log("    저장 중 ERP 창: %s → 확인/예" % str(y)[:120])
+        for t in ev(pg, JS_GL_ALERTS, []) or []:
+            if t not in seen_al:
+                seen_al.append(t)
+                log("    저장 중 ERP 안내: %s" % t[:120])
+        nw = [x for x in (ev(pg, JS_GL_SAVED, {"any": True}) or []) if x not in before]   # 2026-12-22: 결의내역 글자가 조금 달라도 새 결의번호면 저장된 것
         if nw:
             saved = nw[0]
             break
@@ -2884,6 +2890,8 @@ def run_card(p):
             except Exception:
                 pass
     if not saved:
+        DIAG["card"]["save"] = {"msgs": msgs, "alerts": seen_al, "rows": ev(pg, JS_GL_HROWS), "wins": [w["t"] for w in ev(pg, JS_GL_WINS)]}
+        log("    저장 뒤 결의서 줄: %s" % json.dumps(DIAG["card"]["save"]["rows"], ensure_ascii=False)[:300])
         raise RuntimeError("저장 확인(결의번호)이 오지 않았습니다. 아래 화면에서 결의서를 확인합니다.")
     R["no"] = saved
     R["warn"] = msgs[:4]
