@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.1.5 (2026-12-22)"
+VER = "2.1.6 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1833,8 +1833,9 @@ JS_GL_APPR = r"""(a) => {
   try { out.keys = Object.keys(dews.ui.mainbuttons || {}); } catch (e) {}
   const els = [...document.querySelectorAll('button, a, [role="button"], .dews-mainbutton, [class*="mainbutton"] *')].filter(e => e.getClientRects().length && !e.closest('.k-window'));
   for (const e of els) { const t = T(e); if (/결재\s*상신|전자\s*결재|결재\s*요청|상신/.test(t) && !/목록|조회|취소|회수/.test(t)) out.cands.push({ t: t.slice(0, 40), cls: String(e.className || '').slice(0, 60), id: e.id || '' }); }
-  if (a.click) {
-    const b = els.find(e => { const t = T(e); return /결재\s*상신|전자\s*결재|결재\s*요청|상신/.test(t) && !/목록|조회|취소|회수/.test(t); });
+  if (a.click) {   // 2026-12-22 실제 ERP: 위쪽 버튼 dews.ui.mainbuttons.approval = 결재상신 (위 메뉴 '전자결재' 바로가기를 누르던 것 고침)
+    try { const b = dews.ui.mainbuttons.approval; if (b && b.click) { b.click(); out.clicked = 'approval'; return out; } } catch (e) { out.err = String(e); }
+    const b = els.find(e => { const t = T(e); return /결재\s*상신/.test(t) && !e.closest('[class*="module-link"], .gw, header, nav'); });
     if (b) { b.click(); out.clicked = T(b).slice(0, 40); }
   }
   return out;
