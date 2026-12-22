@@ -3914,7 +3914,7 @@
     var cres = E("section", "ots cdres"); CF.appendChild(cres);
     var c3 = E("section", "ots"); c3.appendChild(E("h4", null, "입력 기준 (회계팀)"));
     var ct = E("table", "cdt"), cth = E("tr"); ["용도", "표준적요 (제조본부 · 제품)"].forEach(function (h) { cth.appendChild(E("th", null, h)); }); ct.appendChild(cth);
-    var CD_NOTES = [["야근 식대 (석식)", "직원식대(석식)"], ["휴일 식대", "직원 휴일식대(법인카드)-제품"], ["외근 식대", "외근식대(법인카드)-제품"], ["회식", "직원 회식비(법인카드)-제품"], ["대리운전", "대리운전비(법인카드)-제품"],
+    var CD_NOTES = [["야근 식대 (석식)", "직원식대(석식)"], ["휴일 식대", "직원식대(휴일)"], ["외근 식대", "외근식대(법인카드)-제품"], ["회식", "직원 회식비(법인카드)-제품"], ["대리운전", "대리운전비(법인카드)-제품"],
       ["국내출장 식대", "국내출장 식대-제품"], ["국내출장 주차", "국내출장 주차료-제품"], ["국내출장 교통", "국내출장 교통비-제품"], ["국내출장 숙박", "국내출장 숙박비-제품"], ["통행료", "통행료(법인카드)-제품"], ["해외출장", "해외출장 경비(법인카드)-제품"]];
     CD_NOTES.forEach(function (x) { var tr = E("tr"); tr.appendChild(E("td", null, x[0])); tr.appendChild(E("td", null, x[1])); ct.appendChild(tr); });
     c3.appendChild(ct);
@@ -4027,7 +4027,7 @@
       if (/택시|코레일|KTX|SRT|고속버스|시외버스|버스/i.test(m)) return ["교통", ["여비교통비-국내", "여비교통비"], "국내출장 교통비-제품", 0];
       if (/우체국|우편/.test(m)) return ["우체국", ["통신비", "운반비"], "우체국 등기(법인카드)-제품", 1];
       if (Math.abs(+r.amt || 0) >= 100000) return ["회식", ["복리후생비-회식", "복리후생비"], "직원 회식비(법인카드)-제품", 0];
-      if (off) return ["휴일 식대", ["복리후생비-휴일", "복리후생비-식대", "복리후생비"], "직원 휴일식대(법인카드)-제품", 0];
+      if (off) return ["휴일 식대", ["복리후생비-휴일", "복리후생비-식대", "복리후생비"], "직원식대(휴일)", 0];
       if (h >= 17 || h < 6) return ["야근 식대", ["복리후생비-야근", "복리후생비-식대", "복리후생비"], "직원식대(석식)", 0];   /* 2026-12-22 팀장님 확인: 석식 적요는 직원식대(석식) */
       return ["외근 식대", ["복리후생비-외근", "복리후생비-식대", "복리후생비"], "외근식대(법인카드)-제품", 0];
     }
@@ -4040,7 +4040,7 @@
         var lp = l && l.pj ? CDR.projects.filter(function (p) { return p.no === l.pj[0] && p.wbs === l.pj[1]; })[0] : null;
         o.bu = lb || cdFindBudget(cat[1]); o.buSrc = lb ? "l" : o.bu ? "a" : "";
         o.pj = lp || pj500; o.pjSrc = lp ? "l" : o.pj ? "a" : "";
-        var ln = l && l.note && l.note !== "직원 야근식대(법인카드)-제품" ? l.note : "";   /* 예전 석식 적요로 기억한 것은 새 기준으로 */
+        var ln = l && l.note && !/^직원 (야근|휴일)식대\(법인카드\)-제품$/.test(l.note) ? l.note : "";   /* 예전 석식 적요로 기억한 것은 새 기준으로 */
         o.note = ln || cat[2]; o.noteSrc = ln ? "l" : "a";
         o.vat = l && l.vat && l.vatEd ? l.vat : cdVat(r, o.bu, cat); o.cat = cat[0];
         return o;
