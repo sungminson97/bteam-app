@@ -4228,6 +4228,10 @@
           lo.onclick = function () { lo.disabled = true; lo.textContent = "로그아웃하는 중입니다"; agFetch("/erp_logout").then(function () { setTimeout(function () { agStatus().then(verDraw); }, 1500); }); };
           vt.appendChild(lo);
         }
+        var rs = E("button", "otext", "새로 시작"); rs.type = "button"; rs.style.marginLeft = "8px"; rs.title = "진행 중인 작업을 멈추고 에이전트와 전용 크롬을 새로 켭니다";   // 2026-12-22 고현우 팀장 요청: 꼬였을 때 한 번에 새로
+        rs.onclick = function () { agDlg({ cap: "에이전트 새로 시작", title: "에이전트를 새로 켭니다", text: (s && s.busy ? "진행 중인 작업을 멈춘 뒤 " : "") + "에이전트와 전용 크롬을 끄고 다시 켭니다. 저장하기 전 단계에서 멈추면 ERP에 남는 것은 없습니다. 10초쯤 걸립니다.", rows: [["지금 버전", "v" + vNow]],
+          buttons: [{ t: "취소" }, { t: "새로 시작", pri: 1, fn: function () { agRestart(); } }] }); };
+        vt.appendChild(rs);
       } else vt.textContent = AG.ok === false ? (AG.perm === "prompt" ? "에이전트 연결 전" : AG.perm === "denied" ? "크롬에서 연결이 막혀 있습니다" : "에이전트가 꺼져 있습니다") : AG.perm === "prompt" ? "에이전트 연결 전" : "에이전트 연결 확인 중입니다";
       upb.style.display = oldV ? "" : "none";   // 2026-12-21: 작업 중에도 보임 (누르면 작업을 멈추고 바꿈 · 저장 전이라 ERP에 남는 것 없음)
       upb.textContent = s && s.busy && !s.needLogin ? "작업을 멈추고 새 버전으로 바꾸기" : "지금 새 버전으로 바꾸기";
@@ -4441,6 +4445,19 @@
           if (closed) return;
           if (Date.now() - t0 > 30000) { toast("새 버전으로 바뀌지 않았습니다 · 바탕화면 1-B ERP 에이전트를 한 번 실행합니다", true); return; }
           setTimeout(function () { agStatus().then(function () { draw(); if (AG.ok && agVcmp(String(AG.ver).split(" ")[0], want) >= 0) { doneDlg(then); } else wait(); }); }, 1200);
+        })();
+      }).catch(function () { toast("에이전트에 연결하지 못했습니다", true); });
+    }
+    function agRestart() {   // 작업 멈춤 → 에이전트 다시 켜기 (/update는 버전이 같아도 런처를 다시 켬) → 다시 붙을 때까지 기다림
+      var t0 = Date.now(), bz = AG.st && AG.st.busy;
+      var pre = bz ? agFetch("/stop").then(function () { return new Promise(function (ok) { (function w(n) { agStatus().then(function () { if (!(AG.st && AG.st.busy) || n > 20) ok(); else setTimeout(function () { w(n + 1); }, 500); }); })(0); }); }) : Promise.resolve();
+      pre.then(function () { return agFetch("/update"); }).then(function (r) {
+        if (!r.ok) { toast(r.error || "새로 켜지 못했습니다", true); return; }
+        toast("에이전트를 새로 켜고 있습니다 · 10초쯤 걸립니다"); AG.ok = null; AG.kick = Date.now(); S.ovHide = null; flowDraw();
+        (function wait() {
+          if (closed) return;
+          if (Date.now() - t0 > 40000) { toast("다시 켜지지 않았습니다 · 바탕화면 1-B ERP 에이전트를 한 번 실행합니다", true); return; }
+          setTimeout(function () { agStatus().then(function () { if (AG.ok && Date.now() - t0 > 4000) { draw(); toast("에이전트를 새로 켰습니다 · 실행을 다시 누르면 됩니다"); } else wait(); }); }, 1200);
         })();
       }).catch(function () { toast("에이전트에 연결하지 못했습니다", true); });
     }
