@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.0.7 (2026-12-22)"
+VER = "2.0.8 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1899,14 +1899,15 @@ JS_WIN_FIELD = r"""(a) => {
   const inGrid = e => e.closest('.dews-ui-grid, .dews-ui-treegrid, [class*="rg-"], .k-grid');
   let labs = [...w.querySelectorAll('th, label, span, div, dt, dd, td, p, strong, b, li')].filter(e => e.getClientRects().length && !inGrid(e) && N(e) === a.label && !e.querySelector('input, select, textarea'));
   labs = labs.filter(e => !labs.some(o => o !== e && e.contains(o)));
-  const ctl = [...w.querySelectorAll('input, .k-widget, [class*="dews-ui-codepicker"], [class*="dews-ui-dropdown"], [class*="dews-ui-multicodepicker"], .k-dropdown-wrap, select')].filter(i => !(i.tagName === 'INPUT' && (i.type === 'hidden' || i.type === 'checkbox')) && i.getClientRects().length && !inGrid(i)).map(i => ({ i, r: i.getBoundingClientRect() })).filter(o => o.r.width > 20 && o.r.height > 8);
+  const ctl = [...w.querySelectorAll('input, .k-widget, [class*="dews-ui-codepicker"], [class*="dews-ui-dropdown"], [class*="dews-ui-multicodepicker"], .k-dropdown-wrap, select')].filter(i => !(i.tagName === 'INPUT' && (i.type === 'hidden' || i.type === 'checkbox')) && i.getClientRects().length && !inGrid(i) && !i.classList.contains('k-window') && !i.closest('.k-window-titlebar')).map(i => ({ i, r: i.getBoundingClientRect() })).filter(o => o.r.width > 20 && o.r.height > 8);
   for (const lb of labs) {
     const lr = lb.getBoundingClientRect(), ly = (lr.top + lr.bottom) / 2;
     let ins = ctl.filter(o => Math.abs((o.r.top + o.r.bottom) / 2 - ly) < 16 && o.r.left >= lr.right - 6).sort((p, q) => (p.r.left - q.r.left) || ((p.i.tagName === 'INPUT' ? 0 : 1) - (q.i.tagName === 'INPUT' ? 0 : 1)));
     if (!ins.length) ins = ctl.filter(o => o.r.top >= lr.bottom - 4 && o.r.top - lr.bottom < 40 && o.r.left < lr.right + 40 && o.r.right > lr.left).sort((p, q) => p.r.top - q.r.top);   // 이름표 아래에 칸이 있는 배치
     if (!ins.length) continue;
     const el = ins[0].i; const inp = el.tagName === 'INPUT' ? el : (el.querySelector('input:not([type=hidden])') || el.querySelector('input') || el);
-    const box = el.closest('.dews-ui-codepicker, .dews-ui-multicodepicker, .dews-ui-textbox, .dews-ui-datepicker, .dews-ui-dropdownlist, span.k-widget, .k-widget') || (el.tagName === 'INPUT' ? el.parentElement : el);
+    let box = el.closest('.dews-ui-codepicker, .dews-ui-multicodepicker, .dews-ui-textbox, .dews-ui-datepicker, .dews-ui-dropdownlist, span.k-widget, .k-widget');
+    if (!box || box === w || box.contains(w) || box.classList.contains('k-window') || !w.contains(box)) box = el.tagName === 'INPUT' ? el.parentElement : el;   // 2026-12-22: 창 전체(k-window)를 칸으로 잡아 창 닫기(X)를 누르던 것 막음
     const br = box.getBoundingClientRect();
     if (a.set != null) {
       let done = false; const id = (box.querySelector('[id]') || inp).id || inp.id;
@@ -1918,7 +1919,7 @@ JS_WIN_FIELD = r"""(a) => {
       try { inp.blur(); } catch (e) {}
     }
     let trig = false; if (a.dlg) { try { const id = inp.id || (box.querySelector('[id]') || {}).id; const c = id && $('#' + id).data('dewsControl'); if (c && c._triggerCodeDialog) { c._triggerCodeDialog(); trig = true; } } catch (e) {} }
-    const ic = [...box.querySelectorAll('button, a, span, i, em')].filter(e => e.getClientRects().length && e !== inp && /search|btn|icon|code|help|trigger|magn/i.test((e.className && e.className.baseVal != null ? e.className.baseVal : e.className) || '')).map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.width < 40).sort((p, q) => q.right - p.right)[0];
+    const ic = [...box.querySelectorAll('button, a, span, i, em')].filter(e => e.getClientRects().length && e !== inp && !e.closest('.k-window-titlebar, .k-window-actions') && !/close|k-i-x/i.test(String(e.className && e.className.baseVal != null ? e.className.baseVal : e.className)) && /search|btn|icon|code|help|trigger|magn/i.test((e.className && e.className.baseVal != null ? e.className.baseVal : e.className) || '')).map(e => e.getBoundingClientRect()).filter(r => r.width > 4 && r.width < 40).sort((p, q) => q.right - p.right)[0];
     const ir = inp.getBoundingClientRect();
     return { x: br.right - 11, y: br.top + br.height / 2, ix: ic ? ic.left + ic.width / 2 : null, iy: ic ? ic.top + ic.height / 2 : null, cx: ir.left + Math.min(30, ir.width / 2), cy: ir.top + ir.height / 2,
       vw: innerWidth, vh: innerHeight, html: (box.outerHTML || '').slice(0, 700), val: inp.value || '', trig };
@@ -2329,6 +2330,12 @@ def pick_project(pg, pj):
         card_dialog_field(pg, "프로젝트", "프로젝트", win=W, exact=True)
     except FieldMissing:
         via = False
+    except RuntimeError as e:   # 프로젝트 창이 안 열림 → WBS 창 검색으로
+        log("    WBS 창의 '프로젝트' 칸으로 못 열어 WBS 창에서 번호로 찾습니다 (%s)." % str(e)[:60])
+        via = False
+    if not via and not win_open(pg, "프로젝트(WBS)"):   # 2026-12-22: WBS 창이 닫혀 버렸으면 다시 엶
+        card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
+        W = real_title(pg, "프로젝트(WBS)") or "프로젝트(WBS)"
     if via:
         P = real_title(pg, "프로젝트", True) or "프로젝트"
         dlg_rows(pg, P, False, no, exact=True)
