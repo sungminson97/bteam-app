@@ -3973,7 +3973,10 @@
         var ul = E("ul", "cds");
         ks.forEach(function (k) {
           var on = M[k] != null, isCur = j && k === cur, sc = on ? "d" : isCur ? (need && k === "collect_rows" ? "m" : run ? "c" : "x") : "";
-          var row = E("li", sc + (k === "collect_rows" ? " me" : "")), lab = E("div"), lb0 = E("b", null, CD_STEP[k][0]); if (k === "collect_rows") lb0.appendChild(E("em", "me", "직접")); lab.appendChild(lb0); lab.appendChild(E("span", null, CD_STEP[k][1])); row.appendChild(lab);   // 2026-12-21 사람이 직접 하는 단계는 초록으로 티 나게
+          var row = E("li", sc + (k === "collect_rows" ? " me" : "")), lab = E("div"), lb0 = E("b", null, CD_STEP[k][0]); if (k === "collect_rows") lb0.appendChild(E("em", "me", "직접")); lab.appendChild(lb0); lab.appendChild(E("span", null, CD_STEP[k][1]));   // 2026-12-21 사람이 직접 하는 단계는 초록으로 티 나게
+          var nt = j && j.notes && j.notes[k]; if (nt) lab.appendChild(E("p", "nt", nt));   // 2026-12-22 실제로 넣은 값 · 결과 (회계일 · 기간 · 행마다 예산단위 · 프로젝트 · 적요)
+          else if (isCur && run && j.sub) lab.appendChild(E("p", "nt nw", j.sub));
+          row.appendChild(lab);
           var tm = "";
           if (on && typeof M[k] === "number") { tm = Math.max(0.1, Math.round((M[k] - prev) * 10) / 10) + "초"; prev = Math.max(prev, M[k]); }
           else if (on) tm = "완료";

@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.0.4 (2026-12-22)"
+VER = "2.0.5 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -131,7 +131,7 @@ class Job:
     def __init__(self, kind, title, steps):
         self.d = {"id": int(time.time() * 1000), "kind": kind, "title": title, "steps": steps, "i": 0,
                   "state": "running", "msg": "", "sub": "", "times": [], "t0": time.time(), "result": {},
-                  "marks": [], "mt": {}}   # marks: 세부 항목 끝난 것 (앱 워크플로우 칩이 초록으로 바뀜) · mt: 끝난 시각(초)
+                  "marks": [], "mt": {}, "notes": {}}   # notes: 단계마다 실제로 넣은 값 · 결과 한 줄 (앱 워크플로우에 표시 · 2026-12-22)   # marks: 세부 항목 끝난 것 (앱 워크플로우 칩이 초록으로 바뀜) · mt: 끝난 시각(초)
         self._ts = time.time()
         with LOCK:
             STATE["job"] = self.d
@@ -153,6 +153,10 @@ class Job:
             self.d["sub"] = s
         if s:
             log("    · " + s)   # 2026-12-21: 세부 진행도 기록에 남김 (실행 기록 파일로 원인 확인)
+
+    def note(self, k, txt):
+        with LOCK:
+            self.d["notes"][k] = str(txt)[:300]
 
     def mark(self, *keys):
         with LOCK:
@@ -1881,7 +1885,7 @@ JS_WIN_FIELD = r"""(a) => {
   const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
   if (!w) return null;
   // 2026-12-21: 이름표 찾기를 넓힘 (프로젝트(WBS) 창 '프로젝트' 칸을 못 찾던 것) · 글자 = 이름표(공백 · * · : 빼고)인 가장 안쪽 요소
-  const N = e => (e.innerText || e.textContent || '').replace(/[\s*:·]/g, '');
+  const N = e => { const t = e.textContent || ''; if (t.length > 40) return ''; return (e.innerText || t).replace(/[\s*:·]/g, ''); };   // 2026-12-22: 긴 글자(표 전체)는 바로 건너뜀 · 500줄 창에서 30초 걸리던 것
   const inGrid = e => e.closest('.dews-ui-grid, .dews-ui-treegrid, [class*="rg-"], .k-grid');
   let labs = [...w.querySelectorAll('th, label, span, div, dt, dd, td, p, strong, b, li')].filter(e => e.getClientRects().length && !inGrid(e) && N(e) === a.label && !e.querySelector('input, select, textarea'));
   labs = labs.filter(e => !labs.some(o => o !== e && e.contains(o)));
@@ -1980,16 +1984,39 @@ def cc_key(r):
 
 def win_open(pg, title, exact=False):
     """창 제목이 딱 맞거나, 도움창 제목이 조금 달라도(예: '예산단위 도움창') 그 이름이 들어 있으면 열린 것으로 봄 (2026-12-21) · exact: 딱 맞을 때만 ('프로젝트' 창 ↔ '프로젝트(WBS)' 창 구분)"""
+    return bool(real_title(pg, title, exact))
+
+
+def _tmatch(t, k, exact):
+    """창 제목 맞추기 · exact: 같거나 뒤에 말만 붙은 것(예: '프로젝트(WBS) 도움창') · '프로젝트'로 찾을 때 '프로젝트(WBS)'는 빼고 (2026-12-22)"""
+    if t == k:
+        return True
+    if t.startswith(k) and "WBS" not in t[len(k):].upper():
+        return True
+    return (not exact) and t and t not in ("법인카드", "결의서입력") and (k in t or (len(k) > 2 and len(t) > 2 and t in k))
+
+
+def real_title(pg, title, exact=False):
+    """지금 떠 있는 창 중에서 맞는 창의 실제 제목 (없으면 '')"""
     k = re.sub(r"\s", "", title)
-    for w in ev(pg, JS_GL_WINS):
-        t = re.sub(r"\s", "", w["t"] or "")
-        if t == k or (not exact and t and t not in ("법인카드", "결의서입력") and (k in t or (len(k) > 2 and len(t) > 2 and t in k))):
-            return True
-    return False
+    ts = [w["t"] or "" for w in ev(pg, JS_GL_WINS)]
+    for t in ts:
+        if re.sub(r"\s", "", t) == k:
+            return t
+    for t in ts:
+        if _tmatch(re.sub(r"\s", "", t), k, exact):
+            return t
+    return ""
 
 
 class FieldMissing(RuntimeError):
     pass
+
+
+try:
+    WAYS = json.loads((BASE / "ways.json").read_text("utf-8"))
+except Exception:
+    WAYS = {}
 
 
 def card_dialog_field(pg, label, dlg_title, tries=3, win="법인카드", exact=False):
@@ -1999,6 +2026,8 @@ def card_dialog_field(pg, label, dlg_title, tries=3, win="법인카드", exact=F
     for k in range(tries):
         f = ev(pg, JS_WIN_FIELD, {"title": win, "label": label, "exact": exact, "dump": True})
         if not f or f.get("miss"):
+            if not f:
+                log("'%s' 창을 찾지 못했습니다 · 지금 열린 창: %s" % (win, ", ".join(w["t"] for w in ev(pg, JS_GL_WINS)) or "없음"))
             if f:
                 DIAG["card"]["nofield_" + label] = f
                 log("%s 창 구조: 이름표 %s · 칸 %s" % (win, ", ".join(f.get("texts") or [])[:200], "; ".join("%s#%s.%s" % (c["tag"], c["id"], c["cls"][:24]) for c in f.get("ctl") or [])[:240]))
@@ -2010,6 +2039,9 @@ def card_dialog_field(pg, label, dlg_title, tries=3, win="법인카드", exact=F
         ways.append(("칸 오른쪽", lambda: pg.mouse.click(f["x"], f["y"])))
         ways.append(("두 번 누르기", lambda: pg.mouse.dblclick(f["cx"], f["cy"])))
         ways.append(("F2", lambda: (pg.mouse.click(f["cx"], f["cy"]), pg.keyboard.press("F2"))))
+        wk = win + "|" + label
+        if WAYS.get(wk):   # 2026-12-22: 지난번에 열린 방법부터 (예산단위 · 프로젝트는 두 번 누르기 · 안 열리는 방법에 8초씩 쓰던 것)
+            ways.sort(key=lambda w: 0 if w[0] == WAYS[wk] else 1)
         for nm, act in ways:
             try:
                 act()
@@ -2018,6 +2050,12 @@ def card_dialog_field(pg, label, dlg_title, tries=3, win="법인카드", exact=F
                 continue
             try:
                 B.wait(lambda: win_open(pg, dlg_title, exact), 5 if nm == "돋보기" else 3, every=0.3)
+                if WAYS.get(wk) != nm:
+                    WAYS[wk] = nm
+                    try:
+                        (BASE / "ways.json").write_text(json.dumps(WAYS, ensure_ascii=False), "utf-8")
+                    except Exception:
+                        pass
                 if k or nm != "돋보기":
                     log("'%s' 도움창을 %s(으)로 열었습니다." % (dlg_title, nm))
                 return True
@@ -2044,7 +2082,7 @@ def dlg_rows(pg, title, need_query, keyword="", exact=False):
         if n == last:
             same += 1
             if (n and same >= 2) or (not n and time.time() - t0 > 8 and same >= 6):   # 줄이 멈추면 바로 · 0줄이면 8초까지만 (예전: 0줄이면 15초를 다 기다림)
-                return g
+                return g or {"heads": {}, "rows": [], "n": 0}
         else:
             same = 0
         last = n
@@ -2055,11 +2093,11 @@ def _hf(hd, *names):
     return next((hd[n] for n in names if n in hd), None)
 
 
-def wbs_projects(pg, extra=("500",)):
-    """프로젝트(WBS) 창 목록에서 프로젝트번호 · 프로젝트명을 겹치지 않게 모음"""
+def wbs_projects(pg, W, extra=("500",)):
+    """프로젝트(WBS) 창(실제 제목 W) 목록에서 프로젝트번호 · 프로젝트명을 겹치지 않게 모음"""
     seen, ps, hd = set(), [], {}
     for kw in ("",) + tuple(extra):
-        g = dlg_rows(pg, "프로젝트(WBS)", True, kw, exact=True)
+        g = dlg_rows(pg, W, True, kw, exact=True)
         hd = g.get("heads") or hd
         f1, f2 = _hf(hd, "프로젝트번호", "프로젝트코드", "프로젝트") or "PJT_NO", _hf(hd, "프로젝트명") or "PJT_NM"
         if not kw:
@@ -2129,15 +2167,19 @@ def load_refs(pg, job):
     # 2026-12-21 실제 ERP(팀장님 화면): 법인카드 '프로젝트' 돋보기 → '프로젝트(WBS)' 창 → 그 창 '프로젝트' 칸 돋보기 → '프로젝트' 창에 프로젝트코드 · 프로젝트명 (500 제조원가 · 1500 HH-SG55-125 …)
     #  → 고른 프로젝트의 WBS(500이면 500 제조원가 하나)가 WBS 창에 뜸. 그래서 목록은 '프로젝트' 창에서 받음
     card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
+    W = real_title(pg, "프로젝트(WBS)") or "프로젝트(WBS)"   # 2026-12-22: 실제 창 제목이 '프로젝트(WBS)'와 딱 같지 않아 창을 못 찾던 것 → 떠 있는 창의 실제 제목을 씀
+    if W != "프로젝트(WBS)":
+        log("WBS 창 실제 제목: %s" % W)
     ps, h2 = [], {}
     try:
-        card_dialog_field(pg, "프로젝트", "프로젝트", win="프로젝트(WBS)", exact=True)
-        g2 = dlg_rows(pg, "프로젝트", False, exact=True)
+        card_dialog_field(pg, "프로젝트", "프로젝트", win=W, exact=True)
+        P = real_title(pg, "프로젝트", True) or "프로젝트"
+        g2 = dlg_rows(pg, P, False, exact=True)
         if not g2.get("n"):
-            g2 = dlg_rows(pg, "프로젝트", True, exact=True)
+            g2 = dlg_rows(pg, P, True, exact=True)
         h2 = g2.get("heads") or {}
         f1, f2 = _hf(h2, "프로젝트코드", "프로젝트번호", "프로젝트"), _hf(h2, "프로젝트명")
-        DIAG["card"]["pgrid"] = {"n": g2.get("n"), "heads": h2, "sample": (g2.get("rows") or [])[:3]}
+        DIAG["card"]["pgrid"] = {"t": P, "n": g2.get("n"), "heads": h2, "sample": (g2.get("rows") or [])[:3]}
         for r in g2.get("rows") or []:
             no = str(r.get(f1, "") if f1 else "").strip()
             nm = str(r.get(f2, "") if f2 else "").strip()
@@ -2147,14 +2189,15 @@ def load_refs(pg, job):
                 nm = nm or next((v for v in sv if v != no and re.search(r"[가-힣A-Za-z]", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
             if no:
                 ps.append({"no": no, "nm": nm, "wbs": no, "wn": nm, "m": {}})
-        ev(pg, JS_WIN_BTN, {"title": "프로젝트", "btn": "닫기", "exact": True})
+        ev(pg, JS_WIN_BTN, {"title": P, "btn": "닫기", "exact": True})
         B.wait(lambda: not win_open(pg, "프로젝트", True), 5, every=0.3)
     except FieldMissing:
-        log("프로젝트(WBS) 창의 '프로젝트' 칸 대신 WBS 목록에서 프로젝트를 읽습니다.")
-    if not ps:   # 2026-12-21: WBS 창 목록(프로젝트번호 · 프로젝트명)에서 겹치지 않게 모음 · 500(제조원가)이 없으면 검색어로 한 번 더
-        ps, h2 = wbs_projects(pg)
-    ev(pg, JS_WIN_BTN, {"title": "프로젝트(WBS)", "btn": "닫기", "exact": True})
-    B.wait(lambda: not win_open(pg, "프로젝트(WBS)", True), 5, every=0.3)
+        log("WBS 창의 '프로젝트' 칸 대신 WBS 목록에서 프로젝트를 읽습니다.")
+    if not ps:   # WBS 창 목록(프로젝트번호 · 프로젝트명)에서 겹치지 않게 모음 · 500(제조원가)이 없으면 검색어로 한 번 더
+        ps, h2 = wbs_projects(pg, W)
+    ps.sort(key=lambda x: (0 if x["no"] == "500" else 1, len(x["no"]), x["no"]))
+    ev(pg, JS_WIN_BTN, {"title": W, "btn": "닫기", "exact": True})
+    B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 5, every=0.3)
     log("프로젝트 목록 %d줄을 받았습니다 (예: %s)." % (len(ps), ", ".join("%s %s" % (x["no"], x["nm"]) for x in ps[:3]) or "-"))
     CARD_REF.update({"at": time.time(), "budgets": bs, "projects": ps, "bh": hd, "ph": h2, "who": who})
     try:
@@ -2179,32 +2222,34 @@ def pick_budget(pg, bu):
 
 def pick_project(pg, pj):
     """프로젝트(WBS) 창 → '프로젝트' 칸 돋보기 → 프로젝트 창에서 번호로 찾아 적용 → WBS 창에 그 프로젝트 WBS가 뜨면 고르고 적용 (팀장님 실제 순서)
-    '프로젝트' 칸을 못 찾으면 WBS 창 검색어에 번호를 넣고 조회 → 프로젝트번호가 같은 줄을 고름 (2026-12-21)"""
+    '프로젝트' 칸을 못 찾으면 WBS 창 검색어에 번호를 넣고 조회 → 프로젝트번호가 같은 줄을 고름"""
     no = str(pj.get("no") or "")
     card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
+    W = real_title(pg, "프로젝트(WBS)") or "프로젝트(WBS)"
     via = True
     try:
-        card_dialog_field(pg, "프로젝트", "프로젝트", win="프로젝트(WBS)", exact=True)
+        card_dialog_field(pg, "프로젝트", "프로젝트", win=W, exact=True)
     except FieldMissing:
         via = False
     if via:
-        dlg_rows(pg, "프로젝트", False, no, exact=True)
-        r = ev(pg, JS_GL_PICK, {"title": "프로젝트", "exact": True, "names": [no]})
+        P = real_title(pg, "프로젝트", True) or "프로젝트"
+        dlg_rows(pg, P, False, no, exact=True)
+        r = ev(pg, JS_GL_PICK, {"title": P, "exact": True, "names": [no]})
         if not r.get("ok"):
-            dlg_rows(pg, "프로젝트", True, no, exact=True)
-            r = ev(pg, JS_GL_PICK, {"title": "프로젝트", "exact": True, "names": [no]})
+            dlg_rows(pg, P, True, no, exact=True)
+            r = ev(pg, JS_GL_PICK, {"title": P, "exact": True, "names": [no]})
         if not r.get("ok"):
             raise RuntimeError("프로젝트 '%s %s'를 고르지 못했습니다 (%s)." % (no, pj.get("nm"), r.get("err")))
         B.wait(lambda: not win_open(pg, "프로젝트", True), 6, every=0.3)
-        g = dlg_rows(pg, "프로젝트(WBS)", False, exact=True)
+        g = dlg_rows(pg, W, False, exact=True)
     else:
-        g = dlg_rows(pg, "프로젝트(WBS)", True, no, exact=True)
+        g = dlg_rows(pg, W, True, no, exact=True)
     hd = (g or {}).get("heads") or {}
     f1 = _hf(hd, "프로젝트번호", "프로젝트코드", "프로젝트") or "PJT_NO"
-    r = ev(pg, JS_GL_PICK, {"title": "프로젝트(WBS)", "exact": True, "code": [f1, no], "names": [no], "first": via})
+    r = ev(pg, JS_GL_PICK, {"title": W, "exact": True, "code": [f1, no], "names": [no], "first": via})
     if not r.get("ok"):
         raise RuntimeError("프로젝트 '%s'의 WBS를 고르지 못했습니다 (%s · %s줄)." % (no, r.get("err"), r.get("n")))
-    B.wait(lambda: not win_open(pg, "프로젝트(WBS)", True), 6, every=0.3)
+    B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 6, every=0.3)
 
 
 def card_fill(pg, rows, sel, job, label):
@@ -2225,8 +2270,10 @@ def card_fill(pg, rows, sel, job, label):
         if n != len(gr["idx"]):
             log("체크 확인: %d/%d" % (n, len(gr["idx"])))
         pick_budget(pg, v["bu"])
+        log("    예산단위: %s" % " · ".join(x for x in (v["bu"].get("n") or []) if x))
         if v.get("pj"):
             pick_project(pg, v["pj"])
+            log("    프로젝트: %s %s" % (v["pj"].get("no"), v["pj"].get("nm") or ""))
         if v.get("note") is not None:
             ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "적요", "set": v.get("note") or ""})
         ev(pg, JS_CC_CHECK, gr["idx"])   # 도움창을 다녀오면 체크가 풀리는 경우 다시 체크
@@ -2464,11 +2511,13 @@ def run_card(p):
     if acc and hdr.get("acc") != acc:
         raise RuntimeError("회계일을 %s로 넣지 못했습니다." % acc)
     job.mark("set_acct_date")
+    job.note("set_acct_date", "회계일 %s · 결의내역 %s" % (acc, hdr.get("memo") or "-"))
     log("회계일 %s · 결의내역 '%s' 넣었습니다." % (acc, hdr.get("memo")))
     # 7~8) 증빙 법인카드 → 승인내역 창
     job.step(6)
     open_evdn(pg, 0, "01", "법인카드", job, True)
     job.mark("select_evdn")
+    job.note("select_evdn", "증빙 01 법인카드")
     try:
         DIAG["card"]["modal"] = pg.evaluate(JS_DIAG)
     except Exception:
@@ -2482,6 +2531,8 @@ def run_card(p):
     job.mark("query")
     tot = sum(r["amt"] for r in live)
     log("카드 승인내역 %d건 · 합계 %s원을 읽었습니다." % (len(live), format(int(tot), ",")))
+    job.note("set_period", "%s ~ %s" % (a, b))
+    job.note("query", "승인내역 %d건 · 합계 %s원" % (len(live), format(int(tot), ",")))
     if not live:
         ev(pg, JS_WIN_BTN, {"title": "법인카드", "btn": "닫기"})
         raise RuntimeError("이 기간(%s ~ %s)에 처리하지 않은 카드 승인내역이 없습니다. 결의서는 저장하지 않았습니다." % (a, b))
@@ -2490,6 +2541,7 @@ def run_card(p):
     job.step(11)
     load_refs(pg, job)
     job.mark("prefill")
+    job.note("prefill", "예산단위 %d개 · 프로젝트 %d개" % (len(CARD_REF["budgets"]), len(CARD_REF["projects"])))
     # 13) 제조1-B 화면에서 행마다 고르고 '입력 완료' (최대 30분)
     job.step(12, "제조1-B 화면에서 행마다 예산단위 · 프로젝트 · 적요를 고르고 '입력 완료'를 누릅니다")
     with LOCK:
@@ -2526,6 +2578,18 @@ def run_card(p):
     non = {k: v for k, v in want.items() if v.get("vat") == "불공"}
     job.mark("collect_rows")
     log("입력 완료: 과세 %d건 · 불공 %d건 · 제외 %d건" % (len(tax), len(non), len(live) - len(want)))
+    lines = []
+    for r in live:
+        v = sel.get(r["i"])
+        if not v:
+            continue
+        bn = (v.get("bu") or {}).get("n") or ["", "", ""]
+        pj = v.get("pj") or {}
+        pjt = ("%s\u00a0%s" % (pj.get("no", ""), pj.get("nm", ""))).strip() or "프로젝트 없음"
+        t = "%s %s원%s\n→ %s · %s · %s" % (r["mer"][:14], format(int(r["amt"]), ","), " (불공)" if v.get("vat") == "불공" else "", bn[2] or bn[0], pjt, v.get("note") or "적요 없음")
+        lines.append(t)
+        log("    입력: " + t.replace("\n", " ").replace("\u00a0", " "))
+    job.note("collect_rows", "\n".join(lines[:6]) + ("\n외 %d건" % (len(lines) - 6) if len(lines) > 6 else ""))
 
     # 14) 입력값 반영 (과세분 먼저 · 불공만 있으면 증빙을 불공으로 바꾼 뒤)
     job.step(13)
@@ -2533,12 +2597,14 @@ def run_card(p):
     if tax:
         card_fill(pg, live, s1, job, "과세분")
     job.mark("fill_rows")
+    job.note("fill_rows", "과세 %d건 · 불공 %d건 값을 ERP 법인카드 창에 넣었습니다" % (len(tax), len(non)))
     # 15) 과세분 적용
     job.step(14)
     if tax:
         card_apply(pg, sorted(s1.keys()), job, "과세분")
         R["tax"] = {"n": len(tax), "amt": sum(keymap[k]["amt"] for k in tax)}
         log("과세분 %d건을 결의서에 적용했습니다." % len(tax))
+        job.note("apply_doc", "과세분 %d건 · %s원 적용" % (len(tax), format(int(R["tax"]["amt"]), ",")))
     job.mark("apply_doc")
     # 16~17) 불공 전환 · 반영 · 적용
     job.step(15)
@@ -2577,6 +2643,7 @@ def run_card(p):
         card_apply(pg, sorted(s2.keys()), job, "불공분")
         R["non"] = {"n": len(non), "amt": sum(keymap[k]["amt"] for k in non)}
         log("불공분 %d건을 결의서에 적용했습니다." % len(non))
+        job.note("apply_pass2", "불공분 %d건 적용" % len(non))
     else:
         job.mark("switch_evdn")
         job.step(16)
@@ -2620,6 +2687,7 @@ def run_card(p):
     R["no"] = saved
     R["warn"] = msgs[:4]
     job.mark("save_final")
+    job.note("save_final", "결의번호 %s · 상신은 직접" % saved)
     with LOCK:
         STATE["follow"] = True
     B.shot()
