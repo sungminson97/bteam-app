@@ -4051,11 +4051,17 @@
         var team = cdTeam(), bs = CDR.budgets.slice().sort(function (a, b) { return (a.n[0] === team ? 0 : 1) - (b.n[0] === team ? 0 : 1); });
         bs.forEach(function (b) { if (out.length < 80 && (!k || cdNorm(b.n.join(" ")).indexOf(k) >= 0)) out.push(b); });
       } else CDR.projects.forEach(function (p) { if (out.length < 80 && (!k || cdNorm(p.no + p.nm + p.wbs + p.wn).indexOf(k) >= 0)) out.push(p); });
+      var raw = String(CPi.value || "").trim();
+      if (CPs.kind !== "bu" && raw) out.sort(function (a, b) { var ra = String(a.no) === raw ? 0 : String(a.no).indexOf(raw) === 0 ? 1 : 2, rb = String(b.no) === raw ? 0 : String(b.no).indexOf(raw) === 0 ? 1 : 2; return ra - rb; });   // 2026-12-22 번호가 딱 맞는 것 → 번호로 시작하는 것 순 (500을 치면 1500이 먼저 골리던 것)
+      if (CPs.kind !== "bu" && /^[0-9A-Za-z][0-9A-Za-z\-_]{0,19}$/.test(raw) && !out.some(function (p) { return String(p.no) === raw || String(p.wbs) === raw; })) {   // 목록에 없는 번호도 그대로 넣음 (에이전트가 ERP 프로젝트 창에서 번호로 찾아 고름)
+        out.unshift({ no: raw, nm: "", wbs: raw, wn: "", m: {}, typed: true });
+      }
       CPs.list = out; CPs.sel = Math.min(CPs.sel, Math.max(0, out.length - 1)); CPl.innerHTML = "";
       if (!out.length) { CPl.appendChild(E("p", "cdpe", CPs.kind === "bu" ? "맞는 예산단위가 없습니다." : "맞는 프로젝트가 없습니다.")); return; }
       out.forEach(function (x, i) {
         var b = E("button", i === CPs.sel ? "on" : ""); b.type = "button";
         if (CPs.kind === "bu") { b.appendChild(E("b", null, x.n[2] || x.n[0])); b.appendChild(E("span", null, x.n[0] + (x.n[1] ? " · " + x.n[1] : ""))); }
+        else if (x.typed) { b.appendChild(E("b", null, x.no + " 번호로 넣기")); b.appendChild(E("span", null, "목록에 없는 번호입니다. ERP 프로젝트 창에서 이 번호로 찾아 넣습니다.")); }
         else { b.appendChild(E("b", null, (x.wbs || x.no) + " " + (x.wn || x.nm))); b.appendChild(E("span", null, x.no + " " + x.nm)); }
         b.onmousedown = function (e) { e.preventDefault(); var f = CPs.onPick; cdPickClose(); f(x); };
         CPl.appendChild(b);
@@ -4384,7 +4390,7 @@
           SO.insertBefore(sw0, rb0); if (who0) SO.insertBefore(E("p", null, "지금 에이전트에 로그인된 ERP 계정은 " + who0 + "입니다. 카드 명의자 계정으로 바꿔 실행합니다."), sw0);
         }
         var cl0 = E("button", "pcbtn", "닫고 화면 보기"); cl0.type = "button"; cl0.onclick = function () { S.ovHide = ovK; SO.className = "agov"; SO.innerHTML = ""; }; SO.appendChild(cl0); }
-      else if (run && !SI.naturalWidth) { SO.classList.add("on"); SO.appendChild(E("b", null, "화면을 여는 중입니다")); SO.appendChild(E("p", null, "잠시 뒤 이 자리에 ERP 화면이 실시간으로 나옵니다.")); }
+      else if (run && !SI.naturalWidth) { var cold = j && j.i === 0 && !(s && s.browser); SO.classList.add("on"); SO.appendChild(E("b", null, cold ? "전용 크롬을 켜는 중입니다" : "화면을 여는 중입니다")); SO.appendChild(E("p", null, cold ? "에이전트를 새로 켠 뒤 처음 한 번만 20초 정도 걸립니다. 그다음부터는 바로 나옵니다." : "잠시 뒤 이 자리에 ERP 화면이 실시간으로 나옵니다.")); }
       // 실시간 영상 (연결 하나로 계속 받음) · 2026-12-21: 에이전트가 새 버전으로 다시 켜지면 예전 연결이 조용히 끊겨 '화면을 여는 중'에 멈추던 것 → 에이전트 버전이 바뀌거나, 진행 중인데 4초 넘게 첫 화면이 안 오면 다시 붙음
       var liveK = AG.tok + "|" + (s && s.ver || "");
       if (s && s.stream && (SI.dataset.live !== liveK || (run && !SI.naturalWidth && Date.now() - (SI._at || 0) > 4000))) { SI.dataset.live = liveK; SI._at = Date.now(); SI.src = agUrl("/stream.mjpg") + "&t=" + Date.now(); }

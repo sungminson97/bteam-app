@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.0.5 (2026-12-22)"
+VER = "2.0.6 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -242,6 +242,7 @@ class Browser:
                     raise RuntimeError("relaunch")
                 self.ctx = self.br.contexts[0] if self.br.contexts else self.br.new_context()
                 self.ctx.on("page", self._on_page)
+                self.ctx.on("response", _net_rec)
                 pages = [x for x in self.ctx.pages if not x.url.startswith(("chrome-extension:", "opera:", "devtools:"))]
                 self.page = pages[0] if pages else self.ctx.new_page()
                 self.page.on("dialog", self._on_dialog)
@@ -292,6 +293,7 @@ class Browser:
         with LOCK:
             STATE["bname"] = name
         self.ctx.on("page", self._on_page)
+        self.ctx.on("response", _net_rec)
         pages = [x for x in self.ctx.pages if not x.url.startswith(("chrome-extension:", "opera:", "devtools:"))]
         self.page = pages[0] if pages else self.ctx.new_page()
         self.page.on("dialog", self._on_dialog)
@@ -398,6 +400,11 @@ class Browser:
         t0 = time.time()
         self.ensure()
         self.cast()
+        try:   # 2026-12-22: ERP 첫 화면까지 미리 열어 둠 (실행 때 로그인 단계 20초+ 줄임)
+            if (self.page.url or "about:blank").startswith(("about:", "chrome:", "opera:")):
+                self.page.goto(ERP_HOME, wait_until="domcontentloaded", timeout=30000)
+        except Exception:
+            pass
         if time.time() - t0 > 0.5:
             log("전용 브라우저를 미리 켰습니다 (%.1f초)." % (time.time() - t0))
 
@@ -2009,6 +2016,83 @@ def real_title(pg, title, exact=False):
     return ""
 
 
+NET = deque(maxlen=80)   # 2026-12-22: ERP 화면이 받는 자료(XHR) 기록 → 도움창이 쓰는 주소를 배워 다음부터 창을 안 열고 바로 받음 (Smart PM처럼 빠르게)
+
+
+def _net_rec(resp):
+    try:
+        rq = resp.request
+        if rq.resource_type in ("xhr", "fetch") and "erp.ninebell" in resp.url:
+            NET.append({"t": time.time(), "url": resp.url, "m": rq.method, "post": (rq.post_data or "")[:20000], "h": dict(rq.headers), "r": resp})
+    except Exception:
+        pass
+
+
+def _find_list(o, depth=0):
+    """JSON 안에서 가장 긴 객체 목록을 찾아 (경로, 목록)"""
+    best = ([], [])
+    if depth > 5:
+        return best
+    if isinstance(o, list) and o and isinstance(o[0], dict):
+        best = ([], o)
+    items = o.items() if isinstance(o, dict) else []
+    for k, v in items:
+        pth, lst = _find_list(v, depth + 1)
+        if len(lst) > len(best[1]):
+            best = ([k] + pth, lst)
+    return best
+
+
+try:
+    APIS = json.loads((BASE / "apis.json").read_text("utf-8"))
+except Exception:
+    APIS = {}
+
+
+def api_learn(name, t0, g):
+    """도움창을 연 뒤(t0 이후) ERP가 받은 자료 중 표와 같은 줄을 담은 응답을 찾아 주소 · 보낸 값을 저장"""
+    rows = (g or {}).get("rows") or []
+    if not rows:
+        return
+    keys = set(k for k in rows[0].keys() if "." not in k)
+    for e in reversed([x for x in list(NET) if x["t"] >= t0 - 1]):
+        try:
+            js = json.loads(e["r"].body())
+        except Exception:
+            continue
+        pth, lst = _find_list(js)
+        if len(lst) < max(1, len(rows) // 2):
+            continue
+        if len(keys & set(lst[0].keys())) < max(2, len(keys) // 3):
+            continue
+        h = {k: v for k, v in e["h"].items() if not k.startswith(("sec-", ":")) and k not in ("cookie", "content-length", "host", "connection", "accept-encoding", "origin", "referer", "user-agent")}
+        APIS[name] = {"url": e["url"], "m": e["m"], "post": e["post"], "h": h, "path": pth, "who": STATE.get("erpId") or "-", "at": time.time(), "heads": g.get("heads") or {}}
+        try:
+            (BASE / "apis.json").write_text(json.dumps(APIS, ensure_ascii=False), "utf-8")
+        except Exception:
+            pass
+        log("%s 목록 주소를 배웠습니다 (다음부터 창을 열지 않고 바로 받습니다)." % name)
+        return
+
+
+def api_get(pg, name):
+    """배운 주소로 목록을 바로 받음 (창을 열지 않음 · 1초 안팎) · 실패하면 None"""
+    a = APIS.get(name)
+    if not a or a.get("who") != (STATE.get("erpId") or "-"):
+        return None
+    try:
+        r = pg.evaluate("""async (a) => { const o = { method: a.m, headers: a.h, credentials: 'include' }; if (a.m !== 'GET' && a.post) o.body = a.post;
+          const r = await fetch(a.url, o); if (!r.ok) return null; return await r.text(); }""", a)
+        o = json.loads(r) if r else None
+        for k in a.get("path") or []:
+            o = o[k] if isinstance(o, dict) else None
+        if isinstance(o, list) and o:
+            return [{k: v for k, v in x.items() if not isinstance(v, (dict, list))} for x in o if isinstance(x, dict)]
+    except Exception as e:
+        log("%s 목록을 바로 받지 못해 창을 열어 받습니다 (%s)." % (name, str(e)[:60]))
+    return None
+
+
 class FieldMissing(RuntimeError):
     pass
 
@@ -2096,12 +2180,14 @@ def _hf(hd, *names):
 def wbs_projects(pg, W, extra=("500",)):
     """프로젝트(WBS) 창(실제 제목 W) 목록에서 프로젝트번호 · 프로젝트명을 겹치지 않게 모음"""
     seen, ps, hd = set(), [], {}
+    t_w = time.time() - 3
     for kw in ("",) + tuple(extra):
         g = dlg_rows(pg, W, True, kw, exact=True)
         hd = g.get("heads") or hd
         f1, f2 = _hf(hd, "프로젝트번호", "프로젝트코드", "프로젝트") or "PJT_NO", _hf(hd, "프로젝트명") or "PJT_NM"
         if not kw:
-            DIAG["card"]["wgrid"] = {"n": g.get("n"), "heads": hd, "sample": (g.get("rows") or [])[:3]}
+            DIAG["card"]["wgrid"] = {"t": W, "n": g.get("n"), "heads": hd, "sample": (g.get("rows") or [])[:3]}
+            api_learn("wbs", t_w, g)
         for r in g.get("rows") or []:
             no, nm = str(r.get(f1, "")).strip(), str(r.get(f2, "")).strip()
             if no and no not in seen:
@@ -2113,6 +2199,24 @@ def wbs_projects(pg, W, extra=("500",)):
             log("프로젝트 %s는 WBS 목록에서 찾지 못했습니다." % kw)
     ps.sort(key=lambda x: (0 if x["no"] == "500" else 1, len(x["no"]), x["no"]))
     return ps, hd
+
+
+def _proj_rows(rows, h2):
+    """프로젝트 목록 줄 → {no, nm} (머리글이 없으면 PJT_NO · PJT_NM · 값 모양으로)"""
+    f1 = _hf(h2, "프로젝트코드", "프로젝트번호", "프로젝트") or next((k for k in ("PJT_NO", "PJT_CD", "PROJECT_CD") if rows and k in rows[0]), None)
+    f2 = _hf(h2, "프로젝트명") or next((k for k in ("PJT_NM", "PROJECT_NM") if rows and k in rows[0]), None)
+    ps, seen = [], set()
+    for r in rows:
+        no = str(r.get(f1, "") if f1 else "").strip()
+        nm = str(r.get(f2, "") if f2 else "").strip()
+        if not no or not nm:   # 머리글을 못 읽으면: 코드 = 숫자 값 · 이름 = 글자 값 (첫 것)
+            sv = [str(v).strip() for v in r.values() if isinstance(v, (str, int)) and str(v).strip()]
+            no = no or next((v for v in sv if re.fullmatch(r"[0-9A-Z\-_]{2,20}", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
+            nm = nm or next((v for v in sv if v != no and re.search(r"[가-힣A-Za-z]", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
+        if no and no not in seen:
+            seen.add(no)
+            ps.append({"no": no, "nm": nm, "wbs": no, "wn": nm, "m": {}})
+    return ps
 
 
 def load_refs(pg, job):
@@ -2131,8 +2235,15 @@ def load_refs(pg, job):
         return
     t_ref = time.time()
     job.sub("예산단위 목록을 받는 중입니다")
-    card_dialog_field(pg, "예산단위", "예산단위", exact=True)
-    g = dlg_rows(pg, "예산단위", True, exact=True)
+    fast_b = api_get(pg, "budget")
+    if fast_b:
+        g = {"heads": APIS["budget"].get("heads") or {}, "rows": fast_b, "n": len(fast_b)}
+        log("예산단위 목록을 창 없이 바로 받았습니다 (%d줄)." % len(fast_b))
+    else:
+        t_b = time.time()
+        card_dialog_field(pg, "예산단위", "예산단위", exact=True)
+        g = dlg_rows(pg, "예산단위", True, exact=True)
+        api_learn("budget", t_b, g)
     hd = g.get("heads") or {}
     rows0 = g.get("rows") or []
     HG = lambda v: isinstance(v, str) and bool(re.search(r"[가-힣]", v))
@@ -2159,45 +2270,50 @@ def load_refs(pg, job):
     bs = [b for b in bs if re.search(r"[가-힣]", "".join(b["n"]))]   # 이름(한글)을 못 읽은 줄은 앱에 보내지 않음 (D2505 · 암호 같은 값이 뜨던 것)
     if not bs:
         ev(pg, JS_WIN_BTN, {"title": "예산단위", "btn": "닫기", "exact": True})
+        APIS.pop("budget", None)
         raise RuntimeError("예산단위 목록의 이름(예산계정명 등)을 읽지 못했습니다. 실행 기록의 진단으로 화면 구조를 맞춥니다.")
-    ev(pg, JS_WIN_BTN, {"title": "예산단위", "btn": "닫기", "exact": True})
-    B.wait(lambda: not win_open(pg, "예산단위", True), 5, every=0.3)
+    if not fast_b:
+        ev(pg, JS_WIN_BTN, {"title": "예산단위", "btn": "닫기", "exact": True})
+        B.wait(lambda: not win_open(pg, "예산단위", True), 5, every=0.3)
     log("예산단위 목록 %d줄을 받았습니다 (예: %s)." % (len(bs), " · ".join(bs[0]["n"]) if bs else "-"))
     job.sub("프로젝트 목록을 받는 중입니다")
     # 2026-12-21 실제 ERP(팀장님 화면): 법인카드 '프로젝트' 돋보기 → '프로젝트(WBS)' 창 → 그 창 '프로젝트' 칸 돋보기 → '프로젝트' 창에 프로젝트코드 · 프로젝트명 (500 제조원가 · 1500 HH-SG55-125 …)
     #  → 고른 프로젝트의 WBS(500이면 500 제조원가 하나)가 WBS 창에 뜸. 그래서 목록은 '프로젝트' 창에서 받음
-    card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
-    W = real_title(pg, "프로젝트(WBS)") or "프로젝트(WBS)"   # 2026-12-22: 실제 창 제목이 '프로젝트(WBS)'와 딱 같지 않아 창을 못 찾던 것 → 떠 있는 창의 실제 제목을 씀
-    if W != "프로젝트(WBS)":
-        log("WBS 창 실제 제목: %s" % W)
     ps, h2 = [], {}
-    try:
-        card_dialog_field(pg, "프로젝트", "프로젝트", win=W, exact=True)
-        P = real_title(pg, "프로젝트", True) or "프로젝트"
-        g2 = dlg_rows(pg, P, False, exact=True)
-        if not g2.get("n"):
-            g2 = dlg_rows(pg, P, True, exact=True)
-        h2 = g2.get("heads") or {}
-        f1, f2 = _hf(h2, "프로젝트코드", "프로젝트번호", "프로젝트"), _hf(h2, "프로젝트명")
-        DIAG["card"]["pgrid"] = {"t": P, "n": g2.get("n"), "heads": h2, "sample": (g2.get("rows") or [])[:3]}
-        for r in g2.get("rows") or []:
-            no = str(r.get(f1, "") if f1 else "").strip()
-            nm = str(r.get(f2, "") if f2 else "").strip()
-            if not no or not nm:   # 머리글을 못 읽으면: 코드 = 숫자 값 · 이름 = 글자 값 (첫 것)
-                sv = [str(v).strip() for v in r.values() if isinstance(v, (str, int)) and str(v).strip()]
-                no = no or next((v for v in sv if re.fullmatch(r"[0-9A-Z\-_]{2,20}", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
-                nm = nm or next((v for v in sv if v != no and re.search(r"[가-힣A-Za-z]", v) and not re.fullmatch(r"\d{4}-\d\d-\d\d", v)), "")
-            if no:
-                ps.append({"no": no, "nm": nm, "wbs": no, "wn": nm, "m": {}})
-        ev(pg, JS_WIN_BTN, {"title": P, "btn": "닫기", "exact": True})
-        B.wait(lambda: not win_open(pg, "프로젝트", True), 5, every=0.3)
-    except FieldMissing:
-        log("WBS 창의 '프로젝트' 칸 대신 WBS 목록에서 프로젝트를 읽습니다.")
-    if not ps:   # WBS 창 목록(프로젝트번호 · 프로젝트명)에서 겹치지 않게 모음 · 500(제조원가)이 없으면 검색어로 한 번 더
-        ps, h2 = wbs_projects(pg, W)
+    for nm0 in ("project", "wbs"):   # 2026-12-22: 배운 주소가 있으면 창을 열지 않고 바로 받음
+        fr = api_get(pg, nm0)
+        if fr:
+            h2 = APIS[nm0].get("heads") or {}
+            ps = _proj_rows(fr, h2)
+            if ps:
+                log("프로젝트 목록을 창 없이 바로 받았습니다 (%d줄)." % len(ps))
+                break
+    if not ps:
+        card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
+        W = real_title(pg, "프로젝트(WBS)") or "프로젝트(WBS)"   # 2026-12-22: 실제 창 제목이 '프로젝트(WBS)'와 딱 같지 않아 창을 못 찾던 것 → 떠 있는 창의 실제 제목을 씀
+        if W != "프로젝트(WBS)":
+            log("WBS 창 실제 제목: %s" % W)
+        try:
+            card_dialog_field(pg, "프로젝트", "프로젝트", win=W, exact=True)
+            P = real_title(pg, "프로젝트", True) or "프로젝트"
+            t_p = time.time() - 3
+            g2 = dlg_rows(pg, P, False, exact=True)
+            if not g2.get("n"):
+                g2 = dlg_rows(pg, P, True, exact=True)
+            h2 = g2.get("heads") or {}
+            DIAG["card"]["pgrid"] = {"t": P, "n": g2.get("n"), "heads": h2, "sample": (g2.get("rows") or [])[:3]}
+            ps = _proj_rows(g2.get("rows") or [], h2)
+            if ps:
+                api_learn("project", t_p, g2)
+            ev(pg, JS_WIN_BTN, {"title": P, "btn": "닫기", "exact": True})
+            B.wait(lambda: not win_open(pg, "프로젝트", True), 5, every=0.3)
+        except FieldMissing:
+            log("WBS 창의 '프로젝트' 칸 대신 WBS 목록에서 프로젝트를 읽습니다.")
+        if not ps:   # WBS 창 목록(프로젝트번호 · 프로젝트명)에서 겹치지 않게 모음 · 500(제조원가)이 없으면 검색어로 한 번 더
+            ps, h2 = wbs_projects(pg, W)
+        ev(pg, JS_WIN_BTN, {"title": W, "btn": "닫기", "exact": True})
+        B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 5, every=0.3)
     ps.sort(key=lambda x: (0 if x["no"] == "500" else 1, len(x["no"]), x["no"]))
-    ev(pg, JS_WIN_BTN, {"title": W, "btn": "닫기", "exact": True})
-    B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 5, every=0.3)
     log("프로젝트 목록 %d줄을 받았습니다 (예: %s)." % (len(ps), ", ".join("%s %s" % (x["no"], x["nm"]) for x in ps[:3]) or "-"))
     CARD_REF.update({"at": time.time(), "budgets": bs, "projects": ps, "bh": hd, "ph": h2, "who": who})
     try:
@@ -3392,6 +3508,9 @@ def main():
             popup("1-B ERP 에이전트를 켜지 못했습니다.\n\n이유: 연결 통로(%d)를 다른 프로그램이 쓰고 있습니다.\nPC를 다시 켠 뒤 한 번 더 실행하면 됩니다.\n\n기록 파일: %s" % (PORT, LOG_FILE), err=True, wait=True)
         return
     threading.Thread(target=worker, daemon=True).start()
+    if not WARM["q"]:   # 2026-12-22: 에이전트가 켜지면 바로 전용 브라우저 + ERP 첫 화면을 미리 열어 둠 (새 버전으로 바꾼 뒤 첫 실행이 50초 걸리던 것)
+        WARM["q"] = True
+        JOBS.put(("warm", None))
     threading.Thread(target=update_loop, daemon=True).start()
     threading.Thread(target=watchdog, daemon=True).start()
     threading.Thread(target=ap_loop, daemon=True).start()
