@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.1.6 (2026-12-22)"
+VER = "2.1.7 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -404,7 +404,7 @@ class Browser:
             u0 = self.page.url or "about:blank"
             if u0.startswith(("about:", "chrome:", "opera:")) or "GLDDOC00300" not in u0:
                 if JOBS.empty():
-                    self.page.goto(ERP_CARD, wait_until="domcontentloaded", timeout=30000)
+                    self.page.goto(ERP_CARD, wait_until="commit", timeout=15000)   # 2026-12-22: 주소만 넘기고 바로 돌아옴 (미리 켜는 동안 실행을 누르면 30초까지 기다리던 것)
                     WARM["fresh"] = time.time()
         except Exception:
             pass
@@ -2681,7 +2681,18 @@ def run_card(p):
     pg = B.page
     with LOCK:
         STATE["lastDialog"] = ""
-    if WARM.get("fresh") and time.time() - WARM["fresh"] < 3 * 3600 and "GLDDOC00300" in (pg.url or "") and ev(pg, JS_GL_STATE).get("ready"):
+    def _ready():
+        try:
+            return ev(pg, JS_GL_STATE).get("ready")
+        except Exception:
+            return False
+
+    def _wait_ready():
+        try:
+            return B.wait(lambda: _ready() or None, 20, every=0.4)
+        except TimeoutError:
+            return False
+    if WARM.get("fresh") and time.time() - WARM["fresh"] < 3 * 3600 and "GLDDOC00300" in (pg.url or "") and (_ready() or _wait_ready()):
         log("미리 열어 둔 결의서입력 화면을 그대로 씁니다.")   # 2026-12-22: 화면을 다시 그리지 않음 (10~20초 줄임)
     else:
         B.go(pg, ERP_CARD)

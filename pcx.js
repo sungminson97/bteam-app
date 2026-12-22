@@ -3953,7 +3953,10 @@
         buttons: [{ t: "취소" }, { t: "실행", pri: 1, fn: function () {
           go.disabled = true;
           agFetch("/card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: C.a, to: C.b, acc: C.acc, memo: cdTitle() }) })
-            .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; return; } AG.live = null; S.tab = 1; S.cdView = ""; setTimeout(function () { agStatus().then(function (s0) { if (s0 && s0.job) AG.live = s0.job.id; draw(); poll(); }); }, 400); toast("에이전트가 법인카드 결의서를 만들기 시작했습니다"); })
+            .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; call("agentRun", [{ kind: "card", state: "nostart", msg: "실행 거절: " + (r.error || ""), ver: (AG.st && AG.st.ver) || "", erpId: (AG.st && AG.st.erpId) || "" }]).catch(function () {}); return; }
+              var t0c = Date.now(), prevId = AG.st && AG.st.job && AG.st.job.id; AG.live = null; S.tab = 1; S.cdView = ""; setTimeout(function () { agStatus().then(function (s0) { if (s0 && s0.job) AG.live = s0.job.id; draw(); poll(); }); }, 400); toast("에이전트가 법인카드 결의서를 만들기 시작했습니다");
+              setTimeout(function () { agStatus().then(function (s1) { var j1 = s1 && s1.job; if (!j1 || j1.id === prevId || j1.kind !== "card") call("agentRun", [{ kind: "card", state: "nostart", msg: "실행 요청 뒤 " + Math.round((Date.now() - t0c) / 1000) + "초 동안 시작하지 않았습니다", ver: (s1 && s1.ver) || "", erpId: (s1 && s1.erpId) || "", logs: ((s1 && s1.logs) || []).slice(-30) }]).catch(function () {}); }).catch(function () {}); }, 20000);   // 2026-12-22 실행이 늦거나 무반응이면 그때 상태를 기록으로 남김
+            })
             .catch(function () { toast("에이전트에 연결하지 못했습니다", true); go.disabled = false; AG.ok = false; flowDraw(); });
         } }] });
     }
@@ -4364,6 +4367,7 @@
         go.disabled = S.job === "ot" ? (!AG.ok || !!(s && s.busy) || !O.rows.length) : S.job === "card" ? (!AG.ok || !!(s && s.busy) || !C.a || !C.b || C.b < C.a) : go.disabled;
         var gw = E("div", "go"); gw.appendChild(go); if (S.job === "leave") gw.appendChild(tst); pv.appendChild(gw);
         if (S.job === "ot" && !O.why) pv.appendChild(E("small", "agwhy", "연장 근무 사유를 넣어야 실행할 수 있습니다"));
+        if (AG.ok && s && s.busy) pv.appendChild(E("small", "agwhy", "에이전트가 다른 작업(" + ((s.job && s.job.title) || "결재 목록 받기 · 크롬 미리 켜기") + ")을 마치는 중입니다. 끝나면 실행 버튼이 켜집니다"));   // 2026-12-22 실행이 무반응처럼 보이던 것
         pv.appendChild(E("small", "eta", isC ? "건별 입력까지 약 " + cdEst(0) + "초 · 입력 완료 뒤 저장까지 약 20초 · ERP 소속이 전사공통(회계)가 아니면 에이전트가 바꿉니다" : isO ? "약 20초 · 결재선은 양식에 미리 들어가 있습니다" : "약 30초 · 시험은 약 18초이고 저장하지 않습니다"));
         view.appendChild(pv);
         return;
