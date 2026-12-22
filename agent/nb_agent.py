@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.1.4 (2026-12-22)"
+VER = "2.1.5 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1887,6 +1887,13 @@ JS_GL_PICK = r"""(a) => {
     if (idx < 0) return { ok: false, err: 'norow', n: rows.length, sample: rows.slice(0, 3).map(r => Object.values(r).slice(0, 6).join('|')) };
     try { g.select(idx); } catch (e) { try { g._grid._gv.setCurrent({ itemIndex: idx }); } catch (e2) {} }
     try { g._grid._gv.checkItem(idx, true); } catch (e) {}
+    if (a.pos) {   // 2026-12-22: 줄 위치 · 적용 버튼 위치만 돌려줌 → 실제 마우스로 누름 (스크립트 선택은 WBS 창이 값으로 안 받음)
+      const ge = g.element ? g.element[0] || g.element : null; const gr = (ge && ge.getBoundingClientRect) ? ge.getBoundingClientRect() : null;
+      let cb = null; const flds = Object.keys(rows[idx] || {}).filter(k => !/^__/.test(k));
+      for (const f of [a.field].concat(flds)) { if (!f) continue; try { const b = g._grid.getCellBounds(idx, f, true); if (b && b.width) { cb = { x: b.x, y: b.y, w: b.width, h: b.height, f }; break; } } catch (e) {} }
+      const ab = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === '적용'); const br = ab && ab.getBoundingClientRect();
+      return { ok: true, pos: true, idx, n: rows.length, cell: cb, grid: gr ? { x: gr.left, y: gr.top, w: gr.width, h: gr.height } : null, apply: br ? { x: br.left + br.width / 2, y: br.top + br.height / 2 } : null };
+    }
   }
   const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === '적용'); if (!b) return { ok: false, err: 'nobtn' };
   b.click(); return { ok: true, n: rows.length, idx };
@@ -2353,6 +2360,27 @@ def pick_budget(pg, bu):
     B.wait(lambda: not win_open(pg, "예산단위", True), 6, every=0.3)
 
 
+def wbs_click(pg, W, p):
+    """WBS 창: 고른 줄을 실제 마우스로 누르고 '적용'도 마우스로 (2026-12-22 · 스크립트로만 고르면 법인카드 프로젝트 칸이 비어 남던 것)"""
+    c, gr = p.get("cell"), p.get("grid")
+    if c and gr:
+        x, y = c["x"] + min(c["w"] / 2, 60), c["y"] + c["h"] / 2
+        if x < gr["x"] or y < gr["y"]:   # 그리드 안 좌표면 화면 좌표로
+            x, y = x + gr["x"], y + gr["y"]
+        pg.mouse.click(x, y)
+        B.pump(300)
+        pg.mouse.dblclick(x, y)   # 두 번 누르면 바로 적용되는 창도 있음
+        B.pump(600)
+    if win_open(pg, "프로젝트(WBS)") and p.get("apply"):
+        pg.mouse.click(p["apply"]["x"], p["apply"]["y"])
+        B.pump(500)
+    if win_open(pg, "프로젝트(WBS)"):
+        ev(pg, JS_WIN_BTN, {"title": W, "btn": "적용", "exact": True})
+        B.pump(500)
+    DIAG["card"]["wbsclick"] = p
+    return {"ok": True, "n": p.get("n"), "idx": p.get("idx")}
+
+
 def pick_project(pg, pj):
     """프로젝트(WBS) 창 → '프로젝트' 칸 돋보기 → 프로젝트 창에서 번호로 찾아 적용 → WBS 창에 그 프로젝트 WBS가 뜨면 고르고 적용 (팀장님 실제 순서)
     '프로젝트' 칸을 못 찾으면 WBS 창 검색어에 번호를 넣고 조회 → 프로젝트번호가 같은 줄을 고름"""
@@ -2408,7 +2436,9 @@ def pick_project(pg, pj):
         g = dlg_rows(pg, W, True, no, exact=True)
     hd = (g or {}).get("heads") or {}
     f1 = _hf(hd, "프로젝트번호", "프로젝트코드", "프로젝트") or "PJT_NO"
-    r = ev(pg, JS_GL_PICK, {"title": W, "exact": True, "code": [f1, no], "names": [no], "first": via})
+    r = ev(pg, JS_GL_PICK, {"title": W, "exact": True, "code": [f1, no], "names": [no], "first": via, "pos": True, "field": f1})
+    if r.get("ok") and r.get("pos"):
+        r = wbs_click(pg, W, r)
     if not r.get("ok") and not via:   # 검색어로 안 나오면 검색어를 비우고 조회 → 번호가 같은 줄 (2026-12-22)
         g = dlg_rows(pg, W, True, "", exact=True)
         r = ev(pg, JS_GL_PICK, {"title": W, "exact": True, "code": [f1, no], "names": [no]})
