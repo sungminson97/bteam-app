@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.1.3 (2026-12-22)"
+VER = "2.1.4 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1824,6 +1824,21 @@ JS_GL_HDR = r"""(a) => {
 # 상세 n번째 행 '증빙' 칸 위치 (돋보기 누를 자리) · n이 없으면 마지막 행
 JS_GL_SAVED = r"""(a) => { const g = $('#grid').data('dewsControl'); const D = d => d instanceof Date ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') : String(d || '').slice(0, 10);
   return g.dataItems().filter(x => x.ABDOCU_NO && (a.any || ((x.CNSUL_DC || '').trim() === String(a.memo || '').trim() && (!a.acc || D(x.ACTG_DT) === a.acc)))).map(x => x.ABDOCU_NO); }"""
+# 결의서입력 위쪽 버튼 중 '결재상신'(전자결재) 찾기 · 저장된 결의서 줄 체크 (2026-12-22)
+JS_GL_APPR = r"""(a) => {
+  const out = { keys: [], cands: [] };
+  try { const g = $('#grid').data('dewsControl'); const rows = g.dataItems(); const i = rows.findIndex(x => String(x.ABDOCU_NO || '') === a.no);
+    if (i >= 0) { try { g._grid._gv.checkAll(false); } catch (e) {} try { g.select(i); } catch (e) {} try { g._grid._gv.checkItem(i, true); } catch (e) {} out.row = i; } } catch (e) { out.rowErr = String(e); }
+  const T = e => [e.getAttribute('title'), e.getAttribute('aria-label'), e.getAttribute('data-original-title'), e.innerText, e.getAttribute('data-tooltip')].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+  try { out.keys = Object.keys(dews.ui.mainbuttons || {}); } catch (e) {}
+  const els = [...document.querySelectorAll('button, a, [role="button"], .dews-mainbutton, [class*="mainbutton"] *')].filter(e => e.getClientRects().length && !e.closest('.k-window'));
+  for (const e of els) { const t = T(e); if (/결재\s*상신|전자\s*결재|결재\s*요청|상신/.test(t) && !/목록|조회|취소|회수/.test(t)) out.cands.push({ t: t.slice(0, 40), cls: String(e.className || '').slice(0, 60), id: e.id || '' }); }
+  if (a.click) {
+    const b = els.find(e => { const t = T(e); return /결재\s*상신|전자\s*결재|결재\s*요청|상신/.test(t) && !/목록|조회|취소|회수/.test(t); });
+    if (b) { b.click(); out.clicked = T(b).slice(0, 40); }
+  }
+  return out;
+}"""
 JS_GL_HROWS = r"""() => { try { return $('#grid').data('dewsControl').dataItems().slice(0, 5).map(x => ({ no: x.ABDOCU_NO || '', st: x.DOCU_ST_NM || x.ABDOCU_ST_NM || x.ST_NM || '', memo: x.CNSUL_DC || '', amt: x.AMT || x.TOT_AMT || '', state: x.__state || x._state || '' })); } catch (e) { return String(e); } }"""
 JS_GL_EVDN_POS = r"""(n) => {
   const gd = $('#gridDetail').data('dewsControl'); const L = gd.dataItems().length; const r = n == null || n < 0 ? L - 1 : n; if (r < 0) return null;
@@ -2942,12 +2957,67 @@ def run_card(p):
     R["no"] = saved
     R["warn"] = msgs[:4]
     job.mark("save_final")
-    job.note("save_final", "결의번호 %s · 상신은 직접" % saved)
     with LOCK:
         STATE["follow"] = True
-    B.shot()
     amt = sum(keymap[k]["amt"] for k in want)
-    job.end("done", "결의번호 %s · %d건 %s원 (과세 %d · 불공 %d)을 저장했습니다. 상신은 ERP 결의서에서 직접 합니다." % (saved, len(want), format(int(amt), ","), len(tax), len(non)))
+    # 2026-12-22 (손성민 요청): 저장 뒤 ERP '결재상신'까지 눌러 그룹웨어 결재 양식을 띄움 · 양식의 마지막 '상신'은 사람이 직접
+    gw_ok, gw_msg = False, ""
+    try:
+        before_pages = len(B.ctx.pages)
+        a0 = ev(pg, JS_GL_APPR, {"no": saved, "click": True})
+        DIAG["card"]["appr"] = a0
+        if not a0.get("clicked"):
+            gw_msg = "ERP 결재상신 버튼을 찾지 못했습니다"
+        else:
+            log("ERP 결재상신을 눌렀습니다 (%s)." % a0.get("clicked"))
+            t_end = time.time() + 40
+            gw = None
+            while time.time() < t_end and gw is None:
+                if STOP.is_set():
+                    raise Stopped()
+                if len(B.ctx.pages) > before_pages:
+                    gw = B.ctx.pages[-1]
+                    break
+                m = None
+                try:
+                    m = ev(pg, JS_MODAL)
+                except Exception:
+                    pass
+                if m:
+                    txt = m["text"]
+                    ok = re.search(r"상신|결재|진행|하시겠습니까", txt) and not re.search(r"오류|실패|중복|이미|없습니다|초과|불가|확인해", txt)
+                    if ok and ("확인" in m["buttons"] or "예" in m["buttons"]):
+                        log("ERP 확인 창: " + txt[:120])
+                        ev(pg, JS_MODAL_CLICK, "확인" if "확인" in m["buttons"] else "예")
+                        B.pump(800)
+                        continue
+                    gw_msg = "ERP 안내: " + txt[:120]
+                    break
+                B.pump(400)
+            if gw is not None:
+                B.front = gw
+                try:
+                    gw.wait_for_load_state("domcontentloaded", timeout=30000)
+                except Exception:
+                    pass
+                try:
+                    B.wait(lambda: (ev(gw, JS_GW_SKIPTEMP), ev(gw, JS_GW_STATE)["ready"])[1] or None, 30, every=0.5, what="")
+                except Exception:
+                    pass
+                gw_ok = True
+                log("그룹웨어 결재 양식 창이 열렸습니다. 결재선 · 내용 확인 후 상신은 직접 누릅니다.")
+            elif not gw_msg:
+                gw_msg = "결재 양식 창이 열리지 않았습니다"
+    except Stopped:
+        raise
+    except Exception as e:
+        gw_msg = "결재상신 중 오류 (%s)" % str(e)[:80]
+    if gw_msg:
+        log(gw_msg + " · 결재상신은 ERP 결의서에서 직접 누릅니다.")
+    job.note("save_final", "결의번호 %s · %s" % (saved, "결재 양식을 띄웠습니다 · 상신은 직접" if gw_ok else "결재상신은 직접"))
+    B.shot()
+    job.end("done", "결의번호 %s · %d건 %s원 (과세 %d · 불공 %d)을 저장했습니다. " % (saved, len(want), format(int(amt), ","), len(tax), len(non))
+            + ("결재 양식을 띄웠습니다. 결재선 · 내용을 확인하고 상신만 직접 누릅니다." if gw_ok else "결재상신은 ERP 결의서에서 직접 누릅니다 (%s)." % gw_msg))
 
 
 # ───────────────────────── 결재상신 목록 (전자결재 수신참조문서 · 보기만) ─────────────────────────

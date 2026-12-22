@@ -3880,7 +3880,7 @@
       select_all_cards: ["카드 전체선택", "카드번호 돋보기 → 전체선택 → 적용", 2], set_period: ["승인일 기간", "카드 사용 기간", 1], query: ["조회", "승인내역을 읽습니다", 3],
       prefill: ["예산단위 · 프로젝트 준비", "목록을 받고 행마다 추천값을 채웁니다", 6], collect_rows: ["건별 입력", "행마다 예산단위 · 프로젝트 · 적요를 확인하고 [입력 완료]", 0],
       fill_rows: ["입력값 반영", "같은 값끼리 묶어 체크 → 일괄적용", 4], apply_doc: ["과세분 적용", "과세 행 체크 → 적용 → 결의서 반영", 3],
-      switch_evdn: ["불공 전환", "상세행 추가(F3) → 증빙 02 법인카드(불공) → 재조회", 4], apply_pass2: ["불공분 반영 · 적용", "불공 행에 같은 값을 넣고 적용", 5], save_final: ["저장(F7)", "과세 · 불공을 한 번에 저장 · 결의번호 확인", 3]
+      switch_evdn: ["불공 전환", "상세행 추가(F3) → 증빙 02 법인카드(불공) → 재조회", 4], apply_pass2: ["불공분 반영 · 적용", "불공 행에 같은 값을 넣고 적용", 5], save_final: ["저장(F7) · 결재상신", "저장 · 결의번호 확인 → ERP 결재상신으로 결재 양식 띄움 (상신은 직접)", 6]
     };
     var CARD_G = [["접속", ["login", "user_type", "menu_nav"]], ["결의서 준비", ["set_gubun", "add_row", "set_acct_date", "open_evdn", "select_evdn"]], ["승인내역 조회", ["select_all_cards", "set_period", "query"]],
       ["건별 입력", ["prefill", "collect_rows", "fill_rows"]], ["문서 반영", ["apply_doc", "switch_evdn", "apply_pass2"]], ["저장", ["save_final"]]].map(function (g) { return [g[0], g[1].map(function (k) { return [k, CD_STEP[k][0]]; })]; });
@@ -3942,14 +3942,14 @@
       cres.style.display = "";
       var tx = R.tax || { n: 0, amt: 0 }, nn = R.non || { n: 0, amt: 0 }, tot = (+tx.amt || 0) + (+nn.amt || 0);
       var hh = E("h4", null, "저장한 결의서"); hh.appendChild(E("small", null, (tx.n + nn.n) + "건 · 합계 " + cdN(tot) + "원")); cres.appendChild(hh);
-      var dl = E("dl", "otdl"); [["결의번호", R.no], ["과세분", tx.n + "건 · " + cdN(tx.amt) + "원 · 증빙 01 법인카드"], ["불공분", nn.n + "건 · " + cdN(nn.amt) + "원 · 증빙 02 법인카드(불공)"], ["결재라인", cdLine(tot)], ["제목", cdTitle()], ["상신", "ERP 결의서에서 직접 합니다"]].forEach(function (x) { dl.appendChild(E("dt", null, x[0])); dl.appendChild(E("dd", null, x[1])); }); cres.appendChild(dl);
+      var dl = E("dl", "otdl"); [["결의번호", R.no], ["과세분", tx.n + "건 · " + cdN(tx.amt) + "원 · 증빙 01 법인카드"], ["불공분", nn.n + "건 · " + cdN(nn.amt) + "원 · 증빙 02 법인카드(불공)"], ["결재라인", cdLine(tot)], ["제목", cdTitle()], ["상신", "결재 양식에서 직접 누릅니다"]].forEach(function (x) { dl.appendChild(E("dt", null, x[0])); dl.appendChild(E("dd", null, x[1])); }); cres.appendChild(dl);
     }
     function cdStart() {
       cdCalc();
       if (!C.a || !C.b || C.b < C.a) { toast("카드 사용 기간을 다시 골라야 합니다", true); return; }
       if (C.a.slice(0, 7) !== C.b.slice(0, 7)) { toast("카드 사용 기간은 한 달 안에서 골라야 합니다", true); return; }
       agDlg({ cap: "법인카드 지출결의서", title: cdTitle(), text: "에이전트가 ERP 결의서입력에서 카드 결의서를 만들고 승인내역을 조회합니다. 행마다 예산단위 · 프로젝트 · 적요를 이 화면에서 고르고 [입력 완료]를 누르면 과세분 · 불공분 적용과 저장까지 합니다.",
-        rows: [["승인일 기간", agDot(C.a) + " ~ " + agDot(C.b)], ["회계일", agDot(C.acc)], ["건별 입력", "약 " + cdEst(0) + "초 뒤 이 화면에서 요청합니다"], ["저장(F7)", "입력 완료 뒤 에이전트가 누릅니다"], ["상신", "ERP 결의서에서 직접 합니다", "acc"]],
+        rows: [["승인일 기간", agDot(C.a) + " ~ " + agDot(C.b)], ["회계일", agDot(C.acc)], ["건별 입력", "약 " + cdEst(0) + "초 뒤 이 화면에서 요청합니다"], ["저장(F7) · 결재상신", "입력 완료 뒤 에이전트가 누르고 결재 양식을 띄웁니다"], ["상신", "결재 양식에서 직접 누릅니다", "acc"]],
         buttons: [{ t: "취소" }, { t: "실행", pri: 1, fn: function () {
           go.disabled = true;
           agFetch("/card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: C.a, to: C.b, acc: C.acc, memo: cdTitle() }) })
@@ -4166,9 +4166,9 @@
     }
     function cdSubmit() {
       var ok = CIr.filter(function (o) { return !o.skip; }), tot = ok.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0), nTax = ok.filter(function (o) { return o.vat === "과세"; }), nNon = ok.filter(function (o) { return o.vat !== "과세"; });
-      agDlg({ cap: "입력 완료", title: "결의서에 " + ok.length + "건을 넣고 저장합니다", text: "에이전트가 같은 값끼리 묶어 ERP 법인카드 창에 넣고 과세분 · 불공분을 적용한 뒤 저장(F7)까지 누릅니다. 저장한 결의서는 상신 전이고, 상신은 ERP 결의서에서 직접 합니다.",
+      agDlg({ cap: "입력 완료", title: "결의서에 " + ok.length + "건을 넣고 저장합니다", text: "에이전트가 같은 값끼리 묶어 ERP 법인카드 창에 넣고 과세분 · 불공분을 적용한 뒤 저장(F7)과 ERP 결재상신까지 누릅니다. 결재 양식이 뜨면 결재선 · 내용을 확인하고 상신만 직접 누릅니다.",
         rows: [["과세분", nTax.length + "건 · " + cdN(nTax.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0)) + "원 · 증빙 01 법인카드"], ["불공분", nNon.length + "건 · " + cdN(nNon.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0)) + "원 · 증빙 02 법인카드(불공)"],
-          ["제외", (CIr.length - ok.length) + "건"], ["합계", cdN(tot) + "원 · " + cdLine(tot)], ["저장(F7)", "에이전트가 누릅니다", "acc"]],
+          ["제외", (CIr.length - ok.length) + "건"], ["합계", cdN(tot) + "원 · " + cdLine(tot)], ["저장(F7) · 결재상신", "에이전트가 누르고 결재 양식을 띄웁니다", "acc"]],
         buttons: [{ t: "다시 보기" }, { t: "저장까지 진행", pri: 1, fn: function () {
           CIsend = true; cdFoot();
           var L = cdLearnLoad(), now0 = Date.now();
@@ -4374,7 +4374,7 @@
       var st0 = E("div"), bal = j.result && j.result.balance, info = [];
       if (bal && bal.left != null) info.push("ERP 잔여 연차 " + fnumA(bal.left) + "일"); if (j.result && j.result.days != null) info.push("일수산정 " + fnumA(j.result.days) + "일");
       if (run) { var el0 = Math.max(0, Math.round(Date.now() / 1000 - j.t0)); st0.appendChild(E("em", "aglive", "실시간 · 경과 " + ("0" + Math.floor(el0 / 60)).slice(-2) + ":" + ("0" + el0 % 60).slice(-2))); }
-      st0.appendChild(E("b", null, cdNeed ? "건별 입력 차례입니다 · 행마다 예산단위 · 프로젝트 · 적요를 확인하고 [입력 완료]를 누릅니다" : run ? (j.sub || j.steps[j.i]) : fin ? (test ? "시험을 마쳤습니다" : j.kind === "card" ? "결의서를 저장했습니다 · 상신은 ERP 결의서에서 직접 합니다" : s && s.remote ? "아래 화면에서 결재 양식을 확인하고 상신을 직접 누릅니다" : "결재 양식 창에서 확인 후 상신을 직접 누릅니다") : (j.msg || "멈췄습니다")));
+      st0.appendChild(E("b", null, cdNeed ? "건별 입력 차례입니다 · 행마다 예산단위 · 프로젝트 · 적요를 확인하고 [입력 완료]를 누릅니다" : run ? (j.sub || j.steps[j.i]) : fin ? (test ? "시험을 마쳤습니다" : j.kind === "card" ? (j.msg || "결의서를 저장했습니다 · 상신은 직접 합니다") : s && s.remote ? "아래 화면에서 결재 양식을 확인하고 상신을 직접 누릅니다" : "결재 양식 창에서 확인 후 상신을 직접 누릅니다") : (j.msg || "멈췄습니다")));
       if (!run && j.msg && (fin || notes.length)) st0.appendChild(E("span", null, (fin ? j.msg : "") + (info.length ? " · " + info.join(" · ") : "")));
       else if (info.length) st0.appendChild(E("span", null, info.join(" · ")));
       strip.appendChild(st0);
