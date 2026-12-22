@@ -3892,7 +3892,12 @@
       else { a = t.slice(0, 8) + "01"; b = t; }
       return { a: a, b: b, acc: "", accEd: false };
     })();
-    function cdCalc() { var y = +(C.b || todayY()).slice(0, 4), m = +(C.b || todayY()).slice(5, 7); if (!C.accEd) C.acc = cdLast(y, m); }   // 회계일 = 카드 쓴 달의 말일
+    function cdCalc() {   // 회계일 (회계팀 매뉴얼 2026-12-22): 지난달 사용분 = 그달 말일 · 이번 달 사용분을 1~20일에 쓰면 마지막 사용일 ~ 24일(오늘 · 24일 넘지 않게) · 21일부터 쓰면 말일
+      var b = C.b || todayY(), y = +b.slice(0, 4), m = +b.slice(5, 7), T = todayY();
+      if (C.accEd) return;
+      if (b.slice(0, 7) === T.slice(0, 7) && +T.slice(8, 10) <= 20) { var d24 = b.slice(0, 8) + "24", t0 = T < b ? b : T; C.acc = t0 > d24 ? d24 : t0; }
+      else C.acc = cdLast(y, m);
+    }
     function cdN(n) { return Math.round(+n || 0).toLocaleString("ko-KR"); }
     function cdTitle() { return (+(C.b || todayY()).slice(5, 7)) + "월 법인카드 지출결의서(" + me + ")"; }
     function cdLine(tot) { var b0 = lead ? "기안자(팀장) → 본부장" : "기안자 → 팀장 → 본부장"; return tot > 1000000 ? b0 + " → COO → CEO" : tot > 100000 ? b0 + " → COO" : b0; }   // 팀장이 쓰면 팀장 칸이 기안자
