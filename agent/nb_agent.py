@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.0.8 (2026-12-22)"
+VER = "2.0.9 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -2323,7 +2323,30 @@ def pick_project(pg, pj):
     """프로젝트(WBS) 창 → '프로젝트' 칸 돋보기 → 프로젝트 창에서 번호로 찾아 적용 → WBS 창에 그 프로젝트 WBS가 뜨면 고르고 적용 (팀장님 실제 순서)
     '프로젝트' 칸을 못 찾으면 WBS 창 검색어에 번호를 넣고 조회 → 프로젝트번호가 같은 줄을 고름"""
     no = str(pj.get("no") or "")
-    card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
+    # 2026-12-22 팀장님 실제 화면: 다 고르면 법인카드 창 '프로젝트' 칸에 '제조원가'(번호 500)가 들어감
+    #  → 먼저 그 칸에 번호를 치고 Enter (ERP가 번호로 바로 채움 · 창 안 열림) · 안 채워지면 예전처럼 WBS 창으로
+    f0 = ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "프로젝트"})
+    if f0 and not f0.get("miss"):
+        try:
+            pg.mouse.click(f0["cx"], f0["cy"])
+            pg.keyboard.press("Control+A")
+            pg.keyboard.type(no, delay=30)
+            pg.keyboard.press("Enter")
+            end = time.time() + 4
+            while time.time() < end:
+                B.pump(300)
+                if win_open(pg, "프로젝트(WBS)") or win_open(pg, "프로젝트", True):
+                    break
+                v = (ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "프로젝트"}) or {}).get("val") or ""
+                if v and v != no and re.search(r"[가-힣A-Za-z]", v):
+                    log("    프로젝트 %s를 번호로 바로 넣었습니다 (칸: %s)." % (no, v))
+                    return
+        except Exception as e:
+            log("    프로젝트 번호 바로 넣기 실패 (%s) · WBS 창으로 고릅니다." % str(e)[:60])
+    if win_open(pg, "프로젝트", True) and not win_open(pg, "프로젝트(WBS)"):
+        ev(pg, JS_WIN_BTN, {"title": real_title(pg, "프로젝트", True), "btn": "닫기", "exact": True})
+    if not win_open(pg, "프로젝트(WBS)"):
+        card_dialog_field(pg, "프로젝트", "프로젝트(WBS)")
     W = real_title(pg, "프로젝트(WBS)") or "프로젝트(WBS)"
     via = True
     try:
@@ -2362,6 +2385,8 @@ def pick_project(pg, pj):
     if not r.get("ok"):
         raise RuntimeError("프로젝트 '%s'의 WBS를 고르지 못했습니다 (%s · %s줄)." % (no, r.get("err"), r.get("n")))
     B.wait(lambda: not win_open(pg, "프로젝트(WBS)"), 6, every=0.3)
+    v = (ev(pg, JS_WIN_FIELD, {"title": "법인카드", "label": "프로젝트"}) or {}).get("val") or ""
+    log("    법인카드 창 프로젝트 칸: %s" % (v or "(비어 있음)"))
 
 
 def card_fill(pg, rows, sel, job, label):
