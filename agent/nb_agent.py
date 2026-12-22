@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.0.9 (2026-12-22)"
+VER = "2.1.0 (2026-12-22)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1840,7 +1840,10 @@ JS_GL_WINS = r"""() => [...document.querySelectorAll('.k-window')].filter(w => w
 JS_GL_PICK = r"""(a) => {
   const w = (() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length), T = x => ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, ''), k = String(a.title).replace(/\s/g, ''); return ws.find(x => T(x) === k) || (a.exact ? null : ws.find(x => T(x) && T(x) !== '법인카드' && T(x) !== '결의서입력' && (T(x).includes(k) || (k.length > 2 && T(x).length > 2 && k.includes(T(x)))))); })();
   if (!w) return { ok: false, err: 'nowin' };
-  const ge = w.querySelector('.dews-ui-grid'); const g = ge && $(ge).data('dewsControl'); if (!g) return { ok: false, err: 'nogrid' };
+  // 2026-12-22: 창 안 그리드가 여러 개(프로젝트(WBS) 창은 트리 그리드) → 줄이 가장 많은 그리드 (첫 그리드만 보다가 'nogrid'로 멈추던 것)
+  let g = null, best = -1;
+  for (const ge of w.querySelectorAll('.dews-ui-grid, .dews-ui-treegrid, [class*="dews-ui-"][class*="grid"]')) { let c = null; try { c = $(ge).data('dewsControl'); } catch (e) {} if (!c || typeof c.dataItems !== 'function') continue; let n = 0; try { n = (c.dataItems() || []).length; } catch (e) {} if (n > best) { best = n; g = c; } }
+  if (!g) return { ok: false, err: 'nogrid' };
   const rows = g.dataItems(); let idx = -1;
   const close = () => { const c = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === '닫기'); if (c) c.click(); };
   const S = v => String(v == null ? '' : v).trim();
@@ -1852,7 +1855,8 @@ JS_GL_PICK = r"""(a) => {
     if (idx < 0 && a.text) idx = rows.findIndex(r => Object.values(r).some(v => S(v) === a.text));
     if (idx < 0 && a.first && rows.length) idx = 0;
     if (idx < 0) return { ok: false, err: 'norow', n: rows.length, sample: rows.slice(0, 3).map(r => Object.values(r).slice(0, 6).join('|')) };
-    g.select(idx); try { g._grid._gv.checkItem(idx, true); } catch (e) {}
+    try { g.select(idx); } catch (e) { try { g._grid._gv.setCurrent({ itemIndex: idx }); } catch (e2) {} }
+    try { g._grid._gv.checkItem(idx, true); } catch (e) {}
   }
   const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === '적용'); if (!b) return { ok: false, err: 'nobtn' };
   b.click(); return { ok: true, n: rows.length, idx };
