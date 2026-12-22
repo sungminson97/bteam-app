@@ -4028,7 +4028,7 @@
       if (h >= 17 || h < 6) return ["야근 식대", ["복리후생비-야근", "복리후생비-식대", "복리후생비"], "직원 야근식대(법인카드)-제품", 0];
       return ["외근 식대", ["복리후생비-외근", "복리후생비-식대", "복리후생비"], "외근식대(법인카드)-제품", 0];
     }
-    function cdVat(r, bu, cat) { if (cdBudgetVat(bu) || (cat && cat[3])) return "불공"; return (r.vtp === "과세" || r.vtp === "1" || (+r.vat || 0) > 0) ? "과세" : "불공"; }   // 2026-12-22: ERP 부가세구분이 글자(과세)가 아니라 코드(1)로 와서 배민 식대까지 모두 불공으로 뜨던 것 → 세액이 있으면 과세
+    function cdVat(r, bu, cat) { if (cdBudgetVat(bu) || (cat && cat[3])) return "불공"; var v = String(r.vtp == null ? "" : r.vtp).trim(); return (v === "1" || v === "과세") ? "과세" : "불공"; }   // 2026-12-22 ERP 결의서 입력 매뉴얼(카드) 8쪽: 부가세구분이 과세면 과세(01) · 간이미발급이나 빈칸이면 카드 불공(02) · 접대비 · 업무추진비 · 차량 관련 등은 예산계정 기준으로 불공
     function cdPrefill(rows) {   // 학습(이 PC에서 같은 가맹점에 확정한 값) → 없으면 회계팀 기준 추천
       var L = cdLearnLoad(), pj500 = cdFindProject("500");
       return rows.map(function (r) {
