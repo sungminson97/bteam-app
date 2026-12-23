@@ -3899,7 +3899,7 @@
       else C.acc = cdLast(y, m);
     }
     function cdN(n) { return Math.round(+n || 0).toLocaleString("ko-KR"); }
-    function cdTitle() { return (+(C.b || todayY()).slice(5, 7)) + "월 법인카드 지출결의서(" + me + ")"; }
+    function cdTitle() { return (+(C.b || todayY()).slice(5, 7)) + "월 법인카드 지출결의서(" + (S.asWho || me) + ")"; }   // 2026-12-23: 다른 ERP 계정으로 그대로 실행하면 그 계정 이름
     function cdLine(tot) { var b0 = lead ? "기안자(팀장) → 본부장" : "기안자 → 팀장 → 본부장"; return tot > 1000000 ? b0 + " → COO → CEO" : tot > 100000 ? b0 + " → COO" : b0; }   // 팀장이 쓰면 팀장 칸이 기안자
     var CF = E("div", "agform cdform");
     var c1 = E("section", "ots"); c1.appendChild(E("h4", null, "카드 사용 기간"));
@@ -4224,6 +4224,7 @@
         vt.appendChild(D.createTextNode("에이전트 연결됨 · v" + vNow + " · "));
         vt.appendChild(E("b", oldV ? "w" : "g", oldV ? "새 버전(v" + vNew + ")이 있습니다" : vNew ? "최신 버전" : "버전 확인 중"));
         if (s && s.login != null) vt.appendChild(D.createTextNode(s.login ? " · ERP 로그인됨" + (s.erpId ? " (" + s.erpId + ")" : "") : " · ERP 로그인 필요"));
+        if (s && s.login && s.erpId && me && accNm(s.erpId) !== accNm(me)) { vt.appendChild(D.createTextNode(" · ")); vt.appendChild(E("b", "w", me + " 프로 계정이 아닙니다")); }   // 2026-12-23: 다른 사람 ERP 계정이면 위에서 바로 보이게
         if (s && s.login && !s.busy) {   // 2026-12-21: 이 PC 에이전트에 다른 사람 계정이 로그인돼 있으면 바꿀 수 있게
           var lo = E("button", "otext", "다른 계정으로"); lo.type = "button"; lo.style.marginLeft = "8px";
           lo.onclick = function () { lo.disabled = true; lo.textContent = "로그아웃하는 중입니다"; agFetch("/erp_logout").then(function () { setTimeout(function () { agStatus().then(verDraw); }, 1500); }); };
@@ -4704,9 +4705,31 @@
     win.oninput = function () { S.why = win.value.trim(); var aw = D.querySelector("#pcotm .agpv .why"); if (aw) aw.textContent = S.why || "개인사유"; };
     tin.oninput = function () { S.title = tin.value; S.tEdit = !!tin.value.trim(); if (!S.tEdit) S.title = agTitle(S.t, S.a, S.b); flowDraw(); };
     go.onclick = function () { start(false); };
+    // 2026-12-23 손성민 PC에서 김규태 프로로 제조1-B에 들어가 법인카드를 돌렸는데 에이전트 ERP는 손성민으로 로그인돼 있어 결의자 · 결의부서가 손성민으로 들어감
+    //  → 실행 전에 에이전트에 로그인된 ERP 계정(erpId)과 지금 제조1-B 사람을 비교해, 다르면 바꿔 로그인할지 · 그대로 할지 고르게 함
+    function accNm(x) { return String(x || "").replace(/\s+/g, "").replace(/(프로|팀장|님)$/, ""); }
+    function accDlg() {
+      var st = AG.st || {}, who = String(st.erpId || "").trim();
+      if (!me || !who || !st.login || accNm(who) === accNm(me)) { S.asWho = ""; return false; }
+      var job = S.job === "card" ? "법인카드 지출결의서" : S.job === "ot" ? "연장근로 신청서" : "휴가신청서";
+      agDlg({ cap: "ERP 계정 확인", warn: 1, title: "이 PC 에이전트의 ERP 계정이 " + me + " 프로가 아닙니다",
+        text: "지금 제조1-B에는 " + me + " 프로로 들어와 있는데, 이 PC 에이전트의 ERP는 " + who + " 계정으로 로그인돼 있습니다. 이대로 실행하면 " + job + "의 결의자 · 부서 · 결재선이 " + who + " 계정 기준으로 들어갑니다.",
+        rows: [["제조1-B 사용자", me], ["에이전트 ERP", who, "warn"], ["그대로 실행하면", who + " 계정으로 만듭니다"], ["로그인하면", "로그아웃한 뒤 이 화면에서 " + me + " 계정으로 로그인하고 이어서 실행합니다", "acc"]],
+        buttons: [{ t: "취소" }, { t: "그대로 실행", fn: function () { S.accOk = 1; S.asWho = who; start(true); S.accOk = 0; } },
+          { t: me + "로 로그인", pri: 1, fn: function () {
+            go.disabled = true; toast("ERP에서 로그아웃하는 중입니다");
+            agFetch("/erp_logout").then(function () {
+              try { lfId.value = me; lfPw.value = ""; } catch (eL) {}
+              if (AG.st) { AG.st.erpId = ""; AG.st.login = false; }
+              setTimeout(function () { go.disabled = false; S.accOk = 1; S.asWho = ""; start(true); S.accOk = 0; }, 1500);
+            }).catch(function () { go.disabled = false; toast("에이전트에 연결하지 못했습니다", true); });
+          } }] });
+      return true;
+    }
     function start(skipVer) {
       var title = (S.title || agTitle(S.t, S.a, S.b)).trim();
       if (!skipVer && agOld()) { verDlg(start); return; }   // 새 버전이 있으면 먼저 바꾸라고 안내
+      if (!S.accOk && accDlg()) return;   // 2026-12-23: 에이전트 ERP 계정이 제조1-B 로그인한 사람과 다르면 먼저 확인
       if (S.job === "ot") { otStart(); return; }
       if (S.job === "card") { cdStart(); return; }
       if (!S.test && !S.ok1) {   // 실제 신청 확인 (브라우저 기본 확인 창 대신 이 화면 안의 창)
