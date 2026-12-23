@@ -4048,6 +4048,9 @@ html.pcx.pchm #asgt{display:none!important}
 #pcotm.agp .cdbk .pcbtn{height:32px;padding:0 14px;font-size:12.5px}
 #pcotm.agp .cdbk select.otin{height:32px;width:240px;font-size:12.5px;padding:0 8px}
 #pcotm.agp .cdbk small{font-size:11.5px;color:var(--pcmute);margin-left:4px}
+#pcotm.agp .cdbk .cdcat{display:inline-flex;align-items:center;gap:4px;margin-left:6px;padding-left:12px;border-left:1px solid var(--pcline)}
+#pcotm.agp .cdbk .cdcat .otext{height:28px;padding:0 10px;border-radius:7px;font-size:12px;font-weight:700}
+#pcotm.agp .cdbk .cdcat .otext.on{background:var(--pcacc,#4f8cff);color:#fff}
 #pcotm.agp .cdtw{flex:1;overflow:visible}
 #pcotm.agp table.cdg{width:100%;border-collapse:collapse;font-size:12.5px;table-layout:fixed}
 #pcotm.agp table.cdg th{position:sticky;top:0;z-index:1;background:var(--pcpane);text-align:left;font-size:11.5px;font-weight:700;color:var(--pcsub);padding:8px 6px;border-bottom:1px solid var(--pcline);white-space:nowrap}

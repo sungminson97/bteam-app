@@ -4013,9 +4013,10 @@
     function cdTeam() { var bs = CDR.budgets, cnt = {}; bs.forEach(function (b) { cnt[b.n[0]] = (cnt[b.n[0]] || 0) + 1; }); var my = Object.keys(cnt).filter(function (n) { return /제조1-?B/.test(n); })[0]; return my || ""; }
     function cdFindBudget(kws) {
       var team = cdTeam(), bs = CDR.budgets.filter(function (b) { return !team || b.n[0] === team; });
-      for (var i = 0; i < kws.length; i++) { var k = cdNorm(kws[i]), hit = bs.filter(function (b) { return cdNorm(b.n[2]).indexOf(k) >= 0; }); if (hit.length) { var z = hit.filter(function (b) { return /^\(제\)/.test(b.n[2]); })[0]; return z || hit[0]; } }
+      for (var i = 0; i < kws.length; i++) { var k = cdNorm(kws[i]), hit = bs.filter(function (b) { var a = cdNorm(b.n[2]); return a.indexOf(k) >= 0 && !(k === "복리후생비" && /보험|경조|검진|포상|선물|교육/.test(b.n[2])); }); if (hit.length) {   /* 2026-12-23: '복리후생비'로 찾을 때 4대보험료 등이 먼저 골리던 것 */ var z = hit.filter(function (b) { return /^\(제\)/.test(b.n[2]); })[0]; return z || hit[0]; } }
       return null;
     }
+    function cdBuRank(b) { var a = b.n[2] || ""; return /석식/.test(a) ? (/^\(제\)/.test(a) ? 0 : 1) : 2; }
     function cdFindProject(no) { var ps = CDR.projects; return ps.filter(function (p) { return p.no === no || p.no === ("0000" + no).slice(-4); })[0] || ps.filter(function (p) { return /제조원가/.test(p.nm); })[0] || null; }
     function cdSameBudget(a, b) { return a && b && a.n && b.n && a.n.join("|") === b.n.join("|"); }
     function cdCat(r) {   // 가맹점 · 시간 · 요일로 고르는 용도 (추천 · 확인 필요)
@@ -4028,9 +4029,9 @@
       if (/택시|코레일|KTX|SRT|고속버스|시외버스|버스/i.test(m)) return ["교통", ["여비교통비-국내", "여비교통비"], "국내출장 교통비-제품", 0];
       if (/우체국|우편/.test(m)) return ["우체국", ["통신비", "운반비"], "우체국 등기(법인카드)-제품", 1];
       if (Math.abs(+r.amt || 0) >= 100000) return ["회식", ["복리후생비-회식", "복리후생비"], "직원 회식비(법인카드)-제품", 0];
-      if (off) return ["휴일 식대", ["복리후생비-휴일", "복리후생비-식대", "복리후생비"], "직원식대(휴일)", 0];
-      if (h >= 17 || h < 6) return ["야근 식대", ["복리후생비-야근", "복리후생비-식대", "복리후생비"], "직원식대(석식)", 0];   /* 2026-12-22 팀장님 확인: 석식 적요는 직원식대(석식) */
-      return ["외근 식대", ["복리후생비-외근", "복리후생비-식대", "복리후생비"], "외근식대(법인카드)-제품", 0];
+      if (off) return ["휴일 식대", ["복리후생비-휴일", "복리후생비-석식", "복리후생비-식대", "복리후생비"], "직원식대(휴일)", 0];
+      if (h >= 17 || h < 6) return ["야근 식대", ["복리후생비-야근", "복리후생비-석식", "복리후생비-식대", "복리후생비"], "직원식대(석식)", 0];   /* 2026-12-22 팀장님 확인: 석식 적요는 직원식대(석식) */
+      return ["외근 식대", ["복리후생비-외근", "복리후생비-중식", "복리후생비-식대", "복리후생비-석식", "복리후생비"], "외근식대(법인카드)-제품", 0];
     }
     function cdVat(r, bu, cat) { if (cdBudgetVat(bu) || (cat && cat[3])) return "불공"; var v = String(r.vtp == null ? "" : r.vtp).trim(); return (v === "1" || v === "과세") ? "과세" : "불공"; }   // 2026-12-22 ERP 결의서 입력 매뉴얼(카드) 8쪽: 부가세구분이 과세면 과세(01) · 간이미발급이나 빈칸이면 카드 불공(02) · 접대비 · 업무추진비 · 차량 관련 등은 예산계정 기준으로 불공
     function cdPrefill(rows) {   // 학습(이 PC에서 같은 가맹점에 확정한 값) → 없으면 회계팀 기준 추천
@@ -4062,7 +4063,7 @@
     function cdPickList() {
       var k = cdNorm(CPi.value), out = [];
       if (CPs.kind === "bu") {
-        var team = cdTeam(), bs = CDR.budgets.slice().sort(function (a, b) { return (a.n[0] === team ? 0 : 1) - (b.n[0] === team ? 0 : 1); });
+        var team = cdTeam(), bs = CDR.budgets.slice().sort(function (a, b) { return (a.n[0] === team ? 0 : 1) - (b.n[0] === team ? 0 : 1) || cdBuRank(a) - cdBuRank(b); });   /* 2026-12-23 팀장님 요청: (제)복리후생비-석식을 맨 위로 */
         bs.forEach(function (b) { if (out.length < 80 && (!k || cdNorm(b.n.join(" ")).indexOf(k) >= 0)) out.push(b); });
       } else CDR.projects.forEach(function (p) { if (out.length < 80 && (!k || cdNorm(p.no + p.nm + p.wbs + p.wn).indexOf(k) >= 0)) out.push(p); });
       var raw = String(CPi.value || "").trim();
@@ -4091,6 +4092,17 @@
     function cdBuLabel(b) { return b ? (b.n[2] || b.n[0]) : ""; }
     function cdPjLabel(p) { return p ? (p.wbs || p.no) + " " + (p.wn || p.nm) : ""; }
     function cdOk(o) { return o.skip || !!(o.bu && o.pj && String(o.note || "").trim()); }
+    function cdSpread(o, kind) {   /* 2026-12-23 팀장님 요청: 한 행을 고치면 같은 용도(야근 식대 등)의 추천 · 빈 칸 행에도 같이 넣음 (학습 · 직접 고친 행은 그대로) */
+      var n = 0;
+      CIr.forEach(function (x) {
+        if (x === o || x.skip || x.cat !== o.cat) return;
+        if (kind === "bu") { if (x.bu && x.buSrc !== "a") return; x.bu = o.bu; x.buSrc = "s"; if (!x.vatEd) x.vat = cdVat(x.r, o.bu, null); }
+        else if (kind === "pj") { if (x.pj && x.pjSrc !== "a") return; x.pj = o.pj; x.pjSrc = "s"; }
+        else { if (String(x.note || "").trim() && x.noteSrc !== "a") return; x.note = o.note; x.noteSrc = "s"; }
+        n++;
+      });
+      if (n) toast("같은 용도(" + o.cat + ") " + n + "행에도 넣었습니다");
+    }
     function cdTag(src) { return src === "l" ? E("em", "cdsl", "학습") : src === "a" ? E("em", "cdsa", "추천") : null; }
     function cdInBuild(j) {   // 같은 요청이면 다시 만들지 않음 (입력 중 칸이 안 풀림)
       var nd = j.need, k = j.id + ":" + nd.since;
@@ -4121,7 +4133,19 @@
       b3.appendChild(E("option", null, "적요 고르기")); CD_NOTES.forEach(function (x) { var op = E("option", null, x[1]); op.value = x[1]; b3.appendChild(op); });
       b3.onchange = function () { var v = b3.value; if (v && v !== "적요 고르기") bulk(function (o) { o.note = v; o.noteSrc = ""; }); };
       bk.appendChild(b1); bk.appendChild(b2); bk.appendChild(b3);
-      bk.appendChild(E("small", null, selN ? "체크한 " + selN + "행에 넣습니다" : "체크한 행이 없으면 제외하지 않은 모든 행에 넣습니다"));
+      var cats = {}; CIr.forEach(function (o) { if (!o.skip) (cats[o.cat] = cats[o.cat] || []).push(o); });
+      var ck = Object.keys(cats);
+      if (ck.length > 1) {   /* 용도별로 한 번에 체크 → 위 일괄 지정으로 그 행들만 */
+        var cg = E("span", "cdcat"); cg.appendChild(E("span", "cap", "용도별"));
+        ck.forEach(function (c) {
+          var on = cats[c].every(function (o) { return S.cdSel[o.i]; }) && selN === cats[c].length, cb = E("button", "otext" + (on ? " on" : ""), c + " " + cats[c].length); cb.type = "button";
+          cb.title = on ? "체크를 풉니다" : c + " 행만 체크합니다";
+          cb.onclick = function () { S.cdSel = {}; if (!on) cats[c].forEach(function (o) { S.cdSel[o.i] = true; }); cdInDraw(); };
+          cg.appendChild(cb);
+        });
+        bk.appendChild(cg);
+      }
+      bk.appendChild(E("small", null, selN ? "체크한 " + selN + "행에 넣습니다" : "체크한 행이 없으면 제외하지 않은 모든 행에 넣습니다 · 한 행을 고치면 같은 용도의 추천 행도 같이 바뀝니다"));
       CI.appendChild(bk);
       // 표
       var tw = E("div", "cdtw"), tb = E("table", "cdg"), th = E("tr");
@@ -4134,20 +4158,21 @@
         var r = o.r, tr = E("tr", (o.skip ? "sk" : cdOk(o) ? "" : "need") + (r.cancel ? " cx" : ""));
         var td0 = E("td", "ck"), cb0 = E("input"); cb0.type = "checkbox"; cb0.checked = !!S.cdSel[o.i]; cb0.onchange = function () { S.cdSel[o.i] = cb0.checked; cdInDraw(); }; td0.appendChild(cb0); tr.appendChild(td0);
         var t1 = E("td", "dt"); t1.appendChild(E("b", null, (r.dt || "").slice(5).replace("-", "/"))); t1.appendChild(E("span", null, r.tm || "")); tr.appendChild(t1);
-        var t2 = E("td", "mr"); t2.appendChild(E("b", null, r.mer || "-")); t2.appendChild(E("span", null, [r.user, r.card, r.vtp ? "가맹점 " + r.vtp : "가맹점 부가세 빈칸", r.cancel ? "취소" : ""].filter(Boolean).join(" · "))); tr.appendChild(t2);
+        var t2 = E("td", "mr"); t2.appendChild(E("b", null, r.mer || "-")); t2.appendChild(E("span", null, [o.cat, r.user, r.card, r.vtp ? "가맹점 " + r.vtp : "가맹점 부가세 빈칸", r.cancel ? "취소" : ""].filter(Boolean).join(" · "))); tr.appendChild(t2);
         tr.appendChild(E("td", "am", cdN(r.amt)));
         var t4 = E("td"), vb = E("button", "cdv " + (o.vat === "과세" ? "t" : "n"), o.vat); vb.type = "button"; vb.title = "누르면 과세 · 불공이 바뀝니다"; vb.disabled = o.skip;
         vb.onclick = function () { o.vat = o.vat === "과세" ? "불공" : "과세"; o.vatEd = true; cdInDraw(); }; t4.appendChild(vb); tr.appendChild(t4);
         function cell(kind, val, src, empty) {
           var td = E("td", "pk"), b = E("button", "cdc" + (val ? "" : " e")); b.type = "button"; b.disabled = o.skip;
           b.appendChild(E("span", null, val || empty)); var tg = val && cdTag(src); if (tg) b.appendChild(tg);
-          b.onclick = function () { cdPick(b, kind, null, function (x) { if (kind === "bu") { o.bu = x; o.buSrc = ""; if (!o.vatEd) o.vat = cdVat(o.r, x, null); } else { o.pj = x; o.pjSrc = ""; } cdInDraw(); }); };
+          b.onclick = function () { cdPick(b, kind, null, function (x) { if (kind === "bu") { o.bu = x; o.buSrc = ""; if (!o.vatEd) o.vat = cdVat(o.r, x, null); } else { o.pj = x; o.pjSrc = ""; } cdSpread(o, kind); cdInDraw(); }); };
           td.appendChild(b); return td;
         }
         tr.appendChild(cell("bu", cdBuLabel(o.bu), o.buSrc, "예산단위 선택"));
         tr.appendChild(cell("pj", cdPjLabel(o.pj), o.pjSrc, "프로젝트 선택"));
         var t7 = E("td", "nt"), t7w = E("div"), ni = E("input", "otin" + (String(o.note || "").trim() ? "" : " e")); ni.type = "text"; ni.value = o.note || ""; ni.maxLength = 60; ni.disabled = o.skip; ni.setAttribute("list", "cdNotes");
         ni.oninput = function () { o.note = ni.value; o.noteSrc = ""; ni.classList.toggle("e", !ni.value.trim()); cdFoot(); tr.className = (o.skip ? "sk" : cdOk(o) ? "" : "need") + (r.cancel ? " cx" : ""); };
+        ni.onchange = function () { if (String(o.note || "").trim()) { cdSpread(o, "note"); cdInDraw(); } };
         t7w.appendChild(ni); var tg7 = String(o.note || "").trim() && cdTag(o.noteSrc); if (tg7) t7w.appendChild(tg7); t7.appendChild(t7w); tr.appendChild(t7);
         var t8 = E("td", "ck"), sk = E("input"); sk.type = "checkbox"; sk.checked = o.skip; sk.title = "이 결제는 결의서에 넣지 않습니다"; sk.onchange = function () { o.skip = sk.checked; cdInDraw(); }; t8.appendChild(sk); tr.appendChild(t8);
         tb.appendChild(tr);
