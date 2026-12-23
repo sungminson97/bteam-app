@@ -4156,7 +4156,7 @@
       CIr.forEach(function (o) {
         var r = o.r, tr = E("tr", (o.skip ? "sk" : cdOk(o) ? "" : "need") + (r.cancel ? " cx" : ""));
         var td0 = E("td", "ck"), cb0 = E("input"); cb0.type = "checkbox"; cb0.checked = !!S.cdSel[o.i]; cb0.onchange = function () { S.cdSel[o.i] = cb0.checked; cdInDraw(); }; td0.appendChild(cb0); tr.appendChild(td0);
-        var t1 = E("td", "dt"); t1.appendChild(E("b", null, (r.dt || "").slice(5).replace("-", "/"))); t1.appendChild(E("span", null, r.tm || "")); tr.appendChild(t1);
+        var t1 = E("td", "dt"), hol = r.dt && otOff(r.dt); t1.appendChild(E("b", hol ? "ho" : null, (r.dt || "").slice(5).replace("-", "/") + (r.dt ? " (" + otDw(r.dt) + ")" : ""))); t1.appendChild(E("span", null, r.tm || "")); tr.appendChild(t1);   /* 2026-12-23: 요일 · 휴일 표시 (평일 석식 · 휴일 구분 확인용) */
         var t2 = E("td", "mr"); t2.appendChild(E("b", null, r.mer || "-")); t2.appendChild(E("span", null, [o.cat, r.user, r.card, r.vtp ? "가맹점 " + r.vtp : "가맹점 부가세 빈칸", r.cancel ? "취소" : ""].filter(Boolean).join(" · "))); tr.appendChild(t2);
         tr.appendChild(E("td", "am", cdN(r.amt)));
         var t4 = E("td"), vb = E("button", "cdv " + (o.vat === "과세" ? "t" : "n"), o.vat); vb.type = "button"; vb.title = "누르면 과세 · 불공이 바뀝니다"; vb.disabled = o.skip;
