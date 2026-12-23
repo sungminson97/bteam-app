@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.1.7 (2026-12-22)"
+VER = "2.1.8 (2026-12-23)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -958,7 +958,7 @@ def run_leave(p):
                 wt["t"] = time.time()
             return False
         try:
-            B.wait(logged, 600, every=1, what="10분 안에 로그인하지 않아 멈췄습니다.")
+            B.wait(logged, 600, every=0.4, what="10분 안에 로그인하지 않아 멈췄습니다.")
         finally:
             with LOCK:
                 STATE["needLogin"] = False
@@ -1375,7 +1375,7 @@ def run_overtime(p):
                 B.go(pg, url)
             return False
         try:
-            B.wait(logged, 600, every=1, what="10분 안에 로그인하지 않아 멈췄습니다.")
+            B.wait(logged, 600, every=0.4, what="10분 안에 로그인하지 않아 멈췄습니다.")
         finally:
             with LOCK:
                 STATE["needLogin"] = False
@@ -2692,7 +2692,14 @@ def run_card(p):
             return B.wait(lambda: _ready() or None, 20, every=0.4)
         except TimeoutError:
             return False
-    if WARM.get("fresh") and time.time() - WARM["fresh"] < 3 * 3600 and "GLDDOC00300" in (pg.url or "") and (_ready() or _wait_ready()):
+    def _login_up():
+        try:
+            return bool(ev(pg, JS_GL_STATE).get("login"))
+        except Exception:
+            return False
+    if "ninebell.co.kr" in (pg.url or "") and _login_up():
+        log("ERP 로그인 화면이 이미 열려 있어 바로 로그인을 받습니다.")   # 2026-12-23: 로그아웃 뒤 미리 연 로그인 화면을 그대로 씀 (다시 열지 않음)
+    elif WARM.get("fresh") and time.time() - WARM["fresh"] < 3 * 3600 and "GLDDOC00300" in (pg.url or "") and (_ready() or (not _login_up() and _wait_ready())):
         log("미리 열어 둔 결의서입력 화면을 그대로 씁니다.")   # 2026-12-22: 화면을 다시 그리지 않음 (10~20초 줄임)
     else:
         B.go(pg, ERP_CARD)
@@ -2706,6 +2713,7 @@ def run_card(p):
     st = B.wait(gl_state, 45, what="ERP 결의서입력 화면이 열리지 않았습니다.")
     if st["login"] and not st["ready"]:
         with LOCK:
+            STATE["login"] = False   # 2026-12-23: 앱이 로그인 창을 바로 띄우게
             STATE["needLogin"] = True
             STATE["loginMsg"] = ""
         job.sub("제조1-B 화면에서 ERP 아이디 · 비밀번호를 넣고 로그인합니다 (처음 한 번)")
@@ -2739,7 +2747,7 @@ def run_card(p):
                 ev(pg, JS_CLOSE_POPUPS)
             return False
         try:
-            B.wait(logged, 600, every=1, what="10분 안에 로그인하지 않아 멈췄습니다.")
+            B.wait(logged, 600, every=0.4, what="10분 안에 로그인하지 않아 멈췄습니다.")
         finally:
             with LOCK:
                 STATE["needLogin"] = False
@@ -3274,9 +3282,12 @@ def worker():
             try:
                 B.ensure()
                 B.ctx.clear_cookies()
+                WARM["fresh"] = 0
                 for pg0 in list(B.ctx.pages):
                     try:
-                        if "ninebell.co.kr" in (pg0.url or ""):
+                        if pg0 is B.page:   # 2026-12-23: 로그인 화면을 미리 열어 둠 → 실행을 누르면 바로 로그인 창 (예전엔 빈 화면에서 다시 열어 느렸음)
+                            pg0.goto(ERP_CARD, wait_until="commit", timeout=15000)
+                        elif "ninebell.co.kr" in (pg0.url or ""):
                             pg0.goto("about:blank", timeout=8000)
                     except Exception:
                         pass

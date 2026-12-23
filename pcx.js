@@ -3508,6 +3508,7 @@
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
+    "2.1.8": ["ERP 로그인: 로그아웃한 뒤 로그인 화면을 미리 열어 두어, 실행을 누르면 바로 로그인 창이 뜹니다", "로그인 창이 이 화면 가운데에 바로 뜨고, 아이디는 미리 넣어 두어 비밀번호만 넣으면 됩니다", "로그인 확인을 더 자주 해서 로그인 뒤 다음 단계로 더 빨리 넘어갑니다"],
     "1.8.0": ["법인카드: Smart PM과 같은 18단계로 바꿨습니다 · 승인내역 조회 뒤 건별 입력 표에서 행마다 예산단위 · 프로젝트 · 적요를 고르면 과세분 · 불공분 적용과 저장까지 합니다", "상신은 ERP 결의서에서 직접 합니다"],
     "1.7.1": ["법인카드: ERP 결의서입력(결의구분 카드) 기준으로 바꿨습니다 · 회계일 · 결의내역 · 증빙 법인카드 · 승인내역 조회까지 자동으로 합니다"],
     "1.7.0": ["법인카드: 지출결의서(법인카드)를 열어 회계일자 · 지급요청일을 넣고 카드사용내역을 불러옵니다 · 나머지는 화면에서 직접 이어서 합니다"],
@@ -4306,23 +4307,42 @@
     lfId.type = "text"; lfId.placeholder = "ERP 아이디"; lfId.autocomplete = "username"; lfPw.type = "password"; lfPw.placeholder = "비밀번호"; lfPw.autocomplete = "current-password"; lfGo.type = "submit"; lfCb.type = "checkbox";
     try { lfId.value = localStorage.getItem("agErpId") || ""; lfCb.checked = !!lfId.value; } catch (eI) {}
     lfSv.appendChild(lfCb); lfSv.appendChild(E("span", null, "아이디 기억 · 비밀번호는 저장하지 않습니다"));
-    var lfH = E("div", "aglh"); lfH.appendChild(E("b", null, "ERP 로그인")); lfH.appendChild(E("span", null, "에이전트가 아래 ERP 화면의 로그인 칸에 넣고 LOG IN을 누릅니다. 처음 한 번만 하면 됩니다."));
+    var lfH = E("div", "aglh"); lfH.appendChild(E("span", "cap", "ERP 로그인")); var lfT = E("b", null, "ERP 아이디와 비밀번호를 넣습니다"); lfH.appendChild(lfT); lfH.appendChild(E("span", null, "에이전트가 ERP 로그인 칸에 넣고 LOG IN을 누른 뒤 이어서 실행합니다."));
     var lfR = E("div", "aglr"); lfR.appendChild(lfId); lfR.appendChild(lfPw); lfR.appendChild(lfGo);
     LF.appendChild(lfH); LF.appendChild(lfR); LF.appendChild(lfSv); LF.appendChild(lfMsg);
+    // 2026-12-23: 로그인 칸을 위 띠 대신 화면 가운데 창으로 · 에이전트가 로그인 화면을 알아채기 전에도(로그아웃 직후 로그인 단계) 바로 띄움
+    var LM = E("div", "aglmod"), lmC = E("div", "aglmc"), lmX = E("button", "otext", "ERP 화면에서 직접 로그인"); lmX.type = "button";
+    lmC.appendChild(LF); var lmF = E("div", "aglmf"); lmF.appendChild(lmX); lmC.appendChild(lmF); LM.appendChild(lmC);
+    lmX.onclick = function () { S.lgHide = S.lgKey; lgSync(null); };
+    function lgSync(j, run, s) {   // 로그인 창 보이기 · 숨기기 (같은 칸을 계속 써서 입력 중에 지워지지 않게)
+      var want = !!(j && run && s && (s.needLogin || (j.i === 0 && s.login === false && s.loginMsg !== "로그인했습니다")));
+      var key = j ? (j.id || j.t0 || "") : ""; S.lgKey = key;
+      if (want && S.lgHide === key) want = false;
+      if (S.lgPend && (!j || !run || Date.now() - S.lgPend.at > 120000)) { S.lgPend = null; lfGo.disabled = false; }   // 작업이 끝났거나 2분 지나면 들고 있던 값은 버림
+      if (S.lgPend && s && s.needLogin) { var pd = S.lgPend; S.lgPend = null; lgSend(pd.id, pd.pw); }
+      if (!want) { if (LM.parentNode) { LM.classList.remove("on"); LM.parentNode.removeChild(LM); } return; }
+      if (LM.parentNode !== bx && me && !S.asWho && accNm(lfId.value) !== accNm(me)) lfId.value = me;   // 2026-12-23: 처음 뜰 때 아이디 = 지금 제조1-B 사람 (ERP 아이디는 이름) · 바꿔 넣을 수 있음
+      var who = String(lfId.value || "").trim(); lfT.textContent = who ? who + " 계정 비밀번호를 넣습니다" : "ERP 아이디와 비밀번호를 넣습니다";
+      if (s.loginMsg && s.loginMsg !== "로그인하는 중입니다") { lfMsg.textContent = s.loginMsg + (/[.다]$/.test(s.loginMsg) ? "" : "."); lfMsg.className = "aglm" + (s.loginMsg === "로그인했습니다" ? " g" : " r"); }
+      if (LM.parentNode !== bx) { bx.appendChild(LM); lfMsg.textContent = lfMsg.className === "aglm r" ? lfMsg.textContent : ""; requestAnimationFrame(function () { LM.classList.add("on"); }); setTimeout(function () { try { (lfId.value ? lfPw : lfId).focus(); } catch (eF) {} }, 60); }
+    }
     LF.onsubmit = function (e) {
       e.preventDefault(); var id = lfId.value.trim(), pw = lfPw.value; if (!id || !pw) { lfMsg.textContent = "아이디와 비밀번호를 넣어야 합니다."; lfMsg.className = "aglm r"; return; }
       try { if (lfCb.checked) localStorage.setItem("agErpId", id); else localStorage.removeItem("agErpId"); } catch (eS) {}
+      if (!(AG.st && AG.st.needLogin)) {   // 2026-12-23: 에이전트가 아직 로그인 화면을 못 알아챘으면 잠깐 들고 있다가 알아채는 순간 바로 보냄 (비밀번호는 이 화면 메모리에만 · 보내면 지움)
+        S.lgPend = { id: id, pw: pw, at: Date.now() }; lfPw.value = ""; lfGo.disabled = true; lfMsg.textContent = "ERP 로그인 화면이 열리면 바로 넣습니다."; lfMsg.className = "aglm"; return;
+      }
+      lgSend(id, pw);
+    };
+    function lgSend(id, pw) {
       lfGo.disabled = true; lfMsg.textContent = "로그인하는 중입니다."; lfMsg.className = "aglm";
       agFetch("/erplogin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: id, pw: pw }) })
         .then(function (r) { lfPw.value = ""; if (!r.ok) { lfMsg.textContent = (r.error || "보내지 못했습니다") + "."; lfMsg.className = "aglm r"; } setTimeout(function () { lfGo.disabled = false; }, 1500); })
         .catch(function () { lfGo.disabled = false; lfMsg.textContent = "에이전트에 보내지 못했습니다."; lfMsg.className = "aglm r"; });
-    };
+    }
     function leftDraw(j, test, fin, run) {
       var s = AG.st;
-      if (j && run && s && s.needLogin && LF.parentNode === strip) {   // 로그인 칸이 떠 있으면 다시 그리지 않음 (입력 중 지워지지 않게) · 알림 문구만 바꿈
-        if (s.loginMsg && s.loginMsg !== "로그인하는 중입니다") { lfMsg.textContent = s.loginMsg + (/[.다]$/.test(s.loginMsg) ? "" : "."); lfMsg.className = "aglm" + (s.loginMsg === "로그인했습니다" ? " g" : " r"); }
-        return;
-      }
+      lgSync(j, run, s);   // 로그인 창 (화면 가운데)
       if (!j) { view.innerHTML = ""; view.className = "agview"; shotImg = null; }   // 작업 화면(직접 조작)은 그대로 두어 입력 중 포커스가 안 풀리게 함
       strip.innerHTML = ""; strip.style.display = "none";
       wurl.textContent = S.job === "ot" ? "uc.ninebell.co.kr · 전자결재 연장근로 신청서(토/일/휴일)" : S.job === "card" ? "erp.ninebell.co.kr/FI/GLDDOC00300 · 결의서입력" : j && j.i >= 5 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
@@ -4394,7 +4414,7 @@
       if (!(s && s.remote)) { var wb = E("button", "pcbtn", "에이전트 크롬 창 앞으로"); wb.type = "button"; wb.onclick = function () { agFetch("/window?show=1").catch(function () {}); }; acts.appendChild(wb); }
       if (!run) { var nw = E("button", "pcbtn", "새로 실행"); nw.type = "button"; nw.onclick = function () { AG.live = null; S.tab = 0; flowDraw(); }; acts.appendChild(nw); }
       strip.appendChild(acts);
-      if (run && s && s.needLogin) { strip.className = "agstrip lg"; strip.appendChild(LF); lfMsg.textContent = s.loginMsg ? s.loginMsg + "." : ""; setTimeout(function () { try { (lfId.value ? lfPw : lfId).focus(); } catch (eF) {} }, 50); }
+      if (run && s && s.needLogin) strip.className = "agstrip lg";
       if (notes.length && !test) notes.forEach(function (n) { strip.appendChild(E("p", "agn", n + ".")); });
       if (cdNeed && S.cdView !== "live") { if (CI.parentNode !== view) { view.innerHTML = ""; view.className = "agview cdview"; view.appendChild(CI); } cdInBuild(j); return; }
       if (SV.parentNode !== view) { view.innerHTML = ""; view.className = "agview shot"; view.appendChild(SV); }

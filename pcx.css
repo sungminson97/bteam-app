@@ -4701,3 +4701,16 @@ html.pcx .xmts table.xmtt td .zb{display:inline-block;margin:2px 0 0 3px}
 #pcotm .wo-edit .o-m{font-size:12px;color:var(--pcsub);margin-left:6px}
 #pcotm .wo-edit .o-m.o-bad{color:var(--pcbad);font-weight:700}
 @media (max-width:1280px){#pcotm .wo-two{grid-template-columns:1fr}#pcotm .wo-hl{grid-template-columns:repeat(3,minmax(0,1fr))}#pcotm .wo-hi:nth-child(4){border-left:0;padding-left:2px}#pcotm .wo-hi:nth-child(n+4){border-top:1px solid var(--pcline2)}}
+/* 2026-12-23 ERP 로그인 창 (화면 가운데 · 로그인 단계가 되면 바로) */
+#pcotm.agp .aglmod{position:absolute;inset:0;z-index:40;display:grid;place-items:center;background:rgba(3,6,14,.55);opacity:0;transition:opacity .16s ease}
+#pcotm.agp .aglmod.on{opacity:1}
+#pcotm.agp .aglmc{width:min(460px,calc(100% - 48px));padding:22px 24px 14px;border-radius:14px;border:1px solid var(--pcline);background:var(--pcpane);box-shadow:0 30px 80px -30px rgba(0,0,0,.8)}
+#pcotm.agp .aglmod .aglf{border-top:0;padding:0;gap:10px}
+#pcotm.agp .aglmod .aglh{display:grid;gap:4px}
+#pcotm.agp .aglmod .aglh .cap{font-size:11.5px;font-weight:800;color:var(--pcacc)}
+#pcotm.agp .aglmod .aglh b{font-size:17px;font-weight:850;letter-spacing:-.02em}
+#pcotm.agp .aglmod .aglr{grid-template-columns:1fr;max-width:none;gap:8px;margin-top:6px}
+#pcotm.agp .aglmod .aglr .otin{height:42px;font-size:14px}
+#pcotm.agp .aglmod .aglr .pcbtn{height:42px;font-size:14px}
+#pcotm.agp .aglmf{display:flex;justify-content:center;margin-top:6px;padding-top:10px;border-top:1px solid var(--pcline2)}
+#pcotm.agp .aglmf .otext{font-size:12px;color:var(--pcsub)}
