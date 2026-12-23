@@ -4049,7 +4049,7 @@
         var lp = l && l.pj ? CDR.projects.filter(function (p) { return p.no === l.pj[0] && p.wbs === l.pj[1]; })[0] : null;
         o.bu = lb || cdFindBudget(cat[1]); o.buSrc = lb ? "l" : o.bu ? "a" : "";
         o.pj = lp || pj500; o.pjSrc = lp ? "l" : o.pj ? "a" : "";
-        var ln = l && l.note && !/^(직원 (야근|휴일)식대|외근식대)\(법인카드\)-제품$/.test(l.note) ? l.note : "";   /* 예전 석식 적요로 기억한 것은 새 기준으로 */
+        var ln = l && l.note && !/^(직원 (야근|휴일)식대|외근식대)\(법인카드\)-제품$/.test(l.note) && !/^직원식대\((석식|휴일)\)$/.test(l.note) ? l.note : "";   /* 예전 석식 적요로 기억한 것은 새 기준으로 · 2026-12-23: 직원식대(석식/휴일)은 가맹점 기억 말고 그날이 평일인지 휴일인지로 (같은 가게 평일 결제가 휴일로 들어가던 것) */
         o.note = ln || cat[2]; o.noteSrc = ln ? "l" : "a";
         o.vat = l && l.vat && l.vatEd ? l.vat : cdVat(r, o.bu, cat); o.cat = cat[0];
         return o;

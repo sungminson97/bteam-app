@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.2.1 (2026-12-23)"
+VER = "2.2.2 (2026-12-23)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -497,6 +497,21 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 INPUT = queue.Queue()   # 제조1-B 화면에서 누른 것 (클릭 · 글자 · 키 · 스크롤) → 작업 스레드가 브라우저에 그대로 넣음
 KEYMAP = {"Enter": "Enter", "Backspace": "Backspace", "Tab": "Tab", "Delete": "Delete", "Escape": "Escape", "ArrowUp": "ArrowUp", "ArrowDown": "ArrowDown",
           "ArrowLeft": "ArrowLeft", "ArrowRight": "ArrowRight", "Home": "Home", "End": "End", "PageUp": "PageUp", "PageDown": "PageDown"}
+
+
+def fit_view(p, what="결재 양식"):
+    """2026-12-23: 결재 양식(새 창)이 좁은 창 크기로 열려 오른쪽이 잘리고 크게 확대돼 보이던 것 → 본 화면과 같은 1280x800으로 맞추고, 양식이 더 넓으면 그 폭에 맞춰 넓힘 (글자 크기는 그대로)"""
+    try:
+        p.set_viewport_size({"width": 1280, "height": 800})
+        time.sleep(0.3)
+        sw = int(p.evaluate("() => Math.max(document.documentElement.scrollWidth, document.body ? document.body.scrollWidth : 0)") or 0)
+        if sw > 1290:
+            w = min(1920, sw + 24)
+            p.set_viewport_size({"width": w, "height": int(w * 0.625)})
+        vs = p.viewport_size or {}
+        log("%s 화면 크기를 %sx%s로 맞췄습니다 (양식 폭 %s)." % (what, vs.get("width"), vs.get("height"), sw))
+    except Exception as e:
+        log("%s 화면 크기 맞추기 실패 (%s)." % (what, str(e)[:60]))
 
 
 def pump_input():
@@ -1135,6 +1150,11 @@ def run_leave(p):
     B.front = gw
     job.mark("confirm")
     log("결재 양식 창이 열렸습니다.")
+    try:
+        gw.wait_for_load_state("domcontentloaded", timeout=15000)
+    except Exception:
+        pass
+    fit_view(gw)
 
     # 6) 결재 양식: 임시 저장 안내 취소 · 제목 · 수신및참조 · 결재선 확인 (상신은 누르지 않음)
     job.step(5)
@@ -3100,6 +3120,7 @@ def run_card(p):
                 except Exception:
                     pass
                 gw_ok = True
+                fit_view(gw)
                 log("그룹웨어 결재 양식 창이 열렸습니다. 결재선 · 내용 확인 후 상신은 직접 누릅니다.")
             elif not gw_msg:
                 gw_msg = "결재 양식 창이 열리지 않았습니다"
