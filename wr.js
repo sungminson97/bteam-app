@@ -570,15 +570,21 @@
     var bts = E("div", "wpb");
     var bD = E("button", "pb bd", "보고 기준일"); bD.type = "button"; bts.appendChild(bD);
     var bR = E("button", "pb", "새로 받기"), bS = E("button", "pb pr", "PPT 내려받기"), bX = E("button", "pb", "닫기");
-    [bR, bS, bX].forEach(function (b) { b.type = "button"; bts.appendChild(b); }); hd.appendChild(bts); bx.appendChild(hd);
+    var bE = E("button", "pb pr", "엑셀로 받기"); bE.style.display = "none";
+    [bR, bS, bE, bX].forEach(function (b) { b.type = "button"; bts.appendChild(b); });
+    // 📊 2026-12-23 탭: KPI관리 보고서(그대로) · 자체 집계(Backlog로 직접 계산 · wrown.js)
+    var tabs = E("div", "wtab"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "보고 종류");
+    var tK = E("button", "on", "KPI관리 보고서"), tO = E("button", null, "자체 집계"); [tK, tO].forEach(function (b) { b.type = "button"; b.setAttribute("role", "tab"); tabs.appendChild(b); });
+    hd.appendChild(tabs); hd.appendChild(bts); bx.appendChild(hd);
     // 가운데: 슬라이드 목록 | 슬라이드 | 작성 도우미
     var bnr = E("div", "wbn"); bnr.setAttribute("role", "status"); bx.appendChild(bnr);
     var main = E("div", "wpm"), thumbs = E("nav", "wth"), stage = E("div", "wst"), side = E("aside", "wsd");
     thumbs.setAttribute("aria-label", "슬라이드 목록"); main.appendChild(thumbs); main.appendChild(stage); main.appendChild(side); bx.appendChild(main);
+    var own = E("div", "wown"); own.style.display = "none"; bx.appendChild(own);
     var foot = E("div", "wpf"), fl = E("span", "l", ""), fr = E("span", "r", ""); foot.appendChild(fl); foot.appendChild(fr); bx.appendChild(foot);
     D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
     try { var nv = q('.nv[data-k="wr"]', H.rail); qa(".nv", H.rail).forEach(function (b) { b.classList.toggle("on", b === nv); }); } catch (e) {}
-    function status(t, bad) { fl.textContent = t; fl.className = "l" + (bad ? " bad" : ""); }
+    function status(t, bad, o) { if (MODE === "own" && !o) return; fl.textContent = t; fl.className = "l" + (bad ? " bad" : ""); }   // 자체 집계 탭에서는 KPI 쪽 상태 글을 덮어쓰지 않음
     var wT = null;
     function waitOn() { var t0 = Date.now(); stage.innerHTML = '<div class="wld"><i></i><span>제조1팀 KPI관리에서 최신 숫자를 받는 중입니다</span><em>0초</em></div>'; clearInterval(wT); wT = setInterval(function () { var e = q(".wld em", stage); if (!e) { clearInterval(wT); return; } e.textContent = Math.floor((Date.now() - t0) / 1000) + "초"; }, 500); }
     // 슬라이드 맞춤 크기
@@ -653,7 +659,7 @@
       lb.appendChild(ul); lb.appendChild(E("p", "sm", "확인용 목록이며 PPT에는 들어가지 않습니다.")); side.appendChild(lb);
     }
     function header() {
-      if (!S.src) return;
+      if (!S.src || MODE === "own") return;
       var c0 = S.d ? cardOf(S.d) : null;
       fnm.textContent = "제조본부 주간 보고" + (c0 ? " · " + c0.m + "월 " + (S.d.wk || "") + "주차" : "");
       bD.textContent = S.d && S.d.mode === "rep" && S.d.rep ? "보고일 " + md(S.d.rep) + "(" + dw(S.d.rep) + ")" : S.d && S.d.base ? "보고 기준일 " + md(S.d.base) + "(" + dw(S.d.base) + ")" : "보고 기준일";
@@ -759,7 +765,30 @@
       setTimeout(function () { D.addEventListener("mousedown", function off(e) { if (!pp.contains(e.target) && e.target !== bD) { if (pp.parentNode) pp.parentNode.removeChild(pp); D.removeEventListener("mousedown", off, true); } }, true); }, 0);
     }
     bD.onclick = basePop;
+    // 📊 자체 집계 탭 (처음 누를 때만 wrown.js를 받음)
+    var MODE = "kpi", OWN = null, OWNL = null, fsK = "";
+    function ownLoad() {
+      if (window.WRO) return Promise.resolve();
+      if (!OWNL) OWNL = new Promise(function (res, rej) { var sc = D.createElement("script"); sc.src = "wrown.js?v=" + encodeURIComponent(window.PCX_V || ""); sc.onload = function () { window.WRO ? res() : rej(new Error("x")); }; sc.onerror = function () { OWNL = null; rej(new Error("x")); }; D.head.appendChild(sc); });
+      return OWNL;
+    }
+    function setMode(k) {
+      MODE = k; try { localStorage.setItem("wrMode", k); } catch (e) {}
+      tK.classList.toggle("on", k === "kpi"); tO.classList.toggle("on", k === "own"); tK.setAttribute("aria-selected", k === "kpi" ? "true" : "false"); tO.setAttribute("aria-selected", k === "own" ? "true" : "false");
+      main.style.display = k === "kpi" ? "" : "none"; own.style.display = k === "own" ? "" : "none";
+      bD.style.display = bS.style.display = k === "kpi" ? "" : "none"; bE.style.display = k === "own" ? "" : "none";
+      var old = q(".wdp", hd); if (old) old.parentNode.removeChild(old);
+      if (k === "kpi") { header(); if (S.pk) drawAll(true); status(S.res ? SRCN() + " 숫자로 " + S.res.n + "곳을 채웠습니다" : S.err || "제조1팀 KPI관리 숫자를 받는 중입니다", !S.res && !!S.err); fit(); return; }
+      fr.textContent = ""; fnm.textContent = "주간 업무 보고 · 자체 집계"; fsub.textContent = "Backlog로 같은 기준을 직접 계산합니다";
+      if (OWN) return;
+      var w0 = E("div", "wld"); w0.appendChild(E("i")); w0.appendChild(E("span", null, "자체 집계 화면을 여는 중입니다")); own.innerHTML = ""; own.appendChild(w0);
+      ownLoad().then(function () {
+        OWN = window.WRO.mount(own, { call: call, notice: notice, status: function (t, b) { status(t, b, 1); }, onExcel: function (fn) { bE.onclick = function () { bE.disabled = true; bE.textContent = "만드는 중"; fn().then(function (nm2) { status(nm2 + " 파일로 내려받았습니다."); }, function (e) { status((e && e.message) || "엑셀을 만들지 못했습니다.", true); }).then(function () { bE.disabled = false; bE.textContent = "엑셀로 받기"; }); }; } });
+      }, function () { own.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "자체 집계 화면을 불러오지 못했습니다. 새로고침한 뒤 다시 엽니다.")); own.appendChild(eb); });
+    }
+    tK.onclick = function () { setMode("kpi"); }; tO.onclick = function () { setMode("own"); };
     bR.onclick = function () {
+      if (MODE === "own") { if (OWN) { bR.disabled = true; bR.textContent = "받는 중"; OWN.refresh().then(function () { bR.disabled = false; bR.textContent = "새로 받기"; }); } return; }
       if (S.busy || S.chk) return; stage.classList.add("ld");
       var t0 = Date.now();
       loadData(true).then(function () { if (S.err) return null; return refill(true, true); }).then(function (n) {
@@ -779,6 +808,7 @@
     };
     function key(e) {
       if (e.key === "Escape" && !(D.activeElement && D.activeElement.classList && D.activeElement.classList.contains("wed"))) { e.stopPropagation(); close(); return; }
+      if (MODE === "own") return;
       if ((e.key === "ArrowDown" || e.key === "PageDown" || e.key === "ArrowUp" || e.key === "PageUp") && S.pk && !(D.activeElement && D.activeElement.isContentEditable)) { var n = S.cur + (/Down/.test(e.key) ? 1 : -1); if (n >= 0 && n < S.pk.slides.length) { e.preventDefault(); S.cur = n; drawAll(); } }
     }
     function close() { D.removeEventListener("keydown", key, true); if (ro) ro.disconnect(); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { H.pcSync(); } catch (e) {} }
@@ -786,6 +816,7 @@
     drawSide();
     S.d = null; S.res = null; S.chg = null; S.chk = false;   // 열 때: 미리 받아 둔 숫자로 바로 그리고 최신은 뒤에서 확인 (확인 전에는 내려받기 막음)
     start();
+    try { if (localStorage.getItem("wrMode") === "own") setMode("own"); } catch (e) {}
   }
   window.WRP = { open: open, _fill: fillPack, _open: openPack, _build: buildFile, _draw: drawSlide };
 })();
