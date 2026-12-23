@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.1.8 (2026-12-23)"
+VER = "2.1.9 (2026-12-23)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1929,7 +1929,8 @@ JS_WIN_GRID = r"""(a) => {
   const rows = []; (function flat(arr) { (arr || []).forEach(r => { rows.push(r); const ch = r && (r.children || r.items || r._children); if (Array.isArray(ch) && ch.length) flat(ch); }); })(g.dataItems()); const out = [];
   for (const r of rows.slice(0, a.max || 5000)) { const o = {}; for (const k in r) { const v = r[k]; if (v == null) continue;
       if (typeof v === 'object' && !(v instanceof Date)) { if (!Array.isArray(v)) for (const k2 in v) { const v2 = v[k2]; if (v2 != null && typeof v2 !== 'object' && typeof v2 !== 'function') o[k + '.' + k2] = v2; } continue; }
-      if (typeof v === 'function') continue; o[k] = v instanceof Date ? v.toISOString().slice(0, 10) : v; } out.push(o); }
+      if (typeof v === 'function') continue; o[k] = v instanceof Date ? (v.getFullYear() + '-' + String(v.getMonth() + 1).padStart(2, '0') + '-' + String(v.getDate()).padStart(2, '0')) : v; } out.push(o); }
+  /* 2026-12-23: 날짜를 toISOString(세계 표준시)로 바꾸면 한국 날짜가 하루 앞당겨짐 (ERP 12-04 → 12-03) → 이 PC 날짜 그대로 */
   return { heads, rows: out, n: rows.length };
 }"""
 # 창 안에서 이름표(예산단위 · 프로젝트 · 적요 · 검색어)가 붙은 입력 칸 찾기 → 위치 · 글자 넣기
