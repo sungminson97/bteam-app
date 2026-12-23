@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-23-11";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-23-12";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -13970,8 +13970,8 @@ function renderTeamDay() {
   if (!b) return;
   var g = m && m.grid, today = (m && m.today) || "";
   if (!g || !g.rows || !today || +today.slice(5, 7) !== g.m || !m.names || !m.names.length) { b.style.display = "none"; return; }
-  var sel = H.tdDay && H.tdDay <= today && tdRows(H.tdDay) ? H.tdDay : today;   // 고른 날 (기본은 오늘)
-  H.tdDay = sel;
+  if (H.tdOn !== today) { H.tdDay = ""; H.tdOn = today; }   // 2026-12-23: 날이 바뀌면 고른 날을 잊고 오늘로 (앱을 켜 둔 채 다음 날 보면 어제가 그대로 뜨던 것)
+  var sel = H.tdDay && H.tdDay <= today && tdRows(H.tdDay) ? H.tdDay : today;   // 고른 날 (기본은 오늘 · 전날/다음날로 고른 날은 그날 안에서만 기억)
   var src = tdRows(sel), isToday = sel === today;
   var open = b.open, day = +sel.slice(8, 10), dt = new Date(+sel.slice(0, 4), +sel.slice(5, 7) - 1, day), dow = dt.getDay();
   var off = dow === 0 || dow === 6 || !!KR_HOLI[sel];   // 주말 · 공휴일은 비어 있어도 '미입력'으로 안 봄
@@ -15121,10 +15121,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-23-11";
+var APP_VER = "2026-12-23-12";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-23-12", ["근무시간: 앱을 켜 둔 채로 날이 바뀌면 바로 새로 받아, 팀 입력과 입력 날짜가 어제로 남아 있지 않고 오늘로 바뀝니다", "팀 입력에서 전날 · 다음날로 고른 날은 그날 안에서만 기억하고, 다음 날에는 다시 오늘부터 보여 줍니다"]],
   ["2026-12-23-11", ["ERP 자동화 결재 양식 화면이 잘리고 크게 보이던 것을 고쳐 양식 전체가 보입니다", "ERP 자동화 법인카드 직원식대(석식 · 휴일)는 가게가 같아도 결제한 날이 평일인지 휴일인지로 정합니다"]],
   ["2026-12-23-10", ["ERP 자동화 법인카드 예산단위를 결의부서 코드로 맞춰 다른 부서 예산단위가 추천되지 않습니다", "ERP 자동화 창을 열어 둔 동안 에이전트 새 버전이 올라오면 바로 바꾸기 창이 뜹니다 (작업 중이면 끝난 뒤)"]],
   ["2026-12-23-9", ["ERP 자동화 법인카드 예산단위를 결의서의 결의부서 것만 추천하고, 다른 부서 예산단위를 고르면 부서 이름과 함께 주황색으로 보여 줍니다", "ERP 자동화 법인카드 승인일이 하루 앞당겨져 보이던 것을 고쳤습니다", "ERP 자동화 법인카드 묶음이 여러 개일 때 예산현황 창 때문에 멈추던 것을 고쳤습니다"]],
@@ -16077,8 +16078,15 @@ function hVerNeed() {
     HV.v = v; return true;
   }, function () { return false; });
 }
-function hAutoRefresh() {
+function hAutoRefresh(dayChk) {
   if (cur !== 3 || document.hidden || H.busy || !H.loaded || hoursLock()) return;
+  // 2026-12-23: 앱을 켜 둔 채 날이 바뀌면 바뀐 내용이 없어도 바로 다시 받음 (오늘 · 팀 입력 · 입력 날짜가 어제로 남던 것)
+  var tNow = tdYmd(new Date()), mT = H.meta && H.meta.today;
+  if (mT && mT < tNow && !H.confirm && !String($("hval").value || "").trim()) {
+    if ($("hdate").value === mT) $("hdate").value = tNow;   // 어제를 '오늘'로 보고 있던 입력 날짜만 오늘로 (직접 고른 다른 날은 그대로)
+    H.tdDay = ""; loadHoursMeta(true); return;
+  }
+  if (dayChk) return;
   if (String($("hval").value || "").trim() || H.confirm) return;
   if (Date.now() - (H.metaAt || 0) < 120000) return;
   hVerNeed().then(function (need) {
@@ -16100,7 +16108,7 @@ setInterval(function () {
     if (tg !== UPW.tag) { UPW.tag = tg; UPD.last = 0; checkUpdate(); }
   }).catch(function () {}); } catch (e) {}
 }, 60000);
-function onResume() { if (Date.now() - UPN.at > 1800000) upNag(); checkUpdate(); try { relCheck(); } catch (eR) {} refreshIfStale(); idle(chgCheck, "chg"); idle(hAutoRefresh, "hauto"); try { adminUI(); } catch (e) {} try { pushBar(); } catch (e2) {} }
+function onResume() { if (Date.now() - UPN.at > 1800000) upNag(); checkUpdate(); try { relCheck(); } catch (eR) {} refreshIfStale(); idle(chgCheck, "chg"); idle(hAutoRefresh, "hauto"); try { hAutoRefresh(true); } catch (eHd) {} try { adminUI(); } catch (e) {} try { pushBar(); } catch (e2) {} }
 document.addEventListener("visibilitychange", function () { if (!document.hidden) onResume(); });
 window.addEventListener("pageshow", function (e) { if (e.persisted) onResume(); });
 window.addEventListener("focus", onResume);
