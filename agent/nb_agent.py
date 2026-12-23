@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.2.0 (2026-12-23)"
+VER = "2.2.1 (2026-12-23)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -2508,7 +2508,16 @@ def cc_code(bu):
     return ""
 
 
-DEPT = {"nm": ""}
+DEPT = {"nm": "", "cd": ""}
+
+
+def in_dept(b):
+    """예산단위가 결의부서 것인지: 코드(D2505 ↔ 2505)가 있으면 코드로, 없으면 부서 이름으로"""
+    bc = re.sub(r"\D", "", str(((b or {}).get("m") or {}).get("BG_CD") or ""))
+    if DEPT.get("cd") and bc:
+        return bc == DEPT["cd"]
+    nm = ((b or {}).get("n") or [""])[0]
+    return bool(DEPT.get("nm")) and re.sub(r"\s", "", nm) == re.sub(r"\s", "", DEPT["nm"])
 
 
 def budget_ok(pg, wait=0.0):
@@ -2537,7 +2546,7 @@ def card_fill(pg, rows, sel, job, label, dept=""):
         groups.setdefault(k, {"v": v, "idx": []})["idx"].append(r["i"])
     for gr in groups.values():   # 2026-12-23: 회계팀 예산단위가 들어가던 것 → 결의부서와 다른 부서가 하나라도 있으면 ERP에 넣기 전에 멈춤
         team = ((gr["v"].get("bu") or {}).get("n") or [""])[0]
-        if dept and team and re.sub(r"\s", "", team) != re.sub(r"\s", "", dept):
+        if (DEPT.get("nm") or DEPT.get("cd")) and not in_dept(gr["v"].get("bu")):
             raise RuntimeError("예산단위 부서(%s)가 결의부서(%s)와 다릅니다. ERP에 넣지 않았습니다. 제조1-B 화면에서 예산단위를 다시 고릅니다." % (team, dept))
     gi = 0
     for k, gr in groups.items():
@@ -2864,11 +2873,15 @@ def run_card(p):
     job.note("prefill", "예산단위 %d개 · 프로젝트 %d개" % (len(CARD_REF["budgets"]), len(CARD_REF["projects"])))
     # 2026-12-23: 결의서의 결의부서(예: 제조1-B팀) → 화면이 이 부서 예산단위만 추천 · 다른 부서면 넣기 전에 멈춤
     DEPT["nm"] = str(ev(pg, "() => ((document.getElementById('s_cd_wdept_text') || {}).value || '').trim()") or "")
-    log("결의부서: %s" % (DEPT["nm"] or "확인 못 함"))
+    DEPT["cd"] = re.sub(r"\D", "", str(ev(pg, "() => { try { const c = $('#s_cd_wdept').data('dewsControl'); const v = c && (c.code ? c.code() : c.value && c.value()); if (v) return String(v); } catch (e) {} return ((document.getElementById('s_cd_wdept') || {}).value || ''); }") or ""))
+    inb = [b for b in CARD_REF["budgets"] if in_dept(b)]
+    teams = list(dict.fromkeys((b.get("n") or [""])[0] for b in CARD_REF["budgets"]))
+    log("결의부서: %s (코드 %s) · 이 부서 예산단위 %d줄 · 목록의 부서 %d개: %s" % (DEPT["nm"] or "확인 못 함", DEPT["cd"] or "-", len(inb), len(teams), ", ".join(teams[:15])))
+    DIAG["card"]["dept"] = {"nm": DEPT["nm"], "cd": DEPT["cd"], "in": len(inb), "teams": teams[:40], "sample": [b for b in CARD_REF["budgets"] if "석식" in "".join(b.get("n") or [])][:6]}
     # 13) 제조1-B 화면에서 행마다 고르고 '입력 완료' (최대 30분)
     job.step(12, "제조1-B 화면에서 행마다 예산단위 · 프로젝트 · 적요를 고르고 '입력 완료'를 누릅니다")
     with LOCK:
-        job.d["need"] = {"type": "cardgrid", "ref": CARD_REF["at"], "rows": live[:400], "acc": acc, "dept": DEPT.get("nm", ""), "since": time.time()}
+        job.d["need"] = {"type": "cardgrid", "ref": CARD_REF["at"], "rows": live[:400], "acc": acc, "dept": DEPT.get("nm", ""), "deptCd": DEPT.get("cd", ""), "since": time.time()}
     save_run("card")   # 2026-12-22: 입력 차례까지의 기록을 먼저 남김 (앱이 서버 실행 기록에 '진행 중'으로 올림)
     SHOT["want"] = time.time()
     end = time.time() + 1800
