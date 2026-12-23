@@ -631,7 +631,7 @@
       if (!d) { side.appendChild(E("p", "sm", S.err || "보고 숫자를 받는 중입니다.")); return; }
       var c = cardOf(d), t = todayY(), mon = wrMon(t), pl = planOf(d), ov2 = overOf(d);
       var box1 = E("div", "sb"); box1.appendChild(E("b", null, c.m + "월 " + (d.wk || "") + "주차 · " + (d.wkRange || "")));
-      if (d.own) box1.appendChild(E("p", null, "Backlog를 " + (d.at || "") + "에 직접 집계한 숫자입니다. 실적은 오늘 " + md(d.today) + "(" + dw(d.today) + ")까지이며, 주차 목표는 KPI관리 주차 목표(없으면 주 시작 출하 계획)를 씁니다. 목표 · 제조 외 일수는 집계 상세 탭에서 바꿉니다."));
+      if (d.own) box1.appendChild(E("p", null, "Backlog를 " + (d.at || "") + "에 직접 집계한 숫자입니다. 실적은 " + md(d.base) + "(" + dw(d.base) + ")까지 집계합니다." + (d.pre ? " 오늘 이후 " + md(d.base) + "까지 출하 예정인 동탄 " + d.pre + "대를 실적에 미리 포함합니다." : "") + " 주차 목표는 KPI관리 주차 목표(없으면 주 시작 출하 계획)를 씁니다. 목표 · 제조 외 일수는 집계 상세 탭에서 바꿉니다."));
       else box1.appendChild(E("p", null, (d.src === "orig" ? "KPI관리 원본" : "KPI관리 (주보용)") + " 숫자를 " + (d.at || "") + "에 받았습니다." + (d.mode === "rep" && d.rep ? " 보고일은 " + md(d.rep) + "(" + dw(d.rep) + ")이고 실적 기준일은 " + md(d.base) + "(" + dw(d.base) + ")입니다." : d.base ? " 보고 기준일은 " + md(d.base) + "(" + dw(d.base) + ")입니다." : "")));
       if (res) box1.appendChild(E("p", null, "2번 슬라이드 전체와 3번 슬라이드 동탄 칸 " + res.n + "곳을 이 숫자로 자동으로 채웠습니다. 3번 슬라이드 성남 리스크는 성남 담당이 작성합니다."));
       if (res && res.miss.length) box1.appendChild(E("p", "bad", "찾지 못한 칸: " + res.miss.join(", ")));
@@ -665,7 +665,7 @@
       var c0 = S.d ? cardOf(S.d) : null;
       fnm.textContent = "제조본부 주간 보고" + (S.d && S.d.own ? " · 자체 집계" : "") + (c0 ? " · " + c0.m + "월 " + (S.d.wk || "") + "주차" : "");
       bD.textContent = S.d && S.d.mode === "rep" && S.d.rep ? "보고일 " + md(S.d.rep) + "(" + dw(S.d.rep) + ")" : S.d && S.d.base ? "보고 기준일 " + md(S.d.base) + "(" + dw(S.d.base) + ")" : "보고 기준일";
-      fsub.textContent = !S.d ? "" : S.d.own ? "Backlog를 " + (S.d.at || "") + "에 직접 집계한 숫자로 채웠습니다 · 실적은 오늘까지" : S.chk ? SRCN() + " " + (S.d.at || "") + " 기준 숫자입니다 · 최신 숫자를 확인하고 있습니다" : "제조1팀 " + SRCN() + "에서 " + (S.d.at || "") + "에 받은 최신 숫자로 채웠습니다";
+      fsub.textContent = !S.d ? "" : S.d.own ? "Backlog를 " + (S.d.at || "") + "에 직접 집계한 숫자로 채웠습니다 · 실적은 " + md(S.d.base) + "(" + dw(S.d.base) + ")까지" : S.chk ? SRCN() + " " + (S.d.at || "") + " 기준 숫자입니다 · 최신 숫자를 확인하고 있습니다" : "제조1팀 " + SRCN() + "에서 " + (S.d.at || "") + "에 받은 최신 숫자로 채웠습니다";
     }
     // 채운 칸의 지금 글자 · 차트 숫자 (새로 받기 · 기준일 바꾼 뒤 무엇이 바뀌었는지 비교)
     function snapOf(res) { var o = {}; if (!res) return o; res.fill.forEach(function (el) { var nmE = all(el, X.P, "cNvPr")[0], key = (nmE ? nmE.getAttribute("name") : "") + "|" + yOf(el); o[key] = res.ctext.get(el) || textOf(el); }); return o; }

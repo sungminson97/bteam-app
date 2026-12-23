@@ -55,6 +55,10 @@
     list.forEach(function (r) { var j = judge(r).j; if (r.r) { o.rb++; if (j === "준수") o.rok++; else if (j === "지연") o.rng++; } else { o.acm++; if (j === "준수") o.ok++; else if (j === "지연") o.ng++; } o.conv += COEF[tcls(r)] || 0; if (isSub(r)) o.sub++; });
     o.conv = n1(o.conv); o.pr = pct(o.ok, o.ok + o.ng); o.rpr = pct(o.rok, o.rok + o.rng); return o;
   }
+  // 주간 보고 실적 기준일 = 이번 주 금요일 (월요일이면 지난주 금요일 · KPI관리 '실적 기준일'과 같은 생각)
+  //  오늘 ~ 금요일 사이 출하 예정 장비는 그 주 실적으로 미리 셈 (출하 완료 체크가 되면 그대로 실적)
+  function baseOf(t) { var w = dowOf(t); return w === 1 ? addY(t, -3) : addY(t, (5 - w + 7) % 7 - (w === 6 ? 7 : w === 0 ? 7 : 0)); }
+  function cnt(r) { if (r.x) return true; var d = S.d; if (!d) return false; var b = baseOf(d.today); return r.d >= d.today && r.d <= b; }
   function isSub(r) { var v = String(r.v || "").trim(); return !!v && !/^(대체불가|-+|x)$/i.test(v) && !/홀드|업체\s*변경|우선장비아님/.test(v); }
   function diffOf(r) {   // KPI관리 이력과 다른 점
     if (r.x && r.kn) return "KPI관리 이력에 없습니다";
@@ -100,7 +104,7 @@
     var wrap = E("div", "wo"); root.appendChild(wrap);
     var m = S.m, today = d.today, W = weeksOf(m), mE = monEnd(m + "-01"), curM = today.slice(0, 7) === m;
     var all = d.rows.filter(inSite), mon = all.filter(function (r) { return r.d.slice(0, 7) === m; });
-    var shipped = mon.filter(function (r) { return r.x; }), left = mon.filter(function (r) { return !r.x; });
+    var shipped = mon.filter(cnt), left = mon.filter(function (r) { return !cnt(r); });
     var st = stat(shipped);
 
     // 머리 줄: 사업장 · 월 · 기준
@@ -159,7 +163,7 @@
 
     // 올해 누적 · 월별
     var g2 = E("section", "wo-sec wo-two");
-    var yr = all.filter(function (r) { return r.x && r.d <= mE; }), ys = stat(yr);
+    var yr = all.filter(function (r) { return cnt(r) && r.d <= mE; }), ys = stat(yr);
     var lf2 = E("div"); lf2.appendChild(E("h3", null, "올해 누적 납기 준수 · " + d.y0.replace(/-/g, ".") + "부터 " + (curM ? "오늘" : md(mE)) + "까지"));
     var tb2 = E("table", "wo-tb"), h2 = E("tr"); ["구분", "누적 출하", "준수", "지연", "준수율", "목표", "Gap", "KPI 점수"].forEach(function (h, i) { h2.appendChild(E("th", i ? "n" : "", h)); }); var th2 = E("thead"); th2.appendChild(h2); tb2.appendChild(th2);
     var tb2b = E("tbody");
@@ -172,7 +176,7 @@
     // 월별 표
     var months = []; for (var mk = d.y0.slice(0, 7) < m.slice(0, 4) + "-01" ? m.slice(0, 4) + "-01" : d.y0.slice(0, 7); mk <= m; mk = addY(monEnd(mk + "-01"), 1).slice(0, 7)) months.push(mk);
     var cOk = 0, cNg = 0, cRo = 0, cRn = 0, mrows = months.map(function (k) {
-      var s0 = k === months[0] ? d.y0 : k + "-01", e0 = monEnd(k + "-01"), rs = all.filter(function (r) { return r.x && r.d >= s0 && r.d <= e0; }), s3 = stat(rs);
+      var s0 = k === months[0] ? d.y0 : k + "-01", e0 = monEnd(k + "-01"), rs = all.filter(function (r) { return cnt(r) && r.d >= s0 && r.d <= e0; }), s3 = stat(rs);
       cOk += s3.ok; cNg += s3.ng; cRo += s3.rok; cRn += s3.rng;
       return { l: +k.slice(5, 7) + "월", acm: s3.acm, rb: s3.rb, ok: s3.ok, ng: s3.ng, pr: s3.pr, cum: pct(cOk, cOk + cNg), rcum: pct(cRo, cRo + cRn) };
     });
@@ -206,7 +210,7 @@
       tr.appendChild(E("td", "d", r.b ? md(r.b) : "-"));
       tr.appendChild(E("td", "n", r.w == null ? "-" : r.w + " / " + r.sd + "일"));
       tr.appendChild(E("td", "n" + (rk.src === "in" ? " in" : ""), rk.d ? rk.d + "일" : "-"));
-      var jc = E("td", "c"); var badge = !r.x ? (r.d < today ? ["일정 지남", "warn"] : J.j === "지연" ? ["초과 예상 " + J.gap + "일", "warn"] : ["출하 예정", "pl"]) : J.j === "준수" ? [J.gap < 0 ? Math.abs(J.gap) + "일 단축" : "표준", "ok"] : J.j === "지연" ? [J.gap + "일 지연", "bad"] : ["시작일 없음", "mu"];
+      var jc = E("td", "c"); var badge = !r.x && cnt(r) ? (J.j === "지연" ? ["금요일 출하 예정 · " + J.gap + "일 지연", "warn"] : ["금요일까지 출하 예정", "pl"]) : !r.x ? (r.d < today ? ["일정 지남", "warn"] : J.j === "지연" ? ["초과 예상 " + J.gap + "일", "warn"] : ["출하 예정", "pl"]) : J.j === "준수" ? [J.gap < 0 ? Math.abs(J.gap) + "일 단축" : "표준", "ok"] : J.j === "지연" ? [J.gap + "일 지연", "bad"] : ["시작일 없음", "mu"];
       jc.appendChild(E("span", "wo-b " + badge[1], badge[0])); tr.appendChild(jc);
       var sbc = E("td", "sb", r.v || ""); if (r.v) sbc.title = r.v; tr.appendChild(sbc);
       var dfc = E("td", df ? "df" : "df why", df || whyOf(r)); tr.appendChild(dfc);
@@ -341,18 +345,18 @@
       var sr = ["합계", md(m + "-01") + "~" + md(mE), gAny ? gSum : "", st.n, st.ok, st.ng, st.pr == null ? "" : st.pr, gAny && gSum ? pct(gAct, gSum) : "", st.rb, st.conv, st.sub, ""]; sr._sum = 1; wr.push(sr);
       sheet("주차별", ["주차", "기간", "목표", "출하 실적", "ACM 준수", "ACM 미준수", "ACM 준수율", "달성률", "단품로봇", "환산 실적", "대체 출하", "목표 기준"], wr, [9, 14, 8, 10, 10, 11, 11, 9, 10, 10, 10, 18], { pct: [6, 7], red: function (rw, k) { return k === 5 && rw[5] > 0; }, note: "목표는 직접 넣은 값, KPI관리 주차 목표, 그 주 처음 집계할 때(월요일 아침)의 Backlog 출하 계획 대수 순서로 씁니다. 합계 달성률은 목표가 있는 주의 실적만 셉니다. 출하 실적은 Factory Out 완료 체크, 또는 출하일이 지났고 Packing 완료인 장비이며 TRACK은 뺍니다. 환산: FULL SET 1 · EFEM · PROCESS 0.5 · 단품로봇 0.3입니다." });
       // 2) 올해 누적 · 월별
-      var yr = stat(all.filter(function (r) { return r.x && r.d <= mE; }));
+      var yr = stat(all.filter(function (r) { return cnt(r) && r.d <= mE; }));
       var ks = function (p) { return p == null ? "" : (p >= 98 ? 25 : p >= 91 ? 18 : p >= 81 ? 12 : p >= 71 ? 6 : 0) + " / 25"; }, kr = function (p) { return p == null ? "" : (p >= 91 ? 5 : p >= 81 ? 3 : p >= 71 ? 1 : 0) + " / 5"; };
       var yrows = [["ACM장비", yr.acm, yr.ok, yr.ng, yr.pr == null ? "" : yr.pr, 98, yr.pr == null ? "" : n1(yr.pr - 98), ks(yr.pr)], ["단품로봇", yr.rb, yr.rok, yr.rng, yr.rpr == null ? "" : yr.rpr, 100, yr.rpr == null ? "" : n1(yr.rpr - 100), kr(yr.rpr)]];
       var ws2 = sheet("올해 누적 · 월별", ["구분", "누적 출하", "준수", "지연", "준수율", "목표", "Gap(%p)", "KPI 점수"], yrows, [12, 11, 9, 9, 10, 9, 10, 11], { pct: [4, 5], red: function (rw, k) { return (k === 3 && rw[3] > 0) || (k === 6 && rw[6] < 0); }, title: m.slice(0, 4) + "년 " + S.site + " 올해 누적 납기 준수 · " + d.y0.replace(/-/g, ".") + "부터 " + (today.slice(0, 7) === m ? "오늘" : md(mE)) + "까지" });
       var months = []; for (var mk = d.y0.slice(0, 7) < m.slice(0, 4) + "-01" ? m.slice(0, 4) + "-01" : d.y0.slice(0, 7); mk <= m; mk = addY(monEnd(mk + "-01"), 1).slice(0, 7)) months.push(mk);
       var r1 = 10, hh = ws2.getRow(r1); hh.values = ["월", "ACM 출하", "로봇 출하", "ACM 준수", "ACM 지연", "월 준수율", "누적 준수율", "로봇 누적"]; hh.eachCell(function (c) { c.font = { name: F, size: 10, bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } }; c.alignment = { horizontal: "center", vertical: "middle" }; });
-      var co = 0, cn = 0, ro = 0, rn = 0, ml = months.map(function (k) { var s0 = k === months[0] ? d.y0 : k + "-01", s3 = stat(all.filter(function (r) { return r.x && r.d >= s0 && r.d <= monEnd(k + "-01"); })); co += s3.ok; cn += s3.ng; ro += s3.rok; rn += s3.rng; return { k: k, s3: s3, cum: co + cn ? co / (co + cn) : "", rcum: ro + rn ? ro / (ro + rn) : "" }; });
+      var co = 0, cn = 0, ro = 0, rn = 0, ml = months.map(function (k) { var s0 = k === months[0] ? d.y0 : k + "-01", s3 = stat(all.filter(function (r) { return cnt(r) && r.d >= s0 && r.d <= monEnd(k + "-01"); })); co += s3.ok; cn += s3.ng; ro += s3.rok; rn += s3.rng; return { k: k, s3: s3, cum: co + cn ? co / (co + cn) : "", rcum: ro + rn ? ro / (ro + rn) : "" }; });
       while (ml.length > 1 && !ml[0].s3.n) ml.shift();
       ml.forEach(function (o, i) { var s3 = o.s3, row = ws2.getRow(r1 + 1 + i); row.values = [+o.k.slice(5, 7) + "월", s3.acm, s3.rb, s3.ok, s3.ng, s3.pr == null ? "" : s3.pr / 100, o.cum, o.rcum]; row.eachCell({ includeEmpty: true }, function (c, ci) { c.font = { name: F, size: 10, bold: ci === 1 || ci === 7, color: { argb: ci === 5 && s3.ng ? RED : "FF141A2E" } }; c.alignment = { horizontal: ci === 1 ? "left" : "right", vertical: "middle" }; if (ci >= 6) c.numFmt = "0.0%"; c.border = { bottom: { style: "thin", color: { argb: LINE } } }; if (i % 2) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: SOFT } }; }); });
       ws2.mergeCells("A9:H9"); var c9 = ws2.getCell("A9"); c9.value = "월별 출하 · ACM 준수"; c9.font = { name: F, size: 12, bold: true, color: { argb: NAVY } };
       // 3) 장비 목록 (이 달)
-      var eq = mon.map(function (r) { var J = judge(r), rk = rkOf(r); var jt = !r.x ? (r.d < today ? "일정 지남" : J.j === "지연" ? "초과 예상 " + J.gap + "일" : "출하 예정") : J.j === "준수" ? (J.gap < 0 ? Math.abs(J.gap) + "일 단축" : "표준") : J.j === "지연" ? J.gap + "일 지연" : "시작일 없음"; return [md(r.d) + " " + dw(r.d), wkOf(r.d) + "주", r.n + (r.u ? " (긴급)" : ""), r.t, r.s + (r.tm ? " · " + r.tm + "팀" : ""), r.r ? "단품로봇" : "ACM", r.b ? md(r.b) : "", r.w == null ? "" : r.w, r.sd, rk.d || "", jt, r.v || "", diffOf(r) || whyOf(r)]; });
+      var eq = mon.map(function (r) { var J = judge(r), rk = rkOf(r); var jt = !r.x && cnt(r) ? "출하 예정(금요일까지 실적에 포함)" + (J.j === "지연" ? " · " + J.gap + "일 지연" : "") : !r.x ? (r.d < today ? "일정 지남" : J.j === "지연" ? "초과 예상 " + J.gap + "일" : "출하 예정") : J.j === "준수" ? (J.gap < 0 ? Math.abs(J.gap) + "일 단축" : "표준") : J.j === "지연" ? J.gap + "일 지연" : "시작일 없음"; return [md(r.d) + " " + dw(r.d), wkOf(r.d) + "주", r.n + (r.u ? " (긴급)" : ""), r.t, r.s + (r.tm ? " · " + r.tm + "팀" : ""), r.r ? "단품로봇" : "ACM", r.b ? md(r.b) : "", r.w == null ? "" : r.w, r.sd, rk.d || "", jt, r.v || "", diffOf(r) || whyOf(r)]; });
       sheet(+m.slice(5, 7) + "월 장비", ["출하일", "주차", "PROJECT NO.", "TYPE", "사업장", "구분", "작업 시작", "작업일", "표준", "제조 외", "판정", "대체 프로젝트", "비고 · 지연 사유"], eq, [11, 7, 24, 20, 12, 9, 10, 8, 7, 8, 13, 26, 36], { filter: 1, left: [2, 3, 11, 12], red: function (rw, k) { return k === 10 && /지연|지남|초과/.test(rw[10]); }, note: "작업일은 작업 시작일(프레임 입고, 로봇은 Module 작업)부터 출하일까지 주말 · 휴일을 뺀 날 수입니다. 작업일에서 제조 외 일수를 뺀 날이 표준 안이면 준수입니다. 출하일이 비어 있는 '출하 예정'은 Backlog 계획 날짜입니다." });
       // 4) KPI관리와 다른 장비
       var dif = mon.filter(function (r) { return diffOf(r); }).map(function (r) { return [md(r.d) + " " + dw(r.d), r.n, r.t, r.x ? "출하 완료" : "미출하", diffOf(r)]; }).concat((d.kx || []).filter(function (x) { return x.d.slice(0, 7) === m; }).map(function (x) { return [md(x.d) + " " + dw(x.d), x.n, "", "Backlog 기록 없음", "KPI관리에는 완료인데 Backlog에 출하 기록이 없습니다"]; }));
@@ -368,18 +372,20 @@
   /* ───────── 주간 보고 PPT 숫자 (KPI관리 '주간업무보고(기구)'와 같은 모양 · 동탄 · 이번 달 · 오늘까지) ───────── */
   function report() {
     var d = S.d; if (!d) return null;
-    var today = d.today, m = today.slice(0, 7), W = weeksOf(m), mE = monEnd(m + "-01"), wk = wkOf(today), cw = W[wk - 1] || W[0], yr = m.slice(0, 4);
+    var today = d.today, base = baseOf(today), m = base.slice(0, 7);
+    if (m > today.slice(0, 7)) { m = today.slice(0, 7); base = monEnd(m + "-01"); }   // 금요일이 다음 달이면 이번 달 말일까지
+    var W = weeksOf(m), mE = monEnd(m + "-01"), wk = wkOf(base), cw = W[wk - 1] || W[0], yr = m.slice(0, 4);
     var site = function (r) { return r.s === "동탄"; }, mon = d.rows.filter(function (r) { return r.d.slice(0, 7) === m; });
-    var dtM = mon.filter(site), shipped = dtM.filter(function (r) { return r.x; }), st = stat(shipped);
+    var dtM = mon.filter(site), shipped = dtM.filter(cnt), st = stat(shipped);
     var gOf = function (k) { var key = m + "|동탄|" + k, g = S.ov.goal[key]; if (g && g.v != null) return g.v; if (d.kg && d.kg[key] != null) return d.kg[key]; var p = S.ov.plan[key]; return p != null ? p : null; };
-    var weeks = W.map(function (w) { var fut = w.s > today, s2 = stat(shipped.filter(function (r) { return r.d >= w.s && r.d <= w.e; })), g = gOf(w.k); return { v: [w.k + "주", md(w.s) + "~" + md(w.e), g, fut ? null : s2.n, fut ? null : s2.ok, fut ? null : s2.ng, fut || s2.pr == null ? "-" : s2.pr / 100], t: [] }; });
+    var weeks = W.map(function (w) { var fut = w.s > base, s2 = stat(shipped.filter(function (r) { return r.d >= w.s && r.d <= w.e; })), g = gOf(w.k); return { v: [w.k + "주", md(w.s) + "~" + md(w.e), g, fut ? null : s2.n, fut ? null : s2.ok, fut ? null : s2.ng, fut || s2.pr == null ? "-" : s2.pr / 100], t: [] }; });
     var gSum = W.reduce(function (a, w) { var g = gOf(w.k); return a + (g || 0); }, 0), anyG = W.some(function (w) { return gOf(w.k) != null; });
     weeks.push({ v: ["합계", md(m + "-01") + "~" + md(mE), anyG ? gSum : null, st.n, st.ok, st.ng, st.pr == null ? "-" : st.pr / 100], t: [] });
     var wkAct = stat(shipped.filter(function (r) { return r.d >= cw.s && r.d <= cw.e; })).n;
     var card = { val: ["동탄 사업부", anyG ? gSum : null, st.n, anyG && gSum ? st.n / gSum : null, st.ok, st.ng, st.pr == null ? null : st.pr / 100, wkAct, st.rb, st.conv] };
     // TYPE별 PO 대수 · 환산
     var tyOf = function (list) { var o = { "FULL SET": 0, EFEM: 0, PROCESS: 0, "단품로봇": 0 }; list.forEach(function (r) { o[tcls(r)]++; }); var po = o["FULL SET"] + o.EFEM + o.PROCESS + o["단품로봇"], cv = o["FULL SET"] + (o.EFEM + o.PROCESS) * .5 + o["단품로봇"] * .3; return ["", o["FULL SET"], o.EFEM, o.PROCESS, o["단품로봇"], po, n1(cv)]; };
-    var allM = mon.filter(function (r) { return r.x; }), allY = d.rows.filter(function (r) { return r.x && r.d <= mE; });
+    var allM = mon.filter(cnt), allY = d.rows.filter(function (r) { return cnt(r) && r.d <= mE; });
     var tDt = tyOf(shipped);
     // 올해 누적 (KPI관리와 같이 전 사업장 · 이번 달 말까지)
     var ys = stat(allY), sc = function (p, a) { return p == null ? "-" : (a ? (p >= 98 ? 25 : p >= 91 ? 18 : p >= 81 ? 12 : p >= 71 ? 6 : 0) + "/25" : (p >= 91 ? 5 : p >= 81 ? 3 : p >= 71 ? 1 : 0) + "/5"); };
@@ -387,7 +393,7 @@
     // 월별 (전 사업장)
     var monR = [], co = 0, cn = 0, ro = 0, rn = 0;
     for (var mk = yr + "-01"; mk <= m; mk = addY(monEnd(mk + "-01"), 1).slice(0, 7)) {
-      var s0 = mk === yr + "-01" ? d.y0 : mk + "-01", s3 = stat(d.rows.filter(function (r) { return r.x && r.d >= s0 && r.d <= monEnd(mk + "-01"); }));
+      var s0 = mk === yr + "-01" ? d.y0 : mk + "-01", s3 = stat(d.rows.filter(function (r) { return cnt(r) && r.d >= s0 && r.d <= monEnd(mk + "-01"); }));
       co += s3.ok; cn += s3.ng; ro += s3.rok; rn += s3.rng;
       monR.push([+mk.slice(5, 7) + "월", s3.acm, s3.rb, s3.n, s3.ok, s3.ng, s3.pr == null ? "-" : s3.pr / 100, co + cn ? co / (co + cn) : "-", ro + rn ? ro / (ro + rn) : "-"]);
     }
@@ -396,9 +402,9 @@
     // 미준수 · 출하 · 남은 출하 (동탄)
     var miss = shipped.filter(function (r) { return !r.r && judge(r).j === "지연"; }).map(function (r) { var J = judge(r); return { site: "동탄", n: r.n, t: r.t, d: r.d, gap: J.gap + "일 지연", why: whyOf(r) }; });
     var ship = shipped.map(function (r) { var J = judge(r); return { site: "동탄", n: r.n, t: r.t, d: r.d, ok: J.j, gap: J.j === "지연" ? J.gap + "일 지연" : J.j === "준수" ? (J.gap < 0 ? Math.abs(J.gap) + "일 단축" : "표준") : "", why: whyOf(r) }; });
-    var next = dtM.filter(function (r) { return !r.x; }).map(function (r) { return { site: "동탄", n: r.n, t: r.t, in: r.b, d: r.d, wd: r.w, std: r.sd, rk: rkOf(r).d || 0 }; });
+    var next = dtM.filter(function (r) { return !cnt(r); }).map(function (r) { return { site: "동탄", n: r.n, t: r.t, in: r.b, d: r.d, wd: r.w, std: r.sd, rk: rkOf(r).d || 0 }; });
     var conv = function (a) { return "FULL " + a[1] + "·EFEM " + n1(a[2] * .5) + "·PROC " + n1(a[3] * .5) + (a[4] ? "·로봇 " + n1(a[4] * .3) : ""); };
-    return { own: 1, src: "own", at: d.at, today: today, month: m + "-01", wk: wk, wkRange: md(cw.s) + "~" + md(cw.e), base: today, auth: d.auth || {},
+    return { own: 1, src: "own", at: d.at, today: today, month: m + "-01", wk: wk, wkRange: md(cw.s) + "~" + md(cw.e), base: base, pre: dtM.filter(function (r) { return !r.x && cnt(r); }).length, auth: d.auth || {},
       card: card, cards: { dt: card }, weeks: { head: [], rows: weeks }, tot: tot, mon: monR, type: { dt: tDt, sum: tyOf(allM), cum: tyOf(allY) }, s3: conv(tDt), track: trk, trackPlan: 1,
       miss: miss, missAll: miss, ship: ship, next: next.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }) };
   }
