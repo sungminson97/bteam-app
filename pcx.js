@@ -3508,6 +3508,10 @@
   }
   // 에이전트 버전별 바뀐 점 (업데이트되면 창으로 한 번 보여 줌 · 화면 문구라 ~니다)
   var AG_NOTES = {
+    "2.2.2": ["결재 양식 창이 화면에 맞게 열립니다. 아래가 잘리거나 확대돼 보이던 것을 고쳤습니다."],
+    "2.2.1": ["법인카드 예산단위를 결의부서 코드로 한 번 더 확인해, 다른 부서 예산이 들어가지 않습니다."],
+    "2.2.0": ["법인카드 예산단위가 다른 부서 것이면 넣기 전에 멈추고 알려 줍니다.", "묶음 사이에 예산현황 창이 떠 있으면 확인하고 이어서 진행합니다."],
+    "2.1.9": ["법인카드 승인일이 하루 앞당겨져 읽히던 것을 고쳤습니다."],
     "2.1.8": ["ERP 로그인: 로그아웃한 뒤 로그인 화면을 미리 열어 두어, 실행을 누르면 바로 로그인 창이 뜹니다", "로그인 창이 이 화면 가운데에 바로 뜨고, 아이디는 미리 넣어 두어 비밀번호만 넣으면 됩니다", "로그인 확인을 더 자주 해서 로그인 뒤 다음 단계로 더 빨리 넘어갑니다"],
     "1.8.0": ["법인카드: Smart PM과 같은 18단계로 바꿨습니다 · 승인내역 조회 뒤 건별 입력 표에서 행마다 예산단위 · 프로젝트 · 적요를 고르면 과세분 · 불공분 적용과 저장까지 합니다", "상신은 ERP 결의서에서 직접 합니다"],
     "1.7.1": ["법인카드: ERP 결의서입력(결의구분 카드) 기준으로 바꿨습니다 · 회계일 · 결의내역 · 증빙 법인카드 · 승인내역 조회까지 자동으로 합니다"],
@@ -3520,7 +3524,14 @@
     "1.2.0": ["크롬 새 창을 띄우지 않고 제조1-B 화면 안에서 모두 처리합니다", "아래 ERP 화면을 직접 눌러 조작할 수 있습니다 · 칸을 누른 뒤 바로 글자를 칠 수 있습니다", "ERP 로그인을 제조1-B 화면에서 바로 합니다 · 비밀번호는 저장하지 않습니다", "로그인을 기다리는 중에도 새 버전으로 바꿀 수 있습니다"],
     "1.1.7": ["에이전트 이름과 아이콘을 '1-B ERP 에이전트'(주황 ERP)로 바꿨습니다"]
   };
-  function agNotes(v) { v = String(v || "").split(" ")[0]; return AG_NOTES[v] || ["작은 오류를 고쳤습니다"]; }
+  function agNotes(v) { v = String(v || "").split(" ")[0]; return AG_NOTES[v] || ["화면에서 달라지는 것 없이 안정성을 높였습니다."]; }
+  // 2026-12-23: 지난번에 본 버전 다음부터 지금 버전까지 바뀐 점을 모음 (최신 순 · [문장, 버전])
+  function agNotesSince(from, to) {
+    var out = [], vs = Object.keys(AG_NOTES).filter(function (k) { return agVcmp(k, to) <= 0 && (!from || agVcmp(k, from) > 0); }).sort(function (a, b) { return agVcmp(b, a); });
+    vs.forEach(function (k) { AG_NOTES[k].forEach(function (t) { out.push([t, k]); }); });
+    if (!out.length) agNotes(to).forEach(function (t) { out.push([t, to]); });
+    return out;
+  }
   function agVcmp(a, b) { a = String(a).split("."); b = String(b).split("."); for (var i = 0; i < 4; i++) { var x = +(a[i] || 0), y = +(b[i] || 0); if (x !== y) return x < y ? -1 : 1; } return 0; }
   function agLatest() {   // 올라와 있는 최신 에이전트 버전 (창을 열 때 한 번 · 같은 사이트 파일이라 가벼움)
     return fetch("agent/version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) { AG.latest = j.ver || ""; }).catch(function () {});
@@ -3639,7 +3650,7 @@
       if (u.st === "done") {
         em.appendChild(E("span", "apcap", "에이전트 업데이트 완료"));
         em.appendChild(E("b", null, "최신 버전(v" + u.to + ")으로 바뀌었습니다"));
-        em.appendChild(E("p", null, agNotes(u.to).join(" · ")));
+        em.appendChild(E("p", null, agNotesSince(u.from, u.to).slice(0, 3).map(function (x) { return x[0]; }).join(" ")));
         var ok = E("button", "pcbtn pri", "확인하고 목록 보기"); ok.type = "button"; ok.onclick = function () { AP.up = null; try { localStorage.setItem("agVerSeen", u.to); } catch (eV) {} AP.busy = true; draw(); load(true); }; em.appendChild(ok); return em;
       }
       em.appendChild(E("span", "apcap", "에이전트 업데이트"));
@@ -4470,9 +4481,11 @@
     }
     function agDlg(o) {   // 이 화면 안에서 띄우는 안내 · 확인 창 (브라우저 기본 확인 창 대신)
       var old0 = q(".agdlg", bx); if (old0) old0.parentNode.removeChild(old0);
-      var dw = E("div", "agdlg"), card = E("div", "agdc" + (o.warn ? " w" : ""));
+      var dw = E("div", "agdlg"), card = E("div", "agdc" + (o.warn ? " w" : "") + (o.cls ? " " + o.cls : ""));
       if (o.cap) card.appendChild(E("span", "cap", o.cap));
       card.appendChild(E("h4", null, o.title)); if (o.text) card.appendChild(E("p", null, o.text));
+      if (o.sub) card.appendChild(E("p", "sub", o.sub));
+      if (o.body) card.appendChild(o.body);
       if (o.rows) { var gd = E("div", "agperm"); o.rows.forEach(function (x) { var r0 = E("div", "agpr"); r0.appendChild(E("span", null, x[0])); r0.appendChild(E("b", x[2] || "", x[1])); gd.appendChild(r0); }); card.appendChild(gd); }
       var ft0 = E("div", "agdf"), first = null;
       function shut() { D.removeEventListener("keydown", dk, true); dw.classList.remove("on"); setTimeout(function () { if (dw.parentNode) dw.parentNode.removeChild(dw); }, 180); }
@@ -4517,10 +4530,13 @@
       }).catch(function () { toast("에이전트에 연결하지 못했습니다", true); });
     }
     function doneDlg(then) {   // 업데이트가 끝나면 (버튼으로 바꿨든 에이전트가 알아서 바꿨든) 최신 버전이 됐다고 한 번 알림
-      var v = String(AG.ver || "").split(" ")[0]; try { localStorage.setItem("agVerSeen", v); } catch (eV) {}
-      var rows = agNotes(v).map(function (t, i) { return [i ? "" : "바뀐 점", t]; });
-      rows.unshift(["지금 버전", "v" + v + " · 최신 버전", "acc"]);
-      agDlg({ cap: "에이전트 업데이트 완료", title: "최신 버전으로 바뀌었습니다", text: then ? "바뀐 점을 확인한 뒤 바로 이어서 실행합니다." : "다시 설치할 필요 없이 바로 쓰면 됩니다.", rows: rows,
+      // 2026-12-23 다시 꾸밈(시안 A): 위 작은 제목 · 구분선 · 표를 빼고 바뀐 점을 문장으로 · 지난번 본 버전 이후 것을 모두 모아 보여 줌
+      var v = String(AG.ver || "").split(" ")[0], prev = ""; try { prev = localStorage.getItem("agVerSeen") || ""; localStorage.setItem("agVerSeen", v); } catch (eV) {}
+      if (prev && agVcmp(prev, v) >= 0) prev = "";
+      var ns = agNotesSince(prev, v), ul = E("ul", "chg"), more = ns.length > 6 ? ns.length - 5 : 0;
+      ns.slice(0, more ? 5 : 6).forEach(function (x) { var li = E("li", null, x[0]); li.appendChild(E("em", null, x[1])); ul.appendChild(li); });
+      if (more) ul.appendChild(E("li", "more", "그 밖에 " + more + "가지를 더 고쳤습니다."));
+      agDlg({ cls: "agq", title: "에이전트를 v" + v + "로 바꿨습니다", sub: (prev ? "지난번 v" + prev + " · " : "") + (then ? "바뀐 점을 확인하면 바로 이어서 실행합니다" : "다시 설치하지 않아도 됩니다"), body: ul,
         buttons: [{ t: then ? "확인하고 실행" : "확인", pri: 1, fn: function () { if (then) then(); } }] });
     }
     function verDlg(run) {   // 새 버전이 있으면 실행 전에 크게 알림
