@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.1.9 (2026-12-23)"
+VER = "2.2.0 (2026-12-23)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1977,6 +1977,10 @@ JS_GL_YES = r"""(re) => {
   for (const w of ws) { if (!new RegExp(re).test(w.innerText || '')) continue; const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && /^(예|확인|Yes|OK)$/.test((x.innerText || '').trim())); if (b) { b.click(); return (w.innerText || '').replace(/\s+/g, ' ').slice(0, 120) || true; } }
   return false;
 }"""
+# 2026-12-23: 예산단위를 넣거나 일괄적용하면 뜨는 '예산현황' 창 → 그 창의 [확인]만 누름 (다른 확인 · 예 창은 건드리지 않음)
+JS_BUDGET_OK = r"""() => { const ws = [...document.querySelectorAll('.k-window')].filter(x => x.getClientRects().length && ((x.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, '') === '예산현황');
+  for (const w of ws) { const b = [...w.querySelectorAll('button')].find(x => x.getClientRects().length && (x.innerText || '').trim() === '확인'); if (b) { const t = (w.innerText || '').replace(/\s+/g, ' ').slice(0, 160); b.click(); return t || true; } }
+  return false; }"""
 # 화면에 떠 있는 알림 · 확인 창 글자 (제목이 있는 창 빼고)
 JS_GL_ALERTS = r"""(skip) => [...document.querySelectorAll('.k-window, [class*="dews-ui-dialog"], [class*="confirm"], [class*="alert"], [role="dialog"], [class*="toast"]')].filter(x => x.getClientRects().length)
   .filter(w => !skip.includes(((w.querySelector('.k-window-title') || {}).innerText || '').trim())).map(w => (w.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 160)).filter(Boolean)"""
@@ -2504,7 +2508,25 @@ def cc_code(bu):
     return ""
 
 
-def card_fill(pg, rows, sel, job, label):
+DEPT = {"nm": ""}
+
+
+def budget_ok(pg, wait=0.0):
+    """예산현황 창이 떠 있으면(또는 wait초 안에 뜨면) [확인] · 누른 횟수"""
+    n, end = 0, time.time() + wait
+    while True:
+        t = ev(pg, JS_BUDGET_OK)
+        if t:
+            n += 1
+            log("    예산현황 창 확인: %s" % (str(t)[:110] if t is not True else ""))
+            B.pump(400)
+            continue
+        if time.time() >= end:
+            return n
+        B.pump(250)
+
+
+def card_fill(pg, rows, sel, job, label, dept=""):
     """sel: 제출 값(i → 값) · rows: 지금 승인내역 · 같은 값끼리 묶어 체크 → 예산단위 · 프로젝트 · 적요 → 일괄적용"""
     groups = {}
     for r in rows:
@@ -2513,11 +2535,16 @@ def card_fill(pg, rows, sel, job, label):
             continue
         k = json.dumps([v["bu"].get("n"), (v.get("pj") or {}).get("wbs") or (v.get("pj") or {}).get("no"), v.get("note")], ensure_ascii=False)
         groups.setdefault(k, {"v": v, "idx": []})["idx"].append(r["i"])
+    for gr in groups.values():   # 2026-12-23: 회계팀 예산단위가 들어가던 것 → 결의부서와 다른 부서가 하나라도 있으면 ERP에 넣기 전에 멈춤
+        team = ((gr["v"].get("bu") or {}).get("n") or [""])[0]
+        if dept and team and re.sub(r"\s", "", team) != re.sub(r"\s", "", dept):
+            raise RuntimeError("예산단위 부서(%s)가 결의부서(%s)와 다릅니다. ERP에 넣지 않았습니다. 제조1-B 화면에서 예산단위를 다시 고릅니다." % (team, dept))
     gi = 0
     for k, gr in groups.items():
         gi += 1
         v = gr["v"]
         job.sub("%s %d/%d묶음 · %s · %d건" % (label, gi, len(groups), (v["bu"].get("n") or ["", "", ""])[2] or (v["bu"].get("n") or [""])[0], len(gr["idx"])))
+        budget_ok(pg)
         n = ev(pg, JS_CC_CHECK, gr["idx"])
         if n != len(gr["idx"]):
             log("체크 확인: %d/%d" % (n, len(gr["idx"])))
@@ -2551,6 +2578,7 @@ def card_fill(pg, rows, sel, job, label):
         B.pump(500)
         ev(pg, JS_GL_YES, "일괄|적용")
         B.pump(400)
+        budget_ok(pg, 2.5)   # 2026-12-23: 일괄적용 뒤 예산현황 창이 남아 다음 묶음에서 예산단위 도움창이 안 열리던 것
     return len(groups)
 
 
@@ -2834,10 +2862,13 @@ def run_card(p):
     load_refs(pg, job)
     job.mark("prefill")
     job.note("prefill", "예산단위 %d개 · 프로젝트 %d개" % (len(CARD_REF["budgets"]), len(CARD_REF["projects"])))
+    # 2026-12-23: 결의서의 결의부서(예: 제조1-B팀) → 화면이 이 부서 예산단위만 추천 · 다른 부서면 넣기 전에 멈춤
+    DEPT["nm"] = str(ev(pg, "() => ((document.getElementById('s_cd_wdept_text') || {}).value || '').trim()") or "")
+    log("결의부서: %s" % (DEPT["nm"] or "확인 못 함"))
     # 13) 제조1-B 화면에서 행마다 고르고 '입력 완료' (최대 30분)
     job.step(12, "제조1-B 화면에서 행마다 예산단위 · 프로젝트 · 적요를 고르고 '입력 완료'를 누릅니다")
     with LOCK:
-        job.d["need"] = {"type": "cardgrid", "ref": CARD_REF["at"], "rows": live[:400], "acc": acc, "since": time.time()}
+        job.d["need"] = {"type": "cardgrid", "ref": CARD_REF["at"], "rows": live[:400], "acc": acc, "dept": DEPT.get("nm", ""), "since": time.time()}
     save_run("card")   # 2026-12-22: 입력 차례까지의 기록을 먼저 남김 (앱이 서버 실행 기록에 '진행 중'으로 올림)
     SHOT["want"] = time.time()
     end = time.time() + 1800
@@ -2889,7 +2920,7 @@ def run_card(p):
     job.step(13)
     s1 = {keymap[k]["i"]: v for k, v in tax.items()}
     if tax:
-        card_fill(pg, live, s1, job, "과세분")
+        card_fill(pg, live, s1, job, "과세분", DEPT.get("nm", ""))
     job.mark("fill_rows")
     job.note("fill_rows", "과세 %d건 · 불공 %d건 값을 ERP 법인카드 창에 넣었습니다" % (len(tax), len(non)))
     # 15) 과세분 적용
@@ -2923,7 +2954,7 @@ def run_card(p):
                 raise RuntimeError("불공분 %d건을 다시 조회한 목록에서 찾지 못했습니다. 과세분은 결의서에 적용했지만 저장하지 않았습니다." % len(miss))
             job.mark("switch_evdn")
             job.step(16)
-            card_fill(pg, rows2, s2, job, "불공분")
+            card_fill(pg, rows2, s2, job, "불공분", DEPT.get("nm", ""))
         else:   # 불공만 있음: 첫 상세행 증빙을 불공으로 바꿔 다시 조회 (이미 넣은 값은 다시 넣음)
             ev(pg, JS_WIN_BTN, {"title": "법인카드", "btn": "닫기"})
             B.wait(lambda: not ev(pg, JS_CC_STATE)["open"], 6, every=0.3)
@@ -2933,7 +2964,7 @@ def run_card(p):
             s2 = {km2[k]["i"]: v for k, v in non.items() if k in km2}
             job.mark("switch_evdn")
             job.step(16)
-            card_fill(pg, rows2, s2, job, "불공분")
+            card_fill(pg, rows2, s2, job, "불공분", DEPT.get("nm", ""))
         card_apply(pg, sorted(s2.keys()), job, "불공분")
         R["non"] = {"n": len(non), "amt": sum(keymap[k]["amt"] for k in non)}
         log("불공분 %d건을 결의서에 적용했습니다." % len(non))

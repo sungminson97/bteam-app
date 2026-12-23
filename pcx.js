@@ -4004,15 +4004,20 @@
     }
     // ── 건별 입력 표 (에이전트가 '건별 입력' 단계에서 기다릴 때 왼쪽 화면 자리에 띄움) ──
     var CDR = { at: -1, budgets: [], projects: [], busy: false };   // 예산단위 · 프로젝트 목록 (에이전트에서 한 번 받음)
-    var CI = E("div", "cdin"), CIk = "", CIr = [], CIsend = false;
+    var CI = E("div", "cdin"), CIk = "", CIr = [], CIsend = false, CIdept = "";
     function cdNorm(s) { return String(s || "").replace(/\(주\)|주식회사|\s+|[()\[\]·.,\-_/]/g, "").replace(/\d+호?점?$/, "").toLowerCase(); }
     function cdLearnLoad() { try { return JSON.parse(localStorage.getItem("cdLearn_" + me) || "{}") || {}; } catch (e) { return {}; } }
     function cdLearnSave(L) { try { var ks = Object.keys(L); if (ks.length > 400) ks.sort(function (a, b) { return (L[a].t || 0) - (L[b].t || 0); }).slice(0, ks.length - 400).forEach(function (k) { delete L[k]; }); localStorage.setItem("cdLearn_" + me, JSON.stringify(L)); } catch (e) {} }
     var CD_NOVAT = ["접대비", "업무추진비", "복리후생비-업무", "여비교통비-해외", "여비교통비-기타", "차량유지비", "기부금"];
     function cdBudgetVat(bu) { var a = bu && bu.n ? cdNorm(bu.n[2]) : ""; return a && CD_NOVAT.some(function (k) { return a.indexOf(cdNorm(k)) >= 0; }); }
-    function cdTeam() { var bs = CDR.budgets, cnt = {}; bs.forEach(function (b) { cnt[b.n[0]] = (cnt[b.n[0]] || 0) + 1; }); var my = Object.keys(cnt).filter(function (n) { return /제조1-?B/.test(n); })[0]; return my || ""; }
+    function cdTeam() {   /* 2026-12-23: ERP 결의서의 결의부서(에이전트가 알려 줌)와 같은 예산단위 부서만 · 못 찾으면 빈 값(다른 부서 예산단위를 추천하지 않음) */
+      var bs = CDR.budgets, cnt = {}; bs.forEach(function (b) { cnt[b.n[0]] = (cnt[b.n[0]] || 0) + 1; }); var ks = Object.keys(cnt);
+      if (CIdept) { var d = cdNorm(CIdept), hit = ks.filter(function (n) { return cdNorm(n) === d; })[0]; return hit || ""; }
+      return ks.filter(function (n) { return /제조1-?B/.test(n); })[0] || "";
+    }
     function cdFindBudget(kws) {
-      var team = cdTeam(), bs = CDR.budgets.filter(function (b) { return !team || b.n[0] === team; });
+      var team = cdTeam(); if (!team) return null;   /* 부서를 모르면 추천하지 않고 직접 고르게 */
+      var bs = CDR.budgets.filter(function (b) { return b.n[0] === team; });
       for (var i = 0; i < kws.length; i++) { var k = cdNorm(kws[i]), hit = bs.filter(function (b) { var a = cdNorm(b.n[2]); return a.indexOf(k) >= 0 && !(k === "복리후생비" && /보험|경조|검진|포상|선물|교육/.test(b.n[2])); }); if (hit.length) {   /* 2026-12-23: '복리후생비'로 찾을 때 4대보험료 등이 먼저 골리던 것 */ var z = hit.filter(function (b) { return /^\(제\)/.test(b.n[2]); })[0]; return z || hit[0]; } }
       return null;
     }
@@ -4038,6 +4043,7 @@
       return rows.map(function (r) {
         var o = { r: r, i: r.i, skip: false, vatEd: false }, l = L[cdNorm(r.mer)], cat = cdCat(r);
         var lb = l && l.bu ? CDR.budgets.filter(function (b) { return b.n.join("|") === l.bu.join("|"); })[0] : null;
+        if (lb && cdBuOther(lb)) lb = null;   /* 2026-12-23: 다른 부서(예: 회계팀) 예산단위로 기억한 것은 쓰지 않음 */
         var lp = l && l.pj ? CDR.projects.filter(function (p) { return p.no === l.pj[0] && p.wbs === l.pj[1]; })[0] : null;
         o.bu = lb || cdFindBudget(cat[1]); o.buSrc = lb ? "l" : o.bu ? "a" : "";
         o.pj = lp || pj500; o.pjSrc = lp ? "l" : o.pj ? "a" : "";
@@ -4088,7 +4094,8 @@
       else if (e.key === "Enter") { e.preventDefault(); var x = CPs.list[CPs.sel]; if (x) { var f = CPs.onPick; cdPickClose(); f(x); } }
       else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cdPickClose(); }
     };
-    function cdBuLabel(b) { return b ? (b.n[2] || b.n[0]) : ""; }
+    function cdBuLabel(b) { if (!b) return ""; var t = cdTeam(); return (t && b.n[0] !== t ? b.n[0] + " · " : "") + (b.n[2] || b.n[0]); }   /* 결의부서와 다른 부서 예산단위면 부서 이름을 앞에 */
+    function cdBuOther(b) { var t = cdTeam(); return !!(b && t && b.n[0] !== t); }
     function cdPjLabel(p) { return p ? (p.wbs || p.no) + " " + (p.wn || p.nm) : ""; }
     function cdOk(o) { return o.skip || !!(o.bu && o.pj && String(o.note || "").trim()); }
     function cdSpread(o, kind) {   /* 2026-12-23 팀장님 요청: 한 행을 고치면 같은 용도(평일 식대 등)의 추천 · 빈 칸 행에도 같이 넣음 (학습 · 직접 고친 행은 그대로) */
@@ -4111,7 +4118,7 @@
         if (!CDR.busy) { CDR.busy = true; agFetch("/cardref").then(function (r) { CDR.busy = false; if (r && r.ok) { CDR.at = r.at; CDR.budgets = r.budgets || []; CDR.projects = r.projects || []; } CIk = ""; flowDraw(); }).catch(function () { CDR.busy = false; }); }
         return;
       }
-      CIk = k; CIsend = false; CIr = cdPrefill(nd.rows || []); S.cdSel = {};
+      CIk = k; CIsend = false; CIdept = nd.dept || ""; CIr = cdPrefill(nd.rows || []); S.cdSel = {};
       cdInDraw();
     }
     function cdInDraw() {
@@ -4162,7 +4169,7 @@
         var t4 = E("td"), vb = E("button", "cdv " + (o.vat === "과세" ? "t" : "n"), o.vat); vb.type = "button"; vb.title = "누르면 과세 · 불공이 바뀝니다"; vb.disabled = o.skip;
         vb.onclick = function () { o.vat = o.vat === "과세" ? "불공" : "과세"; o.vatEd = true; cdInDraw(); }; t4.appendChild(vb); tr.appendChild(t4);
         function cell(kind, val, src, empty) {
-          var td = E("td", "pk"), b = E("button", "cdc" + (val ? "" : " e")); b.type = "button"; b.disabled = o.skip;
+          var td = E("td", "pk"), b = E("button", "cdc" + (val ? "" : " e") + (kind === "bu" && cdBuOther(o.bu) ? " ot" : "")); b.type = "button"; b.disabled = o.skip;
           b.appendChild(E("span", null, val || empty)); var tg = val && cdTag(src); if (tg) b.appendChild(tg);
           b.onclick = function () { cdPick(b, kind, null, function (x) { if (kind === "bu") { o.bu = x; o.buSrc = ""; if (!o.vatEd) o.vat = cdVat(o.r, x, null); } else { o.pj = x; o.pjSrc = ""; } cdSpread(o, kind); cdInDraw(); }); };
           td.appendChild(b); return td;
@@ -4196,7 +4203,7 @@
     function cdSubmit() {
       var ok = CIr.filter(function (o) { return !o.skip; }), tot = ok.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0), nTax = ok.filter(function (o) { return o.vat === "과세"; }), nNon = ok.filter(function (o) { return o.vat !== "과세"; });
       agDlg({ cap: "입력 완료", title: "결의서에 " + ok.length + "건을 넣고 저장합니다", text: "에이전트가 같은 값끼리 묶어 ERP 법인카드 창에 넣고 과세분 · 불공분을 적용한 뒤 저장(F7)과 ERP 결재상신까지 누릅니다. 결재 양식이 뜨면 결재선 · 내용을 확인하고 상신만 직접 누릅니다.",
-        rows: [["과세분", nTax.length + "건 · " + cdN(nTax.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0)) + "원 · 증빙 01 법인카드"], ["불공분", nNon.length + "건 · " + cdN(nNon.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0)) + "원 · 증빙 02 법인카드(불공)"],
+        rows: [["예산단위 부서", (function () { var t = cdTeam(), nO = ok.filter(function (o) { return cdBuOther(o.bu); }).length; return !t ? "결의부서를 확인하지 못했습니다 · 예산단위 부서를 직접 확인합니다" : nO ? "결의부서(" + t + ")와 다른 부서 예산단위 " + nO + "건이 있습니다" : "모두 결의부서(" + t + ") 예산단위입니다"; })()], ["과세분", nTax.length + "건 · " + cdN(nTax.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0)) + "원 · 증빙 01 법인카드"], ["불공분", nNon.length + "건 · " + cdN(nNon.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0)) + "원 · 증빙 02 법인카드(불공)"],
           ["제외", (CIr.length - ok.length) + "건"], ["합계", cdN(tot) + "원 · " + cdLine(tot)], ["저장(F7) · 결재상신", "에이전트가 누르고 결재 양식을 띄웁니다", "acc"]],
         buttons: [{ t: "다시 보기" }, { t: "저장까지 진행", pri: 1, fn: function () {
           CIsend = true; cdFoot();
