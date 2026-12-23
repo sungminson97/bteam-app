@@ -6,7 +6,9 @@
 (function () {
   "use strict";
   var D = document;
-  function E(t, c, x) { var e = D.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  var KEEP = /^(wo-|wld$|pb$|pr$)/;
+  function cx(c) { return String(c).split(/\s+/).filter(Boolean).map(function (k) { return KEEP.test(k) ? k : "o-" + k; }).join(" "); }   // 앱 공용 클래스(.sum · .warn · .cur 등)와 안 겹치게 앞에 o- 를 붙임
+  function E(t, c, x) { var e = D.createElement(t); if (c) e.className = cx(c); if (x != null) e.textContent = x; return e; }
   function q(s, r) { return (r || D).querySelector(s); }
   function pad(n) { return ("0" + n).slice(-2); }
   function ymdOf(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -44,9 +46,9 @@
   }
   function inSite(r) { return S.site === "전체" ? true : r.s === S.site; }
   function goalOf(m, k) {
-    var one = function (st) { var key = m + "|" + st + "|" + k, g = S.ov.goal[key]; if (g && g.v != null) return { v: g.v, src: "in" }; var p = S.ov.plan[key]; return p != null ? { v: p, src: "plan" } : null; };
+    var one = function (st) { var key = m + "|" + st + "|" + k, g = S.ov.goal[key]; if (g && g.v != null) return { v: g.v, src: "in" }; var kg = S.d && S.d.kg && S.d.kg[key]; if (kg != null) return { v: kg, src: "kpi" }; var p = S.ov.plan[key]; return p != null ? { v: p, src: "plan" } : null; };
     if (S.site !== "전체") return one(S.site);
-    var a = one("동탄"), b = one("성남"); if (!a && !b) return null; return { v: (a ? a.v : 0) + (b ? b.v : 0), src: a && b && a.src === "in" && b.src === "in" ? "in" : "plan" };
+    var a = one("동탄"), b = one("성남"); if (!a && !b) return null; return { v: (a ? a.v : 0) + (b ? b.v : 0), src: a && b && a.src === b.src ? a.src : "mix" };
   }
   function stat(list) {   // 출하 완료 목록 → 숫자
     var o = { n: list.length, acm: 0, rb: 0, ok: 0, ng: 0, rok: 0, rng: 0, conv: 0, sub: 0 };
@@ -65,26 +67,29 @@
 
   /* ───────── 그리기 ───────── */
   var root = null, API = null;
+  function init(api) { API = api; if (api.onExcel) api.onExcel(excel); }
   function mount(el, api) {
-    root = el; API = api;
-    api.onExcel(excel);
-    if (!S.d) { load(false); paintWait(); } else paint();
-    return { refresh: function () { return load(true); } };
+    root = el; init(api);
+    if (!S.d) { paintWait(); getData(false).then(function () { paint(); }); } else paint();
+    return { refresh: function () { return getData(true).then(function () { paint(); }); } };
   }
-  function paintWait() { root.innerHTML = ""; var w = E("div", "wld"); w.appendChild(E("i")); w.appendChild(E("span", null, "Backlog로 직접 집계하는 중입니다")); root.appendChild(w); }
-  function load(force) {
-    if (S.busy) return Promise.resolve(); S.busy = true; var t0 = Date.now();
-    API.status(force ? "Backlog로 다시 집계하는 중입니다" : "자체 집계를 받는 중입니다");
-    return API.call("getWeeklyOwn", [!!force]).then(function (d) {
-      S.busy = false;
-      if (!d || d.error) { API.status((d && d.error) || "자체 집계를 받지 못했습니다.", true); if (!S.d) { root.innerHTML = ""; var w = E("div", "wld"); w.appendChild(E("span", null, (d && d.error) || "자체 집계를 받지 못했습니다.")); root.appendChild(w); } return; }
-      var first = !S.d; S.d = d; S.ov = d.ov || S.ov;
-      if (!S.m) { var t = d.today; S.m = t.slice(0, 7); }
-      paint();
+  function paintWait() { if (!root) return; root.innerHTML = ""; var w = E("div", "wld"); w.appendChild(E("i")); w.appendChild(E("span", null, "Backlog로 직접 집계하는 중입니다")); root.appendChild(w); }
+  // 자료 받기 (집계 상세 · 자체 집계 PPT 같이 씀) · 미리 계산한 결과면 먼저 주고 최신을 뒤에서 받아 S.onData로 알림
+  var PEND = null;
+  function getData(force) {
+    if (S.d && !force) return Promise.resolve(S.d);
+    if (PEND) return PEND;
+    var t0 = Date.now(); if (API) API.status(force ? "Backlog로 다시 집계하는 중입니다" : "자체 집계를 받는 중입니다");
+    PEND = API.call("getWeeklyOwn", [!!force]).then(function (d) {
+      PEND = null;
+      if (!d || d.error) { var msg = (d && d.error) || "자체 집계를 받지 못했습니다."; API.status(msg, true); if (!S.d) { if (root) { root.innerHTML = ""; var w = E("div", "wld"); w.appendChild(E("span", null, msg)); root.appendChild(w); } throw new Error(msg); } return S.d; }
+      var first = !S.d; S.d = d; S.ov = d.ov || S.ov; if (!S.m) S.m = d.today.slice(0, 7);
       API.status("Backlog " + d.at + " 기준으로 집계했습니다 · " + ((Date.now() - t0) / 1000).toFixed(1) + "초" + (d.cached ? " · 미리 계산한 결과입니다" : ""));
-      if (first && d.cached && !force) load(true);   // 미리 계산한 결과로 먼저 보여 주고 최신을 뒤에서 받음
+      if (first && d.cached && !force) setTimeout(function () { getData(true).then(function () { if (root && root.isConnected) paint(); if (S.onData) S.onData(true); }, function () {}); }, 0);
       else if (force) API.notice(d.at + " Backlog로 다시 집계했습니다");
-    }, function (e) { S.busy = false; API.status((e && e.message) || "서버에 연결할 수 없습니다.", true); });
+      return d;
+    }, function (e) { PEND = null; var msg = (e && e.message) || "서버에 연결할 수 없습니다."; API.status(msg, true); if (!S.d) throw new Error(msg); return S.d; });
+    return PEND;
   }
 
   function seg(opts, cur, on) { var g = E("div", "wo-seg"); g.setAttribute("role", "tablist"); opts.forEach(function (o) { var b = E("button", o === cur ? "on" : "", o); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", o === cur ? "true" : "false"); b.onclick = function () { on(o); }; g.appendChild(b); }); return g; }
@@ -135,8 +140,8 @@
       var tr = E("tr", cur ? "cur" : fut ? "fut" : "");
       tr.appendChild(E("td", "k", w.k + "주" + (cur ? " · 이번 주" : "")));
       tr.appendChild(E("td", "p", md(w.s) + "~" + md(w.e)));
-      var gc = E("td", "n g"); var gb = E("button", "wo-goal" + (g && g.src === "plan" ? " plan" : ""), g ? String(g.v) : "-"); gb.type = "button";
-      if (S.site === "전체") { gb.disabled = true; gb.title = "사업장을 고르면 목표를 바꿀 수 있습니다"; } else { gb.title = g && g.src === "plan" ? "그 주 처음 집계할 때 Backlog 출하 계획 대수입니다 · 눌러서 바꿉니다" : "눌러서 목표를 바꿉니다"; gb.onclick = function () { goalEdit(gc, m, w.k, g); }; }
+      var gc = E("td", "n g"); var gb = E("button", "wo-goal" + (g && g.src !== "in" ? " " + g.src : ""), g ? String(g.v) : "-"); gb.type = "button";
+      if (S.site === "전체") { gb.disabled = true; gb.title = "사업장을 고르면 목표를 바꿀 수 있습니다"; } else { gb.title = (g && g.src === "kpi" ? "KPI관리 주차 목표입니다" : g && g.src === "plan" ? "그 주 처음 집계할 때 Backlog 출하 계획 대수입니다" : "직접 넣은 목표입니다") + " · 눌러서 바꿉니다"; gb.onclick = function () { goalEdit(gc, m, w.k, g); }; }
       gc.appendChild(gb); tr.appendChild(gc);
       var cells = fut ? ["", "", "", "", "", "", "", ""] : [s2.n, s2.ok, s2.ng, pctT(s2.pr), g && g.v ? pctT(pct(s2.n, g.v)) : "-", s2.rb, s2.conv, s2.sub];
       cells.forEach(function (v, k) { var c = E("td", "n" + (k === 2 && v ? " bad" : "") + (k === 0 ? " b" : ""), String(v)); tr.appendChild(c); });
@@ -145,7 +150,7 @@
     var trs = E("tr", "sum"); trs.appendChild(E("td", "k", "합계")); trs.appendChild(E("td", "p", md(m + "-01") + "~" + md(mE)));
     [gAny ? gSum : "-", st.n, st.ok, st.ng, pctT(st.pr), gAny && gSum ? pctT(pct(gAct, gSum)) : "-", st.rb, st.conv, st.sub].forEach(function (v, k) { trs.appendChild(E("td", "n" + (k === 3 && v ? " bad" : ""), String(v))); });
     tbo.appendChild(trs); tb.appendChild(tbo); left1.appendChild(tb);
-    left1.appendChild(E("p", "wo-note", "목표는 그 주 처음 집계할 때(월요일 아침)의 Backlog 출하 계획 대수를 자동으로 넣습니다. 점선 숫자가 자동 값이며, 눌러서 직접 바꿀 수 있습니다. 합계 달성률은 목표가 있는 주의 실적만 셉니다. 출하 실적은 Factory Out 완료 체크 기준이며 TRACK은 뺍니다."));
+    left1.appendChild(E("p", "wo-note", "목표는 직접 넣은 값, KPI관리 주차 목표, 그 주 처음 집계할 때(월요일 아침)의 Backlog 출하 계획 대수 순서로 씁니다. 점선 숫자가 자동으로 들어간 값이며, 눌러서 직접 바꿀 수 있습니다. 합계 달성률은 목표가 있는 주의 실적만 셉니다. 출하 실적은 Factory Out 완료 체크, 또는 출하일이 지났고 Packing 완료인 장비이며 TRACK은 뺍니다."));
     g1.appendChild(left1);
     var right1 = E("div", "wo-ch"); right1.appendChild(E("h3", null, "주차별 출하"));
     right1.appendChild(barChart(chartW, [{ k: "g", n: "목표", c: "goal" }, { k: "a", n: "출하 실적", c: "act" }, { k: "ok", n: "ACM 준수", c: "ok" }]));
@@ -206,7 +211,7 @@
       var sbc = E("td", "sb", r.v || ""); if (r.v) sbc.title = r.v; tr.appendChild(sbc);
       var dfc = E("td", df ? "df" : "df why", df || whyOf(r)); tr.appendChild(dfc);
       var canEdit = r.w != null && (J.j === "지연" || rk.d || whyOf(r) || !r.x);
-      if (canEdit) { tr.classList.add("ed"); tr.title = "눌러서 제조 외 일수와 지연 사유를 넣습니다"; tr.onclick = function () { S.open = open ? null : key; paint(); }; tr.onkeydown = function (e) { if (e.key === "Enter") tr.onclick(); }; }
+      if (canEdit) { tr.classList.add("o-ed"); tr.title = "눌러서 제조 외 일수와 지연 사유를 넣습니다"; tr.onclick = function () { S.open = open ? null : key; paint(); }; tr.onkeydown = function (e) { if (e.key === "Enter") tr.onclick(); }; }
       tb4b.appendChild(tr);
       if (open) tb4b.appendChild(rkEditor(r));
     });
@@ -228,7 +233,7 @@
     var msg = E("span", "m", "");
     function save(dv, wv) {
       sv.disabled = rs.disabled = true; msg.textContent = "저장하는 중입니다";
-      API.call("setWeeklyOwn", [{ k: "rk", n: r.n, d: dv, w: wv }]).then(function (o) { if (!o || o.error) throw new Error((o && o.error) || "저장하지 못했습니다."); S.ov = o.ov; S.open = null; paint(); API.notice(r.n + " 제조 외 일수 · 사유를 저장했습니다"); }).catch(function (e) { sv.disabled = rs.disabled = false; msg.textContent = (e && e.message) || "저장하지 못했습니다."; msg.className = "m bad"; });
+      API.call("setWeeklyOwn", [{ k: "rk", n: r.n, d: dv, w: wv }]).then(function (o) { if (!o || o.error) throw new Error((o && o.error) || "저장하지 못했습니다."); S.ov = o.ov; S.open = null; paint(); if (S.onData) S.onData(false); API.notice(r.n + " 제조 외 일수 · 사유를 저장했습니다"); }).catch(function (e) { sv.disabled = rs.disabled = false; msg.textContent = (e && e.message) || "저장하지 못했습니다."; msg.className = "o-m o-bad"; });
     }
     sv.onclick = function () { save(i1.value === "" ? null : +i1.value, i2.value); };
     rs.onclick = function () { save(null, ""); };
@@ -245,9 +250,9 @@
       if (done) return; done = true;
       if (!ok) { paint(); return; }
       var v = i.value === "" ? null : +i.value, key = m + "|" + S.site + "|" + k;
-      if (g && g.src === "plan" && v === g.v) { paint(); return; }
+      if (g && g.src !== "in" && v === g.v) { paint(); return; }
       i.disabled = true;
-      API.call("setWeeklyOwn", [{ k: "goal", key: key, v: v }]).then(function (o) { if (!o || o.error) throw new Error((o && o.error) || "저장하지 못했습니다."); S.ov = o.ov; paint(); API.notice(+m.slice(5, 7) + "월 " + k + "주 " + S.site + " 목표를 " + (v == null ? "자동 값으로 되돌렸습니다" : v + "대로 저장했습니다")); }).catch(function (e) { API.status((e && e.message) || "저장하지 못했습니다.", true); paint(); });
+      API.call("setWeeklyOwn", [{ k: "goal", key: key, v: v }]).then(function (o) { if (!o || o.error) throw new Error((o && o.error) || "저장하지 못했습니다."); S.ov = o.ov; paint(); if (S.onData) S.onData(false); API.notice(+m.slice(5, 7) + "월 " + k + "주 " + S.site + " 목표를 " + (v == null ? "자동 값으로 되돌렸습니다" : v + "대로 저장했습니다")); }).catch(function (e) { API.status((e && e.message) || "저장하지 못했습니다.", true); paint(); });
     }
     i.onkeydown = function (e) { e.stopPropagation(); if (e.key === "Enter") fin(true); if (e.key === "Escape") fin(false); };
     i.onblur = function () { fin(true); };
@@ -262,16 +267,16 @@
     var box = E("div", "wo-cv"), Wd = 460, Ht = 230, L = 30, R = 8, T = 16, B = 26;
     var mx = niceMax(Math.max.apply(null, rows.map(function (r) { return Math.max(r.g || 0, r.a || 0, r.ok || 0); }).concat([1])));
     var sv = svgEl("svg", { viewBox: "0 0 " + Wd + " " + Ht, role: "img", "aria-label": "주차별 목표와 출하 실적" });
-    for (var i = 0; i <= 4; i++) { var v = mx / 4 * i, y = Ht - B - (Ht - B - T) * i / 4; sv.appendChild(svgEl("line", { x1: L, x2: Wd - R, y1: y, y2: y, "class": "gl" })); var tx = svgEl("text", { x: L - 6, y: y + 4, "text-anchor": "end", "class": "ax" }); tx.textContent = n1(v); sv.appendChild(tx); }
+    for (var i = 0; i <= 4; i++) { var v = mx / 4 * i, y = Ht - B - (Ht - B - T) * i / 4; sv.appendChild(svgEl("line", { x1: L, x2: Wd - R, y1: y, y2: y, "class": "o-gl" })); var tx = svgEl("text", { x: L - 6, y: y + 4, "text-anchor": "end", "class": "o-ax" }); tx.textContent = n1(v); sv.appendChild(tx); }
     var cw = (Wd - L - R) / rows.length, bw = Math.min(22, (cw - 14) / ser.length);
     rows.forEach(function (r, i) {
       var x0 = L + cw * i + (cw - bw * ser.length - 3 * (ser.length - 1)) / 2;
       ser.forEach(function (s, k) {
         var val = r[s.k]; if (val == null) return; var h = (Ht - B - T) * val / mx, x = x0 + k * (bw + 3), y = Ht - B - h;
-        sv.appendChild(svgEl("rect", { x: x, y: y, width: bw, height: Math.max(h, val ? 1 : 0), rx: 3, "class": "b " + s.c }));
-        if (!val && s.k !== "a") return; var t = svgEl("text", { x: x + bw / 2, y: y - 4, "text-anchor": "middle", "class": "vl" }); t.textContent = val; sv.appendChild(t);
+        sv.appendChild(svgEl("rect", { x: x, y: y, width: bw, height: Math.max(h, val ? 1 : 0), rx: 3, "class": "o-b o-" + s.c }));
+        if (!val && s.k !== "a") return; var t = svgEl("text", { x: x + bw / 2, y: y - 4, "text-anchor": "middle", "class": "o-vl" }); t.textContent = val; sv.appendChild(t);
       });
-      var tl = svgEl("text", { x: L + cw * i + cw / 2, y: Ht - 8, "text-anchor": "middle", "class": "ax" }); tl.textContent = r.l; sv.appendChild(tl);
+      var tl = svgEl("text", { x: L + cw * i + cw / 2, y: Ht - 8, "text-anchor": "middle", "class": "o-ax" }); tl.textContent = r.l; sv.appendChild(tl);
     });
     box.appendChild(sv); box.appendChild(legend(ser)); return box;
   }
@@ -280,16 +285,16 @@
     var mx = niceMax(Math.max.apply(null, rows.map(function (r) { return Math.max(r.acm, r.rb); }).concat([1])));
     var sv = svgEl("svg", { viewBox: "0 0 " + Wd + " " + Ht, role: "img", "aria-label": "월별 출하와 ACM 누적 준수율" });
     var yv = function (v) { return Ht - B - (Ht - B - T) * v / mx; }, yp = function (p) { return Ht - B - (Ht - B - T) * p / 100; };
-    for (var i = 0; i <= 4; i++) { var y = Ht - B - (Ht - B - T) * i / 4; sv.appendChild(svgEl("line", { x1: L, x2: Wd - R, y1: y, y2: y, "class": "gl" })); var t1 = svgEl("text", { x: L - 6, y: y + 4, "text-anchor": "end", "class": "ax" }); t1.textContent = n1(mx / 4 * i); sv.appendChild(t1); var t2 = svgEl("text", { x: Wd - R + 6, y: y + 4, "class": "ax" }); t2.textContent = (25 * i) + "%"; sv.appendChild(t2); }
+    for (var i = 0; i <= 4; i++) { var y = Ht - B - (Ht - B - T) * i / 4; sv.appendChild(svgEl("line", { x1: L, x2: Wd - R, y1: y, y2: y, "class": "o-gl" })); var t1 = svgEl("text", { x: L - 6, y: y + 4, "text-anchor": "end", "class": "o-ax" }); t1.textContent = n1(mx / 4 * i); sv.appendChild(t1); var t2 = svgEl("text", { x: Wd - R + 6, y: y + 4, "class": "o-ax" }); t2.textContent = (25 * i) + "%"; sv.appendChild(t2); }
     var cw = (Wd - L - R) / Math.max(1, rows.length), bw = Math.max(3, Math.min(12, (cw - 6) / 2)), pts = [];
     rows.forEach(function (r, i) {
       var x0 = L + cw * i + cw / 2 - bw - 1;
-      [["acm", "act"], ["rb", "rb"]].forEach(function (s, k) { var v = r[s[0]]; if (!v) return; var y = yv(v); sv.appendChild(svgEl("rect", { x: x0 + k * (bw + 2), y: y, width: bw, height: Ht - B - y, rx: 2, "class": "b " + s[1] })); });
+      [["acm", "act"], ["rb", "rb"]].forEach(function (s, k) { var v = r[s[0]]; if (!v) return; var y = yv(v); sv.appendChild(svgEl("rect", { x: x0 + k * (bw + 2), y: y, width: bw, height: Ht - B - y, rx: 2, "class": "o-b o-" + s[1] })); });
       if (r.cum != null) pts.push([L + cw * i + cw / 2, yp(r.cum), r.cum]);
-      var tl = svgEl("text", { x: L + cw * i + cw / 2, y: Ht - 8, "text-anchor": "middle", "class": "ax" }); tl.textContent = r.l.replace("월", ""); sv.appendChild(tl);
+      var tl = svgEl("text", { x: L + cw * i + cw / 2, y: Ht - 8, "text-anchor": "middle", "class": "o-ax" }); tl.textContent = r.l.replace("월", ""); sv.appendChild(tl);
     });
-    if (pts.length > 1) sv.appendChild(svgEl("polyline", { points: pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "), "class": "ln" }));
-    pts.forEach(function (p, i) { sv.appendChild(svgEl("circle", { cx: p[0], cy: p[1], r: 3, "class": "dt" })); if (i === pts.length - 1) { var t = svgEl("text", { x: p[0], y: p[1] - 7, "text-anchor": "middle", "class": "vl" }); t.textContent = pctT(p[2]); sv.appendChild(t); } });
+    if (pts.length > 1) sv.appendChild(svgEl("polyline", { points: pts.map(function (p) { return p[0].toFixed(1) + "," + p[1].toFixed(1); }).join(" "), "class": "o-ln" }));
+    pts.forEach(function (p, i) { sv.appendChild(svgEl("circle", { cx: p[0], cy: p[1], r: 3, "class": "o-dt" })); if (i === pts.length - 1) { var t = svgEl("text", { x: p[0], y: p[1] - 7, "text-anchor": "middle", "class": "o-vl" }); t.textContent = pctT(p[2]); sv.appendChild(t); } });
     box.appendChild(sv); box.appendChild(legend([{ n: "ACM 출하", c: "act" }, { n: "단품로봇 출하", c: "rb" }, { n: "ACM 누적 준수율", c: "lnk" }])); return box;
   }
 
@@ -331,10 +336,10 @@
       }
       // 1) 주차별
       var gs = W.map(function (w) { return goalOf(m, w.k); }), gSum = gs.reduce(function (a, g) { return a + (g ? g.v : 0); }, 0), gAny = gs.some(Boolean);
-      var wr = W.map(function (w, i) { var fut = w.s > today, s2 = stat(shipped.filter(function (r) { return r.d >= w.s && r.d <= w.e; })), g = gs[i]; return [w.k + "주", md(w.s) + "~" + md(w.e), g ? g.v : "", fut ? "" : s2.n, fut ? "" : s2.ok, fut ? "" : s2.ng, fut || s2.pr == null ? "" : s2.pr, fut || !(g && g.v) ? "" : pct(s2.n, g.v), fut ? "" : s2.rb, fut ? "" : s2.conv, fut ? "" : s2.sub, g ? (g.src === "in" ? "직접 입력" : "자동(주 시작 계획)") : ""]; });
+      var wr = W.map(function (w, i) { var fut = w.s > today, s2 = stat(shipped.filter(function (r) { return r.d >= w.s && r.d <= w.e; })), g = gs[i]; return [w.k + "주", md(w.s) + "~" + md(w.e), g ? g.v : "", fut ? "" : s2.n, fut ? "" : s2.ok, fut ? "" : s2.ng, fut || s2.pr == null ? "" : s2.pr, fut || !(g && g.v) ? "" : pct(s2.n, g.v), fut ? "" : s2.rb, fut ? "" : s2.conv, fut ? "" : s2.sub, g ? (g.src === "in" ? "직접 입력" : g.src === "kpi" ? "KPI관리 주차 목표" : g.src === "plan" ? "주 시작 출하 계획" : "섞임") : ""]; });
       var gAct = W.reduce(function (a, w, i) { return a + (gs[i] ? shipped.filter(function (r) { return r.d >= w.s && r.d <= w.e; }).length : 0); }, 0);
       var sr = ["합계", md(m + "-01") + "~" + md(mE), gAny ? gSum : "", st.n, st.ok, st.ng, st.pr == null ? "" : st.pr, gAny && gSum ? pct(gAct, gSum) : "", st.rb, st.conv, st.sub, ""]; sr._sum = 1; wr.push(sr);
-      sheet("주차별", ["주차", "기간", "목표", "출하 실적", "ACM 준수", "ACM 미준수", "ACM 준수율", "달성률", "단품로봇", "환산 실적", "대체 출하", "목표 기준"], wr, [9, 14, 8, 10, 10, 11, 11, 9, 10, 10, 10, 18], { pct: [6, 7], red: function (rw, k) { return k === 5 && rw[5] > 0; }, note: "목표는 그 주 처음 집계할 때(월요일 아침)의 Backlog 출하 계획 대수이며 앱에서 직접 바꿀 수 있습니다. 합계 달성률은 목표가 있는 주의 실적만 셉니다. 출하 실적은 Factory Out 완료 체크 기준이며 TRACK은 뺍니다. 환산: FULL SET 1 · EFEM · PROCESS 0.5 · 단품로봇 0.3입니다." });
+      sheet("주차별", ["주차", "기간", "목표", "출하 실적", "ACM 준수", "ACM 미준수", "ACM 준수율", "달성률", "단품로봇", "환산 실적", "대체 출하", "목표 기준"], wr, [9, 14, 8, 10, 10, 11, 11, 9, 10, 10, 10, 18], { pct: [6, 7], red: function (rw, k) { return k === 5 && rw[5] > 0; }, note: "목표는 직접 넣은 값, KPI관리 주차 목표, 그 주 처음 집계할 때(월요일 아침)의 Backlog 출하 계획 대수 순서로 씁니다. 합계 달성률은 목표가 있는 주의 실적만 셉니다. 출하 실적은 Factory Out 완료 체크, 또는 출하일이 지났고 Packing 완료인 장비이며 TRACK은 뺍니다. 환산: FULL SET 1 · EFEM · PROCESS 0.5 · 단품로봇 0.3입니다." });
       // 2) 올해 누적 · 월별
       var yr = stat(all.filter(function (r) { return r.x && r.d <= mE; }));
       var ks = function (p) { return p == null ? "" : (p >= 98 ? 25 : p >= 91 ? 18 : p >= 81 ? 12 : p >= 71 ? 6 : 0) + " / 25"; }, kr = function (p) { return p == null ? "" : (p >= 91 ? 5 : p >= 81 ? 3 : p >= 71 ? 1 : 0) + " / 5"; };
@@ -360,5 +365,44 @@
     });
   }
 
-  window.WRO = { mount: mount, _S: S, _weeks: weeksOf, _judge: judge };
+  /* ───────── 주간 보고 PPT 숫자 (KPI관리 '주간업무보고(기구)'와 같은 모양 · 동탄 · 이번 달 · 오늘까지) ───────── */
+  function report() {
+    var d = S.d; if (!d) return null;
+    var today = d.today, m = today.slice(0, 7), W = weeksOf(m), mE = monEnd(m + "-01"), wk = wkOf(today), cw = W[wk - 1] || W[0], yr = m.slice(0, 4);
+    var site = function (r) { return r.s === "동탄"; }, mon = d.rows.filter(function (r) { return r.d.slice(0, 7) === m; });
+    var dtM = mon.filter(site), shipped = dtM.filter(function (r) { return r.x; }), st = stat(shipped);
+    var gOf = function (k) { var key = m + "|동탄|" + k, g = S.ov.goal[key]; if (g && g.v != null) return g.v; if (d.kg && d.kg[key] != null) return d.kg[key]; var p = S.ov.plan[key]; return p != null ? p : null; };
+    var weeks = W.map(function (w) { var fut = w.s > today, s2 = stat(shipped.filter(function (r) { return r.d >= w.s && r.d <= w.e; })), g = gOf(w.k); return { v: [w.k + "주", md(w.s) + "~" + md(w.e), g, fut ? null : s2.n, fut ? null : s2.ok, fut ? null : s2.ng, fut || s2.pr == null ? "-" : s2.pr / 100], t: [] }; });
+    var gSum = W.reduce(function (a, w) { var g = gOf(w.k); return a + (g || 0); }, 0), anyG = W.some(function (w) { return gOf(w.k) != null; });
+    weeks.push({ v: ["합계", md(m + "-01") + "~" + md(mE), anyG ? gSum : null, st.n, st.ok, st.ng, st.pr == null ? "-" : st.pr / 100], t: [] });
+    var wkAct = stat(shipped.filter(function (r) { return r.d >= cw.s && r.d <= cw.e; })).n;
+    var card = { val: ["동탄 사업부", anyG ? gSum : null, st.n, anyG && gSum ? st.n / gSum : null, st.ok, st.ng, st.pr == null ? null : st.pr / 100, wkAct, st.rb, st.conv] };
+    // TYPE별 PO 대수 · 환산
+    var tyOf = function (list) { var o = { "FULL SET": 0, EFEM: 0, PROCESS: 0, "단품로봇": 0 }; list.forEach(function (r) { o[tcls(r)]++; }); var po = o["FULL SET"] + o.EFEM + o.PROCESS + o["단품로봇"], cv = o["FULL SET"] + (o.EFEM + o.PROCESS) * .5 + o["단품로봇"] * .3; return ["", o["FULL SET"], o.EFEM, o.PROCESS, o["단품로봇"], po, n1(cv)]; };
+    var allM = mon.filter(function (r) { return r.x; }), allY = d.rows.filter(function (r) { return r.x && r.d <= mE; });
+    var tDt = tyOf(shipped);
+    // 올해 누적 (KPI관리와 같이 전 사업장 · 이번 달 말까지)
+    var ys = stat(allY), sc = function (p, a) { return p == null ? "-" : (a ? (p >= 98 ? 25 : p >= 91 ? 18 : p >= 81 ? 12 : p >= 71 ? 6 : 0) + "/25" : (p >= 91 ? 5 : p >= 81 ? 3 : p >= 71 ? 1 : 0) + "/5"); };
+    var tot = { acm: ["ACM장비", ys.acm, ys.ok, ys.ng, ys.pr == null ? "-" : ys.pr / 100, .98, ys.pr == null ? "-" : ys.pr / 100 - .98, sc(ys.pr, 1)], rb: ["단품로봇", ys.rb, ys.rok, ys.rng, ys.rpr == null ? "-" : ys.rpr / 100, 1, ys.rpr == null ? "-" : ys.rpr / 100 - 1, sc(ys.rpr, 0)] };
+    // 월별 (전 사업장)
+    var monR = [], co = 0, cn = 0, ro = 0, rn = 0;
+    for (var mk = yr + "-01"; mk <= m; mk = addY(monEnd(mk + "-01"), 1).slice(0, 7)) {
+      var s0 = mk === yr + "-01" ? d.y0 : mk + "-01", s3 = stat(d.rows.filter(function (r) { return r.x && r.d >= s0 && r.d <= monEnd(mk + "-01"); }));
+      co += s3.ok; cn += s3.ng; ro += s3.rok; rn += s3.rng;
+      monR.push([+mk.slice(5, 7) + "월", s3.acm, s3.rb, s3.n, s3.ok, s3.ng, s3.pr == null ? "-" : s3.pr / 100, co + cn ? co / (co + cn) : "-", ro + rn ? ro / (ro + rn) : "-"]);
+    }
+    // TRACK (따로 · 전 사업장)
+    var tk = (d.trk || []).filter(function (t) { return t[0].slice(0, 7) === m; }), trk = ["TRACK", tk.length, tk.filter(function (t) { return t[2]; }).length];
+    // 미준수 · 출하 · 남은 출하 (동탄)
+    var miss = shipped.filter(function (r) { return !r.r && judge(r).j === "지연"; }).map(function (r) { var J = judge(r); return { site: "동탄", n: r.n, t: r.t, d: r.d, gap: J.gap + "일 지연", why: whyOf(r) }; });
+    var ship = shipped.map(function (r) { var J = judge(r); return { site: "동탄", n: r.n, t: r.t, d: r.d, ok: J.j, gap: J.j === "지연" ? J.gap + "일 지연" : J.j === "준수" ? (J.gap < 0 ? Math.abs(J.gap) + "일 단축" : "표준") : "", why: whyOf(r) }; });
+    var next = dtM.filter(function (r) { return !r.x; }).map(function (r) { return { site: "동탄", n: r.n, t: r.t, in: r.b, d: r.d, wd: r.w, std: r.sd, rk: rkOf(r).d || 0 }; });
+    var conv = function (a) { return "FULL " + a[1] + "·EFEM " + n1(a[2] * .5) + "·PROC " + n1(a[3] * .5) + (a[4] ? "·로봇 " + n1(a[4] * .3) : ""); };
+    return { own: 1, src: "own", at: d.at, today: today, month: m + "-01", wk: wk, wkRange: md(cw.s) + "~" + md(cw.e), base: today, auth: d.auth || {},
+      card: card, cards: { dt: card }, weeks: { head: [], rows: weeks }, tot: tot, mon: monR, type: { dt: tDt, sum: tyOf(allM), cum: tyOf(allY) }, s3: conv(tDt), track: trk, trackPlan: 1,
+      miss: miss, missAll: miss, ship: ship, next: next.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }) };
+  }
+  function onData(fn) { S.onData = fn; }
+
+  window.WRO = { mount: mount, init: init, data: getData, report: report, onData: onData, _S: S, _weeks: weeksOf, _judge: judge };
 })();

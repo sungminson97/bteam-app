@@ -28,8 +28,8 @@
   function nm(n) { return String(n || "").replace(/\s+/g, " ").trim(); }
   function idxRow(n) { var I = window.SR && SR.idx; if (!I || !I.rows) return null; var key = String(n).toUpperCase().replace(/[\s\-_#.()]/g, ""); if (!I._wr) { I._wr = {}; I.rows.forEach(function (r) { var k = String(r[0]).toUpperCase().replace(/[\s\-_#.()]/g, ""); if (!I._wr[k]) I._wr[k] = r; }); } return I._wr[key] || null; }
   function siteOf(n) { var r = idxRow(n); return r ? (r[9] || (/동탄/.test(String(r[4]) + String(r[8])) ? "동탄" : "")) : null; }
-  function planOf(d) { var t = todayY(), sun = addY(wrMon(t), 6), done = {}; (d.ship || []).forEach(function (s) { done[s.n] = 1; }); return (d.next || []).filter(function (x) { return x.d >= t && x.d <= sun && !done[x.n] && !/TRACK/i.test(x.t) && siteOf(x.n) === "동탄"; }); }
-  function overOf(d) { var t = todayY(); return (d.next || []).filter(function (x) { return x.d >= t && x.wd != null && x.std != null && x.wd - (x.rk || 0) > x.std && !/TRACK/i.test(x.t) && siteOf(x.n) === "동탄"; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (b.wd - b.std) - (a.wd - a.std); }); }
+  function planOf(d) { var t = todayY(), sun = addY(wrMon(t), 6), done = {}; (d.ship || []).forEach(function (s) { done[s.n] = 1; }); return (d.next || []).filter(function (x) { return x.d >= t && x.d <= sun && !done[x.n] && !/TRACK/i.test(x.t) && (x.site || siteOf(x.n)) === "동탄"; }); }
+  function overOf(d) { var t = todayY(); return (d.next || []).filter(function (x) { return x.d >= t && x.wd != null && x.std != null && x.wd - (x.rk || 0) > x.std && !/TRACK/i.test(x.t) && (x.site || siteOf(x.n)) === "동탄"; }).sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : (b.wd - b.std) - (a.wd - a.std); }); }
   function cardOf(d) { var v = (d.card && d.card.val) || [], ty = (d.type && d.type.dt) || [], m = d.month ? +d.month.slice(5, 7) : +todayY().slice(5, 7); return { m: m, goal: v[1], cum: v[2], rate: v[3], ok: v[4], ng: v[5], pr: v[6], wk: v[7], robot: v[8], conv: v[9], full: ty[1], efem: ty[2], proc: ty[3], rb: ty[4] }; }
   function weeksOf(d) { return ((d.weeks && d.weeks.rows) || []).map(function (r) { var v = r.v, sum = v[0] === "합계"; return { w: String(v[0]), goal: v[2], act: v[3], ok: v[4], ng: v[5], pr: v[6], sum: sum, emp: !sum && v[3] == null }; }); }
   function txtOf(d) {
@@ -42,17 +42,17 @@
    *  뜻: 출하 예정일까지 남은 일정대로 가면, 작업 기간(입고 → 출하, 주말 · 휴일 · 제조 외 사유 빼고)이 표준 기간보다 길어지는 장비 */
   var OVG = "납기 지연 예상";
   function ovLine(x) { return nm(x.n) + ": " + md(x.d) + " 출하 · " + (x.wd - (x.rk || 0)) + "일 (표준 " + x.std + "일)"; }   // 칸이 좁아 짧게
-  function ovRow(ov) { return { g: OVG, a: ov.map(ovLine).join("\n"), c: "", s: "", auto: 1 }; }
+  function ovRow(ov) { return { g: OVG, a: ov.length > 3 ? ov.map(function (x) { return nm(x.n) + " " + md(x.d) + " (" + (x.wd - (x.rk || 0)) + "/" + x.std + "일)"; }).join(" · ") : ov.map(ovLine).join("\n"), c: "", s: "", auto: 1 }; }   // 4대 넘으면 한 문단으로 이어 써서 표가 종합판단 칸을 덮지 않게
   function draftOf(d) {
     var c = cardOf(d), pl = planOf(d), ov = overOf(d), miss = d.miss || [], r = [];
-    if (miss.length) r.push({ g: "Work Day 미준수", a: miss.map(function (x) { return nm(x.n) + ": " + md(x.d) + " 출하, 보정 " + (x.gap || "지연"); }).join("\n"), c: miss.map(function (x) { return x.why; }).filter(Boolean).join("\n"), s: "" });
+    if (miss.length) r.push({ g: "Work Day 미준수", a: miss.length > 3 ? miss.map(function (x) { return nm(x.n) + " " + md(x.d) + " (" + (x.gap || "지연") + ")"; }).join(" · ") : miss.map(function (x) { return nm(x.n) + ": " + md(x.d) + " 출하, 보정 " + (x.gap || "지연"); }).join("\n"), c: miss.map(function (x) { return x.why; }).filter(Boolean).join("\n"), s: "" });
     if (ov.length) r.push(ovRow(ov));
     while (r.length < 3) r.push({ g: "", a: "", c: "", s: "" });
     var wkr = weeksOf(d).filter(function (x) { return !x.sum; })[(+d.wk || 1) - 1] || {};
     var j = "[종합판단] " + c.m + "월 " + (d.wk || "") + "주차 출하 " + wrN(wkr.act || 0) + "대, " + c.m + "월 누적 " + wrN(c.cum || 0) + "대·준수 " + wrN(c.ok || 0) + "대";
-    if ((+c.ok || 0) + (+c.ng || 0)) j += "(" + wrP(c.pr) + (miss.length ? ", " + miss.map(function (x) { return nm(x.n) + " " + (x.gap || "지연"); }).join(", ") : "") + ")";
+    if ((+c.ok || 0) + (+c.ng || 0)) j += "(" + wrP(c.pr) + (miss.length > 3 ? ", 미준수 " + miss.length + "대" : miss.length ? ", " + miss.map(function (x) { return nm(x.n) + " " + (x.gap || "지연"); }).join(", ") : "") + ")";
     if (pl.length) j += ". 금주 출하 예정 " + pl.length + "대(" + pl.map(function (x) { return nm(x.n) + " " + md(x.d); }).join(" · ") + ")";
-    if (ov.length) j += ". 납기 지연 예상 " + ov.length + "대(" + ov.map(function (x) { return nm(x.n); }).join(" · ") + ")";
+    if (ov.length) j += ". 납기 지연 예상 " + ov.length + "대" + (ov.length > 3 ? "" : "(" + ov.map(function (x) { return nm(x.n); }).join(" · ") + ")");
     var g = "[개선방향] ", k = 0, N = "①②③";
     if (ov.length) g += N[k++] + " 납기 관리: 지연 예상 장비 공정 일정 주간 점검, 출하일 사전 확보   ";
     if (miss.length) g += N[k++] + " 지연 사유 관리: 미준수 장비 사유 즉시 입력, 원인별 대책 수립   ";
@@ -67,7 +67,7 @@
     if (last < rest.length) out.push({ t: rest.slice(last), b: 0 });
     return out;
   }
-  function dKey(d) { return "wrDraft2_" + (d.month || "").slice(0, 7) + "_" + (d.wk || ""); }
+  function dKey(d) { return (d.own ? "wrDraftO_" : "wrDraft2_") + (d.month || "").slice(0, 7) + "_" + (d.wk || ""); }   // 자체 집계 초안은 따로 기억
   function ovSync() {   // 납기 지연 예상 줄은 늘 최신 장비 목록으로 (직접 고친 문안이 아니면)
     if (!S.M || !S.d) return; var ov = overOf(S.d), i = -1;
     S.M.r.forEach(function (x, k) { if (x.g === OVG || x.g === "Work Day 초과 예상") i = k; });
@@ -171,7 +171,7 @@
     var cv = key === "sn" ? ["", 0, 0, 0, 0, 0, null, 0, 0, 0] : (d.cards && d.cards[key] && d.cards[key].val) || (d.card && d.card.val) || [], ty = (d.type && d.type[key]) || [], m = d.month ? +d.month.slice(5, 7) : +todayY().slice(5, 7);
     var c = { goal: cv[1], cum: cv[2], rate: cv[3], ok: cv[4], ng: cv[5], pr: cv[6], wk: cv[7], robot: cv[8], conv: cv[9] }, n = (+c.ok || 0) + (+c.ng || 0);
     return { lab0: m + "월 누적 출하", v0: wrN(c.cum || 0) + "대", s0: "목표 " + wrN(c.goal) + "대 · 달성 " + wrP(c.rate), v1: wrN(c.ok || 0) + "대", s1: "미준수 " + wrN(c.ng || 0) + "대", v2: n ? wrP(c.pr) : "-", red2: n > 0 && +c.pr < .98,
-      v3: (c.conv == null || c.conv === "" ? "-" : (+c.conv).toFixed(1)) + "대", s3: "FULL " + wrN(ty[1] || 0) + "·EFEM " + wrN(ty[2] || 0) + "·PROC " + wrN(ty[3] || 0) + (+ty[4] ? "·로봇 " + wrN(ty[4]) : ""), robot: wrN(c.robot || 0) };
+      v3: (c.conv == null || c.conv === "" ? "-" : (+c.conv).toFixed(1)) + "대", s3: key === "dt" && d.s3 ? d.s3 : "FULL " + wrN(ty[1] || 0) + "·EFEM " + wrN(ty[2] || 0) + "·PROC " + wrN(ty[3] || 0) + (+ty[4] ? "·로봇 " + wrN(ty[4]) : ""), robot: wrN(c.robot || 0) };
   }
   function weeksRows(w) { return ((w && w.rows) || []).map(function (r) { var v = r.v, sum = v[0] === "합계"; return { w: String(v[0]), goal: v[2], act: v[3], ok: v[4], ng: v[5], pr: v[6], sum: sum, emp: !sum && v[3] == null }; }); }
   function pct1(v) { return v == null || v === "" || isNaN(+v) ? "-" : (Math.round(+v * 1000) / 10).toFixed(1) + "%"; }
@@ -241,9 +241,9 @@
         res.fill.add(tyGf); res.n++;
       }
       // 금월 Work Day 미준수 (성남 · 동탄)
-      var ma = d.missAll || d.miss || [], ls = function (st) { var a = ma.filter(function (x) { return (x.site || "동탄") === st; }); return a.length ? a.map(function (x) { return nm(x.n) + " (" + String(x.gap || "").replace(/\s*지연$/, "") + ")"; }).join(" · ") : "없음"; };
+      var ma = d.missAll || d.miss || [], ls = function (st) { var a = ma.filter(function (x) { return (x.site || "동탄") === st; }); return a.length ? a.slice(0, 6).map(function (x) { return nm(x.n) + " (" + String(x.gap || "").replace(/\s*지연$/, "") + ")"; }).join(" · ") + (a.length > 6 ? " 외 " + (a.length - 6) + "대 (3번 슬라이드)" : "") : "없음"; };   // 7대부터는 6대만 쓰고 나머지는 3번 슬라이드에 (칸 넘침 방지)
       paras(doc, "미준수 목록", [[{ t: c.m + "월 Work Day 미준수 (ACM " + ma.length + "대)" }], [{ t: "성남  " }, { t: ls("성남") }], [{ t: "동탄  " }, { t: ls("동탄") }]]);
-      if (d.track) paras(doc, "TRACK 배지 텍스트", [[{ t: "TRACK(별도) " }, { t: c.m + "월 " + wrN(d.track[2]) + "대 / 목표 " + wrN(d.track[1]) + "대" }, { t: "  생산관리 집계" }]]);
+      if (d.track) paras(doc, "TRACK 배지 텍스트", d.trackPlan ? [[{ t: "TRACK(별도) " }, { t: c.m + "월 " + wrN(d.track[2]) + "대 / 계획 " + wrN(d.track[1]) + "대" }, { t: "  Backlog 집계" }]] : [[{ t: "TRACK(별도) " }, { t: c.m + "월 " + wrN(d.track[2]) + "대 / 목표 " + wrN(d.track[1]) + "대" }, { t: "  생산관리 집계" }]]);
       // 월별 출하 · ACM 누적 준수율
       var mon = d.mon || []; if (mon.length) chart(doc, res.s2, "월별 출하·ACM 누적 준수율 차트", mon.map(function (r) { return r[0]; }), { "ACM장비": mon.map(function (r) { return r[1]; }), "단품로봇": mon.map(function (r) { return r[2]; }), "ACM누적준수율": mon.map(function (r) { return r[7] === "-" ? null : r[7]; }) });
     }
@@ -258,6 +258,7 @@
         if (!tb) res.miss.push("동탄 리스크 표"); else {
           var rows = rowsOf(tb).slice(1);
           M.r.slice(0, 3).forEach(function (r, i) { var tr = rows[i]; if (!tr) return; var tcs = kids(tr, X.A, "tc"); if (tcs.length < 5) return; cellSet(tcs[1], r.g, 1, "0B2A5B"); cellSet(tcs[2], r.a, 0, "222222"); cellSet(tcs[3], r.c, 0, "222222"); cellSet(tcs[4], r.s, 0, "1F4E79"); ["g", "a", "c", "s"].forEach(function (f, k) { res.edit.set(tcs[k + 1], { r: i, f: f }); }); });
+          var r3 = M.r[2] || {}; if (rows[2] && M.r[0] && M.r[0].a && M.r[1] && M.r[1].a && !r3.g && !r3.a && !r3.c && !r3.s) rows[2].parentNode.removeChild(rows[2]);   // 1 · 2줄이 차 있고 3줄이 비면 빼서 아래 종합판단 칸과 겹치지 않게
           res.fill.add(tb); res.n++;
         }
         var ty3 = tb ? yOf(tb) : hy, jd = sps.filter(function (s) { return /^\[종합판단\]/.test(textOf(s).trim()) && yOf(s) > ty3; }).sort(function (a, b) { return yOf(a) - yOf(b); })[0];
@@ -574,7 +575,7 @@
     [bR, bS, bE, bX].forEach(function (b) { b.type = "button"; bts.appendChild(b); });
     // 📊 2026-12-23 탭: KPI관리 보고서(그대로) · 자체 집계(Backlog로 직접 계산 · wrown.js)
     var tabs = E("div", "wtab"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "보고 종류");
-    var tK = E("button", "on", "KPI관리 보고서"), tO = E("button", null, "자체 집계"); [tK, tO].forEach(function (b) { b.type = "button"; b.setAttribute("role", "tab"); tabs.appendChild(b); });
+    var tK = E("button", "on", "KPI관리 보고서"), tO = E("button", null, "자체 집계"), tT = E("button", null, "집계 상세"); [tK, tO, tT].forEach(function (b) { b.type = "button"; b.setAttribute("role", "tab"); tabs.appendChild(b); });
     hd.appendChild(tabs); hd.appendChild(bts); bx.appendChild(hd);
     // 가운데: 슬라이드 목록 | 슬라이드 | 작성 도우미
     var bnr = E("div", "wbn"); bnr.setAttribute("role", "status"); bx.appendChild(bnr);
@@ -584,7 +585,7 @@
     var foot = E("div", "wpf"), fl = E("span", "l", ""), fr = E("span", "r", ""); foot.appendChild(fl); foot.appendChild(fr); bx.appendChild(foot);
     D.body.appendChild(ov); requestAnimationFrame(function () { ov.classList.add("on"); });
     try { var nv = q('.nv[data-k="wr"]', H.rail); qa(".nv", H.rail).forEach(function (b) { b.classList.toggle("on", b === nv); }); } catch (e) {}
-    function status(t, bad, o) { if (MODE === "own" && !o) return; fl.textContent = t; fl.className = "l" + (bad ? " bad" : ""); }   // 자체 집계 탭에서는 KPI 쪽 상태 글을 덮어쓰지 않음
+    function status(t, bad, o) { if (MODE === "kpi" ? o : MODE === "tbl" ? !o : (!o && !(S.d && S.d.own))) return; fl.textContent = t; fl.className = "l" + (bad ? " bad" : ""); }   // 탭마다 그 탭 상태 글만 (다른 탭 일이 덮어쓰지 않게)
     var wT = null;
     function waitOn() { var t0 = Date.now(); stage.innerHTML = '<div class="wld"><i></i><span>제조1팀 KPI관리에서 최신 숫자를 받는 중입니다</span><em>0초</em></div>'; clearInterval(wT); wT = setInterval(function () { var e = q(".wld em", stage); if (!e) { clearInterval(wT); return; } e.textContent = Math.floor((Date.now() - t0) / 1000) + "초"; }, 500); }
     // 슬라이드 맞춤 크기
@@ -630,13 +631,14 @@
       if (!d) { side.appendChild(E("p", "sm", S.err || "보고 숫자를 받는 중입니다.")); return; }
       var c = cardOf(d), t = todayY(), mon = wrMon(t), pl = planOf(d), ov2 = overOf(d);
       var box1 = E("div", "sb"); box1.appendChild(E("b", null, c.m + "월 " + (d.wk || "") + "주차 · " + (d.wkRange || "")));
-      box1.appendChild(E("p", null, (d.src === "orig" ? "KPI관리 원본" : "KPI관리 (주보용)") + " 숫자를 " + (d.at || "") + "에 받았습니다." + (d.mode === "rep" && d.rep ? " 보고일은 " + md(d.rep) + "(" + dw(d.rep) + ")이고 실적 기준일은 " + md(d.base) + "(" + dw(d.base) + ")입니다." : d.base ? " 보고 기준일은 " + md(d.base) + "(" + dw(d.base) + ")입니다." : "")));
+      if (d.own) box1.appendChild(E("p", null, "Backlog를 " + (d.at || "") + "에 직접 집계한 숫자입니다. 실적은 오늘 " + md(d.today) + "(" + dw(d.today) + ")까지이며, 주차 목표는 KPI관리 주차 목표(없으면 주 시작 출하 계획)를 씁니다. 목표 · 제조 외 일수는 집계 상세 탭에서 바꿉니다."));
+      else box1.appendChild(E("p", null, (d.src === "orig" ? "KPI관리 원본" : "KPI관리 (주보용)") + " 숫자를 " + (d.at || "") + "에 받았습니다." + (d.mode === "rep" && d.rep ? " 보고일은 " + md(d.rep) + "(" + dw(d.rep) + ")이고 실적 기준일은 " + md(d.base) + "(" + dw(d.base) + ")입니다." : d.base ? " 보고 기준일은 " + md(d.base) + "(" + dw(d.base) + ")입니다." : "")));
       if (res) box1.appendChild(E("p", null, "2번 슬라이드 전체와 3번 슬라이드 동탄 칸 " + res.n + "곳을 이 숫자로 자동으로 채웠습니다. 3번 슬라이드 성남 리스크는 성남 담당이 작성합니다."));
       if (res && res.miss.length) box1.appendChild(E("p", "bad", "찾지 못한 칸: " + res.miss.join(", ")));
       side.appendChild(box1);
       if (d.mode === "rep") { if (d.rep && d.rep !== addY(mon, 7)) side.appendChild(E("div", "wn", "KPI관리의 보고일이 " + md(d.rep) + "(" + dw(d.rep) + ")입니다. 다음 주 월요일 " + md(addY(mon, 7)) + "로 바꾸면 이번 주(" + md(mon) + "~" + md(addY(mon, 4)) + ") 실적이 들어갑니다.")); }
       else if (d.base && wrMon(d.base) !== mon) side.appendChild(E("div", "wn", "KPI관리의 보고 기준일이 " + md(d.base) + "(" + dw(d.base) + ")입니다. 이번 주 금요일 " + md(addY(mon, 4)) + "로 바꾸면 주차 숫자가 맞습니다."));
-      if (!window.SR || !SR.idx) side.appendChild(E("div", "wn", "장비 목록을 아직 받지 못해 금주 출하 예정과 납기 지연 예상이 비어 있을 수 있습니다."));
+      if (!d.own && (!window.SR || !SR.idx)) side.appendChild(E("div", "wn", "장비 목록을 아직 받지 못해 금주 출하 예정과 납기 지연 예상이 비어 있을 수 있습니다."));
       // 표시 켜기
       var mk = E("label", "tg"), ck = E("input"); ck.type = "checkbox"; ck.checked = S.mark; ck.onchange = function () { S.mark = ck.checked; var w = q(".wsw", stage); if (w) w.classList.toggle("mk", S.mark); }; mk.appendChild(ck); mk.appendChild(E("span", null, "자동으로 채운 칸 표시")); side.appendChild(mk);
       side.appendChild(E("p", "sm", "3번 슬라이드의 동탄 리스크 표와 종합판단은 슬라이드에서 바로 눌러 고칩니다. 고친 문안은 이 PC에 이번 주 보고로 기억합니다."));
@@ -650,7 +652,7 @@
         side.appendChild(cb);
       }
       // 이번 달 출하 · 금주 예정 (확인용)
-      var shipDt = (d.ship || []).filter(function (x) { return siteOf(x.n) === "동탄"; });
+      var shipDt = (d.ship || []).filter(function (x) { return (x.site || siteOf(x.n)) === "동탄"; });
       var lb = E("div", "sc"); lb.appendChild(E("h5", null, c.m + "월 동탄 출하 " + shipDt.length + "대 · 금주 예정 " + pl.length + "대"));
       var ul = E("ul", "eq");
       shipDt.forEach(function (s) { var li = E("li"); li.appendChild(E("b", null, nm(s.n))); li.appendChild(E("span", null, md(s.d) + " " + dw(s.d) + " · " + (s.ok === "준수" ? "준수" : s.ok === "지연" ? "미준수 " + (s.gap || "") : "출하"))); if (s.ok === "지연") li.className = "ng"; ul.appendChild(li); });
@@ -659,11 +661,11 @@
       lb.appendChild(ul); lb.appendChild(E("p", "sm", "확인용 목록이며 PPT에는 들어가지 않습니다.")); side.appendChild(lb);
     }
     function header() {
-      if (!S.src || MODE === "own") return;
+      if (!S.src || MODE === "tbl") return;
       var c0 = S.d ? cardOf(S.d) : null;
-      fnm.textContent = "제조본부 주간 보고" + (c0 ? " · " + c0.m + "월 " + (S.d.wk || "") + "주차" : "");
+      fnm.textContent = "제조본부 주간 보고" + (S.d && S.d.own ? " · 자체 집계" : "") + (c0 ? " · " + c0.m + "월 " + (S.d.wk || "") + "주차" : "");
       bD.textContent = S.d && S.d.mode === "rep" && S.d.rep ? "보고일 " + md(S.d.rep) + "(" + dw(S.d.rep) + ")" : S.d && S.d.base ? "보고 기준일 " + md(S.d.base) + "(" + dw(S.d.base) + ")" : "보고 기준일";
-      fsub.textContent = !S.d ? "" : S.chk ? SRCN() + " " + (S.d.at || "") + " 기준 숫자입니다 · 최신 숫자를 확인하고 있습니다" : "제조1팀 " + SRCN() + "에서 " + (S.d.at || "") + "에 받은 최신 숫자로 채웠습니다";
+      fsub.textContent = !S.d ? "" : S.d.own ? "Backlog를 " + (S.d.at || "") + "에 직접 집계한 숫자로 채웠습니다 · 실적은 오늘까지" : S.chk ? SRCN() + " " + (S.d.at || "") + " 기준 숫자입니다 · 최신 숫자를 확인하고 있습니다" : "제조1팀 " + SRCN() + "에서 " + (S.d.at || "") + "에 받은 최신 숫자로 채웠습니다";
     }
     // 채운 칸의 지금 글자 · 차트 숫자 (새로 받기 · 기준일 바꾼 뒤 무엇이 바뀌었는지 비교)
     function snapOf(res) { var o = {}; if (!res) return o; res.fill.forEach(function (el) { var nmE = all(el, X.P, "cNvPr")[0], key = (nmE ? nmE.getAttribute("name") : "") + "|" + yOf(el); o[key] = res.ctext.get(el) || textOf(el); }); return o; }
@@ -697,7 +699,9 @@
       var idxP = window.SR && SR.idx ? Promise.resolve() : (function () { try { return loadEquipIndex(false); } catch (e) { return Promise.resolve(); } })();
       return Promise.all([call("getWeeklyReport", [!!force]), idxP]).then(function (r) {
         S.busy = false; bR.disabled = false; bR.textContent = "새로 받기";
-        var d = r[0]; if (!d || d.error) { S.err = (d && d.error) || "자료를 받지 못했습니다."; status(S.err, true); drawSide(); return; }
+        var d = r[0];
+        if (MODE !== "kpi") { var K = SL.kpi || (SL.kpi = {}); if (!d || d.error) K.err = (d && d.error) || "자료를 받지 못했습니다."; else { if (!K.d || dKey(K.d) !== dKey(d)) K.M = null; K.d = d; K.err = ""; K.pk = null; K.res = null; } return; }   // 다른 탭을 보는 중이면 보관만
+        if (!d || d.error) { S.err = (d && d.error) || "자료를 받지 못했습니다."; status(S.err, true); drawSide(); return; }
         var wkChanged = !S.d || dKey(S.d) !== dKey(d); S.d = d; S.err = ""; if (wkChanged) S.M = null;
       }, function (e) { S.busy = false; bR.disabled = false; bR.textContent = "새로 받기"; S.err = (e && e.message) || "서버에 연결할 수 없습니다."; status(S.err, true); drawSide(); });
     }
@@ -712,6 +716,7 @@
     function fresh() {
       S.chk = true; header(); bS.disabled = true; bS.textContent = "최신 확인 중"; var t0 = Date.now();
       return loadData(true).then(function () {
+        if (MODE !== "kpi") { S.chk = false; var K = SL.kpi; if (K) K.chk = false; return null; }
         if (S.err) { S.chk = false; header(); bS.disabled = false; bS.textContent = "PPT 내려받기"; notice("최신 숫자를 받지 못했습니다 · 지금 보이는 숫자는 " + (S.d && S.d.at || "") + " 기준입니다 · 새로 받기를 누르면 다시 받습니다", true); return null; }
         S.chk = false; return refill(true, true);
       }).then(function (n) {
@@ -719,9 +724,9 @@
         notice((n ? "최신 숫자로 바꿨습니다 · 바뀐 칸 " + n + "곳을 노란 테두리로 표시했습니다" : "최신 숫자와 같습니다") + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
       });
     }
-    function start() { status("제조1팀 KPI관리 숫자를 받는 중입니다"); waitOn(); return Promise.all([S.src ? null : srcLoad(), loadData(false), zipLib()]).then(function () { if (!S.d) { clearInterval(wT); stage.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "최신 숫자를 받지 못했습니다. " + (S.err || ""))); var bb = E("button", "pb", "다시 받기"); bb.type = "button"; bb.onclick = function () { start(); }; eb.appendChild(bb); stage.appendChild(eb); return; } var cached = !!S.d.cached; S.chk = cached; return refill(false).then(function () { if (cached) return fresh(); }); }, function (e) { status((e && e.message) || "열지 못했습니다.", true); }); }
+    function start() { status("제조1팀 KPI관리 숫자를 받는 중입니다"); if (MODE === "kpi") waitOn(); return Promise.all([S.src ? null : srcLoad(), loadData(false), zipLib()]).then(function () { if (MODE !== "kpi") return; if (!S.d) { clearInterval(wT); stage.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "최신 숫자를 받지 못했습니다. " + (S.err || ""))); var bb = E("button", "pb", "다시 받기"); bb.type = "button"; bb.onclick = function () { start(); }; eb.appendChild(bb); stage.appendChild(eb); return; } var cached = !!S.d.cached; S.chk = cached; return refill(false).then(function () { if (cached) return fresh(); }); }, function (e) { status((e && e.message) || "열지 못했습니다.", true); }); }
     // 📅 보고 기준일 바꾸기 → KPI관리 (주보용) 보고 기준일 칸에 바로 씀 → 주차 · 금주 기간 · 숫자가 그 날짜로 다시 계산됨
-    function SRCN() { return S.d && S.d.src === "copy" ? "KPI관리 (주보용)" : "KPI관리 원본"; }
+    function SRCN() { return S.d && S.d.own ? "자체 집계" : S.d && S.d.src === "copy" ? "KPI관리 (주보용)" : "KPI관리 원본"; }
     function basePop() {
       var old = q(".wdp", hd); if (old) { old.parentNode.removeChild(old); return; }
       if (!S.d) return;
@@ -765,30 +770,64 @@
       setTimeout(function () { D.addEventListener("mousedown", function off(e) { if (!pp.contains(e.target) && e.target !== bD) { if (pp.parentNode) pp.parentNode.removeChild(pp); D.removeEventListener("mousedown", off, true); } }, true); }, 0);
     }
     bD.onclick = basePop;
-    // 📊 자체 집계 탭 (처음 누를 때만 wrown.js를 받음)
-    var MODE = "kpi", OWN = null, OWNL = null, fsK = "";
+    // 📊 2026-12-23 탭 3개: KPI관리 보고서(그대로) · 자체 집계(같은 PPT를 Backlog로 직접 계산한 숫자로 채움) · 집계 상세(표 · 그래프 · 엑셀)
+    //  KPI관리 · 자체 집계는 같은 PPT 화면을 쓰고, 탭을 바꿀 때 숫자 · 초안 · 그린 슬라이드를 따로 보관해 바꿔 끼움
+    var MODE = "kpi", OWN = null, OWNL = null, SL = { kpi: null, own: null };
     function ownLoad() {
       if (window.WRO) return Promise.resolve();
       if (!OWNL) OWNL = new Promise(function (res, rej) { var sc = D.createElement("script"); sc.src = "wrown.js?v=" + encodeURIComponent(window.PCX_V || ""); sc.onload = function () { window.WRO ? res() : rej(new Error("x")); }; sc.onerror = function () { OWNL = null; rej(new Error("x")); }; D.head.appendChild(sc); });
-      return OWNL;
+      return OWNL.then(function () { window.WRO.init(ownApi()); window.WRO.onData(function () { if (MODE === "own") ownFill(true); else if (SL.own) SL.own.stale = 1; }); });
+    }
+    function ownApi() { return { call: call, notice: notice, status: function (t, b) { status(t, b, 1); }, onExcel: function (fn) { bE.onclick = function () { bE.disabled = true; bE.textContent = "만드는 중"; fn().then(function (nm2) { status(nm2 + " 파일로 내려받았습니다.", false, 1); }, function (e) { status((e && e.message) || "엑셀을 만들지 못했습니다.", true, 1); }).then(function () { bE.disabled = false; bE.textContent = "엑셀로 받기"; }); }; } }; }
+    var SK = ["d", "M", "res", "pk", "cur", "chg", "nChg", "chgSlides", "chk", "err"];
+    function stash(k) { var o = {}; SK.forEach(function (f) { o[f] = S[f]; }); SL[k] = o; }
+    function unstash(k) { var o = SL[k] || {}; SK.forEach(function (f) { S[f] = o[f] == null ? (f === "cur" ? 0 : f === "chk" ? false : f === "err" ? "" : null) : o[f]; }); return SL[k]; }
+    function ownFill(diff) {   // 자체 집계 숫자로 PPT 채우기
+      var d = window.WRO && window.WRO.report(); if (!d) return Promise.resolve();
+      var wkChanged = !S.d || dKey(S.d) !== dKey(d); S.d = d; if (wkChanged) S.M = null;
+      if (!S.src) return Promise.resolve();
+      return refill(!!S.pk, diff && !!S.res).then(function (n) { if (diff && n != null) notice(n ? "Backlog로 다시 집계했습니다 · 바뀐 칸 " + n + "곳을 노란 테두리로 표시했습니다" : "Backlog로 다시 집계했습니다 · 바뀐 숫자는 없습니다"); });
     }
     function setMode(k) {
-      MODE = k; try { localStorage.setItem("wrMode", k); } catch (e) {}
-      tK.classList.toggle("on", k === "kpi"); tO.classList.toggle("on", k === "own"); tK.setAttribute("aria-selected", k === "kpi" ? "true" : "false"); tO.setAttribute("aria-selected", k === "own" ? "true" : "false");
-      main.style.display = k === "kpi" ? "" : "none"; own.style.display = k === "own" ? "" : "none";
-      bD.style.display = bS.style.display = k === "kpi" ? "" : "none"; bE.style.display = k === "own" ? "" : "none";
+      if (k === MODE) return;
       var old = q(".wdp", hd); if (old) old.parentNode.removeChild(old);
-      if (k === "kpi") { header(); if (S.pk) drawAll(true); status(S.res ? SRCN() + " 숫자로 " + S.res.n + "곳을 채웠습니다" : S.err || "제조1팀 KPI관리 숫자를 받는 중입니다", !S.res && !!S.err); fit(); return; }
-      fr.textContent = ""; fnm.textContent = "주간 업무 보고 · 자체 집계"; fsub.textContent = "Backlog로 같은 기준을 직접 계산합니다";
+      if (MODE !== "tbl") stash(MODE);   // 지금 PPT 상태 보관
+      var prev = MODE; MODE = k; bnr.className = "wbn"; try { localStorage.setItem("wrMode", k); } catch (e) {}
+      [[tK, "kpi"], [tO, "own"], [tT, "tbl"]].forEach(function (x) { x[0].classList.toggle("on", x[1] === k); x[0].setAttribute("aria-selected", x[1] === k ? "true" : "false"); });
+      main.style.display = k === "tbl" ? "none" : ""; own.style.display = k === "tbl" ? "" : "none";
+      bD.style.display = k === "kpi" ? "" : "none"; bS.style.display = k === "tbl" ? "none" : ""; bE.style.display = k === "tbl" ? "" : "none";
+      if (k === "kpi") {
+        unstash("kpi"); header(); drawSide();
+        if (S.pk) { drawAll(true); status(S.res ? SRCN() + " 숫자로 " + S.res.n + "곳을 채웠습니다" : "", false); }
+        else if (S.d && S.src) refill(false);
+        else { thumbs.innerHTML = ""; fr.textContent = ""; if (S.err) { clearInterval(wT); stage.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "최신 숫자를 받지 못했습니다. " + S.err)); var bb = E("button", "pb", "다시 받기"); bb.type = "button"; bb.onclick = function () { start(); }; eb.appendChild(bb); stage.appendChild(eb); status(S.err, true); } else { waitOn(); status("제조1팀 KPI관리 숫자를 받는 중입니다"); } }
+        bS.disabled = !!S.chk || !S.res; return;
+      }
+      if (k === "own") {
+        var sl = unstash("own"); header(); bS.disabled = !S.res;
+        if (S.pk && !(sl && sl.stale)) { drawAll(true); drawSide(); status("자체 집계 숫자로 " + (S.res ? S.res.n : 0) + "곳을 채웠습니다", false, 1); return; }
+        if (sl) sl.stale = 0;
+        if (!S.pk) { stage.innerHTML = '<div class="wld"><i></i><span>Backlog로 직접 집계한 숫자로 채우는 중입니다</span></div>'; thumbs.innerHTML = ""; side.innerHTML = ""; }
+        fnm.textContent = "제조본부 주간 보고 · 자체 집계"; fsub.textContent = "Backlog로 직접 집계하는 중입니다";
+        ownLoad().then(function () { return window.WRO.data(false); }).then(function () { if (MODE !== "own") { SL.own = SL.own || {}; SL.own.stale = 1; return; } return (S.src ? Promise.resolve() : srcLoad()).then(function () { return zipLib(); }).then(function () { return ownFill(false); }); })
+          .catch(function (e) { if (MODE !== "own") return; stage.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, (e && e.message) || "자체 집계를 불러오지 못했습니다. 새로고침한 뒤 다시 엽니다.")); stage.appendChild(eb); });
+        return;
+      }
+      // 집계 상세
+      fr.textContent = ""; fnm.textContent = "주간 업무 보고 · 집계 상세"; fsub.textContent = "Backlog로 같은 기준을 직접 계산합니다";
       if (OWN) return;
-      var w0 = E("div", "wld"); w0.appendChild(E("i")); w0.appendChild(E("span", null, "자체 집계 화면을 여는 중입니다")); own.innerHTML = ""; own.appendChild(w0);
-      ownLoad().then(function () {
-        OWN = window.WRO.mount(own, { call: call, notice: notice, status: function (t, b) { status(t, b, 1); }, onExcel: function (fn) { bE.onclick = function () { bE.disabled = true; bE.textContent = "만드는 중"; fn().then(function (nm2) { status(nm2 + " 파일로 내려받았습니다."); }, function (e) { status((e && e.message) || "엑셀을 만들지 못했습니다.", true); }).then(function () { bE.disabled = false; bE.textContent = "엑셀로 받기"; }); }; } });
-      }, function () { own.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "자체 집계 화면을 불러오지 못했습니다. 새로고침한 뒤 다시 엽니다.")); own.appendChild(eb); });
+      var w0 = E("div", "wld"); w0.appendChild(E("i")); w0.appendChild(E("span", null, "집계 상세를 여는 중입니다")); own.innerHTML = ""; own.appendChild(w0);
+      ownLoad().then(function () { OWN = window.WRO.mount(own, ownApi()); }, function () { own.innerHTML = ""; var eb = E("div", "wld"); eb.appendChild(E("span", null, "집계 상세를 불러오지 못했습니다. 새로고침한 뒤 다시 엽니다.")); own.appendChild(eb); });
     }
-    tK.onclick = function () { setMode("kpi"); }; tO.onclick = function () { setMode("own"); };
+    tK.onclick = function () { setMode("kpi"); }; tO.onclick = function () { setMode("own"); }; tT.onclick = function () { setMode("tbl"); };
     bR.onclick = function () {
-      if (MODE === "own") { if (OWN) { bR.disabled = true; bR.textContent = "받는 중"; OWN.refresh().then(function () { bR.disabled = false; bR.textContent = "새로 받기"; }); } return; }
+      if (MODE !== "kpi") {   // 자체 집계 · 집계 상세: Backlog로 다시 집계
+        if (!window.WRO || bR.disabled) return; bR.disabled = true; bR.textContent = "받는 중";
+        var go = MODE === "tbl" && OWN ? OWN.refresh() : window.WRO.data(true).then(function () { if (MODE === "own") return ownFill(true); });
+        go.then(function () { bR.disabled = false; bR.textContent = "새로 받기"; }, function () { bR.disabled = false; bR.textContent = "새로 받기"; });
+        if (SL.own && MODE === "tbl") SL.own.stale = 1;
+        return;
+      }
       if (S.busy || S.chk) return; stage.classList.add("ld");
       var t0 = Date.now();
       loadData(true).then(function () { if (S.err) return null; return refill(true, true); }).then(function (n) {
@@ -801,14 +840,14 @@
       if (!S.pk || !S.res) return; bS.disabled = true; bS.textContent = "만드는 중";
       // 내려받을 때는 원본에서 새로 열어 채움 (그리기용으로 쓴 문서를 건드리지 않게)
       openPack(S.src.buf).then(function (pk) { var r = fillPack(pk, S.d, S.M); return buildFile(pk, r).then(function (blob) { closePack(pk); return blob; }); }).then(function (blob) {
-        var c = cardOf(S.d), name = "주간업무보고_" + c.m + "월" + (S.d.wk || "") + "주차_기구.pptx";
+        var c = cardOf(S.d), name = "주간업무보고_" + c.m + "월" + (S.d.wk || "") + "주차_기구" + (S.d.own ? "_자체집계" : "") + ".pptx";
         var u = URL.createObjectURL(blob), a = D.createElement("a"); a.href = u; a.download = name; D.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(u); if (a.parentNode) a.parentNode.removeChild(a); }, 4000);
         status(name + " 파일로 내려받았습니다.");
       }, function (e) { status((e && e.message) || "파일을 만들지 못했습니다.", true); console.error(e); }).then(function () { bS.disabled = false; bS.textContent = "PPT 내려받기"; });
     };
     function key(e) {
       if (e.key === "Escape" && !(D.activeElement && D.activeElement.classList && D.activeElement.classList.contains("wed"))) { e.stopPropagation(); close(); return; }
-      if (MODE === "own") return;
+      if (MODE === "tbl") return;
       if ((e.key === "ArrowDown" || e.key === "PageDown" || e.key === "ArrowUp" || e.key === "PageUp") && S.pk && !(D.activeElement && D.activeElement.isContentEditable)) { var n = S.cur + (/Down/.test(e.key) ? 1 : -1); if (n >= 0 && n < S.pk.slides.length) { e.preventDefault(); S.cur = n; drawAll(); } }
     }
     function close() { D.removeEventListener("keydown", key, true); if (ro) ro.disconnect(); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { H.pcSync(); } catch (e) {} }
@@ -816,7 +855,7 @@
     drawSide();
     S.d = null; S.res = null; S.chg = null; S.chk = false;   // 열 때: 미리 받아 둔 숫자로 바로 그리고 최신은 뒤에서 확인 (확인 전에는 내려받기 막음)
     start();
-    try { if (localStorage.getItem("wrMode") === "own") setMode("own"); } catch (e) {}
+    try { var lm = localStorage.getItem("wrMode"); if (lm === "own" || lm === "tbl") setMode(lm); } catch (e) {}
   }
   window.WRP = { open: open, _fill: fillPack, _open: openPack, _build: buildFile, _draw: drawSlide };
 })();
