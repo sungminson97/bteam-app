@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.2.7 (2026-12-28)"
+VER = "2.2.8 (2026-12-28)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -222,6 +222,7 @@ class Browser:
             return
         self.close()
         from playwright.sync_api import sync_playwright
+        smooth_mouse()
         self.pw = sync_playwright().start()
         # 회사 PC: 자동 조종은 오페라로 (김인하 프로님 안내 · 2026-12-16), 오페라가 없으면 크롬. Edge는 보안 프로그램이 막아서 쓰지 않음.
         # 브라우저를 직접 켜고 이 PC 안 통로(127.0.0.1:47616)로 붙는 방식 — 오페라 · 크롬 모두 같은 방식
@@ -558,10 +559,46 @@ JS_CURSOR = r"""(() => { try {
   const ring = (x, y) => { const r = document.createElement('div');
     r.style.cssText = 'position:fixed;left:' + (x - 14) + 'px;top:' + (y - 14) + 'px;width:28px;height:28px;border-radius:50%;border:2.5px solid #4f8cff;z-index:2147483646;pointer-events:none;opacity:.95;transition:transform .4s ease-out,opacity .4s ease-out';
     host().appendChild(r); requestAnimationFrame(() => requestAnimationFrame(() => { r.style.transform = 'scale(1.9)'; r.style.opacity = '0'; })); setTimeout(() => r.remove(), 450); };
-  window.__nbCur = (x, y, t) => { const e = mk(); e.style.transform = 'translate(' + (x - 3) + 'px,' + (y - 2) + 'px)'; if (t) ring(x, y); };
+  window.__nbCur = (x, y, t) => { const e = mk(); if (window.__nbGl && Date.now() < window.__nbGl) return; e.style.transition = 'transform .06s linear'; e.style.transform = 'translate(' + (x - 3) + 'px,' + (y - 2) + 'px)'; if (t) ring(x, y); };
+  window.__nbGlide = (x, y) => { const e = mk(); window.__nbGl = Date.now() + 360; e.style.transition = 'transform .32s cubic-bezier(.2,.7,.3,1)'; e.style.transform = 'translate(' + (x - 3) + 'px,' + (y - 2) + 'px)'; setTimeout(() => ring(x, y), 330); };   // 스크립트로 하는 단계: 그 칸으로 미끄러져 가서 누르는 척
   addEventListener('mousemove', e => window.__nbCur(e.clientX, e.clientY, 0), true);
   addEventListener('mousedown', e => window.__nbCur(e.clientX, e.clientY, 1), true);
 } catch (x) {} })()"""
+
+
+# 2026-12-28: 스크립트로 처리하는 단계도 워크플로우에 맞춰 포인터가 그 칸으로 가서 누르는 척 (화면만 · 실제로 누르지 않음)
+JS_SHOW = r"""(t) => {
+  const vis = e => { if (!e || !e.getBoundingClientRect) return false; const r = e.getBoundingClientRect(); return r.width > 2 && r.height > 2 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(e).visibility !== 'hidden'; };
+  const labs = e => [(e.innerText || '').trim(), e.getAttribute('aria-label'), e.getAttribute('title'), e.getAttribute('data-original-title')].filter(Boolean).map(x => x.replace(/\s+/g, ' ').trim());
+  const hit = e => labs(e).some(x => t.prefix ? x.indexOf(t.text) === 0 : x === t.text);
+  let el = null;
+  if (t.mb) { try { const b = dews.ui.mainbuttons[t.mb]; const c = b && (b.element || b._element || b.$element || b.el); el = c && (c[0] || c); } catch (e) {} }
+  if (!el && t.sel) el = document.querySelector(t.sel);
+  if (!el && t.text) {
+    let root = document;
+    if (t.win) { const w = [...document.querySelectorAll('.k-window')].find(w => vis(w) && ((w.querySelector('.k-window-title') || {}).innerText || '').replace(/\s/g, '') === t.win.replace(/\s/g, '')); if (w) root = w; }
+    const L = [...root.querySelectorAll('button, a, label, span, th, td, div, li, i')].filter(e => vis(e) && hit(e) && ![...e.children].some(k => vis(k) && hit(k)));
+    el = L[0] || null;
+  }
+  while (el && !vis(el)) el = el.parentElement;
+  if (!el || el === document.body) return false;
+  const r = el.getBoundingClientRect(), x = r.left + Math.min(r.width / 2, 90), y = r.top + r.height / 2;
+  if (window.__nbGlide) window.__nbGlide(x, y);
+  return { x: Math.round(x), y: Math.round(y) };
+}"""
+
+
+def show(pg, **t):
+    """워크플로우 단계에 맞춰 포인터를 그 칸으로 옮기고 누르는 척 (보여 주기만 · 못 찾으면 그냥 지나감)"""
+    try:
+        if ev(pg, JS_SHOW, t):
+            B.pump(420)
+            return True
+    except Stopped:
+        raise
+    except Exception:
+        pass
+    return False
 
 
 # 2026-12-28 손성민 요청 '처음부터 보여주기': ERP 첫 화면 → 전체보기 → 재무회계 → 총괄관리 → 전표관리 → 결의서입력을 실제로 눌러 들어감 (항상 · 안 되면 바로 주소로)
@@ -752,6 +789,38 @@ def card_gw_fill(gw, ap):
         log("결재 제목 · 본문 넣기 실패 (%s) · 직접 넣습니다." % str(e)[:80])
 
 
+USER_INPUT = {"on": False}
+
+
+def smooth_mouse():
+    """2026-12-28: 에이전트가 실제로 누를 때 포인터가 순간이동하지 않고 그 자리까지 움직여 간 뒤 누름 (실시간 화면용 · 사람이 누른 건 바로)"""
+    try:
+        from playwright.sync_api import Mouse as _M
+    except Exception:
+        return
+    if getattr(_M, "_nb", False):
+        return
+    oc, od = _M.click, _M.dblclick
+
+    def glide(self, x, y):
+        if USER_INPUT["on"]:
+            return
+        try:
+            self.move(x, y, steps=8)
+            time.sleep(0.08)
+        except Exception:
+            pass
+
+    def click(self, x, y, **kw):
+        glide(self, x, y)
+        return oc(self, x, y, **kw)
+
+    def dblclick(self, x, y, **kw):
+        glide(self, x, y)
+        return od(self, x, y, **kw)
+    _M.click, _M.dblclick, _M._nb = click, dblclick, True
+
+
 def fit_view(p, what="결재 양식"):
     """2026-12-23: 결재 양식(새 창)이 좁은 창 크기로 열려 오른쪽이 잘리고 크게 확대돼 보이던 것 → 본 화면과 같은 1280x800으로 맞추고, 양식이 더 넓으면 그 폭에 맞춰 넓힘 (글자 크기는 그대로)"""
     try:
@@ -787,7 +856,11 @@ def pump_input():
                 continue
             if t == "click":
                 x, y = float(ev0["x"]) * vs["width"], float(ev0["y"]) * vs["height"]
-                p.mouse.click(x, y, click_count=2 if ev0.get("dbl") else 1)
+                USER_INPUT["on"] = True
+                try:
+                    p.mouse.click(x, y, click_count=2 if ev0.get("dbl") else 1)
+                finally:
+                    USER_INPUT["on"] = False
             elif t == "text":
                 p.keyboard.insert_text(str(ev0.get("v", ""))[:200])
             elif t == "key" and ev0.get("k") in KEYMAP:
@@ -2863,6 +2936,7 @@ def card_fill(pg, rows, sel, job, label, dept=""):
             else:
                 log("    법인카드 창에 적요 칸이 없습니다.")
         ev(pg, JS_CC_CHECK, gr["idx"])   # 도움창을 다녀오면 체크가 풀리는 경우 다시 체크
+        show(pg, text="일괄적용", win="법인카드")
         if not ev(pg, JS_WIN_BTN, {"title": "법인카드", "btn": "일괄적용"}):
             raise RuntimeError("법인카드 창의 일괄적용 버튼을 찾지 못했습니다.")
         B.pump(500)
@@ -2878,6 +2952,7 @@ def card_apply(pg, idx, job, what):
     got = ev(pg, JS_CC_CHECK, idx)
     if got != len(idx):
         log("%s 체크 확인: %d/%d" % (what, got, len(idx)))
+    show(pg, text="적용", win="법인카드")
     if not ev(pg, JS_WIN_BTN, {"title": "법인카드", "btn": "적용"}):
         raise RuntimeError("법인카드 창의 적용 버튼을 찾지 못했습니다.")
     end = time.time() + 40
@@ -2938,6 +3013,7 @@ def open_evdn(pg, row, code, name, job, first=False):
 
 def cc_query(pg, a, b, job, first):
     """카드 전체선택 · 승인일 기간 · 조회 → 행 읽기"""
+    show(pg, text="카드번호", win="법인카드")
     ev(pg, JS_CC_CARDDLG)
     try:
         B.wait(lambda: win_open(pg, "카드"), 8, every=0.4)
@@ -2950,10 +3026,12 @@ def cc_query(pg, a, b, job, first):
     if first:
         job.mark("select_all_cards")
         job.step(9)
+    show(pg, text="승인일", win="법인카드")
     ev(pg, JS_CC_PERIOD, {"s": a.replace("-", ""), "e": b.replace("-", "")})
     if first:
         job.mark("set_period")
         job.step(10)
+    show(pg, text="조회", win="법인카드")
     ev(pg, JS_CC_SEARCH)
     end, last, same = time.time() + 12, -1, 0
     while time.time() < end:
@@ -3115,16 +3193,19 @@ def run_card(p):
 
     # 결의서 준비 4) 결의구분 카드
     job.step(3)
+    show(pg, sel="#s_abdocu_fg_cd") or show(pg, text="결의구분")
     B.wait(lambda: ev(pg, JS_GL_GUBUN), 8, every=0.5, what="결의구분을 카드로 바꾸지 못했습니다.")
     job.mark("set_gubun")
     # 5) 상세행 추가(F3)
     job.step(4)
+    show(pg, mb="add") or show(pg, sel="#gridDetail")
     ev(pg, JS_GL_ADD)
     B.wait(lambda: ev(pg, JS_GL_HDR, {}).get("ok"), 15, every=0.5, what="새 결의서(결의구분 카드)를 추가하지 못했습니다.")
     B.wait(lambda: len(ev(pg, JS_GL_DET) or []) >= 1, 8, every=0.4, what="결의서 상세행이 생기지 않았습니다.")
     job.mark("add_row")
     # 6) 회계일 · 결의내역
     job.step(5)
+    show(pg, text="회계일")
     hdr = ev(pg, JS_GL_HDR, {"acc": acc, "memo": memo})
     if acc and hdr.get("acc") != acc:
         raise RuntimeError("회계일을 %s로 넣지 못했습니다." % acc)
@@ -3291,6 +3372,7 @@ def run_card(p):
     det = ev(pg, JS_GL_DET) or []
     R["det"] = len(det)
     before = set(ev(pg, JS_GL_SAVED, {"any": True}) or [])
+    show(pg, mb="save") or show(pg, text="저장", prefix=True)
     try:
         ev(pg, r"() => { const g = $('#grid').data('dewsControl'); g.setFocus && g.setFocus(); (dews.ui.mainbuttons.save || {}).click ? dews.ui.mainbuttons.save.click() : null; }")
     except Exception:
@@ -3348,6 +3430,7 @@ def run_card(p):
     gw_ok, gw_msg = False, ""
     try:
         before_pages = len(B.ctx.pages)
+        show(pg, mb="approval") or show(pg, text="결재")
         a0 = ev(pg, JS_GL_APPR, {"no": saved, "click": True})
         DIAG["card"]["appr"] = a0
         if not a0.get("clicked"):

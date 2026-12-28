@@ -5017,7 +5017,7 @@
       var r = SI.getBoundingClientRect(), nw = SI.naturalWidth || 1, nh = SI.naturalHeight || 1, k = Math.min(r.width / nw, r.height / nh), w = nw * k, h = nh * k, ox = r.left + (r.width - w) / 2, oy = r.top;
       var x = (e.clientX - ox) / w, y = (e.clientY - oy) / h; return x < 0 || y < 0 || x > 1 || y > 1 ? null : { x: Math.round(x * 10000) / 10000, y: Math.round(y * 10000) / 10000 };
     }
-    function rcSend(ev0) { if (!(AG.st && AG.st.remote)) return; rcQ.push(ev0); rcT = Date.now(); clearTimeout(rcTm); rcTm = setTimeout(rcFlush, ev0.t === "text" ? 60 : 10); }
+    function rcSend(ev0) { if (!(AG.st && AG.st.remote)) return; if (SO.classList.contains("on") && SO.classList.contains("bad")) return;   /* 멈춤 안내가 떠 있으면 키 · 글자도 뒤 화면에 안 보냄 */ rcQ.push(ev0); rcT = Date.now(); clearTimeout(rcTm); rcTm = setTimeout(rcFlush, ev0.t === "text" ? 60 : 10); }
     function rcFlush() { if (!rcQ.length) return; var b = rcQ; rcQ = []; agFetch("/input", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ evs: b }) }).then(function () { shot(true); clearTimeout(polT); polT = setTimeout(poll, 300); }).catch(function () {}); }   // 실시간 영상이면 화면은 저절로 바뀜
     SI.onmousedown = function (e) { if (!(AG.st && AG.st.remote)) return; e.preventDefault(); var p0 = rcPos(e); if (p0) rcSend({ t: "click", x: p0.x, y: p0.y, dbl: e.detail === 2 }); setTimeout(function () { try { SK.focus({ preventScroll: true }); } catch (eF) {} }, 0); };
     // 2026-12-16 스크롤: 휠을 굴린 양을 모아 한 번에 하나씩만 보냄 (보내는 동안 굴린 양은 다음에 합쳐서) → 요청이 밀려 늦게 따라오던 버벅임 없앰
@@ -5027,7 +5027,7 @@
       agFetch("/input", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ evs: [{ t: "wheel", x: whP.x, y: whP.y, dy: dy }], fast: 1 }) })
         .catch(function () {}).then(function () { whBusy = false; if (whDy) whSend(); });
     }
-    SV.addEventListener("wheel", function (e) { if (!(AG.st && AG.st.remote)) return; e.preventDefault(); whP = rcPos(e) || whP || { x: .5, y: .5 }; whDy += Math.round(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY); whSend(); }, { passive: false });
+    SV.addEventListener("wheel", function (e) { if (!(AG.st && AG.st.remote)) return; if (SO.classList.contains("on") && SO.contains(e.target)) return;   /* 2026-12-28: 멈춤 · 완료 안내가 떠 있을 때 휠이 뒤 ERP 화면을 굴리던 것 */ e.preventDefault(); whP = rcPos(e) || whP || { x: .5, y: .5 }; whDy += Math.round(e.deltaMode === 1 ? e.deltaY * 40 : e.deltaY); whSend(); }, { passive: false });
     var rcComp = false;
     SK.addEventListener("compositionstart", function () { rcComp = true; });
     SK.addEventListener("compositionend", function (e) { rcComp = false; if (e.data) rcSend({ t: "text", v: e.data }); SK.value = ""; });
