@@ -2520,7 +2520,7 @@
     return stVSeg0(); }
   function stVSeg0() { return pgSeg([["g", "그래프"], ["l", "목록"]], ST.v || "g", function (k) { if ((ST.v || "g") === k) return; ST.v = k; SP2.anim = true; statsPc(stView()); }); }
   // 2026-12-28 손성민 요청 순서: NO · 출하일 · 사업장 · 개발/양산 · PROJECT NO. · TYPE · 팀 · 구분 · 점수 · Frame/판금 업체 · Panel 업체 · 가공업체
-  var STLC = [["출하일", 0, "nm", "78px", "최근 출하일 순"], ["사업장", 8, "", "76px", "사업장 순"], ["개발/양산", 12, "", "72px", "개발/양산 순"], ["PROJECT NO.", 1, "pn", "", "장비명 순"], ["TYPE", 2, "", "10%", "TYPE 순"], ["팀", 5, "", "56px", "팀 순"], ["구분", 3, "", "84px", "구분 순"], ["점수", 4, "nm", "64px", "점수 높은 순"], ["Frame/판금 업체", 14, "", "96px", "Frame/판금 업체 순"], ["Panel 업체", 15, "", "82px", "Panel 업체 순"], ["가공업체", 9, "", "10%", "가공업체 순"]];   // 긴 머리글은 두 줄로 (Frame/판금 · 업체)
+  var STLC = [["출하일", 0, "nm", "78px", "최근 출하일 순"], ["사업장", 8, "", "76px", "사업장 순"], ["개발/양산", 12, "", "72px", "개발/양산 순"], ["PROJECT NO.", 1, "pn", "", "장비명 순"], ["TYPE", 2, "", "13%", "TYPE 순"], ["팀", 5, "", "56px", "팀 순"], ["구분", 3, "", "84px", "구분 순"], ["점수", 4, "nm", "64px", "점수 높은 순"], ["Frame/판금 업체", 14, "", "96px", "Frame/판금 업체 순"], ["Panel 업체", 15, "", "82px", "Panel 업체 순"], ["가공업체", 9, "", "10%", "가공업체 순"]];   // 긴 머리글은 두 줄로 (Frame/판금 · 업체)
   // 열마다 거를 값: 출하일은 월로 묶음 (엑셀 날짜 필터처럼) · 담당은 이름마다 · 빈칸은 '(비어 있음)'
   var STL_EMPTY = "(비어 있음)";
   function stColVals(r, k) {
@@ -2581,7 +2581,7 @@
         if (sk.k === 0 && r[0].slice(0, 7) !== lm) { lm = r[0].slice(0, 7); var mr = E("tr", "stlm"), mc = E("td", null, +lm.slice(5) + "월 · " + rows.filter(function (x) { return x[0].slice(0, 7) === lm; }).length + "대"); mc.colSpan = STLC.length + 1; mr.appendChild(mc); t[1].appendChild(mr); }
         var tr = E("tr", "r"); td(tr, String(i + 1), "nm mut"); td(tr, (+r[0].slice(5, 7)) + "/" + (+r[0].slice(8)), "nm"); td(tr, r[8] || "-", r[8] ? "" : "mut"); td(tr, r[12] || "-", r[12] ? "" : "mut");
         var c1 = td(tr, "", "pn"), pw = E("div", "stpn"); c1.textContent = ""; pw.appendChild(E("b", null, r[1])); if (r[11]) pw.appendChild(E("em", "stlu1", "긴급")); c1.appendChild(pw);
-        td(tr, r[2]); td(tr, r[5] ? r[5] + "팀" : "미지정", r[5] ? "stt" + r[5].toLowerCase() : "mut"); td(tr, r[3], "stlk stlk-" + ({ "SET": "s", "EFEM,PRO": "e", "ROBOT": "r", "TRACK": "t" }[r[3]] || "x")); td(tr, (+r[4]).toFixed(1), "nm");
+        td(tr, r[2] || "-", "sty"); td(tr, r[5] ? r[5] + "팀" : "미지정", r[5] ? "stt" + r[5].toLowerCase() : "mut"); td(tr, r[3], "stlk stlk-" + ({ "SET": "s", "EFEM,PRO": "e", "ROBOT": "r", "TRACK": "t" }[r[3]] || "x")); td(tr, (+r[4]).toFixed(1), "nm");
         td(tr, r[14] || "-", r[14] ? "" : "mut"); td(tr, r[15] || "-", r[15] ? "" : "mut"); td(tr, r[9] ? r[9] + (r[10] ? " / " + r[10] : "") : "-", r[9] ? "" : "mut");
         tr.title = [r[1], r[2], r[3] + " " + (+r[4]).toFixed(1) + "점", stLsTeam(r) + (r[6] ? " " + r[6] : ""), r[7] ? "사내업체 " + r[7] : "", r[14] ? "Frame/판금 " + r[14] : "", r[15] ? "Panel " + r[15] : "", r[9] ? "가공 " + r[9] + (r[10] ? " · 하네스 " + r[10] : "") : "", r[13] ? "대체 프로젝트 " + r[13] : ""].filter(Boolean).join("\n");
         t[1].appendChild(tr);

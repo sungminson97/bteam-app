@@ -4924,3 +4924,13 @@ html.pcx #stlfp .fq:focus{border-color:var(--pcblue)}
 #pcotm.agp .ckgok .f button{all:unset;cursor:pointer;height:30px;padding:0 14px;border-radius:8px;background:var(--pcsoft);border:1px solid var(--pcline);font-size:12px;font-weight:750;color:var(--pcink)}
 #pcotm.agp .ckgok .f button:hover{border-color:var(--pcacc)}
 @media (prefers-reduced-motion:reduce){#pcotm.agp .ckgok{transition:none}}
+
+/* 2026-12-28 장비통계 목록: 모든 칸 가운데 정렬 · TYPE은 잘리지 않게 두 줄까지 */
+.stlt th,.stlt td{text-align:center!important}
+.stlt th .stth,.stlt th.nm .stth{justify-content:center}
+.stlt td.pn .stpn{justify-content:center}
+.stlt td.sty{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3;padding-top:6px!important;padding-bottom:6px!important}
+.stlt tr.stlm td{text-align:left!important}
+.stlt td.pn{white-space:normal}
+.stlt td.pn .stpn{flex-wrap:wrap;gap:2px 6px}
+.stlt td.pn .stpn b{white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-overflow:clip;overflow:visible;line-height:1.3}
