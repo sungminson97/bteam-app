@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.2.8 (2026-12-28)"
+VER = "2.2.9 (2026-12-28)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -583,16 +583,19 @@ JS_SHOW = r"""(t) => {
   while (el && !vis(el)) el = el.parentElement;
   if (!el || el === document.body) return false;
   const r = el.getBoundingClientRect(), x = r.left + Math.min(r.width / 2, 90), y = r.top + r.height / 2;
-  if (window.__nbGlide) window.__nbGlide(x, y);
+  if (!t.noglide && window.__nbGlide) window.__nbGlide(x, y);
   return { x: Math.round(x), y: Math.round(y) };
 }"""
 
 
 def show(pg, **t):
     """워크플로우 단계에 맞춰 포인터를 그 칸으로 옮기고 누르는 척 (보여 주기만 · 못 찾으면 그냥 지나감)"""
-    try:
-        if ev(pg, JS_SHOW, t):
-            B.pump(420)
+    try:   # 2026-12-28: 그림만 옮기던 것 → 실제 마우스를 그 칸까지 움직여서(누르지는 않음) 포인터와 실제 마우스 위치가 늘 같게 (다음 클릭 때 포인터가 엉뚱한 데서 튀어나오던 것)
+        r = ev(pg, JS_SHOW, dict(t, noglide=True))
+        if r:
+            pg.mouse.move(r["x"], r["y"], steps=10)
+            ev(pg, "(p) => { try { window.__nbCur && window.__nbCur(p.x, p.y, 1); } catch (e) {} }", r)
+            B.pump(260)
             return True
     except Stopped:
         raise
@@ -667,19 +670,46 @@ def menu_walk(pg, job):
             return False
         B.pump(250)
         click("재무회계", "재무회계를 엽니다")
-        done = set()
+        done, tclk = {}, {"t": time.time()}
 
-        def step():
+        def step():   # 2026-12-28: 총계정원장을 눌러도 안 펼쳐지면 두 번 누름
             if at("결의서입력"):
                 return True
             for nm in ("전표관리", "총계정원장", "총괄관리"):   # 실제 메뉴: 재무회계 → 총계정원장 → 전표관리 → 결의서입력
-                if nm not in done and at(nm):
-                    B.pump(200)
+                p0 = at(nm)
+                if not p0:
+                    continue
+                k = done.get(nm, 0)
+                if k == 0:
                     click(nm, nm + "를 펼칩니다")
-                    done.add(nm)
+                elif k == 1 and time.time() - tclk["t"] > 2.5:
+                    job.sub(nm + "를 두 번 눌러 펼칩니다")
+                    pg.mouse.dblclick(p0["x"], p0["y"])
+                else:
                     return None
+                done[nm] = k + 1
+                tclk["t"] = time.time()
+                return None
             return None
-        if not W(step, 10):
+        if not W(step, 6):   # 그래도 안 되면 왼쪽 위 '메뉴 검색'에 결의서입력을 쳐서 들어감
+            sp = None
+            for fr in pg.frames:
+                try:
+                    sp = fr.evaluate("() => { const i = [...document.querySelectorAll('input')].find(x => /메뉴\\s*검색/.test(x.placeholder || '') && x.getClientRects().length); if (!i) return null; const r = i.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }")
+                    if sp and fr != pg.main_frame:
+                        bx = fr.frame_element().bounding_box()
+                        sp = {"x": sp["x"] + bx["x"], "y": sp["y"] + bx["y"]} if bx else None
+                    if sp:
+                        break
+                except Exception:
+                    continue
+            if sp:
+                job.sub("메뉴 검색에 결의서입력을 칩니다")
+                pg.mouse.click(sp["x"], sp["y"])
+                pg.keyboard.type("결의서입력", delay=60)
+                pg.keyboard.press("Enter")
+                W(lambda: at("결의서입력"), 4)
+        if not W(step, 3):
             seen = [nm for nm in ("총계정원장", "총괄관리", "전표관리", "결의서입력") if at(nm)]
             log("재무회계 메뉴에서 결의서입력을 찾지 못해 주소로 바로 엽니다 (보인 메뉴: %s · %s)." % (", ".join(seen) or "없음", (pg.url or "")[-40:]))
             DIAG["card"]["menu"] = {"seen": seen, "url": pg.url, "frames": [(f.url or "")[-60:] for f in pg.frames][:10]}
@@ -3200,7 +3230,16 @@ def run_card(p):
     job.step(4)
     show(pg, mb="add") or show(pg, sel="#gridDetail")
     ev(pg, JS_GL_ADD)
-    B.wait(lambda: ev(pg, JS_GL_HDR, {}).get("ok"), 15, every=0.5, what="새 결의서(결의구분 카드)를 추가하지 못했습니다.")
+    end_a, next_a = time.time() + 15, time.time() + 4   # 2026-12-28: 로그인 · 소속 바꾼 직후엔 첫 추가가 안 먹어 23초 걸림 → 4초마다 다시 누름
+    while not ev(pg, JS_GL_HDR, {}).get("ok"):
+        if time.time() > end_a:
+            raise RuntimeError("새 결의서(결의구분 카드)를 추가하지 못했습니다.")
+        if time.time() > next_a:
+            log("    새 결의서가 안 생겨 추가를 다시 누릅니다.")
+            ev(pg, JS_GL_GUBUN)
+            ev(pg, JS_GL_ADD)
+            next_a = time.time() + 4
+        B.pump(400)
     B.wait(lambda: len(ev(pg, JS_GL_DET) or []) >= 1, 8, every=0.4, what="결의서 상세행이 생기지 않았습니다.")
     job.mark("add_row")
     # 6) 회계일 · 결의내역
