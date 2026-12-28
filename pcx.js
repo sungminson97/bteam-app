@@ -4357,6 +4357,18 @@
         kxl.disabled = false;
       }).catch(function (e) { kxl.disabled = false; toast(String((e && e.message) || e), true); });
     }
+    function ckmSent() {   // 2026-12-28: 결재 양식에서 상신하면 에이전트가 ERP 결재상태로 확인 → 그 결의번호 메모를 '결재 완료'로 (한 번만)
+      var c = AG.st && AG.st.cardSent; if (!c || !c.no) return;
+      var eid = (AG.st && AG.st.erpId) || ""; if (eid && accNm(eid) !== accNm(me)) return;   // 다른 사람 ERP 계정이면 내 메모는 건드리지 않음
+      var k = c.no + ":" + Math.round(c.at || 0), done = []; try { done = JSON.parse(localStorage.getItem("ckmSent") || "[]"); } catch (eD) {}
+      if (done.indexOf(k) >= 0 || AG.ckmSentBusy === k) return;
+      AG.ckmSentBusy = k;
+      ckmCall("mark", { no: c.no, st: "결재" }).then(function (r) {
+        done.push(k); try { localStorage.setItem("ckmSent", JSON.stringify(done.slice(-30))); } catch (eS) {}
+        AG.ckmSentBusy = ""; if (ckmOn()) ckmGrid();
+        if (r && r.n) toast("상신을 확인했습니다 · 법인카드 메모 " + r.n + "건을 결재 완료로 바꿨습니다");
+      }, function () { AG.ckmSentBusy = ""; });
+    }
     function ckmAuto(j, box) {   // 결의서를 저장한 실행: 그 기간 상신 전 메모에 결의번호 · '결의서 저장' 표시 (실행마다 한 번)
       var R = j && j.result; if (!R || !R.no || !R.from || !R.to) return;
       var eid = (AG.st && AG.st.erpId) || ""; if (eid && accNm(eid) !== accNm(me)) return;   // 다른 사람 ERP 계정으로 만든 결의서는 내 메모에 안 붙임
@@ -4632,11 +4644,43 @@
       var gb = E("button", "pcbtn pri", CIsend ? "보내는 중" : "입력 완료"); gb.type = "button"; gb.disabled = !!miss || !ok.length || CIsend;
       gb.title = miss ? "빈 칸을 모두 채워야 합니다" : ""; gb.onclick = cdSubmit; rt.appendChild(gb); ft.appendChild(rt);
     }
+    function cdAppr(ok) {   /* 2026-12-28 팀장님 기준: 결재 양식 제목 '[지출결의서] 11/30 야근 식대' · 본문 날짜별 '1.식대 / 사용일자 / 사용인원 / 사용내역' (사용인원은 법인카드 메모 → 없으면 내 이름) */
+      var meN = String(me || "").trim(), memo = (CM.rows || []).filter(function (m) { return m.who === meK; });
+      var pplOf = function (o) {
+        var a = +o.r.amt || 0, m = memo.filter(function (x) { return x.d === o.r.dt && +String(x.amt || "").replace(/[^0-9]/g, "") === a && String(x.ppl || "").trim(); })[0]
+          || memo.filter(function (x) { return x.d === o.r.dt && String(x.ppl || "").trim(); })[0];
+        return (m ? String(m.ppl) : meN).split(/[,，、\s]+/).map(function (x) { return x.trim(); }).filter(Boolean);
+      };
+      var kindOf = function (o) { return o.cat === "휴일 식대" ? "휴일" : o.cat === "평일 식대" ? "야근" : ""; };
+      var byD = {}, order = [];
+      ok.slice().sort(function (a, b) { return (a.r.dt + a.r.tm) < (b.r.dt + b.r.tm) ? -1 : 1; }).forEach(function (o) {
+        var k = kindOf(o), key = o.r.dt + "|" + (k || o.note);
+        if (!byD[key]) { byD[key] = { d: o.r.dt, k: k, note: o.note, ppl: [], src: 0 }; order.push(key); }
+        pplOf(o).forEach(function (n) { if (byD[key].ppl.indexOf(n) < 0) byD[key].ppl.push(n); });
+      });
+      var ds = order.map(function (k) { return byD[k].d; }).filter(Boolean).sort(), md = function (d) { return d.slice(5).replace("-", "/"); };
+      var kinds = []; order.forEach(function (k) { var x = byD[k].k; if (x && kinds.indexOf(x) < 0) kinds.push(x); });
+      var when = !ds.length ? "" : ds[0] === ds[ds.length - 1] ? md(ds[0]) : md(ds[0]) + "~" + md(ds[ds.length - 1]);
+      var title = "[지출결의서] " + when + " " + (kinds.length ? kinds.join(" · ") + " 식대" : "법인카드 사용");
+      var esc = function (t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); };
+      var lines = [];
+      order.forEach(function (k, i) {
+        var g = byD[k];
+        if (i) lines.push("");
+        lines.push((i + 1) + "." + (g.k ? "식대" : esc(g.note || "법인카드 사용")));
+        lines.push("사용일자:" + g.d.replace(/-/g, ".") + "(" + otDw(g.d) + ")");
+        lines.push("사용인원:" + esc(g.ppl.join(", ")));
+        lines.push("사용내역:" + (g.k ? "직원" + g.k + "식대" : esc(g.note || "")));
+      });
+      var html = lines.map(function (t) { return '<p style="margin:0">' + (t || "&nbsp;") + "</p>"; }).join("");
+      return { title: title, html: html, n: order.length, sum: (function () { var all = order.map(function (k) { return byD[k].ppl.join(", "); }); return all.every(function (x) { return x === all[0]; }) ? "모두 " + all[0] + " (" + order.length + "일)" : order.map(function (k) { return md(byD[k].d) + " " + byD[k].ppl.join(", "); }).join(" · "); })() };
+    }
     function cdSubmit() {
       var ok = CIr.filter(function (o) { return !o.skip; }), tot = ok.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0), nTax = ok.filter(function (o) { return o.vat === "과세"; }), nNon = ok.filter(function (o) { return o.vat !== "과세"; });
-      agDlg({ cap: "입력 완료", title: "결의서에 " + ok.length + "건을 넣고 저장합니다", text: "에이전트가 같은 값끼리 묶어 ERP 법인카드 창에 넣고 과세분 · 불공분을 적용한 뒤 저장(F7)과 ERP 결재상신까지 누릅니다. 결재 양식이 뜨면 결재선 · 내용을 확인하고 상신만 직접 누릅니다.",
+      var AP = cdAppr(ok);
+      agDlg({ cap: "입력 완료", title: "결의서에 " + ok.length + "건을 넣고 저장합니다", text: "에이전트가 같은 값끼리 묶어 ERP 법인카드 창에 넣고 과세분 · 불공분을 적용한 뒤 저장(F7)과 ERP 결재상신까지 누릅니다. 결재 양식에는 제목과 날짜별 사용일자 · 사용인원 · 사용내역까지 넣습니다. 결재선 · 내용을 확인하고 상신만 직접 누릅니다.",
         rows: [["예산단위 부서", (function () { var t = cdTeam() || CIdept, nO = ok.filter(function (o) { return cdBuOther(o.bu); }).length; return !t ? "결의부서를 확인하지 못했습니다 · 예산단위 부서를 직접 확인합니다" : nO ? "결의부서(" + t + ")와 다른 부서 예산단위 " + nO + "건이 있습니다" : "모두 결의부서(" + t + ") 예산단위입니다"; })()], ["과세분", nTax.length + "건 · " + cdN(nTax.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0)) + "원 · 증빙 01 법인카드"], ["불공분", nNon.length + "건 · " + cdN(nNon.reduce(function (a0, o) { return a0 + (+o.r.amt || 0); }, 0)) + "원 · 증빙 02 법인카드(불공)"],
-          ["제외", (CIr.length - ok.length) + "건"], ["합계", cdN(tot) + "원 · " + cdLine(tot)], ["저장(F7) · 결재상신", "에이전트가 누르고 결재 양식을 띄웁니다", "acc"]],
+          ["제외", (CIr.length - ok.length) + "건"], ["합계", cdN(tot) + "원 · " + cdLine(tot)], ["저장(F7) · 결재상신", "에이전트가 누르고 결재 양식을 띄웁니다", "acc"], ["결재 제목", AP.title], ["사용인원", AP.sum + " (법인카드 메모 기준 · 없으면 본인)"]],
         buttons: [{ t: "다시 보기" }, { t: "저장까지 진행", pri: 1, fn: function () {
           CIsend = true; cdFoot();
           var L = cdLearnLoad(), now0 = Date.now();
@@ -4644,7 +4688,7 @@
             if (!o.skip) L[cdNorm(o.r.mer)] = { bu: o.bu.n, pj: [o.pj.no, o.pj.wbs], note: o.note, vat: o.vat, vatEd: o.vatEd, t: now0 };
             return { i: o.i, skip: o.skip, vat: o.vat, bu: { n: o.bu ? o.bu.n : null, m: o.bu ? o.bu.m : null }, pj: o.pj ? { no: o.pj.no, nm: o.pj.nm, wbs: o.pj.wbs, m: o.pj.m } : null, note: String(o.note || "").trim() };
           });
-          agFetch("/cardinput", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: rows }) })
+          agFetch("/cardinput", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rows: rows, appr: { title: AP.title, html: AP.html } }) })
             .then(function (r) { if (!r.ok) { CIsend = false; cdFoot(); toast(r.error || "보내지 못했습니다", true); return; } cdLearnSave(L); S.cdView = ""; toast("입력값을 보냈습니다 · 에이전트가 반영하고 저장합니다"); poll(); })
             .catch(function () { CIsend = false; cdFoot(); toast("에이전트에 보내지 못했습니다", true); });
         } }] });
@@ -5178,7 +5222,7 @@
       if ((AG.perm === "prompt" || AG.perm === "denied") && !AG.ok) { flowDraw(); return; }   // 허용 전엔 요청 안 보냄 (크롬 권한 창이 갑자기 뜨지 않게)
       agStatus().then(function () { return AG.ok ? null : agPerm(); }).then(function () {
         if (closed) return;
-        draw(); if (S.mode === 1) histDraw();
+        draw(); if (S.mode === 1) histDraw(); ckmSent();
         if (AG.perm === "denied" && !AG.ok) return;
         var busy = AG.st && AG.st.busy, live = Date.now() - rcT < 5000; shot(false);
         polT = setTimeout(poll, live ? 300 : busy ? 900 : AG.ok ? (shotImg ? 1500 : 3000) : AG.kick && Date.now() - AG.kick < 12000 ? 1000 : 5000);

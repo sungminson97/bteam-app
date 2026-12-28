@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.2.3 (2026-12-28)"
+VER = "2.2.5 (2026-12-28)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -497,6 +497,125 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 INPUT = queue.Queue()   # 제조1-B 화면에서 누른 것 (클릭 · 글자 · 키 · 스크롤) → 작업 스레드가 브라우저에 그대로 넣음
 KEYMAP = {"Enter": "Enter", "Backspace": "Backspace", "Tab": "Tab", "Delete": "Delete", "Escape": "Escape", "ArrowUp": "ArrowUp", "ArrowDown": "ArrowDown",
           "ArrowLeft": "ArrowLeft", "ArrowRight": "ArrowRight", "Home": "Home", "End": "End", "PageUp": "PageUp", "PageDown": "PageDown"}
+
+
+# 2026-12-28: 법인카드 결재 양식(지출결의서) 제목 칸 · 본문 편집기
+JS_CARD_GW_STATE = r"""() => {
+  const a = [...document.querySelectorAll("input[maxlength='200']")]; let ti = null;
+  for (const i of a) { const tr = i.closest('tr'); const c = tr && tr.querySelector('th,td'); if (c && /제\s*목/.test(c.innerText)) { ti = i; break; } }
+  if (!ti) ti = a[0] || null;
+  const f = document.querySelector("iframe[id^='editorView']") || document.querySelector('iframe');
+  let len = -1, has = false;
+  try { const w = f && f.contentWindow; has = !!(w && w.fnSetEditorHTMLCode); len = has ? w.fnGetEditorHTMLCode(false, 0).length : -1; } catch (e) {}
+  return { ready: !!ti && has && len >= 0, title: ti ? ti.value : null, len: len };
+}"""
+
+JS_CARD_GW_BODY = r"""(html) => {
+  const f = document.querySelector("iframe[id^='editorView']") || document.querySelector('iframe');
+  const w = f && f.contentWindow; if (!w || !w.fnSetEditorHTMLCode) return 'noeditor';
+  const cur = w.fnGetEditorHTMLCode(false, 0) || '';
+  if (cur.indexOf('사용인원') >= 0) return 'had';
+  w.fnSetEditorHTMLCode(cur + html, false, 0);
+  return w.fnGetEditorHTMLCode(false, 0).indexOf('사용인원') >= 0 ? 'ok' : 'fail';
+}"""
+
+
+# 2026-12-28: 결재 양식에서 사람이 [상신]을 누르면 ERP 결의서 결재상태로 확인 → 앱이 법인카드 메모를 '결재 완료'로 바꿈
+GW_WATCH = {}
+JS_GW_HAS_SEND = r"""() => [...document.querySelectorAll('button, a, [role=button]')].some(b => b.getClientRects().length && /^\s*상신\s*$/.test(b.innerText || ''))"""
+JS_GL_ROWVALS = r"""(no) => { try { const g = $('#grid').data('dewsControl'); const x = g.dataItems().find(r => String(r.ABDOCU_NO || '') === no); if (!x) return null;
+  const o = {}; Object.keys(x).forEach(k => { const v = x[k]; if (typeof v === 'string' && v.length < 40 && !/^_/.test(k)) o[k] = v; }); return o; } catch (e) { return null; } }"""
+
+
+def gw_watch_start(gw, erp, no):
+    if not no:
+        return
+    base = None
+    try:
+        base = ev(erp, JS_GL_ROWVALS, no)
+    except Exception:
+        pass
+    GW_WATCH.clear()
+    GW_WATCH.update({"pg": gw, "erp": erp, "no": no, "base": base or {}, "seen": False, "t0": time.time(), "next": 0, "chk": 0})
+
+
+def gw_doc_sent(w):
+    """ERP 결의서입력을 다시 조회해 이 결의서 결재상태가 '저장'에서 상신 · 진행 등으로 바뀌었는지"""
+    erp = w["erp"]
+    if not erp or erp.is_closed():
+        return None
+    try:
+        erp.evaluate("() => { try { dews.ui.mainbuttons.search.click(); } catch (e) {} }")
+        t1 = time.time() + 10
+        row = None
+        while time.time() < t1:
+            B.pump(500)
+            m = ev(erp, JS_MODAL)
+            if m:   # 조회 전에 묻는 창이 뜨면 아니요/취소 (아무것도 바꾸지 않음)
+                ev(erp, JS_MODAL_CLICK, "아니요" if "아니요" in m.get("buttons", []) else "취소")
+                return None
+            row = ev(erp, JS_GL_ROWVALS, w["no"])
+            if row and row != w["base"]:
+                break
+        if not row:
+            return None
+        ch = {k: v for k, v in row.items() if w["base"].get(k) != v}
+        DIAG["card"]["gwwatch"] = {"base": w["base"], "now": row, "ch": ch}
+        hit = [v for v in ch.values() if re.search(r"상신|진행|결재|완료|승인|접수", v) and not re.search(r"반려|회수|취소", v)]
+        return hit[0] if hit else ""
+    except Exception as e:
+        log("상신 확인 중 오류 (%s)" % str(e)[:80])
+        return None
+
+
+def gw_watch_tick():
+    w = GW_WATCH
+    if not w.get("pg") or time.time() < w.get("next", 0):
+        return
+    w["next"] = time.time() + 1.5
+    try:
+        if time.time() - w["t0"] > 3600:   # 1시간 지나면 그만 봄
+            GW_WATCH.clear()
+            return
+        gw = w["pg"]
+        closed = gw.is_closed()
+        has = False if closed else bool(ev(gw, JS_GW_HAS_SEND))
+        if has:
+            w["seen"] = True
+        if not (closed or (w["seen"] and not has)):
+            return
+        st = gw_doc_sent(w)
+        w["chk"] += 1
+        if st:
+            with LOCK:
+                STATE["cardSent"] = {"no": w["no"], "st": st, "at": time.time()}
+            log("결의서 %s 상신을 확인했습니다 (ERP 결재상태: %s) · 법인카드 메모를 결재 완료로 바꿉니다." % (w["no"], st))
+            GW_WATCH.clear()
+        elif closed or w["chk"] >= 3:
+            log("결재 양식 창이 닫혔지만 결의서 %s는 아직 상신 전입니다." % w["no"] if st == "" else "결의서 %s 상신 여부를 확인하지 못했습니다." % w["no"])
+            GW_WATCH.clear()
+        else:
+            w["next"] = time.time() + 5
+    except Exception as e:
+        log("상신 확인 중 오류 (%s)" % str(e)[:80])
+        GW_WATCH.clear()
+
+
+def card_gw_fill(gw, ap):
+    """결재 양식에 제목 · 사용 내역(사용일자 · 사용인원 · 사용내역)을 넣음 · 상신은 누르지 않음 · 실패해도 멈추지 않고 직접 넣게 안내"""
+    t, h = (ap.get("title") or "").strip(), ap.get("html") or ""
+    if not (t or h):
+        return
+    try:
+        if t:
+            ok = ev(gw, JS_GW_TITLE, t)
+            log(("결재 제목: %s" % t) if ok else ("결재 제목을 넣지 못했습니다 · 직접 넣습니다: %s" % t))
+        if h:
+            r = ev(gw, JS_CARD_GW_BODY, h)
+            log({"ok": "결재 본문에 사용 내역(사용일자 · 사용인원 · 사용내역)을 넣었습니다.", "had": "결재 본문에 사용 내역이 이미 있어 그대로 둡니다."}.get(r, "결재 본문에 사용 내역을 넣지 못했습니다 (%s) · 직접 넣습니다." % r))
+        DIAG["card"]["gwfill"] = {"title": t, "len": len(h), "state": ev(gw, JS_CARD_GW_STATE)}
+    except Exception as e:
+        log("결재 제목 · 본문 넣기 실패 (%s) · 직접 넣습니다." % str(e)[:80])
 
 
 def fit_view(p, what="결재 양식"):
@@ -3131,12 +3250,14 @@ def run_card(p):
                     gw.wait_for_load_state("domcontentloaded", timeout=30000)
                 except Exception:
                     pass
-                try:
-                    B.wait(lambda: (ev(gw, JS_GW_SKIPTEMP), ev(gw, JS_GW_STATE)["ready"])[1] or None, 30, every=0.5, what="")
+                try:   # 2026-12-28: 지출결의서 양식은 '휴가 신청서' 글자가 없어 예전 확인으로는 30초를 다 기다렸음 → 제목 칸 · 본문 편집기가 준비되면 바로
+                    B.wait(lambda: (ev(gw, JS_GW_SKIPTEMP), ev(gw, JS_CARD_GW_STATE)["ready"])[1] or None, 30, every=0.4, what="")
                 except Exception:
                     pass
                 gw_ok = True
                 fit_view(gw)
+                card_gw_fill(gw, (sub or {}).get("appr") or {})
+                gw_watch_start(gw, pg, saved)
                 log("그룹웨어 결재 양식 창이 열렸습니다. 결재선 · 내용 확인 후 상신은 직접 누릅니다.")
             elif not gw_msg:
                 gw_msg = "결재 양식 창이 열리지 않았습니다"
@@ -3339,11 +3460,14 @@ def worker():
         except queue.Empty:
             item = None
         if item is None:
+            gw_watch_tick()
             pump_input()
             if B.alive():
                 B.pump(40)   # 쉬는 동안에도 영상 프레임을 계속 받음
             continue
         kind, payload = item
+        if kind not in ("noop", "warm"):
+            GW_WATCH.clear()
         if kind == "noop":
             pump_input()
             continue
@@ -3464,7 +3588,8 @@ def status_json():
             j["elapsed"] = round(time.time() - j["t0"], 1)
         return {"app": "nb-agent", "ver": VER, "erpId": STATE.get("erpId") or "", "browser": STATE["browser"], "bname": STATE.get("bname") or ("오페라" if find_opera() else "크롬"), "login": STATE["login"], "hidden": STATE["hidden"],
                 "busy": STATE["busy"], "job": j, "logs": list(LOGS)[-40:], "shotAt": SHOT["at"],
-                "needLogin": bool(STATE.get("needLogin")), "loginMsg": STATE.get("loginMsg") or "", "remote": HIDDEN_MODE, "stream": True}
+                "needLogin": bool(STATE.get("needLogin")), "loginMsg": STATE.get("loginMsg") or "", "remote": HIDDEN_MODE, "stream": True,
+                "cardSent": STATE.get("cardSent") or None, "gwWatch": (GW_WATCH.get("no") or "") if GW_WATCH.get("pg") else ""}
 
 
 class H(BaseHTTPRequestHandler):
@@ -3662,7 +3787,8 @@ class H(BaseHTTPRequestHandler):
             rows = body.get("rows")
             if not isinstance(rows, list) or not rows:
                 return self._send(200, {"ok": False, "error": "보낼 행이 없습니다"})
-            CARD_IN.put({"rows": rows[:400]})
+            ap = body.get("appr") if isinstance(body.get("appr"), dict) else {}
+            CARD_IN.put({"rows": rows[:400], "appr": {"title": str(ap.get("title") or "")[:200], "html": str(ap.get("html") or "")[:20000]}})
             JOBS.put(("noop", None))
             return self._send(200, {"ok": True})
         if u.path == "/card":
