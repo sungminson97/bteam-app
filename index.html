@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-28-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-28-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -3212,6 +3212,36 @@ html.xmas #sched .card.sday .hd .ttl{position:relative}
 #ft .zvs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:16px;background:var(--card);box-shadow:var(--csh)}
 #ft .zvs button{height:42px;border:0;border-radius:12px;background:transparent;color:var(--sub);font:inherit;font-size:14px;font-weight:900}
 #ft .zvs button.yon{background:var(--grd);color:#fff;box-shadow:var(--grdsh)}
+/* 📋 2026-12-28 장비통계 그래프 | 목록 (휴대폰) */
+#stats .stm-vs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;margin:0 0 12px;border-radius:14px;background:var(--card);box-shadow:var(--csh)}
+#stats .stm-vs button{height:40px;border:0;border-radius:10px;background:transparent;color:var(--sub);font:inherit;font-size:14px;font-weight:800}
+#stats .stm-vs button.on{background:var(--accent);color:#fff}
+#stats .stm-q{display:flex;gap:8px;margin-bottom:8px}
+#stats .stm-q input{flex:1;min-width:0;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font:inherit;font-size:15px;-webkit-appearance:none;appearance:none}
+#stats .stm-u{flex:none;height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--sub);font:inherit;font-size:14px;font-weight:800}
+#stats .stm-u.on{border-color:var(--warn);color:var(--warn)}
+#stats .stm-fo.on,#stats .stm-fo.op{border-color:var(--accent);color:var(--accent)}
+#stats .stm-g.cl{display:none}
+#stats .stm-g{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+#stats .stm-g label{position:relative;display:flex;flex-direction:column;gap:1px;padding:7px 12px 6px;border-radius:12px;border:1px solid var(--line);background:var(--card);min-width:0}
+#stats .stm-g label.on{border-color:var(--accent)}
+#stats .stm-g label span{font-size:11px;font-weight:700;color:var(--sub)}
+#stats .stm-g select{width:100%;border:0;background:transparent;color:var(--text);font:inherit;font-size:14px;font-weight:800;padding:0;-webkit-appearance:none;appearance:none;text-overflow:ellipsis}
+#stats .stm-g label.on select{color:var(--accent)}
+#stats .stm-s{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;padding:2px 2px 10px}
+#stats .stm-s b{font-size:22px;font-weight:900;color:var(--text);font-variant-numeric:tabular-nums}
+#stats .stm-s span{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+#stats .stm-r{margin-left:auto;border:0;background:none;color:var(--accent);font:inherit;font-size:13px;font-weight:800;padding:4px 0}
+#stats .stm-h{margin:14px 2px 6px;font-size:12.5px;font-weight:800;color:var(--sub)}
+#stats .stm-c{padding:11px 14px;margin-bottom:6px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+#stats .stm-c .t1{display:flex;align-items:center;gap:6px}
+#stats .stm-c .t1 b{font-size:15px;font-weight:900;color:var(--text);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#stats .stm-c .t1 em{font-style:normal;font-size:11px;font-weight:800;padding:1px 6px;border-radius:6px;color:var(--warn);border:1px solid var(--warn)}
+#stats .stm-c .t1 span{margin-left:auto;font-size:13px;font-weight:800;color:var(--sub);font-variant-numeric:tabular-nums}
+#stats .stm-c .t2{margin-top:3px;font-size:13px;color:var(--text)}
+#stats .stm-c .t3{margin-top:2px;font-size:12.5px;color:var(--sub)}
+#stats .stm-mo{display:block;width:100%;height:44px;margin:8px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--accent);font:inherit;font-size:14px;font-weight:800}
+#stats .stm-n{margin:10px 2px 4px;font-size:12px;line-height:1.55;color:var(--sub)}
 #ft .zmd button i{font-style:normal;font-size:12px;font-weight:800;opacity:.75;margin-left:2px;font-variant-numeric:tabular-nums}
 #ft .zplg{display:flex;gap:14px;justify-content:flex-end;margin:12px 2px 2px;font-size:11.5px;font-weight:800;color:var(--sub)}
 #ft .zplg span{display:inline-flex;align-items:center;gap:5px}
@@ -5659,7 +5689,7 @@ var cur = 0, store = {};
 var H = { meta: null, loaded: false, confirm: false, token: 0, busy: false };
 var U = { loaded: false, data: null, msg: null, pend: [] };
 var LV = { loaded: false, data: null, open: {}, y: "", yd: {}, ge: false, gb: false };   // 🗓 y: 보고 있는 해 (빈칸 = 올해) · yd: 지난 해 데이터 · ge: 생성연차 고치기 열림
-var ST = { loaded: false, data: null, open: {}, sel: "", yr: "", py: {} };   // yr: 지난해 보기(비면 올해) · py: 지난해 장비통계 (2026-12-06)   // sel: 위 요약에서 고른 달 (비면 이번 달)
+var ST = { loaded: false, data: null, open: {}, sel: "", yr: "", py: {}, v: "g", lf: {}, L: {}, lld: {}, ls: { k: 0, d: -1 }, lim: 50, lerr: "" };   // yr: 지난해 보기(비면 올해) · py: 지난해 장비통계 (2026-12-06)   // sel: 위 요약에서 고른 달 (비면 이번 달)
 var CF = { it: null, s: null };
 var G = { busy: false, timer: null };
 var mem = {};
@@ -6298,7 +6328,7 @@ function wipeScreens() {
   store = {};
   U = { loaded: false, data: null, msg: null, pend: [] };
   LV = { loaded: false, data: null, open: {}, y: "", yd: {}, ge: false, gb: false };
-  ST = { loaded: false, data: null, open: {}, sel: "", yr: "", py: {} };
+  ST = { loaded: false, data: null, open: {}, sel: "", yr: "", py: {}, v: "g", lf: {}, L: {}, lld: {}, ls: { k: 0, d: -1 }, lim: 50, lerr: "" };
   H = { meta: null, loaded: false, confirm: false, token: 0, busy: false };
   ["main", "upload", "leave", "stats", "sched", "dash"].forEach(function (id) { $(id).innerHTML = ""; });
   $("d6").textContent = "";
@@ -10826,6 +10856,8 @@ function renderStats(d) {
   box.innerHTML = "";
   if (!d) { box.appendChild(el("div", "msg", "불러오는 중…")); return; }
   var yb0 = stYearBar(d); if (yb0) box.appendChild(yb0);   // 📅 연도 고르기 (지난해 기록이 있을 때만)
+  stViewSegM(box);   // 📋 2026-12-28 그래프 | 목록
+  if (ST.v === "l") { if (!d.error) $("upd").textContent = updTxt(d, "stats"); renderStatsListM(d, box); return; }
   if (d.error) { box.appendChild(el("div", "warn", d.error)); return; }
   $("upd").textContent = updTxt(d, "stats");
 
@@ -11021,6 +11053,104 @@ function sameData(a, b) {
   try { var f = function (k, v) { return (k === "updated" || k === "_at" || k === "built") ? undefined : v; }; return !!a && !!b && JSON.stringify(a, f) === JSON.stringify(b, f); } catch (e) { return false; }
 }
 /* 📅 2026-12-06 장비통계 연도 고르기: 올해 = '장비통계' · 지난해 = '장비통계_YYYY' (해가 바뀌면 장비통계.gs가 남김) · 지난해는 폰에 한 번 받으면 그대로 */
+/* 📋 2026-12-28 장비통계 '목록' — 올해(고른 해) 출하한 장비 하나하나 · 그래프와 같은 기준 (서버 getStatsList · Statsapp.gs)
+ *  행: [0 출하일, 1 PROJECT NO., 2 TYPE, 3 구분, 4 점수, 5 팀(A/B/''), 6 제조1팀 담당, 7 사내업체, 8 사업장, 9 가공업체, 10 하네스, 11 긴급, 12 개발/양산, 13 대체 프로젝트]
+ *  목록 화면을 열 때만 받음 (5분 안에 받은 건 그대로 · 서버는 10분마다 미리 계산) */
+var STL_CAT = ["SET", "EFEM,PRO", "ROBOT", "TRACK", "미정"];
+function stLsYear(d) { return String((d && d.year) || ST.yr || ymdLocal().slice(0, 4)); }
+function stLsGet(y) { if (!ST.L) ST.L = {}; var L = ST.L[y]; if (!L) { try { var c = cget("stl_" + y); if (c && c.rows) L = ST.L[y] = c; } catch (e) {} } return L || null; }
+function stLsLoad(y, force) {
+  if (!ST.lld) ST.lld = {};
+  if (ST.lld[y]) return ST.lld[y];
+  var L = stLsGet(y); if (!force && L && Date.now() - (L._at || 0) < 300000) return Promise.resolve(L);
+  ST.lerr = "";
+  var rd = function () { if (cur === 5 && ST.v === "l" && stLsYear(stView()) === y) { var a = document.activeElement; if (a && $("stats").contains(a) && a.tagName === "INPUT") return; renderStats(stView()); } };
+  return ST.lld[y] = call("getStatsList", [y, !!force]).then(function (r) {
+    ST.lld[y] = null; if (!r || r.error) throw new Error((r && r.error) || "목록을 받지 못했습니다");
+    r._at = Date.now(); ST.L[y] = r; try { cset("stl_" + y, r); } catch (e) {} rd(); return r;
+  }, function (e) { ST.lld[y] = null; ST.lerr = errText(e); rd(); });
+}
+function stLsTeam(r) { return r[5] === "A" ? "A팀" : r[5] === "B" ? "B팀" : "담당 미지정"; }
+function stLsWho(r) { return String(r[6] || "").split(/\s*,\s*/).filter(Boolean); }
+function stLsFilter(rows, f) {
+  f = f || {}; var q = String(f.q || "").toUpperCase().replace(/\s+/g, "");
+  var out = rows.filter(function (r) {
+    if (f.m && r[0].slice(5, 7) !== f.m) return false;
+    if (f.team && stLsTeam(r) !== f.team) return false;
+    if (f.cat && r[3] !== f.cat) return false;
+    if (f.site && r[8] !== f.site) return false;
+    if (f.who && stLsWho(r).indexOf(f.who) < 0) return false;
+    if (f.ven && (r[7] || "없음") !== f.ven) return false;
+    if (f.gv && r[9] !== f.gv) return false;
+    if (f.dv && r[12] !== f.dv) return false;
+    if (f.urg && !r[11]) return false;
+    if (q && (r[1] + r[2] + r[6] + r[7] + r[9] + r[10] + r[13]).toUpperCase().replace(/\s+/g, "").indexOf(q) < 0) return false;
+    return true;
+  });
+  var s = ST.ls || { k: 0, d: -1 }, k = s.k, dir = s.d;
+  out.sort(function (a, b) { var x = a[k], y = b[k]; if (k === 5) { x = stLsTeam(a); y = stLsTeam(b); } var c = typeof x === "number" ? x - y : String(x || "").localeCompare(String(y || ""), "ko"); return c ? c * dir : (a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : a[1].localeCompare(b[1])); });
+  return out;
+}
+// 고를 수 있는 값 (전체 목록 기준 · 많은 순) → [[값, 대수]]
+function stLsOpts(rows, key) {
+  var m = {}; rows.forEach(function (r) { var vs = key === "who" ? stLsWho(r) : [key === "team" ? stLsTeam(r) : key === "m" ? r[0].slice(5, 7) : key === "ven" ? (r[7] || "없음") : r[{ cat: 3, site: 8, gv: 9, dv: 12 }[key]]]; vs.forEach(function (v) { if (v) m[v] = (m[v] || 0) + 1; }); });
+  var a = Object.keys(m).map(function (k) { return [k, m[k]]; });
+  if (key === "m") a.sort(function (x, y) { return x[0] < y[0] ? -1 : 1; });
+  else if (key === "cat") a.sort(function (x, y) { return STL_CAT.indexOf(x[0]) - STL_CAT.indexOf(y[0]); });
+  else if (key === "team") a.sort(function (x, y) { return x[0] < y[0] ? -1 : 1; });
+  else a.sort(function (x, y) { return y[1] - x[1] || x[0].localeCompare(y[0], "ko"); });
+  return a;
+}
+var STL_F = [["m", "월", function (v) { return +v + "월"; }], ["team", "팀"], ["cat", "구분"], ["site", "사업장"], ["who", "제조1팀 담당"], ["ven", "사내업체"], ["gv", "가공업체"], ["dv", "개발/양산"]];
+function stLsSum(rows) { var o = { n: rows.length, p: 0, A: 0, B: 0, N: 0 }; rows.forEach(function (r) { o.p += +r[4] || 0; if (r[5] === "A") o.A++; else if (r[5] === "B") o.B++; else o.N++; }); o.p = Math.round(o.p * 10) / 10; return o; }
+function stLsOn(f) { var n = 0; STL_F.forEach(function (x) { if (f[x[0]]) n++; }); if (f.urg) n++; if (f.q) n++; return n; }
+function stViewSegM(box) {   // 📱 휴대폰: 그래프 | 목록
+  var sg = el("div", "stm-vs");
+  [["g", "그래프"], ["l", "목록"]].forEach(function (o) { var b = el("button", (ST.v || "g") === o[0] ? "on" : "", o[1]); b.type = "button"; b.onclick = function () { if ((ST.v || "g") === o[0]) return; ST.v = o[0]; renderStats(stView()); window.scrollTo(0, 0); }; sg.appendChild(b); });
+  box.appendChild(sg);
+}
+// 📱 휴대폰 목록: 찾기 + 필터(두 칸씩) + 요약 + 카드 (50대씩 더 보기)
+function renderStatsListM(d, box) {
+  var y = stLsYear(d), L = stLsGet(y);
+  if (!L || Date.now() - (L._at || 0) > 300000) stLsLoad(y);
+  if (!L) { box.appendChild(el("div", ST.lerr ? "warn" : "msg", ST.lerr ? "목록을 받지 못했습니다 · " + ST.lerr : "출하한 장비 목록을 받는 중입니다")); return; }
+  if (!ST.lf) ST.lf = {}; var f = ST.lf, all = L.rows || [];
+  var w = el("div", "stm-w");
+  var sr = el("div", "stm-q"), qi = el("input"); qi.type = "search"; qi.placeholder = "장비 · 담당 · 업체 찾기"; qi.value = f.q || ""; qi.setAttribute("enterkeyhint", "search"); sr.appendChild(qi);
+  var ub = el("button", "stm-u" + (f.urg ? " on" : ""), "긴급만"); ub.type = "button"; sr.appendChild(ub);
+  var fo = el("button", "stm-u stm-fo"), fon = function () { var n = 0; STL_F.forEach(function (x) { if (f[x[0]]) n++; }); fo.textContent = n ? "필터 " + n : "필터"; fo.className = "stm-u stm-fo" + (n ? " on" : "") + (ST.lfo ? " op" : ""); }; fo.type = "button"; sr.appendChild(fo); w.appendChild(sr);
+  var fg = el("div", "stm-g" + (ST.lfo ? "" : " cl"));
+  fo.onclick = function () { ST.lfo = !ST.lfo; fg.className = "stm-g" + (ST.lfo ? "" : " cl"); fon(); };
+  STL_F.forEach(function (x) {
+    var lb = el("label", f[x[0]] ? "on" : ""), sp = el("span", null, x[1]), se = el("select"), o0 = el("option", null, "전체"); o0.value = ""; se.appendChild(o0);
+    stLsOpts(all, x[0]).forEach(function (o) { var op = el("option", null, (x[2] ? x[2](o[0]) : o[0]) + " · " + o[1] + "대"); op.value = o[0]; se.appendChild(op); });
+    se.value = f[x[0]] || ""; se.onchange = function () { f[x[0]] = se.value; lb.className = se.value ? "on" : ""; ST.lim = 50; fon(); draw(); };
+    lb.appendChild(sp); lb.appendChild(se); fg.appendChild(lb);
+  });
+  w.appendChild(fg); fon();
+  var res = el("div"); w.appendChild(res); box.appendChild(w);
+  var tq = 0; qi.oninput = function () { clearTimeout(tq); tq = setTimeout(function () { f.q = qi.value.trim(); ST.lim = 50; draw(); }, 180); };
+  ub.onclick = function () { f.urg = f.urg ? 0 : 1; ub.className = "stm-u" + (f.urg ? " on" : ""); ST.lim = 50; draw(); };
+  function draw() {
+    res.innerHTML = ""; var rows = stLsFilter(all, f), s = stLsSum(rows), on = stLsOn(f);
+    var sm = el("div", "stm-s"), b = el("b", null, s.n + "대"); sm.appendChild(b);
+    sm.appendChild(el("span", null, "점수 " + s.p.toFixed(1) + " · B팀 " + s.B + " · A팀 " + s.A + (s.N ? " · 미지정 " + s.N : "")));
+    if (on) { var rs = el("button", "stm-r", "필터 지우기"); rs.type = "button"; rs.onclick = function () { ST.lf = {}; ST.lim = 50; renderStats(stView()); }; sm.appendChild(rs); }
+    res.appendChild(sm);
+    if (!rows.length) { res.appendChild(el("div", "msg", "조건에 맞는 장비가 없습니다")); return; }
+    var lim = ST.lim || 50, lm = "";
+    rows.slice(0, lim).forEach(function (r) {
+      var mk = r[0].slice(0, 7); if ((ST.ls || { k: 0 }).k === 0 && mk !== lm) { lm = mk; res.appendChild(el("div", "stm-h", +mk.slice(5) + "월 · " + rows.filter(function (x) { return x[0].slice(0, 7) === mk; }).length + "대")); }
+      var c = el("div", "stm-c"), t1 = el("div", "t1"); t1.appendChild(el("b", null, r[1])); if (r[11]) t1.appendChild(el("em", "u", "긴급")); t1.appendChild(el("span", null, (+r[0].slice(5, 7)) + "/" + (+r[0].slice(8)))); c.appendChild(t1);
+      c.appendChild(el("div", "t2", [r[2], r[3] + " " + r[4], r[8]].filter(Boolean).join(" · ")));
+      c.appendChild(el("div", "t3", [stLsTeam(r) + (r[6] ? " " + r[6] : ""), r[7], r[9] ? "가공 " + r[9] : "", r[12], r[13] ? "대체 " + r[13] : ""].filter(Boolean).join(" · ")));
+      res.appendChild(c);
+    });
+    if (rows.length > lim) { var mo = el("button", "stm-mo", "더 보기 (" + (rows.length - lim) + "대)"); mo.type = "button"; mo.onclick = function () { ST.lim = lim + 50; draw(); }; res.appendChild(mo); }
+    res.appendChild(el("div", "stm-n", (L.at ? L.at + " 기준 · " : "") + "그래프와 같은 기준입니다 · 출하일이 " + (y === ymdLocal().slice(0, 4) ? "1월 1일 ~ 오늘" : y + "년") + "인 장비이고, 팀은 제조1팀 담당자에 적힌 A팀 · B팀으로 셉니다"));
+  }
+  draw();
+}
 function stView() { if (!ST.py) ST.py = {}; return ST.yr && ST.py[ST.yr] ? ST.py[ST.yr] : ST.data; }
 function stYearBar(d) {
   var ys = (ST.data && ST.data.years) || (d && d.years) || [];
@@ -11044,6 +11174,7 @@ function stYear(y) {
 function loadStats(force) {
   ST.loaded = true;
   R.stats = true;
+  if (ST.v === "l") try { stLsLoad(stLsYear(stView()), !!force); } catch (eL) {}   // 📋 목록을 보고 있으면 목록도 새로
   return call("getStatsData", [!!force])
     .then(function (d) {
       var old = ST.data; R.stats = false; ST.data = d; if (!d.error) cset("stats", d);
@@ -15135,10 +15266,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-28-2";
+var APP_VER = "2026-12-28-3";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-28-3", ["장비통계: 그래프 · 목록으로 나눠 봅니다 · 목록에서 올해 출하한 장비를 하나하나 보고, 월 · 팀 · 구분 · 사업장 · 담당 · 사내업체 · 가공업체 · 개발/양산 · 긴급으로 거를 수 있습니다", "장비통계 목록 (PC): 머리글을 누르면 정렬되고, 오른쪽에 고른 조건의 월별 · 구분별 · 담당별 대수가 나옵니다 · 엑셀로 그대로 내려받을 수 있습니다"]],
   ["2026-12-28-2", ["연차: 새해에는 생성연차를 입력하면 앱을 바로 쓸 수 있습니다 · 입력 창에서 부여일수를 확인하는 곳을 같이 보여 줍니다", "화면: 창 안의 저장 · 확인 버튼이 파란색으로 또렷하게 보입니다"]],
   ["2026-12-28-1", ["근무시간 · 연차: 2027년 공휴일(대체공휴일 · 제헌절 포함)을 넣어 내년 달력에도 공휴일이 표시되고 미입력으로 보지 않습니다", "연차: 2027년 1월 1일에 생성연차 입력 안내 알림이 옵니다 · 알림을 누르면 연차 탭이 열리고 입력 창이 뜹니다", "연차: 앱을 켜 둔 채로 해가 바뀌어도 앱으로 돌아오면 생성연차 입력 창이 뜹니다"]],
   ["2026-12-23-13", ["ERP 자동화: 에이전트가 새 버전으로 바뀌면 지난번에 쓰던 버전 이후 바뀐 점을 모두 모아 문장으로 보여 줍니다"]],

@@ -4731,3 +4731,46 @@ html.pcx .xmts table.xmtt td .zb{display:inline-block;margin:2px 0 0 3px}
 #pcotm.agp .agq .chg li.more{color:var(--pcsub);font-size:12.5px}
 #pcotm.agp .agdc.agq .agdf{justify-content:flex-end;margin-top:14px}
 #pcotm.agp .agdc.agq .agdf .pcbtn{width:auto;flex:0 0 auto;min-width:76px;height:34px;padding:0 16px;font-size:13px}
+
+/* 📋 2026-12-28 장비통계 '목록' (PC) — 필터 줄 · 표 · 오른쪽 요약 */
+.pgh .pgr .ibtn{width:auto;height:34px;margin:0;padding:0 16px;border:1px solid var(--pcline2)}
+.pgh .pgr .ibtn:disabled{opacity:.5;cursor:default}
+.stlf{display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(8,minmax(0,1fr)) auto;gap:6px;margin:0 0 8px}
+html.pcx #app .stlf .stlq{box-sizing:border-box;width:100%;height:46px;padding:0 14px;border-radius:10px;border:1px solid var(--pcline);background:var(--pcpane)!important;color:var(--pcink)!important;font:inherit;font-size:13.5px;font-weight:600;outline:none}
+html.pcx #app .stlf .stlq:focus{border-color:var(--pcblue)}
+html.pcx #app .stlf .stls{position:relative;display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:center;gap:0!important;min-width:0;height:46px;box-sizing:border-box;padding:0 11px;border-radius:10px;border:1px solid var(--pcline);background:var(--pcpane);cursor:pointer}
+.stlf .stls:hover{border-color:var(--pcline2)}
+.stlf .stls span{font-size:10.5px;font-weight:700;color:var(--pcmute);line-height:1.3;white-space:nowrap}
+html.pcx #app .stlf .stls select{-webkit-appearance:none;appearance:none;display:block;width:100%;height:auto;margin:0;padding:0;border:0;border-radius:0;background:transparent!important;box-shadow:none;cursor:pointer;font:inherit;font-size:13px;font-weight:750;line-height:1.35;color:var(--pcink)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;outline:none}
+html.pcx #app .stlf .stls select option{color:#141a2e;background:#fff}
+.stlf .stls.on{border-color:color-mix(in srgb,var(--pcblue) 70%,transparent);background:color-mix(in srgb,var(--pcblue) 10%,var(--pcpane))}
+html.pcx #app .stlf .stls.on select{color:var(--pcblue)!important}
+.stlf .stlu{all:unset;box-sizing:border-box;cursor:pointer;height:46px;padding:0 16px;border-radius:10px;font-size:13px;font-weight:750;display:flex;align-items:center;border:1px solid var(--pcline);background:var(--pcpane);color:var(--pcsub);white-space:nowrap}
+.stlf .stlu.on{border-color:color-mix(in srgb,var(--pcbad) 70%,transparent);color:var(--pcbad);background:color-mix(in srgb,var(--pcbad) 9%,var(--pcpane))}
+.stlbar{display:flex;align-items:center;gap:12px;min-height:20px;margin:-4px 2px 10px;font-size:12.5px;color:var(--pcsub)}
+.stlbar .stlx{all:unset;cursor:pointer;color:var(--pcblue);font-weight:750}
+.stlbar .stlx:hover{text-decoration:underline}
+.stlp .xrs.stlt{max-height:calc(100vh - var(--pct) - var(--pcrh,0px) - 270px)}
+html.pcx .stlt table.pctb{table-layout:fixed!important;width:100%!important;min-width:0!important}
+.stlt td,.stlt th{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stlt thead th{position:sticky;top:0;z-index:1}
+.stlt th.srt{cursor:pointer;user-select:none}
+.stlt th.srt:hover{color:var(--pcink)!important}
+.stlt th.srt.on{color:var(--pcblue)!important}
+.stlt tr.stlm td{padding:14px 14px 6px;font-size:12px;font-weight:800;color:var(--pcsub);background:transparent;border-bottom:1px solid var(--pcline)}
+.stlt td.pn .stpn{display:flex;align-items:center;min-width:0}
+.stlt td.pn b{font-weight:800;color:var(--pcink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stlt tbody td{border-left:0!important;border-right:0!important;border-top:0!important;box-shadow:none!important;outline:0!important;background:transparent!important}
+.stlt .stlu1{flex:none;font-style:normal;margin-left:6px;padding:1px 6px;border-radius:5px;font-size:10.5px;font-weight:800;color:var(--pcbad);border:1px solid color-mix(in srgb,var(--pcbad) 55%,transparent)}
+.stlt td.stlk{font-weight:700}
+.stlt td.stlk-s{color:var(--pcink)}.stlt td.stlk-e{color:#5b9bff}.stlt td.stlk-r{color:#b48cff}.stlt td.stlk-t{color:#34c3a3}.stlt td.stlk-x{color:var(--pcwarn)}
+.stlt td.sttb{color:#5b9bff;font-weight:700}.stlt td.stta{color:#f0805a;font-weight:700}
+.stlt td.mut{color:var(--pcmute)}
+#pcinsp .stlb{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) 72px 42px;align-items:center;gap:10px;width:100%;padding:6px 8px;margin:0 0 1px;border-radius:7px}
+#pcinsp .stlb:hover{background:var(--k2)}
+#pcinsp .stlb.on{background:color-mix(in srgb,var(--pcblue) 14%,transparent)}
+#pcinsp .stlb span{font-size:12.5px;font-weight:650;color:var(--pcink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pcinsp .stlb i{display:block;height:6px;border-radius:3px;background:var(--pcblue);opacity:.7;justify-self:start}
+#pcinsp .stlb b{font-size:12px;font-weight:750;color:var(--pcsub);text-align:right;font-variant-numeric:tabular-nums}
+#pcinsp .stlb.on span,#pcinsp .stlb.on b{color:var(--pcblue)}
+@media (max-width:1500px){.stlf{grid-template-columns:repeat(5,minmax(0,1fr))}.stlf .stlq{grid-column:span 2}}
