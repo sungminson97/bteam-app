@@ -457,7 +457,7 @@
 
   /* ───────── 4) 앱 틀: 왼쪽 메뉴 · 위 줄 ───────── */
   var NAV = [["오늘 작업", [["home", "대시보드"], [0, "금일"], [1, "명일"], [2, "업로드"], [16, "장비 배정"]]], ["근태", [[3, "근무시간"], [4, "연차 현황"]]],
-    ["장비", [[5, "장비통계"], [11, "배치도"], [12, "PJ 전환"], [6, "입출하 일정"], ["ven", "업체 현황"], [14, "나인벨 지원"]]],
+    ["장비", [[5, "장비통계"], [11, "배치도"], ["d3", "제조현장 3D"], [12, "PJ 전환"], [6, "입출하 일정"], ["ven", "업체 현황"], [14, "나인벨 지원"]]],
     ["자재", [[9, "입고 불출"], [7, "수입검사"], [8, "부적합"], [15, "재발방지 대책서"]]], ["AI", [["ai", "AI 비서"], ["wr", "주간 업무 보고"], ["agl", "ERP 자동화"]]]];   // 2026-12-19 AI_Assist · 에이전트를 AI 한 묶음으로 (AI 비서 안에 NIA 탭)   // 2026-12-16 연차 신청: PC 에이전트 방식으로 다시 넣음 (지금은 개발자만 보임 · AG_WHO)   // 2026-12-08 연차 신청 빼고 주간 업무 보고 (팀장님 · 손성민만 보임)   // 2026-12-05 Ai_Sheet · 니아: 새 창으로 엶   // 2026-12-02 에이전트: ERP 근태신청 → 결재 양식까지 순서대로 채움 (상신은 직접)   // 2026-12-02 연장근로 신청서 메뉴 뺌 · 장비 아래 '자재' 묶음 (입고 불출 · 수입검사 · 부적합)
   var NAME = {}; NAV.forEach(function (g) { g[1].forEach(function (x) { NAME[x[0]] = x[1]; }); });
   var rail = E("nav"); rail.id = "pcrail"; rail.setAttribute("aria-label", "메뉴");
@@ -486,6 +486,7 @@
     if (k === "ven") { VN.anim = true; try { openVendor(""); } catch (e) {} pcSync(); return; }
     if (k === "ot") k = "home";
     if (k === "wr") { try { wrOpen(); } catch (eW) { console.error(eW); } return; }   // 2026-12-08 주간 업무 보고 (창)
+    if (k === "d3") { try { d3Open(); } catch (eD) { console.error(eD); } return; }   // 2026-12-28 제조현장 3D (도면 뷰어)를 제조1-B 안 창으로
     if (k === "agl") { try { agOpen(); } catch (eA) { console.error(eA); } return; }   // 에이전트는 창으로 열고 마지막 화면은 그대로 둠   // 2026-12-02 연장근로 신청서 메뉴를 뺌 (예전에 즐겨찾기에 넣어 둔 경우 현황판으로)
     try { sessionStorage.setItem(LASTK, String(k)); } catch (e) {}
     if (k === "home") {
@@ -5302,6 +5303,36 @@
   }
   function fnumA(n) { n = Math.round(+n * 100) / 100; return String(n); }   // 연차 일수 표시 (0.25 · 0.5 · 1)
   window.agOpen = agOpen;
+  /* ── 2026-12-28 제조현장 3D: 도면 뷰어(ninebell-drawing)를 제조1-B 안 창으로 엶 ──
+   *  - 창을 닫아도 화면은 그대로 두어 다시 열면 바로 보임 (보던 도면 · 회전 그대로)
+   *  - 뷰어가 다 뜨면 'nd-ready'를 보내옴 (회사 네트워크 밖이면 blocked:true · 뷰어가 직접 안내) → 8초 안에 안 오면 (연결이 안 됨) 새 창으로 여는 안내
+   *  - 로그인 · 회사 네트워크 확인은 뷰어가 그대로 함 (여기서는 주소만 띄움) */
+  var D3_URL = "https://ninebell-drawing.pages.dev/", D3 = { ov: null, ok: false, t: 0 };
+  window.addEventListener("message", function (e) { if (e.origin !== "https://ninebell-drawing.pages.dev") return; var d = e.data || {}; if (d && d.t === "nd-ready") { D3.ok = true; clearTimeout(D3.t); if (D3.ov) { D3.ov.classList.add("ready"); D3.ov.classList.remove("slow"); D3.ov.classList.toggle("blk", !!d.blocked); } } });   // 여러 번 와도 같음 (로그인 뒤 · 화면 바뀔 때) · blocked: 회사 네트워크 아님 → 뷰어가 직접 안내하니 로딩만 지움
+  function d3Open() {
+    var ov = D3.ov;
+    if (!ov) {
+      ov = D3.ov = E("div"); ov.id = "pc3d"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", "제조현장 3D");
+      var bx = E("div", "bx"), hd = E("div", "hd"), tt = E("div", "tt"); tt.appendChild(E("h3", null, "제조현장 3D")); tt.appendChild(E("span", null, "나인벨 도면 · 회사 네트워크에서만 열립니다")); hd.appendChild(tt);
+      var nw = E("a", "pcbtn", "새 창으로 열기"); nw.href = D3_URL; nw.target = "_blank"; nw.rel = "noopener"; hd.appendChild(nw);
+      var rl = E("button", "pcbtn", "새로고침"); rl.type = "button"; rl.onclick = function () { D3.ok = false; ov.classList.remove("ready", "slow"); fr.src = D3_URL + "?in=1b&t=" + Date.now(); d3Wait(); }; hd.appendChild(rl);
+      var xb = E("button", "pcbtn", "닫기"); xb.type = "button"; xb.onclick = d3Close; hd.appendChild(xb); bx.appendChild(hd);
+      var wv = E("div", "wv"), fr = E("iframe"); fr.title = "제조현장 3D"; fr.setAttribute("allow", "fullscreen; clipboard-write"); fr.src = D3_URL + "?in=1b"; wv.appendChild(fr);
+      var ld = E("div", "ld"); ld.appendChild(E("b", null, "제조현장 3D를 여는 중입니다"));
+      var sl = E("div", "sl"); sl.appendChild(E("b", null, "제조1-B 안에서 열지 못했습니다")); sl.appendChild(E("p", null, "연결이 늦거나 끊겼습니다. 새로고침을 누르거나 새 창으로 열면 바로 봅니다."));
+      var sb = E("a", "pcbtn pri", "새 창으로 열기"); sb.href = D3_URL; sb.target = "_blank"; sb.rel = "noopener"; sl.appendChild(sb);
+      wv.appendChild(ld); wv.appendChild(sl); bx.appendChild(wv); ov.appendChild(bx); D.body.appendChild(ov);
+      ov.addEventListener("mousedown", function (e) { if (e.target === ov) d3Close(); });
+      d3Wait();
+    }
+    D.addEventListener("keydown", d3Key, true);
+    requestAnimationFrame(function () { ov.classList.add("on"); });
+    qa('.nv', D.getElementById("pcrail") || D).forEach(function (b) { b.classList.toggle("on", b.dataset.k === "d3"); });
+  }
+  function d3Wait() { clearTimeout(D3.t); D3.t = setTimeout(function () { if (!D3.ok && D3.ov) D3.ov.classList.add("slow"); }, 15000); }   // 처음 열 때 뷰어가 느리면 10초 넘게 걸림 (실측 7초+)
+  function d3Key(e) { if (e.key === "Escape" && D3.ov && D3.ov.classList.contains("on")) { e.stopPropagation(); e.preventDefault(); d3Close(); } }
+  function d3Close() { if (!D3.ov) return; D3.ov.classList.remove("on"); D.removeEventListener("keydown", d3Key, true); try { pcSync(); } catch (e) {} }
+  window.d3Open = d3Open;
   /* ───────── 에이전트 · 주간 업무 보고 (2026-12-08) ─────────
    *  PowerPoint처럼 보는 화면 · 이번 주 PPT를 불러오면 동탄 칸을 자동으로 채움 → wr.js (처음 열 때만 받음 · 앱 시작 속도와 무관)
    *  팀장님(고현우)과 손성민만 (서버에서도 확인) */
