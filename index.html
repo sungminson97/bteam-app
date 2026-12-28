@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-28-3";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-28-4";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -11104,7 +11104,10 @@ function stLsOpts(rows, key) {
 var STL_F = [["m", "월", function (v) { return +v + "월"; }], ["team", "팀"], ["cat", "구분"], ["site", "사업장"], ["who", "제조1팀 담당"], ["ven", "사내업체"], ["gv", "가공업체"], ["dv", "개발/양산"]];
 function stLsSum(rows) { var o = { n: rows.length, p: 0, A: 0, B: 0, N: 0 }; rows.forEach(function (r) { o.p += +r[4] || 0; if (r[5] === "A") o.A++; else if (r[5] === "B") o.B++; else o.N++; }); o.p = Math.round(o.p * 10) / 10; return o; }
 function stLsOn(f) { var n = 0; STL_F.forEach(function (x) { if (f[x[0]]) n++; }); if (f.urg) n++; if (f.q) n++; return n; }
+// ⚡ 그래프를 보는 동안 목록을 뒤에서 미리 받아 둠 ('목록'을 누르면 바로 · 5분 안에 받은 건 다시 안 받음)
+function stLsPre() { clearTimeout(ST.pt); ST.pt = setTimeout(function () { try { var d = stView(); if (!d || d.error) return; var y = stLsYear(d), L = stLsGet(y); if (!L || Date.now() - (L._at || 0) > 300000) stLsLoad(y); } catch (e) {} }, 1500); }
 function stViewSegM(box) {   // 📱 휴대폰: 그래프 | 목록
+  if ((ST.v || "g") !== "l") stLsPre();
   var sg = el("div", "stm-vs");
   [["g", "그래프"], ["l", "목록"]].forEach(function (o) { var b = el("button", (ST.v || "g") === o[0] ? "on" : "", o[1]); b.type = "button"; b.onclick = function () { if ((ST.v || "g") === o[0]) return; ST.v = o[0]; renderStats(stView()); window.scrollTo(0, 0); }; sg.appendChild(b); });
   box.appendChild(sg);
@@ -15266,10 +15269,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-28-3";
+var APP_VER = "2026-12-28-4";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-28-4", ["장비통계 목록 (PC): 엑셀처럼 열 머리글마다 필터 버튼이 있습니다 · 누르면 정렬 · 값 찾기 · 체크로 고르기를 한 번에 합니다", "장비통계: 그래프를 보는 동안 목록을 미리 받아 두어 목록이 바로 열립니다"]],
   ["2026-12-28-3", ["장비통계: 그래프 · 목록으로 나눠 봅니다 · 목록에서 올해 출하한 장비를 하나하나 보고, 월 · 팀 · 구분 · 사업장 · 담당 · 사내업체 · 가공업체 · 개발/양산 · 긴급으로 거를 수 있습니다", "장비통계 목록 (PC): 머리글을 누르면 정렬되고, 오른쪽에 고른 조건의 월별 · 구분별 · 담당별 대수가 나옵니다 · 엑셀로 그대로 내려받을 수 있습니다"]],
   ["2026-12-28-2", ["연차: 새해에는 생성연차를 입력하면 앱을 바로 쓸 수 있습니다 · 입력 창에서 부여일수를 확인하는 곳을 같이 보여 줍니다", "화면: 창 안의 저장 · 확인 버튼이 파란색으로 또렷하게 보입니다"]],
   ["2026-12-28-1", ["근무시간 · 연차: 2027년 공휴일(대체공휴일 · 제헌절 포함)을 넣어 내년 달력에도 공휴일이 표시되고 미입력으로 보지 않습니다", "연차: 2027년 1월 1일에 생성연차 입력 안내 알림이 옵니다 · 알림을 누르면 연차 탭이 열리고 입력 창이 뜹니다", "연차: 앱을 켜 둔 채로 해가 바뀌어도 앱으로 돌아오면 생성연차 입력 창이 뜹니다"]],
