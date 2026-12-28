@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.2.5 (2026-12-28)"
+VER = "2.2.6 (2026-12-28)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -525,6 +525,89 @@ GW_WATCH = {}
 JS_GW_HAS_SEND = r"""() => [...document.querySelectorAll('button, a, [role=button]')].some(b => b.getClientRects().length && /^\s*상신\s*$/.test(b.innerText || ''))"""
 JS_GL_ROWVALS = r"""(no) => { try { const g = $('#grid').data('dewsControl'); const x = g.dataItems().find(r => String(r.ABDOCU_NO || '') === no); if (!x) return null;
   const o = {}; Object.keys(x).forEach(k => { const v = x[k]; if (typeof v === 'string' && v.length < 40 && !/^_/.test(k)) o[k] = v; }); return o; } catch (e) { return null; } }"""
+
+
+# 2026-12-28 손성민 요청 '처음부터 보여주기': ERP 첫 화면 → 전체보기 → 재무회계 → 총괄관리 → 전표관리 → 결의서입력을 실제로 눌러 들어감 (항상 · 안 되면 바로 주소로)
+JS_MENU_AT = r"""(name) => {
+  const ok = e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.top >= 0 && r.left >= 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(e).visibility !== 'hidden'; };
+  const lab = e => ((e.innerText || '').trim() || e.getAttribute('aria-label') || e.getAttribute('title') || '').replace(/\s+/g, ' ').trim();
+  const c = [...document.querySelectorAll('a, button, li, span, div, p')].filter(e => lab(e) === name && ok(e) && ![...e.children].some(k => lab(k) === name && ok(k)));
+  if (!c.length) return null;
+  const r = c[0].getBoundingClientRect(); return { x: r.left + Math.min(r.width / 2, 60), y: r.top + r.height / 2 };
+}"""
+
+
+def menu_walk(pg, job):
+    """결의서입력까지 메뉴를 눌러 들어감 · 성공하면 True (중간에 막히면 False → 호출한 곳이 주소로 바로 엶)"""
+    t0 = time.time()
+
+    def at(name):
+        try:
+            return ev(pg, JS_MENU_AT, name)
+        except Exception:
+            return None
+
+    def W(cond, sec):
+        try:
+            return B.wait(cond, sec, every=0.25, what="")
+        except TimeoutError:
+            return None
+
+    def click(name, sub):
+        p0 = at(name)
+        if not p0:
+            return False
+        job.sub(sub)
+        pg.mouse.move(p0["x"], p0["y"], steps=8)   # 실시간 화면에서 마우스가 움직여 누르는 게 보이게
+        pg.mouse.click(p0["x"], p0["y"])
+        return True
+    try:
+        job.sub("ERP 첫 화면을 엽니다")
+        B.go(pg, ERP_HOME)
+        if not W(lambda: at("전체보기") or (ev(pg, JS_GL_STATE).get("login") and "login"), 15) or ev(pg, JS_GL_STATE).get("login"):
+            return False
+        for _ in range(3):   # ERP공지 · 회사공지 창
+            if not ev_frames(pg, JS_CLOSE_POPUPS):
+                break
+            B.pump(300)
+        try:
+            pg.keyboard.press("Escape")
+        except Exception:
+            pass
+        B.pump(300)
+        if not click("전체보기", "전체 메뉴를 엽니다"):
+            return False
+        if not W(lambda: at("재무회계"), 3):
+            log("전체 메뉴에 재무회계가 없어 결의서입력 주소로 바로 엽니다 (소속 확인).")
+            return False
+        B.pump(250)
+        click("재무회계", "재무회계를 엽니다")
+        done = set()
+
+        def step():
+            if at("결의서입력"):
+                return True
+            for nm in ("전표관리", "총괄관리"):
+                if nm not in done and at(nm):
+                    B.pump(200)
+                    click(nm, nm + "를 펼칩니다")
+                    done.add(nm)
+                    return None
+            return None
+        if not W(step, 15):
+            return False
+        B.pump(250)
+        click("결의서입력", "결의서입력을 엽니다")
+        if not W(lambda: "GLDDOC00300" in (pg.url or "") or ev(pg, JS_GL_STATE).get("ready") or ev(pg, JS_GL_STATE).get("noAuth"), 8):
+            log("결의서입력이 이 화면에서 열리지 않아 주소로 바로 엽니다.")
+            return False
+        log("메뉴로 들어갔습니다: 재무회계 → 총괄관리 → 전표관리 → 결의서입력 (%.1f초)" % (time.time() - t0))
+        return True
+    except Stopped:
+        raise
+    except Exception as e:
+        log("메뉴로 들어가지 못해 주소로 바로 엽니다 (%s)." % str(e)[:60])
+        return False
 
 
 def gw_watch_start(gw, erp, no):
@@ -2892,8 +2975,8 @@ def run_card(p):
             return False
     if "ninebell.co.kr" in (pg.url or "") and _login_up():
         log("ERP 로그인 화면이 이미 열려 있어 바로 로그인을 받습니다.")   # 2026-12-23: 로그아웃 뒤 미리 연 로그인 화면을 그대로 씀 (다시 열지 않음)
-    elif WARM.get("fresh") and time.time() - WARM["fresh"] < 3 * 3600 and "GLDDOC00300" in (pg.url or "") and (_ready() or (not _login_up() and _wait_ready())):
-        log("미리 열어 둔 결의서입력 화면을 그대로 씁니다.")   # 2026-12-22: 화면을 다시 그리지 않음 (10~20초 줄임)
+    elif menu_walk(pg, job):
+        pass   # 2026-12-28: 항상 메뉴를 눌러 들어가는 걸 보여 줌 (미리 열어 둔 화면을 그대로 쓰던 것 대신 · 몇 초 더 걸림)
     else:
         B.go(pg, ERP_CARD)
     WARM["fresh"] = 0
