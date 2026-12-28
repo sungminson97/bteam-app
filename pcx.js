@@ -4194,10 +4194,24 @@
         CM.save--; delete CMF[dk]; tr.dataset.sv = ""; tr.classList.remove("saving"); ckmDraftDel(dk);   // 저장됨 → 이 PC 보관본 지움 (새 빈 줄이 되살리지 않게 먼저)
         if (!id) { var nw = (r.rows || []).filter(function (o) { return before.indexOf(o.id) < 0 && ckmMine(o); })[0]; if (nw) { tr.dataset.id = nw.id; tr.classList.remove("new"); qa("input", tr).forEach(function (x) { x.placeholder = ""; x.disabled = false; }); var sx = tr.querySelector("[data-k='st']"); if (sx) sx.disabled = false; var tx0 = tr.querySelector("td.x"); if (tx0 && !tx0.firstChild) { var bx0 = E("button", null, "삭제"); bx0.type = "button"; bx0.tabIndex = -1; bx0.onclick = function () { ckmDel(tr); }; tx0.appendChild(bx0); } ckmAddNew(); } }
         var cur = ckmRowVals(tr); if (JSON.stringify(cur) === JSON.stringify(v)) tr.classList.remove("dirty"); else { ckmDraftPut(tr); ckmSaveRow(tr); }   // 저장하는 동안 또 고쳤으면 이어서 저장
-        var d0 = new Date(); CM.at = ("0" + d0.getHours()).slice(-2) + ":" + ("0" + d0.getMinutes()).slice(-2); if (!CM.save) { var nd = qa("tbody tr.dirty", KG).length; ckmSv(nd ? "저장 안 된 줄 " + nd + "개 · 저장을 누릅니다" : "모두 저장했습니다 · " + CM.at, !!nd); }
+        var d0 = new Date(); CM.at = ("0" + d0.getHours()).slice(-2) + ":" + ("0" + d0.getMinutes()).slice(-2); ckmOk(v, !id);
+        if (!CM.save) { var nd = qa("tbody tr.dirty", KG).length; ckmSv(nd ? "저장 안 된 줄 " + nd + "개 · 저장을 누릅니다" : "모두 저장했습니다 · " + CM.at, !!nd); }
         ckmSum();
       }, function (e) { CM.save--; delete CMF[dk]; tr.dataset.sv = ""; tr.classList.remove("saving"); tr.classList.add("err"); ckmSv("저장하지 못했습니다 · 이 PC에 보관했습니다 · 저장을 다시 누릅니다 (" + String((e && e.message) || e) + ")", true); });
     }
+    // 2026-12-28 저장되면 창을 띄워 알림 (저장한 줄 · 시각) · 여러 줄이 한꺼번에 저장되면 한 창에 모음 · 3초 뒤 저절로 닫힘 · 입력 중인 칸 포커스는 그대로
+    var KOK = E("div", "ckgok"), kokT = null, kokL = [];
+    KOK.setAttribute("role", "status"); KOK.setAttribute("aria-live", "polite");
+    function ckmOk(v, isNew) {
+      kokL.push([v, isNew]); clearTimeout(kokT);
+      KOK.innerHTML = ""; var hd = E("div", "h"); hd.appendChild(E("b", null, kokL.length > 1 ? kokL.length + "줄을 저장했습니다" : (isNew ? "새 메모를 저장했습니다" : "고친 내용을 저장했습니다"))); hd.appendChild(E("span", null, CM.at)); KOK.appendChild(hd);
+      var ul = E("ul"); kokL.slice(-4).forEach(function (x) { var o = x[0], li = E("li"); li.appendChild(E("span", "d", md(o.d) + " " + otDw(o.d))); li.appendChild(E("b", null, cdN(o.amt) + "원")); li.appendChild(E("span", "u", [o.use, o.ppl].filter(Boolean).join(" · "))); ul.appendChild(li); }); KOK.appendChild(ul);
+      if (kokL.length > 4) KOK.appendChild(E("p", "m", "그 밖에 " + (kokL.length - 4) + "줄"));
+      var ft = E("div", "f"); ft.appendChild(E("span", null, "서버에 저장했습니다 · 팀원 화면에도 보입니다")); var ok = E("button", null, "확인"); ok.type = "button"; ok.tabIndex = -1; ok.onclick = function () { ckmOkClose(); }; ft.appendChild(ok); KOK.appendChild(ft);
+      if (KOK.parentNode !== KG) KG.appendChild(KOK); KOK.classList.remove("out"); void KOK.offsetWidth; KOK.classList.add("on");
+      kokT = setTimeout(ckmOkClose, 3200);
+    }
+    function ckmOkClose() { clearTimeout(kokT); KOK.classList.remove("on"); kokL = []; }
     function ckmDw(tr) { var x = tr.querySelector("[data-k='d']"), w = tr.querySelector("td.dw"); if (w) { var ok = /^\d{4}-\d\d-\d\d$/.test(x.value); w.textContent = ok ? otDw(x.value) : ""; w.classList.toggle("off", ok && otOff(x.value)); } }
     function ckmStC(sel) { sel.className = "ckgst " + CKM_ST[sel.value || ""][1]; }
     function ckmUseSel(sel, val) {   // 용도 고르기 + 맨 아래 '용도 추가'
