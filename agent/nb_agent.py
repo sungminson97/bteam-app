@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.2.6 (2026-12-28)"
+VER = "2.2.7 (2026-12-28)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -243,6 +243,7 @@ class Browser:
                 self.ctx = self.br.contexts[0] if self.br.contexts else self.br.new_context()
                 self.ctx.on("page", self._on_page)
                 self.ctx.on("response", _net_rec)
+                self._cursor()
                 pages = [x for x in self.ctx.pages if not x.url.startswith(("chrome-extension:", "opera:", "devtools:"))]
                 self.page = pages[0] if pages else self.ctx.new_page()
                 self.page.on("dialog", self._on_dialog)
@@ -294,6 +295,7 @@ class Browser:
             STATE["bname"] = name
         self.ctx.on("page", self._on_page)
         self.ctx.on("response", _net_rec)
+        self._cursor()
         pages = [x for x in self.ctx.pages if not x.url.startswith(("chrome-extension:", "opera:", "devtools:"))]
         self.page = pages[0] if pages else self.ctx.new_page()
         self.page.on("dialog", self._on_dialog)
@@ -301,6 +303,19 @@ class Browser:
         with LOCK:
             STATE["browser"] = True
         self.window(False)
+
+    def _cursor(self):
+        """실시간 화면용 마우스 포인터: 앞으로 열리는 모든 화면 + 지금 열려 있는 화면"""
+        try:
+            self.ctx.add_init_script(JS_CURSOR)
+        except Exception:
+            pass
+        for p in list(self.ctx.pages):
+            for fr in p.frames:
+                try:
+                    fr.evaluate(JS_CURSOR)
+                except Exception:
+                    pass
 
     def _on_page(self, p):
         try:
@@ -527,6 +542,28 @@ JS_GL_ROWVALS = r"""(no) => { try { const g = $('#grid').data('dewsControl'); co
   const o = {}; Object.keys(x).forEach(k => { const v = x[k]; if (typeof v === 'string' && v.length < 40 && !/^_/.test(k)) o[k] = v; }); return o; } catch (e) { return null; } }"""
 
 
+# 2026-12-28: 실시간 화면에 마우스 포인터 보이게 (창 없이 켠 크롬은 포인터를 안 그림 → 화면에 화살표를 그려 에이전트 · 사람이 누르는 곳을 따라감 · 누를 때 파란 원)
+JS_CURSOR = r"""(() => { try {
+  if (window.__nbCur) return;
+  if (window !== window.top) {   // 안쪽 화면(iframe): 위치를 맨 위 화면으로 넘김
+    const fwd = (e, t) => { try { const r = window.frameElement.getBoundingClientRect(); window.top.__nbCur && window.top.__nbCur(e.clientX + r.left, e.clientY + r.top, t); } catch (x) {} };
+    addEventListener('mousemove', e => fwd(e, 0), true); addEventListener('mousedown', e => fwd(e, 1), true); window.__nbCur = 1; return;
+  }
+  let el = null;
+  const host = () => document.body || document.documentElement;
+  const mk = () => { if (el && el.isConnected) return el; el = document.createElement('div');
+    el.style.cssText = 'position:fixed;left:0;top:0;width:22px;height:24px;z-index:2147483647;pointer-events:none;transition:transform .06s linear;transform:translate(-60px,-60px)';
+    el.innerHTML = '<svg width="22" height="24" viewBox="0 0 22 24"><path d="M3 2 L3 19 L7.6 15 L10.8 21.8 L13.6 20.5 L10.4 13.8 L16.5 13.8 Z" fill="#ffffff" stroke="#111111" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+    host().appendChild(el); return el; };
+  const ring = (x, y) => { const r = document.createElement('div');
+    r.style.cssText = 'position:fixed;left:' + (x - 14) + 'px;top:' + (y - 14) + 'px;width:28px;height:28px;border-radius:50%;border:2.5px solid #4f8cff;z-index:2147483646;pointer-events:none;opacity:.95;transition:transform .4s ease-out,opacity .4s ease-out';
+    host().appendChild(r); requestAnimationFrame(() => requestAnimationFrame(() => { r.style.transform = 'scale(1.9)'; r.style.opacity = '0'; })); setTimeout(() => r.remove(), 450); };
+  window.__nbCur = (x, y, t) => { const e = mk(); e.style.transform = 'translate(' + (x - 3) + 'px,' + (y - 2) + 'px)'; if (t) ring(x, y); };
+  addEventListener('mousemove', e => window.__nbCur(e.clientX, e.clientY, 0), true);
+  addEventListener('mousedown', e => window.__nbCur(e.clientX, e.clientY, 1), true);
+} catch (x) {} })()"""
+
+
 # 2026-12-28 손성민 요청 '처음부터 보여주기': ERP 첫 화면 → 전체보기 → 재무회계 → 총괄관리 → 전표관리 → 결의서입력을 실제로 눌러 들어감 (항상 · 안 되면 바로 주소로)
 JS_MENU_AT = r"""(name) => {
   const ok = e => { const r = e.getBoundingClientRect(); return r.width > 4 && r.height > 4 && r.top >= 0 && r.left >= 0 && r.top < innerHeight && r.left < innerWidth && getComputedStyle(e).visibility !== 'hidden'; };
@@ -541,11 +578,22 @@ def menu_walk(pg, job):
     """결의서입력까지 메뉴를 눌러 들어감 · 성공하면 True (중간에 막히면 False → 호출한 곳이 주소로 바로 엶)"""
     t0 = time.time()
 
-    def at(name):
-        try:
-            return ev(pg, JS_MENU_AT, name)
-        except Exception:
-            return None
+    def at(name):   # 2026-12-28: 메뉴가 안쪽 화면(iframe)에 있어도 찾음 · 누를 위치는 맨 위 화면 기준으로
+        HEART["t"] = time.time()
+        for fr in pg.frames:
+            try:
+                r = fr.evaluate(JS_MENU_AT, name)
+                if not r:
+                    continue
+                if fr != pg.main_frame:
+                    bx = fr.frame_element().bounding_box()
+                    if not bx:
+                        continue
+                    r = {"x": r["x"] + bx["x"], "y": r["y"] + bx["y"]}
+                return r
+            except Exception:
+                continue
+        return None
 
     def W(cond, sec):
         try:
@@ -587,21 +635,24 @@ def menu_walk(pg, job):
         def step():
             if at("결의서입력"):
                 return True
-            for nm in ("전표관리", "총괄관리"):
+            for nm in ("전표관리", "총계정원장", "총괄관리"):   # 실제 메뉴: 재무회계 → 총계정원장 → 전표관리 → 결의서입력
                 if nm not in done and at(nm):
                     B.pump(200)
                     click(nm, nm + "를 펼칩니다")
                     done.add(nm)
                     return None
             return None
-        if not W(step, 15):
+        if not W(step, 10):
+            seen = [nm for nm in ("총계정원장", "총괄관리", "전표관리", "결의서입력") if at(nm)]
+            log("재무회계 메뉴에서 결의서입력을 찾지 못해 주소로 바로 엽니다 (보인 메뉴: %s · %s)." % (", ".join(seen) or "없음", (pg.url or "")[-40:]))
+            DIAG["card"]["menu"] = {"seen": seen, "url": pg.url, "frames": [(f.url or "")[-60:] for f in pg.frames][:10]}
             return False
         B.pump(250)
         click("결의서입력", "결의서입력을 엽니다")
         if not W(lambda: "GLDDOC00300" in (pg.url or "") or ev(pg, JS_GL_STATE).get("ready") or ev(pg, JS_GL_STATE).get("noAuth"), 8):
             log("결의서입력이 이 화면에서 열리지 않아 주소로 바로 엽니다.")
             return False
-        log("메뉴로 들어갔습니다: 재무회계 → 총괄관리 → 전표관리 → 결의서입력 (%.1f초)" % (time.time() - t0))
+        log("메뉴로 들어갔습니다: 재무회계 → 총계정원장 → 전표관리 → 결의서입력 (%.1f초)" % (time.time() - t0))
         return True
     except Stopped:
         raise
