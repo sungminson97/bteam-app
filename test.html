@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-23-13";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-28-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -10642,7 +10642,11 @@ function lvNagBoot() {   // 앱을 열 때: 받아 둔 연차가 지난해 것�
     if (d && !d.error && d.year && d.year !== y && !R.leave) loadLeave(); else lvNag();
   } catch (e) {}
 }
-document.addEventListener("visibilitychange", function () { if (!document.hidden && LVN.shown && LVN.at && Date.now() - LVN.at > 30 * 60e3) { LVN.shown = false; LVN.at = 0; lvNagBoot(); } });
+document.addEventListener("visibilitychange", function () {
+  if (document.hidden) return;
+  if (LVN.shown && LVN.at && Date.now() - LVN.at > 30 * 60e3) { LVN.shown = false; LVN.at = 0; lvNagBoot(); return; }
+  try { if (!LVN.shown && LV.data && LV.data.year && LV.data.year !== ymdLocal().slice(0, 4)) lvNagBoot(); } catch (eY) {}   // 🗓 2026-12-28 앱을 켜 둔 채로 해가 바뀌어도 (12/31 → 1/1) 돌아오면 바로 확인
+});
 function lvCanGen(d) { var me = myName(); return !!(d && !d.past && me && !isVip() && !viewOnly() && (d.people || []).some(function (p) { return p.name === me; })); }
 function lvGenBox(d, rr) {   // 본인 생성연차가 비었거나 '생성연차 고치기'를 눌렀을 때
   if (!lvCanGen(d)) return null;
@@ -14349,7 +14353,10 @@ function monLoading(name) {
 var KR_HOLI = {
   "2026-01-01": "신정", "2026-03-01": "삼일절", "2026-05-24": "부처님", "2026-06-06": "현충일", "2026-08-15": "광복절", "2026-10-03": "개천절", "2026-02-16": "설날", "2026-02-17": "설날", "2026-02-18": "설날", "2026-03-02": "대체",
   "2026-05-01": "노동절", "2026-05-05": "어린이날", "2026-05-25": "대체", "2026-06-03": "선거", "2026-08-17": "대체",
-  "2026-09-24": "추석", "2026-09-25": "추석", "2026-09-26": "추석", "2026-10-05": "대체", "2026-10-09": "한글날", "2026-12-25": "성탄"
+  "2026-09-24": "추석", "2026-09-25": "추석", "2026-09-26": "추석", "2026-10-05": "대체", "2026-10-09": "한글날", "2026-12-25": "성탄",
+  "2027-01-01": "신정", "2027-02-06": "설날", "2027-02-07": "설날", "2027-02-08": "설날", "2027-02-09": "대체", "2027-03-01": "삼일절", "2027-05-01": "노동절", "2027-05-03": "대체",
+  "2027-05-05": "어린이날", "2027-05-13": "부처님", "2027-06-06": "현충일", "2027-07-17": "제헌절", "2027-07-19": "대체", "2027-08-15": "광복절", "2027-08-16": "대체",
+  "2027-09-14": "추석", "2027-09-15": "추석", "2027-09-16": "추석", "2027-10-03": "개천절", "2027-10-04": "대체", "2027-10-09": "한글날", "2027-10-11": "대체", "2027-12-25": "성탄", "2027-12-27": "대체"
 };
 function renderMonth(name, r) {
   var b = $("hmon");
@@ -15121,10 +15128,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-23-13";
+var APP_VER = "2026-12-28-1";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-28-1", ["근무시간 · 연차: 2027년 공휴일(대체공휴일 · 제헌절 포함)을 넣어 내년 달력에도 공휴일이 표시되고 미입력으로 보지 않습니다", "연차: 2027년 1월 1일에 생성연차 입력 안내 알림이 옵니다 · 알림을 누르면 연차 탭이 열리고 입력 창이 뜹니다", "연차: 앱을 켜 둔 채로 해가 바뀌어도 앱으로 돌아오면 생성연차 입력 창이 뜹니다"]],
   ["2026-12-23-13", ["ERP 자동화: 에이전트가 새 버전으로 바뀌면 지난번에 쓰던 버전 이후 바뀐 점을 모두 모아 문장으로 보여 줍니다"]],
   ["2026-12-23-12", ["근무시간: 앱을 켜 둔 채로 날이 바뀌면 바로 새로 받아, 팀 입력과 입력 날짜가 어제로 남아 있지 않고 오늘로 바뀝니다", "팀 입력에서 전날 · 다음날로 고른 날은 그날 안에서만 기억하고, 다음 날에는 다시 오늘부터 보여 줍니다"]],
   ["2026-12-23-11", ["ERP 자동화 결재 양식 화면이 잘리고 크게 보이던 것을 고쳐 양식 전체가 보입니다", "ERP 자동화 법인카드 직원식대(석식 · 휴일)는 가게가 같아도 결제한 날이 평일인지 휴일인지로 정합니다"]],
@@ -16901,6 +16909,7 @@ function qhFilled(me, ymd) {
 }
 function qhCheck() {
   if (QH.go === "hours" && !QH.ymd) { QH.go = ""; try { setTab(3); } catch (eG) {} }
+  if (QH.go === "leave") { QH.go = ""; try { setTab(4); } catch (eGl) {} }   // 🗓 2026-12-28 새해 생성연차 푸시를 누르면 연차 탭
   var me = myName(), deep = QH.ymd, pm = prevMissing();
   if (!me || !nameDone() || viewOnly() || isChief() || QH.busy || $("qhov").className.indexOf("on") >= 0) return;
   if ($("app").style.display === "none" || (SPL && !SPL.shut)) { if (QH.tries++ < 30) setTimeout(qhCheck, 1000); return; }
