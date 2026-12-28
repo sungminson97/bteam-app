@@ -4817,3 +4817,61 @@ html.pcx #stlfp .fq:focus{border-color:var(--pcblue)}
 #stlfp .ft button.ok{background:var(--pcblue);border-color:var(--pcblue);color:#fff}
 #stlfp .ft button.clr{border:0;padding:0 4px;color:var(--pcblue)}
 #stlfp .ft button:disabled{opacity:.4;cursor:default}
+/* ── 법인카드 메모 (ERP 자동화 → 실행 · 내역 · 메모 · 엑셀 표처럼 바로 입력 · 2026-12-28) ── */
+#pcotm.agp .ckmp{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:6px;font-size:11.5px;font-weight:750;white-space:nowrap;font-variant-numeric:tabular-nums;background:var(--pcsoft);color:var(--pcsub)}
+#pcotm.agp .ckmp.w{background:var(--pcwarnS);color:var(--pcwarn)}
+#pcotm.agp .ckmp.b{background:var(--pcaccS);color:var(--pcacc)}
+#pcotm.agp .ckmp.g{background:var(--pcokS);color:var(--pcok)}
+#pcotm.agp .ckmp.k{background:var(--pcok);color:var(--pcpane)}
+#pcotm.agp .agpb.memo .aghist{padding:0}
+#pcotm.agp .ckg{display:flex;flex-direction:column;min-height:100%}
+#pcotm.agp .ckgh{position:sticky;top:0;z-index:3;background:var(--pcpane);padding:16px 24px 0}
+#pcotm.agp .ckgt{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+#pcotm.agp .ckgt h4{margin:0;font-size:15px;font-weight:850}
+#pcotm.agp .ckgnv{display:flex;align-items:center;gap:4px}
+#pcotm.agp .ckgnv b{min-width:92px;text-align:center;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
+#pcotm.agp .ckgnv button{all:unset;cursor:pointer;height:28px;padding:0 10px;border-radius:8px;font-size:12px;font-weight:700;color:var(--pcsub)}
+#pcotm.agp .ckgnv button:hover{background:var(--pcsoft);color:var(--pcink)}
+#pcotm.agp .ckgnv button:disabled{opacity:.3;cursor:default;background:none}
+#pcotm.agp .ckgs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#pcotm.agp .ckgs .tot{margin-right:6px;font-size:12.5px;font-weight:700;color:var(--pcsub);font-variant-numeric:tabular-nums}
+#pcotm.agp .ckgs .tot b{margin-right:2px;font-size:20px;font-weight:850;color:var(--pcink);letter-spacing:-.02em}
+#pcotm.agp .ckgsv{margin-left:auto;font-size:12px;font-weight:650;color:var(--pcsub)}
+#pcotm.agp .ckgsv.bad{color:var(--pcbad)}
+#pcotm.agp .ckgt .pcbtn{flex:none;height:32px;padding:0 16px;font-size:12.5px}
+#pcotm.agp .ckgt .pcbtn:disabled{opacity:.4;cursor:default}
+#pcotm.agp .ckgb{display:flex;gap:8px 22px;flex-wrap:wrap;padding-top:10px}
+#pcotm.agp .ckgb:empty{display:none}
+#pcotm.agp .ckgbr{display:flex;align-items:center;gap:10px;font-size:12px;font-variant-numeric:tabular-nums}
+#pcotm.agp .ckgbr b{font-weight:800}
+#pcotm.agp .ckgbr span{font-weight:650;color:var(--pcsub)}
+#pcotm.agp .ckgbr .pcbtn{flex:none;height:30px;padding:0 12px;font-size:12px}
+#pcotm.agp .ckgbr .pcbtn:disabled{opacity:.5}
+#pcotm.agp .ckgw{padding:14px 24px 0}
+#pcotm.agp .ckgtb{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px}
+#pcotm.agp .ckgtb th{height:34px;padding:0 10px;background:var(--pcsoft);border:1px solid var(--pcline);font-size:12px;font-weight:750;color:var(--pcsub);text-align:left;white-space:nowrap}
+#pcotm.agp .ckgtb th.r{text-align:right}#pcotm.agp .ckgtb th.c{text-align:center}
+#pcotm.agp .ckgtb td{height:36px;padding:0;border:1px solid var(--pcline);vertical-align:middle}
+#pcotm.agp .ckgtb td.dw{text-align:center;font-size:12px;font-weight:700;color:var(--pcsub)}
+#pcotm.agp .ckgtb td.dw.off{color:var(--pcbad)}
+#pcotm.agp .ckgtb td.x{text-align:center}
+#pcotm.agp .ckgtb td.x button{all:unset;cursor:pointer;font-size:11.5px;font-weight:700;color:var(--pcmute);padding:4px 6px;border-radius:6px;opacity:0}
+#pcotm.agp .ckgtb tr:hover td.x button,#pcotm.agp .ckgtb td.x button:focus-visible{opacity:1}
+#pcotm.agp .ckgtb td.x button:hover{color:var(--pcbad);background:var(--pcbadS)}
+#pcotm.agp .ckgtb input,#pcotm.agp .ckgtb select{box-sizing:border-box;width:100%;height:35px;margin:0;padding:0 10px;border:0;border-radius:0;background:transparent;color:var(--pcink);font:inherit;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;outline:none;color-scheme:inherit}
+#pcotm.agp .ckgtb select{cursor:pointer;padding-right:4px}
+#pcotm.agp .ckgtb select option{background:var(--pcpane);color:var(--pcink)}
+#pcotm.agp .ckgtb td.r input{text-align:right;font-weight:750}
+#pcotm.agp .ckgtb td.c input{text-align:center}
+#pcotm.agp .ckgtb input::placeholder{color:var(--pcmute);font-weight:600}
+#pcotm.agp .ckgtb input:focus,#pcotm.agp .ckgtb select:focus{box-shadow:inset 0 0 0 2px var(--pcacc);background:var(--pcaccS)}
+#pcotm.agp .ckgtb input:disabled,#pcotm.agp .ckgtb select:disabled{opacity:.35;cursor:default}
+#pcotm.agp .ckgtb tbody tr:hover td{background:rgba(255,255,255,.015)}
+#pcotm.agp .ckgtb tr.new td{border-style:dashed}
+#pcotm.agp .ckgtb tr.dirty td:first-child{box-shadow:inset 3px 0 0 var(--pcwarn)}
+#pcotm.agp .ckgtb tr.saving td:first-child{box-shadow:inset 3px 0 0 var(--pcacc)}
+#pcotm.agp .ckgtb tr.err td:first-child{box-shadow:inset 3px 0 0 var(--pcbad)}
+#pcotm.agp .ckgtb select.ckgst{font-weight:750}
+#pcotm.agp .ckgtb select.ckgst.w{color:var(--pcwarn)}#pcotm.agp .ckgtb select.ckgst.b{color:var(--pcacc)}#pcotm.agp .ckgtb select.ckgst.g,#pcotm.agp .ckgtb select.ckgst.k{color:var(--pcok)}
+#pcotm.agp .ckgemp{padding:30px 0;font-size:13px;font-weight:650;color:var(--pcsub)}
+#pcotm.agp .ckgn{margin:12px 24px 20px;font-size:12px;line-height:1.6;color:var(--pcsub)}
