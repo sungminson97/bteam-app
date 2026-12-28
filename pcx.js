@@ -4136,12 +4136,32 @@
       var dl = E("dl", "otdl"); [["결의번호", R.no], ["과세분", tx.n + "건 · " + cdN(tx.amt) + "원 · 증빙 01 법인카드"], ["불공분", nn.n + "건 · " + cdN(nn.amt) + "원 · 증빙 02 법인카드(불공)"], ["결재라인", cdLine(tot)], ["제목", cdTitle()], ["상신", "결재 양식에서 직접 누릅니다"]].forEach(function (x) { dl.appendChild(E("dt", null, x[0])); dl.appendChild(E("dd", null, x[1])); }); cres.appendChild(dl); ckmAuto(j, dl);
     }
     // ── 법인카드 메모 (2026-12-28 손성민 요청) ── 위쪽 '실행 · 내역 · 메모'의 메모: 엑셀 표처럼 칸에 바로 적음 (행마다 자동 저장)
-    //    그 기간으로 자동화를 돌려 결의서가 저장되면 결의번호 · 상태를 표시 · ERP 입력에는 쓰지 않음 · 본인 것만 (서버가 PC 개인 PIN 열쇠 이름으로 거름)
-    var CKM_USE = ["평일 식대", "휴일 식대", "외근 식대", "회식", "대리운전", "출장", "통행료 · 주차", "기타"];
+    //    팀원끼리 서로 봄 · 적기 · 고치기 · 지우기는 본인 것만 (서버가 PC 개인 PIN 열쇠 이름으로 확인) · 가맹점은 ERP 카드 내역에 있어서 안 적음
+    //    그 기간으로 자동화를 돌려 결의서가 저장되면 결의번호 · 상태를 표시 · ERP 입력에는 쓰지 않음
+    var CKM_USE0 = ["평일 야근 식대", "휴일 식대"];
     var CKM_ST = { "": ["상신 전", "w"], "저장": ["결의서 저장", "b"], "상신": ["상신 완료", "g"], "결재": ["결재 완료", "k"] };
-    var CM = { rows: null, busy: false, got: 0, err: "", mon: todayY().slice(0, 7), save: 0, at: "", fail: "" };
-    try { var cmc0 = JSON.parse(localStorage.getItem("ckmC") || "null"); if (cmc0 && cmc0.me === me && cmc0.rows) CM.rows = cmc0.rows; } catch (eCm) {}   // 지난번 받은 메모를 바로 보여 주고 뒤에서 새로 받음
-    function ckmKeep(rows) { CM.rows = rows || []; try { localStorage.setItem("ckmC", JSON.stringify({ me: me, rows: CM.rows })); } catch (eS) {} }
+    var meK = String(me || "").replace(/\s+/g, "");
+    var CM = { rows: null, busy: false, got: 0, err: "", mon: todayY().slice(0, 7), who: meK, save: 0, at: "" };
+    try { var cmc0 = JSON.parse(localStorage.getItem("ckmC2") || "null"); if (cmc0 && cmc0.rows) CM.rows = cmc0.rows; } catch (eCm) {} if (AG.ckmRows) CM.rows = AG.ckmRows;   // 지난번 받은 메모를 바로 보여 주고 뒤에서 새로 받음
+    function ckmUses() {   // 용도: 기본 2개 + 직접 추가한 것 + 팀이 이미 쓴 것
+      var L = CKM_USE0.slice(), add = function (u) { u = String(u || "").trim(); if (u && L.indexOf(u) < 0) L.push(u); };
+      try { (JSON.parse(localStorage.getItem("ckmUse") || "[]") || []).forEach(add); } catch (eU) {}
+      (CM.rows || []).forEach(function (o) { add(o.use); }); return L;
+    }
+    function ckmUseAdd(u) { var L = []; try { L = JSON.parse(localStorage.getItem("ckmUse") || "[]") || []; } catch (eU) {} if (L.indexOf(u) < 0) L.push(u); try { localStorage.setItem("ckmUse", JSON.stringify(L.slice(-20))); } catch (eS) {} }
+    function ckmDefUse(d) { return /^\d{4}-\d\d-\d\d$/.test(d) && otOff(d) ? "휴일 식대" : "평일 야근 식대"; }
+    function ckmKeep(rows) { CM.rows = rows || []; try { localStorage.setItem("ckmC2", JSON.stringify({ rows: CM.rows })); } catch (eS) {} AG.ckmRows = CM.rows; try { window.dispatchEvent(new CustomEvent("ckmrows", { detail: CM })); } catch (eE) {} }
+    function ckmOther(e) { if (!e.detail || e.detail === CM) return; CM.rows = AG.ckmRows; if (ckmOn() && !ckmBusyRow()) ckmGrid(); }   // 닫은 창에서 끝난 저장도 바로 반영
+    window.addEventListener("ckmrows", ckmOther);
+    // 2026-12-28 메모가 절대 안 사라지게: 고치는 중인 줄은 바로 이 PC에도 적어 둠 (저장되면 지움) → 창을 닫거나 오류가 나도 다시 열면 되살려 저장
+    var CMF = AG.ckmFly || (AG.ckmFly = {}), CMD = {}; try {   // CMF: 지금 저장 중인 줄 (창을 닫았다 열거나 다시 그려도 두 번 저장하지 않게 · 창끼리 같이 씀)
+      CMD = JSON.parse(localStorage.getItem("ckmDraft") || "{}") || {}; } catch (eD) { CMD = {}; }
+    function ckmDraftKey(tr) { return tr.dataset.id || "new|" + (tr.dataset.mon || CM.mon); }
+    function ckmDraftRd() { try { CMD = JSON.parse(localStorage.getItem("ckmDraft") || "{}") || {}; } catch (eD) {} return CMD; }   // 매번 새로 읽음 (닫은 창의 저장과 섞여도 안 덮어씀)
+    function ckmDraftPut(tr) { ckmDraftRd(); CMD[ckmDraftKey(tr)] = ckmRowVals(tr); try { localStorage.setItem("ckmDraft", JSON.stringify(CMD)); } catch (eS) {} }
+    function ckmDraftDel(k) { ckmDraftRd(); if (!(k in CMD)) return; delete CMD[k]; try { localStorage.setItem("ckmDraft", JSON.stringify(CMD)); } catch (eS) {} }
+    function ckmDirtyN() { return qa("tbody tr.dirty", KG).length + qa("tbody tr.saving", KG).length; }
+    function ckmFlush() { qa("tbody tr.dirty", KG).forEach(function (tr) { ckmSaveRow(tr, true); }); }   // 저장 버튼 · 달 바꿈 · 창 닫기 전에
     function ckmCall(op, a) {
       return call("cardMemo", [op, a || {}]).then(function (r) {
         if (r && r.rows) ckmKeep(r.rows);
@@ -4150,54 +4170,69 @@
       });
     }
     function ckmOn() { return S.mode === 2 && S.job === "card"; }
-    function ckmLoad() {
-      if (CM.busy) return; CM.busy = true; CM.err = "";
+    function ckmMine(o) { return o && o.who === meK; }
+    function ckmLoad() {   // 법인카드를 고르면 미리 받아 둠 → 메모를 누를 때는 바로 그림
+      if (CM.busy) return; CM.busy = true; CM.err = ""; CM.got = 1;
       ckmCall("list").then(function () { CM.busy = false; if (ckmOn() && !ckmBusyRow()) ckmGrid(); }, function (e) { CM.busy = false; CM.err = String((e && e.message) || e); if (ckmOn() && !CM.rows) ckmGrid(); });
     }
     function ckmMark(a, msg) { return ckmCall("mark", a).then(function (r) { if (ckmOn()) ckmGrid(); if (msg) toast(msg.replace("{n}", r.n || 0)); return r; }, function (e) { toast(String((e && e.message) || e), true); }); }
     function ckmAmt(v) { return String(v || "").replace(/[^0-9]/g, "").replace(/^0+(?=\d)/, ""); }
     var KG = E("div", "ckg"), KGT = null, kgStat = E("span", "ckgsv");
-    function ckmBusyRow() { var a = D.activeElement; return !!(a && KG.contains(a) && a.closest("tr")) || qa("tr.dirty", KG).length > 0; }
+    function ckmBusyRow() { var a = D.activeElement; return !!(a && KG.contains(a) && a.closest("tr")) || qa("tr.dirty, tr.saving", KG).length > 0 || Object.keys(CMF).length > 0; }
     function ckmSv(t, bad) { kgStat.textContent = t; kgStat.className = "ckgsv" + (bad ? " bad" : ""); }
-    function ckmRowVals(tr) { var g = function (k) { var x = tr.querySelector("[data-k='" + k + "']"); return x ? x.value : ""; }; return { d: g("d"), amt: ckmAmt(g("amt")), pl: g("pl").trim(), use: g("use"), ppl: g("ppl").trim(), memo: g("memo").trim(), st: g("st"), no: g("no").trim() }; }
-    function ckmSaveRow(tr) {   // 행에서 나갈 때 · Enter: 바뀐 행만 저장 (새 행은 사용일 · 금액이 있어야)
-      if (!tr.classList.contains("dirty") || tr.dataset.sv === "1") return;
+    function ckmRowVals(tr) { var g = function (k) { var x = tr.querySelector("[data-k='" + k + "']"); return x ? x.value : ""; }; return { d: g("d"), amt: ckmAmt(g("amt")), use: g("use"), ppl: g("ppl").trim(), memo: g("memo").trim(), st: g("st"), no: g("no").trim() }; }
+    function ckmSaveRow(tr, force) {   // 행에서 나갈 때 · Enter · 저장 버튼: 바뀐 행만 저장 (새 행은 사용일 · 금액이 있어야)
+      if (!tr.classList.contains("dirty") || tr.dataset.sv === "1" || tr.dataset.ro) return;
       var v = ckmRowVals(tr), id = tr.dataset.id || "";
-      if (!id && !(+v.amt > 0)) { if (v.pl || v.ppl || v.memo) ckmSv("금액을 넣으면 저장합니다", true); return; }
+      if (!id && !(+v.amt > 0)) { if (v.ppl || v.memo) ckmSv("금액을 넣으면 저장합니다", true); return; }
       if (!/^\d{4}-\d\d-\d\d$/.test(v.d)) { ckmSv("사용일을 넣어야 저장합니다", true); return; }
       if (!(+v.amt > 0)) { ckmSv("금액을 넣어야 저장합니다", true); return; }
-      tr.dataset.sv = "1"; tr.classList.add("saving"); CM.save++; ckmSv("저장하는 중입니다");
+      var dk = ckmDraftKey(tr); CMF[dk] = 1; tr.dataset.sv = "1"; tr.classList.add("saving"); CM.save++; ckmSv("저장하는 중입니다");
       var before = (CM.rows || []).map(function (o) { return o.id; });
-      var a = { id: id, d: v.d, amt: +v.amt, pl: v.pl, use: v.use, ppl: v.ppl, memo: v.memo }; if (id) { a.st = v.st; a.no = v.st ? v.no : ""; }
+      var a = { id: id, d: v.d, amt: +v.amt, use: v.use, ppl: v.ppl, memo: v.memo }; if (id) { a.st = v.st; a.no = v.st ? v.no : ""; }
       ckmCall("save", a).then(function (r) {
-        CM.save--; tr.dataset.sv = ""; tr.classList.remove("saving");
-        if (!id) { var nw = (r.rows || []).filter(function (o) { return before.indexOf(o.id) < 0; })[0]; if (nw) { tr.dataset.id = nw.id; tr.classList.remove("new"); qa("input", tr).forEach(function (x) { x.placeholder = ""; x.disabled = false; }); var sx = tr.querySelector("[data-k='st']"); if (sx) sx.disabled = false; var tx0 = tr.querySelector("td.x"); if (tx0 && !tx0.firstChild) { var bx0 = E("button", null, "삭제"); bx0.type = "button"; bx0.tabIndex = -1; bx0.onclick = function () { ckmDel(tr); }; tx0.appendChild(bx0); } ckmAddNew(); } }
-        var cur = ckmRowVals(tr); if (JSON.stringify(cur) === JSON.stringify(v)) tr.classList.remove("dirty"); else ckmSaveRow(tr);
-        var d0 = new Date(); CM.at = ("0" + d0.getHours()).slice(-2) + ":" + ("0" + d0.getMinutes()).slice(-2); if (!CM.save) ckmSv("모두 저장했습니다 · " + CM.at);
+        CM.save--; delete CMF[dk]; tr.dataset.sv = ""; tr.classList.remove("saving"); ckmDraftDel(dk);   // 저장됨 → 이 PC 보관본 지움 (새 빈 줄이 되살리지 않게 먼저)
+        if (!id) { var nw = (r.rows || []).filter(function (o) { return before.indexOf(o.id) < 0 && ckmMine(o); })[0]; if (nw) { tr.dataset.id = nw.id; tr.classList.remove("new"); qa("input", tr).forEach(function (x) { x.placeholder = ""; x.disabled = false; }); var sx = tr.querySelector("[data-k='st']"); if (sx) sx.disabled = false; var tx0 = tr.querySelector("td.x"); if (tx0 && !tx0.firstChild) { var bx0 = E("button", null, "삭제"); bx0.type = "button"; bx0.tabIndex = -1; bx0.onclick = function () { ckmDel(tr); }; tx0.appendChild(bx0); } ckmAddNew(); } }
+        var cur = ckmRowVals(tr); if (JSON.stringify(cur) === JSON.stringify(v)) tr.classList.remove("dirty"); else { ckmDraftPut(tr); ckmSaveRow(tr); }   // 저장하는 동안 또 고쳤으면 이어서 저장
+        var d0 = new Date(); CM.at = ("0" + d0.getHours()).slice(-2) + ":" + ("0" + d0.getMinutes()).slice(-2); if (!CM.save) { var nd = qa("tbody tr.dirty", KG).length; ckmSv(nd ? "저장 안 된 줄 " + nd + "개 · 저장을 누릅니다" : "모두 저장했습니다 · " + CM.at, !!nd); }
         ckmSum();
-      }, function (e) { CM.save--; tr.dataset.sv = ""; tr.classList.remove("saving"); tr.classList.add("err"); ckmSv("저장하지 못했습니다 · " + String((e && e.message) || e), true); });
+      }, function (e) { CM.save--; delete CMF[dk]; tr.dataset.sv = ""; tr.classList.remove("saving"); tr.classList.add("err"); ckmSv("저장하지 못했습니다 · 이 PC에 보관했습니다 · 저장을 다시 누릅니다 (" + String((e && e.message) || e) + ")", true); });
     }
     function ckmDw(tr) { var x = tr.querySelector("[data-k='d']"), w = tr.querySelector("td.dw"); if (w) { var ok = /^\d{4}-\d\d-\d\d$/.test(x.value); w.textContent = ok ? otDw(x.value) : ""; w.classList.toggle("off", ok && otOff(x.value)); } }
     function ckmStC(sel) { sel.className = "ckgst " + CKM_ST[sel.value || ""][1]; }
-    var KG_COLS = ["d", "dw", "pl", "amt", "use", "ppl", "memo", "st", "no", "x"];
-    function ckmRow(o) {   // o 없으면 새 행
-      var tr = E("tr", o ? "" : "new"); tr.dataset.id = o ? o.id : "";
+    function ckmUseSel(sel, val) {   // 용도 고르기 + 맨 아래 '용도 추가'
+      sel.innerHTML = ""; var L = ckmUses(); if (val && L.indexOf(val) < 0) L.push(val);
+      L.forEach(function (u) { var op = E("option", null, u); op.value = u; sel.appendChild(op); });
+      var ad = E("option", null, "용도 추가"); ad.value = "__add"; sel.appendChild(ad); sel.value = val || L[0]; sel.dataset.prev = sel.value;
+    }
+    function ckmAll() { return CM.who === ""; }
+    function ckmRow(o) {   // o 없으면 새 행 (내 것)
+      var tr = E("tr", o ? "" : "new"), ro = !!(o && !ckmMine(o)); tr.dataset.id = o ? o.id : ""; tr.dataset.mon = CM.mon; if (ro) { tr.dataset.ro = "1"; tr.classList.add("ro"); }
       var newD = CM.mon === todayY().slice(0, 7) ? todayY() : CM.mon + "-01";
-      var v = o || { d: newD, amt: "", pl: "", use: otOff(newD) ? "휴일 식대" : "평일 식대", ppl: "", memo: "", st: "", no: "" };
-      function inp(k, val, ph, cls) { var td = E("td", cls || ""), x = E("input"); x.type = k === "d" ? "date" : "text"; x.dataset.k = k; x.value = val == null ? "" : val; if (ph) x.placeholder = ph; if (k === "amt") { x.inputMode = "numeric"; x.maxLength = 12; } else if (k !== "d") x.maxLength = k === "memo" ? 200 : k === "ppl" ? 80 : k === "no" ? 30 : 40; td.appendChild(x); tr.appendChild(td); return x; }
+      var v = o || { d: newD, amt: "", use: ckmDefUse(newD), ppl: "", memo: "", st: "", no: "" }, dk0 = o ? o.id : "new|" + CM.mon, dft = ro || CMF[dk0] ? null : CMD[dk0];
+      if (dft) v = { d: dft.d || v.d, amt: dft.amt, use: dft.use || v.use, ppl: dft.ppl, memo: dft.memo, st: o ? dft.st : "", no: o ? dft.no : "" };   // 저장 못 한 내용이 이 PC에 있으면 되살림
+      if (ckmAll()) tr.appendChild(E("td", "nm", pnm(o ? o.who : meK)));
+      function inp(k, val, ph, cls) { var td = E("td", cls || ""), x = E("input"); x.type = k === "d" ? "date" : "text"; x.dataset.k = k; x.value = val == null ? "" : val; if (ph) x.placeholder = ph; if (k === "amt") { x.inputMode = "numeric"; x.maxLength = 12; } else if (k !== "d") x.maxLength = k === "memo" ? 200 : k === "ppl" ? 80 : 30; x.disabled = ro; td.appendChild(x); tr.appendChild(td); return x; }
       var xd = inp("d", v.d, "", "c"); tr.appendChild(E("td", "dw"));
-      inp("pl", v.pl, o ? "" : "가맹점");
       var xa = inp("amt", v.amt ? cdN(v.amt) : "", o ? "" : "금액", "r");
-      var tdu = E("td"), su = E("select"); su.dataset.k = "use"; CKM_USE.concat(v.use && CKM_USE.indexOf(v.use) < 0 ? [v.use] : []).forEach(function (u) { var op = E("option", null, u); op.value = u; su.appendChild(op); }); su.value = v.use || "기타"; tdu.appendChild(su); tr.appendChild(tdu);
+      var tdu = E("td", "u"), su = E("select"); su.dataset.k = "use"; ckmUseSel(su, v.use); su.disabled = ro; tdu.appendChild(su); tr.appendChild(tdu);
       inp("ppl", v.ppl, o ? "" : "함께한 사람"); inp("memo", v.memo, o ? "" : "메모");
-      var tds = E("td"), ss = E("select"); ss.dataset.k = "st"; ["", "저장", "상신", "결재"].forEach(function (s) { var op = E("option", null, CKM_ST[s][0]); op.value = s; ss.appendChild(op); }); ss.value = v.st || ""; ss.disabled = !o; ckmStC(ss); tds.appendChild(ss); tr.appendChild(tds);
-      var xn = inp("no", v.no, "", "c"); xn.disabled = !o;
-      var tdx = E("td", "x"); if (o) { var bx = E("button", null, "삭제"); bx.type = "button"; bx.tabIndex = -1; bx.onclick = function () { ckmDel(tr); }; tdx.appendChild(bx); } tr.appendChild(tdx);
-      ckmDw(tr);
-      tr.addEventListener("input", function (e) { tr.classList.add("dirty"); tr.classList.remove("err"); if (e.target === xa) { var n = ckmAmt(xa.value); xa.value = n ? cdN(n) : ""; } });
+      var tds = E("td"), ss = E("select"); ss.dataset.k = "st"; ["", "저장", "상신", "결재"].forEach(function (s) { var op = E("option", null, CKM_ST[s][0]); op.value = s; ss.appendChild(op); }); ss.value = v.st || ""; ss.disabled = !o || ro; ckmStC(ss); tds.appendChild(ss); tr.appendChild(tds);
+      var xn = inp("no", v.no, "", "c"); xn.disabled = !o || ro;
+      var tdx = E("td", "x"); if (o && !ro) { var bx = E("button", null, "삭제"); bx.type = "button"; bx.tabIndex = -1; bx.onclick = function () { ckmDel(tr); }; tdx.appendChild(bx); } tr.appendChild(tdx);
+      ckmDw(tr); if (ro) return tr; if (dft) { tr.classList.add("dirty"); tr.dataset.useEd = "1"; }
+      tr.addEventListener("input", function (e) { tr.classList.add("dirty"); tr.classList.remove("err"); if (e.target === xa) { var n = ckmAmt(xa.value); xa.value = n ? cdN(n) : ""; } ckmDraftPut(tr); });
       tr.addEventListener("change", function (e) {
-        tr.classList.add("dirty"); if (e.target === xd) { ckmDw(tr); if (!tr.dataset.useEd && (su.value === "평일 식대" || su.value === "휴일 식대") && /^\d{4}-\d\d-\d\d$/.test(xd.value)) su.value = otOff(xd.value) ? "휴일 식대" : "평일 식대"; }
-        if (e.target === su) tr.dataset.useEd = "1"; if (e.target === ss) { ckmStC(ss); ckmSaveRow(tr); } if (e.target === su) ckmSaveRow(tr);
+        if (e.target === su && su.value === "__add") {   // 용도 추가: 칸이 입력칸으로 바뀜 → Enter로 넣음 · Esc는 취소
+          var prev = su.dataset.prev || ckmDefUse(xd.value), ni = E("input"); ni.type = "text"; ni.maxLength = 20; ni.placeholder = "새 용도 · Enter"; ni.className = "ckgadd";
+          su.value = prev; su.style.display = "none"; tdu.appendChild(ni); ni.focus();
+          var fin = 0, done = function (ok) { if (fin) return; fin = 1; var t = ni.value.trim(); if (ni.parentNode) ni.remove(); su.style.display = ""; if (ok && t) { ckmUseAdd(t); ckmUseSel(su, t); tr.dataset.useEd = "1"; tr.classList.add("dirty"); ckmSaveRow(tr); toast("용도 '" + t + "'을 추가했습니다"); } su.focus(); };
+          ni.addEventListener("keydown", function (ev) { if (ev.isComposing) return; if (ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); done(true); } else if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); done(false); } });
+          ni.addEventListener("blur", function () { done(true); });
+          return;
+        }
+        tr.classList.add("dirty"); ckmDraftPut(tr); if (e.target === xd) { ckmDw(tr); if (!tr.dataset.useEd && CKM_USE0.indexOf(su.value) >= 0 && /^\d{4}-\d\d-\d\d$/.test(xd.value)) su.value = ckmDefUse(xd.value); }
+        if (e.target === su) { su.dataset.prev = su.value; tr.dataset.useEd = "1"; ckmSaveRow(tr); } if (e.target === ss) { ckmStC(ss); ckmSaveRow(tr); }
       });
       if (o) tr.dataset.useEd = "1";
       tr.addEventListener("focusout", function (e) { if (e.relatedTarget && tr.contains(e.relatedTarget)) return; setTimeout(function () { if (!tr.contains(D.activeElement)) ckmSaveRow(tr); }, 0); });
@@ -4207,33 +4242,41 @@
         if ((up || e.key === "ArrowDown") && (t.tagName === "SELECT" || t.type === "date")) return;
         if (!up && !dn && !upE) return;
         e.preventDefault(); if (e.key === "Enter") ckmSaveRow(tr);
-        var to = (up || upE) ? tr.previousElementSibling : tr.nextElementSibling; if (!to) return;
+        var to = (up || upE) ? tr.previousElementSibling : tr.nextElementSibling; while (to && to.dataset.ro) to = (up || upE) ? to.previousElementSibling : to.nextElementSibling; if (!to) return;
         var y = to.querySelector("[data-k='" + k + "']"); if (y && !y.disabled) { y.focus(); if (y.select && y.type === "text") y.select(); }
       });
       return tr;
     }
-    function ckmAddNew() { if (KGT && !KGT.querySelector("tr.new")) KGT.appendChild(ckmRow(null)); }
+    function ckmAddNew() { if (KGT && !KGT.querySelector("tr.new") && (CM.who === "" || CM.who === meK)) KGT.appendChild(ckmRow(null)); }
     function ckmDel(tr) {
       var o = (CM.rows || []).filter(function (x) { return x.id === tr.dataset.id; })[0]; if (!o) return;
-      agDlg({ cap: "메모 삭제", warn: 1, title: md(o.d) + " " + (o.pl || o.use || "메모") + " · " + cdN(o.amt) + "원", text: "이 메모를 지웁니다. 지운 메모는 되살릴 수 없습니다.",
+      agDlg({ cap: "메모 삭제", warn: 1, title: md(o.d) + " " + (o.use || "메모") + " · " + cdN(o.amt) + "원", text: "이 메모를 목록에서 지웁니다. 지운 메모는 따로 보관합니다.",
         rows: o.st ? [["상태", CKM_ST[o.st][0] + (o.no ? " · 결의번호 " + o.no : "")]] : [],
-        buttons: [{ t: "취소" }, { t: "삭제", pri: 1, fn: function () { ckmCall("del", { id: o.id }).then(function () { tr.remove(); ckmSum(); toast("메모를 지웠습니다"); }, function (e) { toast(String((e && e.message) || e), true); }); } }] });
+        buttons: [{ t: "취소" }, { t: "삭제", pri: 1, fn: function () { ckmCall("del", { id: o.id }).then(function () { tr.remove(); ckmDraftDel(o.id); ckmSum(); toast("메모를 지웠습니다"); }, function (e) { toast(String((e && e.message) || e), true); }); } }] });
     }
     var kgH = E("div", "ckgh"), kgT = E("div", "ckgt"), kgNav = E("div", "ckgnv"), kpv = E("button", null, "이전 달"), kmn = E("b"), knx = E("button", null, "다음 달"); kpv.type = knx.type = "button";
     kgT.appendChild(E("h4", null, "법인카드 메모")); kgNav.appendChild(kpv); kgNav.appendChild(kmn); kgNav.appendChild(knx); kgT.appendChild(kgNav);
-    var ksum = E("div", "ckgs"), kxl = E("button", "pcbtn", "엑셀"); kxl.type = "button"; kgT.appendChild(ksum); kgT.appendChild(kgStat); kgT.appendChild(kxl); kgH.appendChild(kgT);
+    var kwho = E("div", "ckgwho"); kgT.appendChild(kwho);
+    var ksum = E("div", "ckgs"), ksv = E("button", "pcbtn pri", "저장"), kxl = E("button", "pcbtn", "엑셀"); ksv.type = kxl.type = "button"; kgT.appendChild(ksum); kgT.appendChild(kgStat); kgT.appendChild(ksv); kgT.appendChild(kxl); kgH.appendChild(kgT);
+    ksv.onclick = function () { var a0 = D.activeElement; if (a0 && KG.contains(a0)) a0.blur(); var n = qa("tbody tr.dirty", KG).length; if (!n) { ckmSv(CM.at ? "모두 저장했습니다 · " + CM.at : "저장할 내용이 없습니다"); return; } ckmFlush(); };
     var kbar = E("div", "ckgb"); kgH.appendChild(kbar); KG.appendChild(kgH);
     var kgW = E("div", "ckgw"); KG.appendChild(kgW);
-    KG.appendChild(E("p", "ckgn", "칸에 바로 적고 다른 줄로 옮기거나 Enter를 누르면 저장합니다. 법인카드 자동화로 결의서를 저장하면 그 기간 상신 전 메모에 결의번호가 붙습니다. 상신 · 결재가 끝나면 위에서 [상신 완료로 표시] · [결재 완료로 표시]를 누르거나 상태 칸에서 고릅니다."));
+    KG.appendChild(E("p", "ckgn", "칸에 바로 적고 다른 줄로 옮기거나 Enter를 누르면 저장합니다. 팀원 메모는 볼 수만 있고, 내 메모만 고칠 수 있습니다. 법인카드 자동화로 결의서를 저장하면 그 기간 내 상신 전 메모에 결의번호가 붙습니다. 상신 · 결재가 끝나면 위에서 [상신 완료로 표시] · [결재 완료로 표시]를 누르거나 상태 칸에서 고릅니다."));
     function ckmMonAdd(n) { var y = +CM.mon.slice(0, 4), m = +CM.mon.slice(5, 7) + n; while (m < 1) { m += 12; y--; } while (m > 12) { m -= 12; y++; } CM.mon = y + "-" + ("0" + m).slice(-2); ckmGrid(); }
     kpv.onclick = function () { ckmMonAdd(-1); }; knx.onclick = function () { ckmMonAdd(1); };
-    function ckmMonRows() { return (CM.rows || []).filter(function (o) { return o.d.slice(0, 7) === CM.mon; }); }
+    function ckmMonAll() { return (CM.rows || []).filter(function (o) { return o.d.slice(0, 7) === CM.mon; }); }
+    function ckmMonRows() { return ckmMonAll().filter(function (o) { return CM.who === "" || o.who === CM.who; }); }
+    function ckmWho() {   // 사람 고르기: 내 메모 · 팀 전체 · 이번 달 메모가 있는 팀원
+      kwho.innerHTML = ""; var cnt = {}; ckmMonAll().forEach(function (o) { cnt[o.who] = (cnt[o.who] || 0) + 1; });
+      var L = [[meK, "내 메모"], ["", "팀 전체"]]; Object.keys(cnt).filter(function (n) { return n !== meK; }).sort(function (a, b) { return a.localeCompare(b, "ko"); }).forEach(function (n) { L.push([n, pnm(n)]); });
+      L.forEach(function (x) { var b = E("button", CM.who === x[0] ? "on" : ""); b.type = "button"; b.appendChild(D.createTextNode(x[1])); var n = x[0] === "" ? ckmMonAll().length : cnt[x[0]] || 0; if (n) b.appendChild(E("small", null, String(n))); b.onclick = function () { if (CM.who === x[0]) return; CM.who = x[0]; ckmGrid(); }; kwho.appendChild(b); });
+    }
     function ckmSum() {   // 위 합계 · 상태별 건수 · 결의번호별 다음 단계 버튼 (표는 다시 그리지 않음)
       var L = ckmMonRows(), tot = L.reduce(function (a0, o) { return a0 + (+o.amt || 0); }, 0), cnt = {}; L.forEach(function (o) { cnt[o.st || ""] = (cnt[o.st || ""] || 0) + 1; });
       ksum.innerHTML = ""; var t = E("span", "tot"); t.appendChild(E("b", null, cdN(tot))); t.appendChild(D.createTextNode("원 · " + L.length + "건")); ksum.appendChild(t);
       ["", "저장", "상신", "결재"].forEach(function (s) { if (cnt[s]) ksum.appendChild(E("span", "ckmp " + CKM_ST[s][1], CKM_ST[s][0] + " " + cnt[s])); });
       kxl.disabled = !L.length;
-      kbar.innerHTML = ""; var grp = {}; L.forEach(function (o) { if ((o.st === "저장" || o.st === "상신") && o.no) { var k = o.st + "|" + o.no; (grp[k] = grp[k] || []).push(o); } });
+      kbar.innerHTML = ""; var grp = {}; ckmMonAll().forEach(function (o) { if (ckmMine(o) && (o.st === "저장" || o.st === "상신") && o.no) { var k = o.st + "|" + o.no; (grp[k] = grp[k] || []).push(o); } });   // 상태 버튼은 내 메모만
       Object.keys(grp).sort().forEach(function (k) {
         var st = k.split("|")[0], no = k.slice(st.length + 1), g = grp[k], amt = g.reduce(function (a0, o) { return a0 + (+o.amt || 0); }, 0);
         var r = E("div", "ckgbr"); r.appendChild(E("b", null, "결의번호 " + no)); r.appendChild(E("span", null, g.length + "건 · " + cdN(amt) + "원 · " + CKM_ST[st][0]));
@@ -4242,55 +4285,61 @@
         r.appendChild(b); kbar.appendChild(r);
       });
     }
-    function ckmGrid() {   // 메모 화면 전체 (달 바꿈 · 처음 열 때 · 받은 뒤 · 상태 표시 뒤)
-      if (!CM.got && !CM.busy) { CM.got = 1; ckmLoad(); }   // 창을 열고 메모를 처음 볼 때 한 번 (그 전엔 지난번 받은 메모로 바로 그림)
+    function ckmGrid() {   // 메모 화면 전체 (달 · 사람 바꿈 · 처음 열 때 · 받은 뒤 · 상태 표시 뒤)
+      if (!CM.got && !CM.busy) ckmLoad();
+      if (KGT) ckmFlush();   // 다시 그리기 전에 고치던 줄부터 저장 (내용은 이 PC에도 남아 있음)
       if (hist.firstChild !== KG) { hist.innerHTML = ""; hist.appendChild(KG); }
       kmn.textContent = CM.mon.slice(0, 4) + "년 " + (+CM.mon.slice(5, 7)) + "월"; knx.disabled = CM.mon >= todayY().slice(0, 7);
-      kgW.innerHTML = ""; KGT = null;
+      kgW.innerHTML = ""; KGT = null; ckmWho();
       if (CM.rows == null) { ckmSum(); var p = E("p", "ckgemp", CM.err ? "메모를 불러오지 못했습니다 · " + CM.err : "메모를 불러오는 중입니다"); kgW.appendChild(p); if (CM.err) { var rt = E("button", "otext", "다시 불러오기"); rt.type = "button"; rt.onclick = function () { CM.err = ""; CM.got = 0; ckmGrid(); }; p.appendChild(rt); } return; }
-      var tb = E("table", "ckgtb"), cg = E("colgroup"); [118, 40, 0, 112, 120, 170, 0, 118, 140, 56].forEach(function (w) { var c = E("col"); if (w) c.style.width = w + "px"; cg.appendChild(c); }); tb.appendChild(cg);
-      var th = E("thead"), hr = E("tr"); ["사용일", "요일", "가맹점", "금액", "용도", "함께한 사람", "메모", "상태", "결의번호", ""].forEach(function (h, i) { hr.appendChild(E("th", i === 3 ? "r" : i === 0 || i === 1 || i === 8 ? "c" : "", h)); }); th.appendChild(hr); tb.appendChild(th);
+      ckmDraftRd(); var all = ckmAll(), tb = E("table", "ckgtb" + (all ? " all" : "")), cg = E("colgroup"), W = (all ? [92] : []).concat([132, 44, 128, 150, 230, 0, 128, 150, 60]);
+      W.forEach(function (w) { var c = E("col"); if (w) c.style.width = w + "px"; cg.appendChild(c); }); tb.appendChild(cg);
+      var th = E("thead"), hr = E("tr"), H = (all ? ["이름"] : []).concat(["사용일", "요일", "금액", "용도", "함께한 사람", "메모", "상태", "결의번호", ""]);
+      H.forEach(function (h) { hr.appendChild(E("th", h === "금액" ? "r" : h === "사용일" || h === "요일" || h === "결의번호" ? "c" : "", h)); }); th.appendChild(hr); tb.appendChild(th);
       KGT = E("tbody"); tb.appendChild(KGT);
       ckmMonRows().slice().sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : a.ca < b.ca ? -1 : 1; }).forEach(function (o) { KGT.appendChild(ckmRow(o)); });
       ckmAddNew(); kgW.appendChild(tb); ckmSum();
+      if (CM.rows && !CM.busy) setTimeout(function () { qa("tbody tr.dirty", KG).forEach(function (tr) { if (tr.dataset.id || +ckmAmt((tr.querySelector("[data-k='amt']") || {}).value) > 0) ckmSaveRow(tr); }); }, 0);   // 지난번 저장 못 한 줄은 다시 열면 바로 저장
+      if (!KGT.children.length) kgW.appendChild(E("p", "ckgemp", pnm(CM.who) + "의 " + (+CM.mon.slice(5, 7)) + "월 메모가 없습니다."));
     }
     kxl.onclick = function () { ckmXlsx(); };
-    function ckmXlsx() {   // 엑셀: 화면에 보이는 달 메모 그대로 (상태 · 결의번호 포함)
-      var L = ckmMonRows().slice().sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }); if (!L.length) return;
+    function ckmXlsx() {   // 엑셀: 화면에 보이는 달 · 사람 그대로 (팀 전체면 이름 열 · 상태 · 결의번호 포함)
+      var all = ckmAll(), L = ckmMonRows().slice().sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : String(a.who).localeCompare(String(b.who), "ko"); }); if (!L.length) return;
       kxl.disabled = true;
       var lib = window.ExcelJS ? Promise.resolve() : new Promise(function (res, rej) { var sc = D.createElement("script"); sc.src = "lib/exceljs.min.js?v=" + encodeURIComponent(window.PCX_V || ""); sc.onload = function () { window.ExcelJS ? res() : rej(new Error("도구를 불러오지 못했습니다")); }; sc.onerror = function () { rej(new Error("도구를 불러오지 못했습니다")); }; D.head.appendChild(sc); });
+      var whoT = all ? "팀 전체" : pnm(CM.who);
       lib.then(function () {
         var wb = new window.ExcelJS.Workbook(); wb.creator = "제조1-B"; wb.created = new Date();
         var y = CM.mon.slice(0, 4), m = +CM.mon.slice(5, 7), ws = wb.addWorksheet(m + "월 법인카드 메모", { views: [{ state: "frozen", ySplit: 3 }], pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: .4, right: .4, top: .5, bottom: .5, header: .2, footer: .2 } } });
-        var H0 = ["사용일", "요일", "가맹점", "금액", "용도", "함께한 사람", "메모", "상태", "결의번호", "상태 표시 시각"], W0 = [12, 6, 26, 13, 13, 22, 30, 12, 16, 17];
+        var H0 = (all ? ["이름"] : []).concat(["사용일", "요일", "금액", "용도", "함께한 사람", "메모", "상태", "결의번호", "상태 표시 시각"]), W0 = (all ? [10] : []).concat([12, 6, 13, 15, 24, 34, 12, 16, 17]), o0 = all ? 1 : 0;
         ws.columns = W0.map(function (w) { return { width: w }; });
-        ws.mergeCells(1, 1, 1, H0.length); var c1 = ws.getCell(1, 1); c1.value = y + "년 " + m + "월 법인카드 메모 (" + me + ")"; c1.font = { name: "맑은 고딕", size: 14, bold: true }; ws.getRow(1).height = 26;
+        ws.mergeCells(1, 1, 1, H0.length); var c1 = ws.getCell(1, 1); c1.value = y + "년 " + m + "월 법인카드 메모 (" + whoT + ")"; c1.font = { name: "맑은 고딕", size: 14, bold: true }; ws.getRow(1).height = 26;
         var tot = L.reduce(function (a0, o) { return a0 + (+o.amt || 0); }, 0), cnt = {}; L.forEach(function (o) { cnt[o.st || ""] = (cnt[o.st || ""] || 0) + 1; });
         ws.mergeCells(2, 1, 2, H0.length); var c2 = ws.getCell(2, 1);
         c2.value = L.length + "건 · 합계 " + cdN(tot) + "원 · " + ["", "저장", "상신", "결재"].filter(function (s) { return cnt[s]; }).map(function (s) { return CKM_ST[s][0] + " " + cnt[s] + "건"; }).join(" · ") + " · " + todayY().replace(/-/g, ".") + " 받음";
         c2.font = { name: "맑은 고딕", size: 10, color: { argb: "FF555F70" } }; ws.getRow(2).height = 18;
         var hr = ws.getRow(3); hr.values = H0; hr.height = 22;
         hr.eachCell(function (c) { c.font = { name: "맑은 고딕", size: 10, bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F2A44" } }; c.alignment = { vertical: "middle", horizontal: "center" }; });
-        var SC = { "": "FFB25E09", "저장": "FF2F5BD3", "상신": "FF1E8A5A", "결재": "FF1F6B47" };
+        var SC = { "": "FFB25E09", "저장": "FF2F5BD3", "상신": "FF1E8A5A", "결재": "FF1F6B47" }, cA = o0 + 3, cS = o0 + 8, cW = o0 + 2;
         L.forEach(function (o, i) {
-          var r = ws.getRow(4 + i); r.values = [o.d.replace(/-/g, "."), otDw(o.d), o.pl, +o.amt || 0, o.use, o.ppl, o.memo, CKM_ST[o.st || ""][0], o.st ? o.no : "", o.st ? o.sa : ""]; r.height = 20;
+          var r = ws.getRow(4 + i); r.values = (all ? [pnm(o.who)] : []).concat([o.d.replace(/-/g, "."), otDw(o.d), +o.amt || 0, o.use, o.ppl, o.memo, CKM_ST[o.st || ""][0], o.st ? o.no : "", o.st ? o.sa : ""]); r.height = 20;
           r.eachCell({ includeEmpty: true }, function (c, ci) {
-            c.font = { name: "맑은 고딕", size: 10, color: ci === 8 ? { argb: SC[o.st || ""] } : ci === 2 && otOff(o.d) ? { argb: "FFC0392B" } : undefined, bold: ci === 8 || ci === 4 };
-            c.alignment = { vertical: "middle", horizontal: ci === 4 ? "right" : ci === 3 || ci === 6 || ci === 7 ? "left" : "center", wrapText: ci === 7 };
+            c.font = { name: "맑은 고딕", size: 10, color: ci === cS ? { argb: SC[o.st || ""] } : ci === cW && otOff(o.d) ? { argb: "FFC0392B" } : undefined, bold: ci === cS || ci === cA };
+            c.alignment = { vertical: "middle", horizontal: ci === cA ? "right" : ci === o0 + 5 || ci === o0 + 6 ? "left" : "center", wrapText: ci === o0 + 6 };
             c.border = { bottom: { style: "hair", color: { argb: "FFD5DAE3" } } };
             if (i % 2) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF6F8FB" } };
           });
-          r.getCell(4).numFmt = "#,##0";
+          r.getCell(cA).numFmt = "#,##0";
         });
-        var tr = ws.getRow(4 + L.length); tr.getCell(3).value = "합계"; tr.getCell(4).value = { formula: "SUM(D4:D" + (3 + L.length) + ")", result: tot }; tr.getCell(4).numFmt = "#,##0"; tr.height = 22;
-        [3, 4].forEach(function (ci) { var c = tr.getCell(ci); c.font = { name: "맑은 고딕", size: 10, bold: true }; c.alignment = { vertical: "middle", horizontal: ci === 4 ? "right" : "left" }; });
+        var colA = String.fromCharCode(64 + cA), tr = ws.getRow(4 + L.length); tr.getCell(cA - 1).value = "합계"; tr.getCell(cA).value = { formula: "SUM(" + colA + "4:" + colA + (3 + L.length) + ")", result: tot }; tr.getCell(cA).numFmt = "#,##0"; tr.height = 22;
+        [cA - 1, cA].forEach(function (ci) { var c = tr.getCell(ci); c.font = { name: "맑은 고딕", size: 10, bold: true }; c.alignment = { vertical: "middle", horizontal: ci === cA ? "right" : "center" }; });
         for (var ci = 1; ci <= H0.length; ci++) tr.getCell(ci).border = { top: { style: "thin", color: { argb: "FF1F2A44" } } };
         ws.autoFilter = { from: { row: 3, column: 1 }, to: { row: 3 + L.length, column: H0.length } };
         ws.pageSetup.printTitlesRow = "3:3";
         return wb.xlsx.writeBuffer();
       }).then(function (buf) {
         var b = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), a = D.createElement("a");
-        a.href = URL.createObjectURL(b); a.download = "법인카드메모_" + CM.mon.replace("-", "년_") + "월_" + me + ".xlsx"; D.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+        a.href = URL.createObjectURL(b); a.download = "법인카드메모_" + CM.mon.replace("-", "년_") + "월_" + whoT.replace(/\s+/g, "") + ".xlsx"; D.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
         kxl.disabled = false;
       }).catch(function (e) { kxl.disabled = false; toast(String((e && e.message) || e), true); });
     }
@@ -4301,7 +4350,7 @@
       var k = j.id + ":" + R.no, line = E("dd");
       box.appendChild(E("dt", null, "카드 메모")); box.appendChild(line);
       function after() {
-        line.innerHTML = ""; var inR = (CM.rows || []).filter(function (o) { return o.no === R.no; }), sv = inR.filter(function (o) { return o.st === "저장"; });
+        line.innerHTML = ""; var inR = (CM.rows || []).filter(function (o) { return o.no === R.no && ckmMine(o); }), sv = inR.filter(function (o) { return o.st === "저장"; });
         line.appendChild(D.createTextNode(!inR.length ? "이 기간 상신 전 메모가 없습니다" : sv.length ? sv.length + "건에 결의번호를 붙였습니다" : inR.length + "건을 " + (inR.every(function (o) { return o.st === "결재"; }) ? "결재 완료" : "상신 완료") + "로 표시했습니다"));
         if (sv.length) { var b = E("button", "otext", "상신했습니다 · 상신 완료로 표시"); b.type = "button"; b.style.marginLeft = "8px"; b.onclick = function () { b.disabled = true; ckmMark({ no: R.no, ids: sv.map(function (o) { return o.id; }), st: "상신" }, "상신 완료로 {n}건을 표시했습니다").then(function () { after(); }); }; line.appendChild(b); }
       }
@@ -4593,6 +4642,7 @@
     function layout() {
       qa("button", jobs).forEach(function (b) { b.classList.toggle("on", b.dataset.k === S.job); });
       if (S.mode === 2 && S.job !== "card") S.mode = 0;
+      if (S.job === "card" && !CM.got && !CM.busy) ckmLoad();   // 2026-12-28 법인카드를 고르면 메모를 미리 받아 둠 (메모를 누를 때 기다리지 않게)
       qa("button", seg).forEach(function (b, i) { b.classList.toggle("on", i === S.mode); if (i === 2) b.style.display = S.job === "card" ? "" : "none"; });
       body.classList.toggle("hist", S.mode >= 1); body.classList.toggle("memo", S.mode === 2);
       if (S.mode === 1) histDraw(); else if (S.mode === 2) ckmGrid();
@@ -4744,7 +4794,8 @@
     function leftDraw(j, test, fin, run) {
       var s = AG.st;
       lgSync(j, run, s);   // 로그인 창 (화면 가운데)
-      if (!j) { view.innerHTML = ""; view.className = "agview"; shotImg = null; }   // 작업 화면(직접 조작)은 그대로 두어 입력 중 포커스가 안 풀리게 함
+      if (!j) { view.innerHTML = ""; view.className = "agview"; shotImg = null; }
+      LP.classList.toggle("agwin", !j);   // 2026-12-28 대기 화면: 왼쪽을 브라우저 창처럼 (주소 줄 + 가운데 시작 화면)   // 작업 화면(직접 조작)은 그대로 두어 입력 중 포커스가 안 풀리게 함
       strip.innerHTML = ""; strip.style.display = "none";
       wurl.textContent = S.job === "ot" ? "uc.ninebell.co.kr · 전자결재 연장근로 신청서(토/일/휴일)" : S.job === "card" ? "erp.ninebell.co.kr/FI/GLDDOC00300 · 결의서입력" : j && j.i >= 5 ? "uc.ninebell.co.kr · 전자결재 연차휴가신청서" : "erp.ninebell.co.kr/HR/PAMAAH00100 · 근태신청";
       function idle(h, p, sm) { view.classList.add("idle"); var w = E("div", "agidle"); w.appendChild(E("h4", null, h)); if (p) w.appendChild(E("p", null, p)); if (sm) w.appendChild(E("small", null, sm)); view.appendChild(w); return w; }
@@ -4779,23 +4830,17 @@
       if (!j) {   // 2026-12-19 대기 화면 = 이번 신청 미리보기 (실행하면 이 내용 그대로 채움)
         pill(AG.ok ? (s && s.busy ? "다른 작업 중" : "대기") : "확인 중");
         view.classList.add("idle"); var pv = E("div", "agpv"), isO = S.job === "ot", isC = S.job === "card";
-        pv.appendChild(E("span", "k", "이번 신청 미리보기"));
+        /* 2026-12-28 시작 화면 (손성민 요청 참고 그림): 브라우저 창 안 가운데 · 실행 표시 · 제목 · 한 줄 설명 · 걸리는 시간 · 실행 */
+        pv.appendChild(E("span", "k", "에이전트 실행"));
         pv.appendChild(E("h4", null, isO ? otTitle(O) : isC ? cdTitle() : S.title || agTitle(S.t, S.a, S.b)));
-        pv.appendChild(E("p", null, isC ? "실행을 누르면 에이전트가 ERP 결의서입력에서 카드 결의서를 만들고 승인내역을 조회한 뒤, 이 자리에 건별 입력 표를 띄웁니다. 행마다 예산단위 · 프로젝트 · 적요를 확인하면 과세분 · 불공분 적용과 저장까지 합니다."
-          : isO ? "실행을 누르면 에이전트가 전자결재 연장근로 신청서(토/일/휴일)를 열고 제목 · 본문 · 수신 및 참조까지 이 내용 그대로 채웁니다. 마지막 상신만 직접 누릅니다."
-          : "실행을 누르면 에이전트가 ERP 근태신청부터 결재 양식까지 이 내용 그대로 채웁니다. 마지막 상신만 직접 누릅니다."));
-        var dl = E("div", "rows"), row = function (k, v, cls) { var r0 = E("div", "row"); r0.appendChild(E("span", null, k)); if (typeof v === "string") r0.appendChild(E("b", cls || null, v)); else r0.appendChild(v); dl.appendChild(r0); };
-        var flow = function (L0) { var f0 = E("div", "flow"); L0.forEach(function (n, i) { if (i) f0.appendChild(E("i")); f0.appendChild(E("b", i === 0 ? "me" : null, pnm(n))); }); return f0; };
-        var rng = function (a0, b0) { return !a0 ? "-" : (md(a0) + "(" + otDw(a0) + ")") + (b0 && b0 !== a0 ? " ~ " + md(b0) + "(" + otDw(b0) + ")" : ""); };
-        if (isC) { row("카드 사용 기간", rng(C.a, C.b)); row("결의서", "ERP 결의서입력 · 카드 결의서"); row("마무리", "저장까지 에이전트 · 상신은 ERP에서 직접"); }
-        else if (isO) { var hh0 = O.rows.length ? otWork(O.rows) : 0; row("근무일", rng(O.date) + (otHoli(O.date) ? " · " + otHoli(O.date) : "")); row("근무 시간", O.st + " ~ " + O.en + (hh0 ? " · 휴게 빼고 " + otNum(hh0) + "시간" : "")); row("사유", O.why || "아직 넣지 않았습니다", O.why ? "why" : "why mt"); row("결재선", flow(line)); row("합의 · 참조", "남희곤 · 인사/기획팀 · 제조본부"); }
-        else { var u0 = AG_TYPES.filter(function (o) { return o[0] === S.t; })[0][1], d0 = half() ? (otOff(S.a) ? 0 : u0) : agWork(S.a, S.b || S.a); row("휴가", S.t + " · " + fnumA(d0) + "일" + (S.t === "공가" ? " (연차 차감 없음)" : "")); row("기간", rng(S.a, S.b)); row("사유", S.why || "개인사유", "why"); row("결재선", flow(line)); }
-        pv.appendChild(dl);
+        pv.appendChild(E("p", null, isC ? "ERP 결의서입력에서 카드 결의서를 만들고 승인내역을 조회합니다. 건별 입력 표에서 행마다 확인하면 저장까지 단계별로 진행합니다."
+          : isO ? "전자결재 연장근로 신청서(토/일/휴일)를 열고 제목 · 본문 · 수신 및 참조까지 단계별로 채웁니다. 마지막 상신만 직접 누릅니다."
+          : "ERP 근태신청부터 결재 양식까지 오른쪽에 넣은 내용 그대로 단계별로 채웁니다. 마지막 상신만 직접 누릅니다."));
         go.disabled = S.job === "ot" ? (!AG.ok || !!(s && s.busy) || !O.rows.length) : S.job === "card" ? (!AG.ok || !!(s && s.busy) || !C.a || !C.b || C.b < C.a) : go.disabled;
+        pv.appendChild(E("small", "eta", isC ? "약 " + (cdEst(0) + 20) + "초 소요 · 첫 입력 요청까지 약 " + cdEst(0) + "초" : isO ? "약 20초 소요 · 마지막 상신만 직접 누릅니다" : "약 30초 소요 · 시험은 약 18초이고 저장하지 않습니다"));
         var gw = E("div", "go"); gw.appendChild(go); if (S.job === "leave") gw.appendChild(tst); pv.appendChild(gw);
         if (S.job === "ot" && !O.why) pv.appendChild(E("small", "agwhy", "연장 근무 사유를 넣어야 실행할 수 있습니다"));
         if (AG.ok && s && s.busy) pv.appendChild(E("small", "agwhy", "에이전트가 다른 작업(" + ((s.job && s.job.title) || "결재 목록 받기 · 크롬 미리 켜기") + ")을 마치는 중입니다. 끝나면 실행 버튼이 켜집니다"));   // 2026-12-22 실행이 무반응처럼 보이던 것
-        pv.appendChild(E("small", "eta", isC ? "건별 입력까지 약 " + cdEst(0) + "초 · 입력 완료 뒤 저장까지 약 20초 · ERP 소속이 전사공통(회계)가 아니면 에이전트가 바꿉니다" : isO ? "약 20초 · 결재선은 양식에 미리 들어가 있습니다" : "약 30초 · 시험은 약 18초이고 저장하지 않습니다"));
         view.appendChild(pv);
         return;
       }
@@ -5189,7 +5234,9 @@
     })();
     var nv = q('.nv[data-k="agl"]', rail); qa(".nv", rail).forEach(function (b) { b.classList.toggle("on", b === nv); });
     function key(e) { if (e.key === "Escape" && CP.parentNode) { e.stopPropagation(); e.preventDefault(); cdPickClose(); return; } if (e.key === "Escape" && !q(".agdlg", bx) && e.target !== SK && !(e.target && e.target.closest && e.target.closest(".aglf"))) { e.stopPropagation(); close(); } }   // 법인카드 고르기 목록이 떠 있으면 Esc는 목록만 닫음
-    function close() { closed = true; clearTimeout(polT); try { SI.dataset.live = ""; SI.removeAttribute("src"); } catch (eC) {}  D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
+    function ckmUnload(e) { if (KGT && ckmDirtyN()) { ckmFlush(); e.preventDefault(); e.returnValue = ""; } }   // 저장 중이거나 저장 안 된 줄이 있으면 새로고침 · 앱 닫기 전에 한 번 묻고 저장 (내용은 이 PC에도 남음)
+    window.addEventListener("beforeunload", ckmUnload);
+    function close() { try { ckmFlush(); } catch (eF) {} window.removeEventListener("beforeunload", ckmUnload); window.removeEventListener("ckmrows", ckmOther); closed = true; clearTimeout(polT); try { SI.dataset.live = ""; SI.removeAttribute("src"); } catch (eC) {}  D.removeEventListener("keydown", key, true); ov.classList.remove("on"); setTimeout(function () { if (ov.parentNode) ov.parentNode.removeChild(ov); }, 200); try { pcSync(); } catch (e) {} }
     xb.onclick = function () { close(); }; D.addEventListener("keydown", key, true);
   }
   function fnumA(n) { n = Math.round(+n * 100) / 100; return String(n); }   // 연차 일수 표시 (0.25 · 0.5 · 1)

@@ -4875,3 +4875,33 @@ html.pcx #stlfp .fq:focus{border-color:var(--pcblue)}
 #pcotm.agp .ckgtb select.ckgst.w{color:var(--pcwarn)}#pcotm.agp .ckgtb select.ckgst.b{color:var(--pcacc)}#pcotm.agp .ckgtb select.ckgst.g,#pcotm.agp .ckgtb select.ckgst.k{color:var(--pcok)}
 #pcotm.agp .ckgemp{padding:30px 0;font-size:13px;font-weight:650;color:var(--pcsub)}
 #pcotm.agp .ckgn{margin:12px 24px 20px;font-size:12px;line-height:1.6;color:var(--pcsub)}
+/* ── 에이전트 대기 화면: 큰 틀은 브라우저 창 (주소 줄 + 가운데 시작 화면) · 색과 글꼴은 제조1-B 남색 (2026-12-28) ── */
+#pcotm.agp .aglp.agwin{padding:18px 22px 22px}
+#pcotm.agp .aglp.agwin .agbar{padding:9px 10px 9px 12px;border:1px solid var(--pcline);border-bottom-color:var(--pcline2);border-radius:12px 12px 0 0;background:var(--pcsoft)}
+#pcotm.agp .aglp.agwin .agbar .agwu{height:28px;line-height:28px;padding:0 12px;border-radius:7px;background:var(--pcbg);border:1px solid var(--pcline2);color:var(--pcsub);font-size:11.5px}
+#pcotm.agp .aglp.agwin .agbar .agws{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px}
+#pcotm.agp .aglp.agwin .agbar .agws::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+#pcotm.agp .aglp.agwin .agview{border:1px solid var(--pcline);border-top:0;border-radius:0 0 12px 12px;background:radial-gradient(120% 70% at 50% 0%,rgba(110,140,255,.07),transparent 60%),var(--pcpane)}
+#pcotm.agp .aglp.agwin .agpv{width:min(460px,86%);display:flex;flex-direction:column;align-items:center;text-align:center}
+#pcotm.agp .aglp.agwin .agpv .k{font-size:12px;font-weight:750;color:var(--pcacc);letter-spacing:0}
+#pcotm.agp .aglp.agwin .agpv h4{margin:8px 0 10px;font-size:22px;font-weight:850;letter-spacing:-.035em}
+#pcotm.agp .aglp.agwin .agpv>p{margin:0;font-size:13px;line-height:1.7;color:var(--pcsub);word-break:keep-all}
+#pcotm.agp .aglp.agwin .agpv .eta{margin:10px 0 22px;font-size:12px;color:var(--pcmute);font-variant-numeric:tabular-nums}
+#pcotm.agp .aglp.agwin .agpv .go{justify-content:center;flex-direction:column;gap:12px;margin-top:0}
+#pcotm.agp .aglp.agwin .agpv .agrun{width:180px;height:46px;padding:0;border-radius:10px;background:#3d6fe8!important;box-shadow:0 12px 26px -16px rgba(61,111,232,.95)!important;color:#fff!important;font-size:15px;font-weight:800;letter-spacing:0}
+#pcotm.agp .aglp.agwin .agpv .agrun:hover:not(:disabled){background:#4a7bf2!important;filter:none}
+#pcotm.agp .aglp.agwin .agpv .agrun:disabled{opacity:.4}
+#pcotm.agp .aglp.agwin .agpv .agwhy{margin-top:12px}
+#pcotm.agp .aglp.agwin .agidle .pcbtn.pri,#pcotm.agp .aglp.agwin .agidle .pcbtn.agrun{background:#3d6fe8!important;border-color:#3d6fe8!important;color:#fff!important;border-radius:10px;font-weight:800}
+/* 법인카드 메모: 사람 고르기 · 저장 버튼 · 팀원 메모(보기만) */
+#pcotm.agp .ckgwho{display:flex;gap:4px;flex-wrap:wrap}
+#pcotm.agp .ckgwho button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:8px;border:1px solid var(--pcline);font-size:12px;font-weight:700;color:var(--pcsub)}
+#pcotm.agp .ckgwho button small{font-size:11px;font-weight:750;color:var(--pcmute);font-variant-numeric:tabular-nums}
+#pcotm.agp .ckgwho button:hover{background:var(--pcsoft);color:var(--pcink)}
+#pcotm.agp .ckgwho button.on{border-color:var(--pcacc);background:var(--pcaccS);color:var(--pcacc)}
+#pcotm.agp .ckgwho button.on small{color:var(--pcacc)}
+#pcotm.agp .ckgtb td.nm{padding:0 10px;font-size:12.5px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pcotm.agp .ckgtb tr.ro input:disabled,#pcotm.agp .ckgtb tr.ro select:disabled{opacity:1;color:var(--pcsub);cursor:default}
+#pcotm.agp .ckgtb tr.ro select:disabled{appearance:none}
+#pcotm.agp .ckgtb tr.ro select.ckgst:disabled.w{color:var(--pcwarn)}#pcotm.agp .ckgtb tr.ro select.ckgst:disabled.b{color:var(--pcacc)}#pcotm.agp .ckgtb tr.ro select.ckgst:disabled.g,#pcotm.agp .ckgtb tr.ro select.ckgst:disabled.k{color:var(--pcok)}
+#pcotm.agp .ckgtb input.ckgadd{box-shadow:inset 0 0 0 2px var(--pcacc);background:var(--pcaccS)}
