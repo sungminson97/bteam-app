@@ -4670,7 +4670,7 @@
         lines.push((i + 1) + "." + (g.k ? "식대" : esc(g.note || "법인카드 사용")));
         lines.push("사용일자:" + g.d.replace(/-/g, ".") + "(" + otDw(g.d) + ")");
         lines.push("사용인원:" + esc(g.ppl.join(", ")));
-        lines.push("사용내역:" + (g.k ? "직원" + g.k + "식대" : esc(g.note || "")));
+        lines.push("사용내역:" + (g.k ? g.k + "식대" : esc(g.note || "")));   /* 2026-12-28: 야근식대 · 휴일식대 (직원 뺌) */
       });
       var html = lines.map(function (t) { return '<p style="margin:0">' + (t || "&nbsp;") + "</p>"; }).join("");
       return { title: title, html: html, n: order.length, sum: (function () { var all = order.map(function (k) { return byD[k].ppl.join(", "); }); return all.every(function (x) { return x === all[0]; }) ? "모두 " + all[0] + " (" + order.length + "일)" : order.map(function (k) { return md(byD[k].d) + " " + byD[k].ppl.join(", "); }).join(" · "); })() };
