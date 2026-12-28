@@ -110,6 +110,7 @@
     e.classList.remove("ld", "lg", "out", "gone", "busy", "ok");
     e.classList.add(m); e.style.display = "";
     if (m === "gone") { try { aiUpdOff(); } catch (eG) {} }   // 다 사라진 뒤에 바뀐 점 화면 정리
+    if (m === "gone") setTimeout(function () { try { if (typeof lvNagBoot === "function") lvNagBoot(); } catch (eL) {} }, 1500);   // 🗓 2026-12-28 PC 로그인 뒤에도 새해 생성연차 확인
     H0.classList.toggle("pcauth", m === "lg"); H0.classList.toggle("pcscene", m !== "gone" && m !== "out");   // 사라지는 중부터 바로 스크롤 됨
   }
   setInterval(function () { var c = sq(".pcs-clk"); if (c) { var d = new Date(); c.textContent = ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2); } }, 5000);
@@ -502,7 +503,7 @@
     sb.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>장비 · 담당자 · 업체 찾기</span><kbd>Ctrl K</kbd>';
     sb.onclick = function () { try { if (window.AIP && AIP.isOpen()) AIP.close(); } catch (eAc2) {} try { if (SR.open) { closeSearch(); return; } openSearch(); setTimeout(function () { var i = D.getElementById("pgq") || $("sq"); if (i) i.focus(); }, 60); } catch (e) {} };   // 장비 검색이 열려 있으면 다시 누를 때 원래 화면으로
     hb.insertBefore(sb, hb.firstChild); }
-  D.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K") && appOn()) { e.preventDefault(); var b = $("pcsrch"); if (b) b.click(); } });
+  D.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K") && appOn() && !D.documentElement.classList.contains("lvgate")) { e.preventDefault(); var b = $("pcsrch"); if (b) b.click(); } });
   function pcSync() {
     var vn = window.SR && SR.open && SR.ven != null, srch = window.SR && SR.open && !vn, k = vn ? "ven" : HM.on ? "home" : String(window.cur);
     if (window.AIP && AIP.isOpen()) { k = "ai"; srch = false; }

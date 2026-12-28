@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-28-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-28-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -1629,6 +1629,8 @@ html.vip .nfbtn{display:none!important}
 #lvgov .box h3{margin:0;font-size:18px;font-weight:900;letter-spacing:-.01em}
 #lvgov .lvgp{margin:0;font-size:13.5px;line-height:1.55;color:var(--sub);font-weight:600;word-break:keep-all}
 #lvgov .lvgf{display:flex;align-items:center;gap:8px}
+#lvgov .ob.one{grid-template-columns:1fr}
+html.lvgate #pctop,html.lvgate #pctool{pointer-events:none;filter:brightness(.4)}
 #lvgov .lvgf input{flex:1;min-width:0;height:50px;padding:0 14px;border-radius:13px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:18px;font-weight:800;font-family:inherit;-webkit-appearance:none;appearance:none}
 #lvgov .lvgf input:focus{outline:0;border-color:var(--accent)}
 #lvgov .lvgf span{font-size:15px;font-weight:800;color:var(--sub)}
@@ -4272,6 +4274,7 @@ html.rev #moreov .mc{color:var(--sub);box-shadow:inset 0 0 0 1px var(--line)}
 /* 창 · 알림 */
 html.rev .ov{background:rgba(4,8,18,.62)}
 html.rev .ov .box{background:#121C2F;color:var(--text)}
+html.rev .ov:not(.first) .ob .go{background:var(--accent)!important;color:#fff;box-shadow:0 10px 22px -14px rgba(79,140,255,.9)}   /* 2026-12-28 창 안 주 버튼이 창 배경(--grd #121C2F)과 같은 색이라 글자만 보이던 것 → 파랑 */
 html.rev #toast{background:#1E2C48;color:#EEF2F8;border:1px solid #2E3E5C;box-shadow:0 14px 34px -12px rgba(0,0,0,.6)}
 html.rev #toast.bad{background:#3A1A22;border-color:rgba(255,92,92,.5)}
 html.rev #upd:empty::before{content:none}
@@ -10605,7 +10608,7 @@ function lvSaveGen(n, done, fail) {
   }).catch(function (e) { LV.gb = false; fail(errText(e)); });
 }
 function lvMeNeed(d) { var me = myName(); if (!lvCanGen(d)) return false; var p = d.people.filter(function (x) { return x.name === me; })[0]; return !!(p && p.gen == null); }
-/* 새해 첫 실행: 본인 생성연차가 비어 있으면 창을 띄움 · '다음에'를 눌러도 앱을 다시 열면(또는 30분 뒤 돌아오면) 또 띄움 → 입력할 때까지 */
+/* 새해 첫 실행: 본인 생성연차가 비어 있으면 창을 띄움 · 2026-12-28부터 입력해야 앱을 씀 (닫는 버튼 없음 · 저장 실패 때만 '나중에 입력') */
 var LVN = { shown: false, at: 0 };
 function lvNag() {
   var d = LV.data;
@@ -10616,28 +10619,32 @@ function lvNag() {
   ov = el("div", "ov"); ov.id = "lvgov";
   var bx = el("div", "box");
   bx.appendChild(el("h3", null, d.year + "년 생성연차 입력이 필요합니다"));
-  bx.appendChild(el("p", "lvgp", "새해 연차가 새로 생겼습니다. 올해 생성연차를 한 번만 입력하면 남은 연차가 저절로 계산됩니다."));
+  bx.appendChild(el("p", "lvgp", "새해 연차가 새로 생겼습니다. 올해 생성연차를 입력하면 앱을 바로 쓸 수 있습니다. 남은 연차는 저절로 계산됩니다."));
   bx.appendChild(lvGenGuide());
   var f = el("div", "lvgf"), ip = el("input"); ip.type = "number"; ip.inputMode = "decimal"; ip.step = "0.5"; ip.min = "0"; ip.max = "40"; ip.placeholder = "부여일수 (예: 15.5)"; ip.setAttribute("aria-label", "생성연차 일수");
   f.appendChild(ip); f.appendChild(el("span", null, "일")); bx.appendChild(f);
   var msg = el("div", "lvgm"); bx.appendChild(msg);
-  var ob = el("div", "ob"), no = el("button", null, "다음에"), go = el("button", "go", "저장"); no.type = go.type = "button";
-  var close = function () { ov.className = "ov"; setTimeout(function () { ov.remove(); }, 300); };
+  // 🗓 2026-12-28 입력해야 앱을 씀: '다음에' 없음 (바깥 누르기 · 뒤로 가기로도 안 닫힘) · 저장이 서버 문제로 실패할 때만 '나중에 입력'이 생김 (서버가 멈춰도 앱은 쓸 수 있게)
+  var ob = el("div", "ob one"), no = el("button", null, "나중에 입력"), go = el("button", "go", "저장하고 시작"); no.type = go.type = "button";
+  var close = function () { ov.className = "ov"; document.documentElement.classList.remove("lvgate"); setTimeout(function () { ov.remove(); }, 300); };
   no.onclick = function () { LVN.at = Date.now(); close(); };
+  var showLater = function () { if (no.parentNode) return; ob.className = "ob"; ob.insertBefore(no, go); };
   go.onclick = function () {
     var v = String(ip.value || "").trim();
     if (!lvGenOk(v)) { msg.textContent = "0~40 사이 숫자로 입력해야 합니다 (0.5 · 0.25 단위 가능)."; msg.className = "lvgm bad"; return; }
     go.disabled = true; go.textContent = "저장 중…"; stepBtn(go, "저장"); msg.textContent = ""; msg.className = "lvgm";
-    lvSaveGen(+v, function () { LVN.at = 0; close(); }, function (e) { go.disabled = false; go.textContent = "저장"; msg.textContent = e; msg.className = "lvgm bad"; });
+    lvSaveGen(+v, function () { LVN.at = 0; close(); }, function (e) { go.disabled = false; go.textContent = "저장하고 시작"; msg.textContent = e; msg.className = "lvgm bad"; if (!/0~40|숫자/.test(String(e))) showLater(); });
   };
   ip.onkeydown = function (e) { if (e.key === "Enter") go.onclick(); };
-  ob.appendChild(no); ob.appendChild(go); bx.appendChild(ob);
+  ob.appendChild(go); bx.appendChild(ob);
   ov.appendChild(bx); document.body.appendChild(ov);
+  document.documentElement.classList.add("lvgate");   // PC 위 · 아래 도구 줄도 못 누르게 (입력할 때까지)
   requestAnimationFrame(function () { ov.className = "ov on"; });
 }
 function lvNagBoot() {   // 앱을 열 때: 받아 둔 연차가 지난해 것이면 한 번만 새로 받아 확인 (올해 것이면 요청 없음)
   try {
-    if (isVip() || viewOnly() || !myName()) return;
+    if (!myName()) { if ((LVN.tries = (LVN.tries || 0) + 1) < 120) setTimeout(lvNagBoot, 5000); return; }   // 🗓 2026-12-28 이름 고르기 · PC 로그인 전이면 기다렸다가 (최대 10분)
+    if (isVip() || viewOnly()) return;
     var d = LV.data, y = ymdLocal().slice(0, 4);
     if (d && !d.error && d.year && d.year !== y && !R.leave) loadLeave(); else lvNag();
   } catch (e) {}
@@ -15128,10 +15135,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-28-1";
+var APP_VER = "2026-12-28-2";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-28-2", ["연차: 새해에는 생성연차를 입력하면 앱을 바로 쓸 수 있습니다 · 입력 창에서 부여일수를 확인하는 곳을 같이 보여 줍니다", "화면: 창 안의 저장 · 확인 버튼이 파란색으로 또렷하게 보입니다"]],
   ["2026-12-28-1", ["근무시간 · 연차: 2027년 공휴일(대체공휴일 · 제헌절 포함)을 넣어 내년 달력에도 공휴일이 표시되고 미입력으로 보지 않습니다", "연차: 2027년 1월 1일에 생성연차 입력 안내 알림이 옵니다 · 알림을 누르면 연차 탭이 열리고 입력 창이 뜹니다", "연차: 앱을 켜 둔 채로 해가 바뀌어도 앱으로 돌아오면 생성연차 입력 창이 뜹니다"]],
   ["2026-12-23-13", ["ERP 자동화: 에이전트가 새 버전으로 바뀌면 지난번에 쓰던 버전 이후 바뀐 점을 모두 모아 문장으로 보여 줍니다"]],
   ["2026-12-23-12", ["근무시간: 앱을 켜 둔 채로 날이 바뀌면 바로 새로 받아, 팀 입력과 입력 날짜가 어제로 남아 있지 않고 오늘로 바뀝니다", "팀 입력에서 전날 · 다음날로 고른 날은 그날 안에서만 기억하고, 다음 날에는 다시 오늘부터 보여 줍니다"]],
