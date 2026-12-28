@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.2.2 (2026-12-23)"
+VER = "2.2.3 (2026-12-28)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1726,41 +1726,50 @@ def sw_dismiss(pg):
 def erp_switch_group(pg, name, back_url):
     """결의서입력 등이 '해당 모듈 또는 메뉴를 찾을 수 없습니다'일 때 소속을 바꿈 · 결과 한 줄을 돌려줌 (실패해도 예외 없이)"""
     st = {"name": name}
+
+    def W(cond, sec, every=0.2):   # 시간이 지나도 예외 없이 None
+        try:
+            return B.wait(cond, sec, every=every, what="")
+        except TimeoutError:
+            return None
     try:
-        for _ in range(3):
-            sw_dismiss(pg)
-            B.pump(400)
-        u = urlparse(back_url)
-        B.go(pg, "%s://%s/" % (u.scheme, u.netloc))   # ERP 첫 화면 (머리 줄에 프로필이 있음)
-        B.pump(2500)
-        st["dismiss"] = 0
-        for _ in range(4):   # 첫 화면이 지난번 메뉴(결의서입력)를 다시 열어 같은 알림이 또 뜸 → 닫고 진행
-            st["dismiss"] += sw_dismiss(pg)
-            B.pump(500)
+        JS_ERRDLG = "() => [...document.querySelectorAll('body *')].some(e => !e.children.length && e.getClientRects().length && /모듈 또는 메뉴를 찾을 수 없/.test(e.innerText || ''))"
+
+        def calm(sec):   # 2026-12-28: 알림을 닫으며 조용해질 때까지만 (예전엔 정해진 시간을 다 기다림)
+            d, quiet, end = 0, 0, time.time() + sec
+            while time.time() < end:
+                n0 = sw_dismiss(pg)
+                d += n0 or 0
+                if not n0 and not ev(pg, JS_ERRDLG):
+                    quiet += 1
+                    if quiet >= 2:
+                        break
+                else:
+                    quiet = 0
+                B.pump(250)
+            return d
+        st["dismiss"] = calm(4)
+        if ev(pg, JS_SW_OPEN):   # 2026-12-28: 지금 화면 머리 줄에 프로필이 있으면 ERP 첫 화면으로 다시 가지 않음 (5초쯤 줄임)
+            st["home"] = "그대로"
+        else:
+            u = urlparse(back_url)
+            B.go(pg, "%s://%s/" % (u.scheme, u.netloc))   # ERP 첫 화면 (머리 줄에 프로필이 있음)
+            W(lambda: ev(pg, JS_SW_OPEN) or None, 10, 0.3)
+            st["home"] = "첫 화면"
+            st["dismiss"] += calm(6)   # 첫 화면이 지난번 메뉴(결의서입력)를 다시 열어 같은 알림이 또 뜸 → 닫고 진행
         st["frames"] = [(f.url or "")[-80:] for f in pg.frames][:12]
         st["screen0"] = ev_frames(pg, JS_SW_SNAP, collect=True)
         st["before"] = ev_frames(pg, JS_SW_GROUPNOW)
-        JS_ERRDLG = "() => [...document.querySelectorAll('body *')].some(e => !e.children.length && e.getClientRects().length && /모듈 또는 메뉴를 찾을 수 없/.test(e.innerText || ''))"
-        quiet = 0
-        for _ in range(16):   # '해당 모듈 또는 메뉴를 찾을 수 없습니다' 알림(여러 개 겹쳐 뜸) · 공지 창을 다 닫을 때까지 (최대 8초)
-            n0 = sw_dismiss(pg)
-            B.pump(500)
-            if not n0 and not ev(pg, JS_ERRDLG):
-                quiet += 1
-                if quiet >= 2:
-                    break
-            else:
-                quiet = 0
+        ddok = lambda: (lambda d: d if (d and d.get("w", 0) > 5) else None)(ev(pg, JS_SW_DD, name))
         op0 = ev(pg, JS_SW_OPEN)   # 오른쪽 위 프로필 사진 위치 → 실제 마우스로 누름
         if op0:
             pg.mouse.click(op0["x"], op0["y"])
         st["open"] = op0 and op0["el"]
-        B.pump(1500)
-        dd0 = ev(pg, JS_SW_DD, name)
-        if op0 and not (dd0 and dd0.get("w", 0) > 5):   # 창이 안 열렸으면 한 번 더
+        dd0 = op0 and W(ddok, 2.5)   # 2026-12-28: 프로필 창이 뜨면 바로 (예전엔 1.5초 고정)
+        if op0 and not dd0:   # 창이 안 열렸으면 한 번 더
             ev_frames(pg, JS_CLOSE_POPUPS)
             pg.mouse.click(op0["x"], op0["y"])
-            B.pump(1500)
+            W(ddok, 3)
         st["panel"] = ev_frames(pg, JS_SW_SNAP, collect=True)
         dd = ev(pg, JS_SW_DD, name)
         st["dd"] = dd
@@ -1768,8 +1777,7 @@ def erp_switch_group(pg, name, back_url):
             st["pick"] = "이미 " + name
         elif dd and dd.get("w", 0) > 5:
             pg.mouse.click(dd["x"], dd["y"])   # 드롭다운 열기 (화면 위젯이라 실제 마우스로 누름)
-            B.pump(600)
-            op = ev(pg, JS_SW_OPT, name)
+            op = W(lambda: ev(pg, JS_SW_OPT, name) or None, 2, 0.15)
             st["opt"] = op
             if op:
                 pg.mouse.click(op["x"], op["y"])
@@ -1793,7 +1801,7 @@ def erp_switch_group(pg, name, back_url):
             if ap:
                 pg.mouse.click(ap["x"], ap["y"])
                 st["apply"] = "변경적용"
-            B.pump(1500)
+            B.pump(600)
             for _ in range(30):   # 변경적용 → ERP가 다시 그림 (LOADING) · 끝날 때까지
                 try:
                     if pg.evaluate("() => document.readyState === 'complete' && !/LOADING/.test((document.body.innerText || '').slice(0, 400))"):
@@ -2745,9 +2753,17 @@ def run_card(p):
         except Exception:
             return False
 
-    def _wait_ready():
+    def _wait_ready():   # 2026-12-28: 소속이 회계가 아니라 '메뉴를 찾을 수 없습니다'가 떠 있으면 20초를 다 기다리지 않고 바로 다음(소속 바꾸기)으로
+        def rdy():
+            try:
+                s0 = ev(pg, JS_GL_STATE)
+            except Exception:
+                return None
+            if s0.get("noAuth") or "메뉴를 찾을 수 없" in (STATE.get("lastDialog") or ""):
+                return "noAuth"
+            return s0.get("ready") or None
         try:
-            return B.wait(lambda: _ready() or None, 20, every=0.4)
+            return B.wait(rdy, 20, every=0.3)
         except TimeoutError:
             return False
     def _login_up():
