@@ -6477,26 +6477,32 @@
         if (e) {
           var all = [e].concat(si.others || []);
           if (all.length > 1) {
-            /* 2026-12-21 왼쪽 진행 막대(p.x+4~7) 오른쪽부터 고르게 · 막대와 겹쳐 첫 장비 글자가 작아지던 것 고침 */
-            var nn = all.slice(0, 3), cL = p.x + 13, cR = p.x + p.w - 6, gp = nn.length > 1 ? Math.min(13, (cR - cL) / (nn.length - 1)) : 0, x0 = (cL + cR) / 2 - (nn.length - 1) * gp / 2, stL = [];
-            nn.forEach(function (o) { var t = stN(o); if (stL.indexOf(t) < 0) stL.push(t); });
-            stL.forEach(function (t, j) { g.appendChild(sE("text", { x: cx + 1.5, y: p.y + 24 + j * 8.5, "class": "sst", "text-anchor": "middle", style: "font-size:" + Math.min(6.8, (p.w - 12) / (Math.max(3, t.length) * 0.6)).toFixed(1) + "px" }, t)); });
-            var mTop = 18 + stL.length * 8.5 + 2, mH = p.h - mTop - 4, cyM = p.y + mTop + mH / 2;
-            var mxL = Math.max.apply(null, nn.map(function (o) { return String(layShort(o.n)).length; })), fsM = Math.min(8.5, (mH - 8) / (mxL * 0.6), gp ? gp * 0.82 : 8.5);   // 세 장비 같은 크기
+            /* 2026-12-29 손성민 요청 (1안): 한 자리에 2대 이상이면 칸을 위아래로 나눠 장비마다 공정 · 이름 · 공정 색 · 진행 막대를 따로 (EFEM/PROCESS 칸과 같은 모양) · 4대 이상은 3대까지 그리고 '외 N대' */
+            g.setAttribute("class", "slot solo multi" + (NXM && si._keep ? " keep" : "") + (NXM && si._sw && si._sw.lv ? " sw" + si._sw.lv : "") + (LS.id === p.id ? " ysel" : ""));
+            var sb0 = g.querySelector("rect.sb"); if (sb0) g.removeChild(sb0);   // 바깥 칸 테두리 대신 장비마다 칸
+            var nn = all.slice(0, 3), n3 = nn.length, gp3 = 3, hh3 = (p.h - gp3 * (n3 - 1)) / n3;
             nn.forEach(function (o, j) {
-              var nm = layShort(o.n), xj = x0 + j * gp; vt(xj, cyM, nm, "sn", fsM);
-              var hit = sE("rect", { x: xj - gp / 2, y: p.y + mTop, width: gp, height: mH, "class": "yhit" }); hit.appendChild(sE("title", {}, o.n + " · " + stN(o)));
-              hit.addEventListener("click", function (ev) { ev.stopPropagation(); var L1 = all.filter(function (z) { return z.n !== o.n; }); pick(g, p.id, [o].concat(L1)); });
-              g.appendChild(hit);
+              var y0 = p.y + j * (hh3 + gp3), cx3 = p.x + p.w / 2 + 1.5, h = sE("g", { "class": "hs on", style: "--c:" + colr(o) });
+              h.appendChild(sE("rect", { x: p.x, y: y0, width: p.w, height: hh3, rx: 3.5, "class": "sb" }));
+              var stT3 = stN(o), nm3 = laySplit(o.n)[0], sb3 = laySub(o.n), sm = hh3 < 44;
+              var fz3 = function (t, mx, k2) { return "font-size:" + Math.min(mx, (p.w - 9) / (Math.max(3, String(t).length) * k2)).toFixed(1) + "px"; };
+              var yS = y0 + (sm ? 9 : 11.5), yN = yS + (sm ? 10 : 14);
+              h.appendChild(sE("text", { x: cx3, y: yS, "class": "yst", "text-anchor": "middle", style: fz3(stT3, 6.6, 0.62) }, stT3));
+              h.appendChild(sE("text", { x: cx3, y: yN, "class": "hn", "text-anchor": "middle", style: fz3(nm3, sm ? 7.6 : 8.4, 0.6) }, nm3));
+              if (sb3) h.appendChild(sE("text", { x: cx3, y: yN + (sm ? 8.6 : 10.5), "class": "hs2", "text-anchor": "middle", style: fz3(sb3, sm ? 7 : 7.8, 0.58) }, sb3));
+              var ph3 = (hh3 - 8) * prg(o); h.appendChild(sE("rect", { x: p.x + 2.2, y: y0 + hh3 - 4 - ph3, width: 2.2, height: ph3, rx: 1.1, "class": "sp" }));
+              h.appendChild(sE("title", {}, "동탄 " + p.id + " · " + (j + 1) + "/" + all.length + "\n" + o.n + " · " + stT3));
+              h.addEventListener("click", function (ev) { ev.stopPropagation(); var L1 = all.filter(function (z) { return z.n !== o.n; }); pick(g, p.id, [o].concat(L1)); });
+              h.setAttribute("data-vd", vd(o)); g.appendChild(h);
             });
-            g.appendChild(sE("rect", { x: cx - 10, y: p.y + 3, width: 20, height: 11, rx: 3, "class": "ymb" })); g.appendChild(sE("text", { x: cx, y: p.y + 11.2, "class": "smore", "text-anchor": "middle" }, all.length + "대"));
+            if (all.length > 3) g.appendChild(sE("text", { x: p.x + p.w / 2, y: p.y + p.h + 11, "class": "sdue", "text-anchor": "middle" }, "외 " + (all.length - 3) + "대"));
           } else {
             var stT = stN(e), top = 19, ch = p.h - top - 4, cy2 = p.y + top + ch / 2, sp2 = laySplit(e.n);
             g.appendChild(sE("text", { x: cx + 1.5, y: p.y + 13, "class": "sst", "text-anchor": "middle", style: "font-size:" + Math.min(7.2, (p.w - 12) / (Math.max(3, stT.length) * 0.6)).toFixed(1) + "px" }, stT));
             if (sp2[1]) { vt(cx - 5, cy2, sp2[0], "sn", Math.min(10.5, (ch - 10) / (sp2[0].length * 0.62))); vt(cx + 7, cy2, sp2[1], "sn s2", Math.min(8, (ch - 10) / (sp2[1].length * 0.6))); }
             else vt(cx, cy2, e.n, "sn", Math.min(10.5, (ch - 10) / (String(e.n).length * 0.62)));
           }
-          var ph = (p.h - 8) * prg(e); g.appendChild(sE("rect", { x: p.x + 4, y: p.y + p.h - 4 - ph, width: 3, height: ph, rx: 1.5, "class": "sp" }));
+          if (all.length < 2) { var ph = (p.h - 8) * prg(e); g.appendChild(sE("rect", { x: p.x + 4, y: p.y + p.h - 4 - ph, width: 3, height: ph, rx: 1.5, "class": "sp" })); }
           if (si.dup && si.dup.length) mark(g, p);
           g.appendChild(sE("title", {}, "동탄 " + p.id + " · " + all.map(function (o) { return o.n + " · " + stN(o); }).join("\n") + (nx ? "\n다음 입고: " + nx.n + (nx.inD ? " (" + layMd(nx.inD) + ")" : "") : "")));
           g.addEventListener("click", function () { pick(g, p.id, si.pick && si.pick.length ? si.pick : all); });

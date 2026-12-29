@@ -4955,3 +4955,7 @@ html.pcx #stlfp .fq:focus{border-color:var(--pcblue)}
 #pc3d.ready .ld,#pc3d.slow .ld{opacity:0}
 #pc3d.slow:not(.ready) .sl{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){#pc3d,#pc3d .bx{transition:none}}
+
+/* 2026-12-29 배치도: 한 자리 2대 이상 → 위아래로 나눈 칸마다 공정 이름 (그 공정 색) */
+.lyplan .yst{font-weight:800;fill:color-mix(in srgb,var(--c) 70%,#fff)}
+html.pcx[data-pct="light"] .lyplan .yst{fill:color-mix(in srgb,var(--c) 62%,#000)}
