@@ -1258,12 +1258,12 @@
     var tb = E("tbody"), names = upOpNames(d), dl = E("datalist"); dl.id = "upnm" + Math.random().toString(36).slice(2, 7); names.forEach(function (n) { var o = E("option"); o.value = n; dl.appendChild(o); }); wrap.appendChild(dl);
     L.forEach(function (x, k) {
       var it = x.it, r = idxRow(it.n), tr = E("tr", "r" + (r && r[7] ? " u" : "")); tr.style.setProperty("--i", Math.min(24, k)); tr.setAttribute("data-upr", String(it.n).replace(/"/g, ""));
-      var c1 = E("td", "upn2"), nb = E("button", "upn", it.n); nb.type = "button"; nb.onclick = function () { try { openEquip(it.n); } catch (e) {} }; c1.appendChild(nb);
+      var c1 = E("td", "upn2"), nb = E("button", "upn", it.n); nb.type = "button"; nb.onclick = function () { try { openEquip(it.n); } catch (e) {} }; c1.appendChild(nb); c1.appendChild(window.eqFolderBtn(it.n, "", "eqfd eqfdn", it.t));   /* 📁 장비 폴더 */
       var sub = [it.t || ""]; try { var sn = upSn(it.n); if (sn) sub.push("대체 " + sn); } catch (eS) {} if (it.un) sub.push("Backlog 담당자 미지정"); c1.appendChild(E("div", "sub", sub.filter(Boolean).join(" · "))); tr.appendChild(c1);
       tr.appendChild(E("td", "mut", r && r[8] ? String(r[8]) : "-"));
       var c2 = E("td"), sb = E("button", "upsite" + (it.site ? (it.site === "동탄" ? "" : " hq") : " empty"), it.site || "빈칸"); sb.type = "button"; sb.title = "동탄 · 본사를 고릅니다"; sb.onclick = function () { try { openSite(it); } catch (e) {} }; c2.appendChild(sb); tr.appendChild(c2);
       var cS = E("td", "upsh"); if (x.sh) { var dd = dday(x.sh); cS.appendChild(E("span", "d", md(x.sh))); cS.appendChild(E("em", dd <= 1 ? "r" : dd <= 3 ? "o" : "", dd < 0 ? "출하함" : dd === 0 ? "D-DAY" : "D-" + dd)); } else cS.appendChild(E("span", "mut", "미정")); tr.appendChild(cS);
-      var c3 = E("td", "upk"); it.sheets.forEach(function (s0) { var b = E("button", "upb" + (s0.age >= (window.UP_STALE || 3) ? " old" : s0.age >= 1 ? " mid" : "")); b.type = "button"; b.setAttribute("data-upk", (it.n + "|" + s0.label).replace(/"/g, "")); b.appendChild(E("b", null, s0.label)); b.appendChild(E("span", null, s0.age >= 1 ? s0.age + "일 지남" : "오늘")); b.title = s0.label + " 업로드를 마쳤으면 눌러 완료 처리합니다"; b.onclick = function () { try { openConfirm(it, s0); } catch (e) {} }; c3.appendChild(b); }); if (it.done1) c3.appendChild(E("span", "updn", "1차검수 완료")); tr.appendChild(c3);
+      var c3 = E("td", "upk"); it.sheets.forEach(function (s0) { var b = E("button", "upb" + (s0.age >= (window.UP_STALE || 3) ? " old" : s0.age >= 1 ? " mid" : "")); b.type = "button"; b.setAttribute("data-upk", (it.n + "|" + s0.label).replace(/"/g, "")); b.appendChild(E("b", null, s0.label)); b.appendChild(E("span", null, s0.age >= 1 ? s0.age + "일 지남" : "오늘")); b.title = s0.label + " 업로드를 마쳤으면 눌러 완료 처리합니다"; b.onclick = function () { try { openConfirm(it, s0); } catch (e) {} }; var bw = E("span", "upbw"); bw.appendChild(b); bw.appendChild(window.eqFolderBtn(it.n, s0.label, "eqfd eqfdk", it.t)); c3.appendChild(bw); });   /* 📁 칸마다 회사 서버 폴더 */ if (it.done1) c3.appendChild(E("span", "updn", "1차검수 완료")); tr.appendChild(c3);
       var c4 = E("td", "upw2");
       if (x.bk) {   // Backlog 담당자 기본값: 이름만 표시 · 바꾸기 = 작업자 입력 창 (Backlog 이름을 골라 둔 상태)
         var bw = E("div", "upwho"); bw.appendChild(E("b", null, pnm(x.who))); var be = E("button", "pclink", "바꾸기"); be.type = "button"; be.title = "Backlog 담당자를 기본으로 보여 줍니다 · 검수를 완료로 기록할 때 이 이름이 작업자로 함께 저장됩니다"; be.onclick = function () { try { openOp(it, upOpNames(d)); } catch (e) {} }; bw.appendChild(be); c4.appendChild(bw);
@@ -3689,7 +3689,7 @@
       .catch(function () { return { ok: false, off: true, error: "이 PC에서 ERP 에이전트가 실행 중일 때 볼 수 있습니다" }; });
   }
   var NCUP = null;
-  function ncrUpgrade(prog) {   // 대책서 기능이 없는 예전 에이전트 → 그 자리에서 새 버전으로 바꾸고 이어서 엶 (ERP 작업 중이면 바꾸지 않음)
+  function ncrUpgrade(prog, minV) {   // 대책서 기능이 없는 예전 에이전트 → 그 자리에서 새 버전으로 바꾸고 이어서 엶 (ERP 작업 중이면 바꾸지 않음)
     if (NCUP) return NCUP;
     if (prog) prog("에이전트를 새 버전으로 바꾸고 있습니다 · 5초쯤 걸립니다");
     var t0 = Date.now();
@@ -3700,7 +3700,7 @@
           if (Date.now() - t0 > 40000) return res(false);
           setTimeout(function () {
             fetch("http://127.0.0.1:" + AG_PORT + "/ping", { cache: "no-store" }).then(function (q) { return q.json(); })
-              .then(function (q) { var v = String(q && q.ver || "").split(" ")[0]; if (v && agVcmp(v, "2.3.1") >= 0) { AG.ver = q.ver; res(true); } else wait(); })
+              .then(function (q) { var v = String(q && q.ver || "").split(" ")[0]; if (v && agVcmp(v, minV || "2.3.1") >= 0) { AG.ver = q.ver; res(true); } else wait(); })
               .catch(wait);
           }, 1200);
         })();
@@ -3782,6 +3782,36 @@
     if (!NCV.pre[k]) NCV.pre[k] = ncrAg("preview", x, prog).then(function (j) { if (!(j && j.ok)) delete NCV.pre[k]; return j; });
     return NCV.pre[k];
   }
+  // 📁 2026-12-29 업로드 탭 · 장비 일정 창 '폴더 열기' — 이 PC의 에이전트가 회사 서버 프로젝트 폴더를 엶 (1차 · 2차 · ISSUE 칸이면 그 하위 폴더 · PC 전용)
+  function eqAg(prj, kind, op, typ) {
+    var go = function () {
+      return fetch(agUrl("/eqdir"), { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: op || "open", prj: prj, kind: kind || "", type: typ || "" }) })
+        .then(function (r) { if (r.status === 401) { AG.tok = ""; throw new Error("tok"); } if (r.status === 404 || r.status >= 500) return { ok: false, old: true }; return r.json(); });
+    };
+    var p = AG.tok ? go() : agPair().then(go);
+    return p.catch(function (e) { if (String(e && e.message) === "tok") return agPair().then(go); throw e; })
+      .then(function (j) { return j && j.old ? ncrUpgrade(function (t) { ncrToast(t, prj, "run"); }, "2.3.10").then(function (ok) { return ok ? go() : { ok: false, error: "에이전트를 새 버전으로 바꾸지 못했습니다 · 진행 중인 ERP 작업이 끝난 뒤 다시 누릅니다" }; }) : j; })
+      .catch(function () { return { ok: false, error: "이 PC에서 ERP 에이전트가 실행 중일 때 열립니다" }; });
+  }
+  var EQK = { "1차검수": "1", "2차검수": "2", "ISSUE": "issue" };
+  function eqFolder(prj, kind, btn, typ) {
+    if (btn) { if (btn.disabled) return; btn.disabled = true; btn.classList.add("busy"); }
+    var nm = kind === "1" ? "1차 검수 폴더" : kind === "2" ? "2차 검수 폴더" : kind === "issue" ? "장비 이슈사항 폴더" : "프로젝트 폴더";
+    ncrToast(nm + "를 여는 중입니다", prj, "run");
+    eqAg(prj, kind, "open", typ).then(function (j) {
+      if (btn) { btn.disabled = false; btn.classList.remove("busy"); }
+      if (!(j && j.ok)) return ncrToast("폴더를 열지 못했습니다", (j && j.error) || "", "bad");
+      var wh = String(j.where || "").replace(/^2\. PROJECT › /, ""), last = wh.split(" › ").pop();
+      ncrToast(kind && !j.sub ? "장비 폴더를 열었습니다" : "‘" + last + "’ 폴더를 열었습니다", (kind && !j.sub ? "맞는 하위 폴더가 없어 장비 폴더를 열었습니다 · " : "") + wh, "ok");
+    });
+  }
+  window.eqFolderBtn = function (prj, label, cls, typ) {   // label: 업로드 칸 이름(1차검수 · 2차검수 · ISSUE) · 없으면 장비 폴더
+    var kind = label ? EQK[String(label).replace(/\s/g, "")] || "" : "";
+    var b = document.createElement("button"); b.type = "button"; b.className = cls || "eqfd"; b.textContent = label ? "폴더" : "폴더 열기";
+    b.title = (label ? label + " " : "") + "회사 서버 폴더 열기"; b.setAttribute("aria-label", prj + " " + (label || "프로젝트") + " 폴더 열기");
+    b.onclick = function (e) { e.stopPropagation(); eqFolder(prj, kind, b, typ); };
+    return b;
+  };
   window.ncrWarm = function (rows) {   // 대책서 현황을 받으면 최근 7일 PPT · 워드 · 엑셀 대책서를 이 PC 에이전트가 뒤에서 PDF로 미리 만들어 둠 (하루 한 번 · 에이전트 켜져 있을 때만)
     try {
       if (!AG.tok || !rows || !rows.length) return;
@@ -5543,6 +5573,7 @@
     hd.appendChild(ht);
     var sb = E("div", "shb" + (sdd != null && sdd >= 0 && sdd <= 1 ? " r" : sdd != null && sdd >= 0 && sdd <= 3 ? " o" : ""));
     sb.appendChild(E("span", null, "출하")); sb.appendChild(E("b", null, sdd == null ? "미정" : sdd < 0 ? "출하됨" : sdd === 0 ? "D-DAY" : "D-" + sdd)); sb.appendChild(E("small", null, sd ? mdw(sd) : "Backlog에 출하일이 없습니다")); hd.appendChild(sb);
+    hd.appendChild(window.eqFolderBtn(r[0], "", "fx eqfdm", r[1]));   // 📁 회사 서버 프로젝트 폴더
     var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
     var body = E("div", "fmb"); bx.appendChild(body);
     // 지금 · 다음 · 담당 (한 줄 요약)
@@ -5783,6 +5814,7 @@
     var hd = E("div", "fmh"), ht = E("div", "ht"), h3 = E("h3", null, r[0]);
     if (r[7]) h3.appendChild(E("span", "pcpr", "긴급")); var prn = r.length > 10 && +r[10] ? +r[10] : r[7] ? 1 : 0; if (prn) h3.appendChild(E("span", "pcprn" + (prn === 1 ? " p1" : ""), "PR " + prn)); if (r[13]) h3.appendChild(E("span", "pcdv" + (r[13] === "개발" ? " dev" : ""), r[13]));   /* 2026-12-07 개발/양산 (Backlog) */ ht.appendChild(h3);
     var sub = E("p", "sub"); sub.appendChild(E("span", null, r[1] || "TYPE 미입력")); if (r[12]) { var al = E("span", "alt"); al.appendChild(E("em", null, "대체 프로젝트")); al.appendChild(E("b", null, String(r[12]))); sub.appendChild(al); } ht.appendChild(sub); hd.appendChild(ht);
+    hd.appendChild(window.eqFolderBtn(r[0], "", "fx eqfdm", r[1]));   // 📁 회사 서버 프로젝트 폴더
     var xb = E("button", "fx", "닫기"); xb.type = "button"; hd.appendChild(xb); bx.appendChild(hd);
     var body = E("div", "fmb"); bx.appendChild(body);
     var di = []; st.forEach(function (s0, i) { if (ds[i]) di.push(i); });

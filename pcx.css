@@ -4998,3 +4998,14 @@ html.pcx #ncrv .ncrsec{margin:10px 0 0;font-size:22px;font-weight:800;color:var(
 @media (prefers-reduced-motion:reduce){html.pcx #ncrtoast.run i,html.pcx #ncrv .ncrbar{animation-duration:3s}}
 html.pcx #ncrv .ncra button.pri{background:var(--pcblue,#2f74e8);border-color:transparent;color:#fff;padding:0 16px}
 html.pcx #ncrv .ncra button.pri:hover{filter:brightness(1.1)}
+/* 📁 2026-12-29 업로드 탭 · 장비 일정 창 '폴더 열기' (에이전트가 회사 서버 폴더를 엶) */
+html.pcx .upbw{display:inline-flex;align-items:stretch;margin:2px 6px 2px 0;vertical-align:middle}
+html.pcx #app .upbw .upb,html.pcx #pcupm .upbw .upb{margin:0;border-radius:8px 0 0 8px}
+html.pcx .upbw .eqfdk{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;padding:0 10px;border:1px solid var(--pcline);border-left:0;border-radius:0 8px 8px 0;font-size:12px;font-weight:700;color:var(--pcsub);background:rgba(255,255,255,.015);transition:color .15s,background .15s}
+html.pcx .upbw .eqfdk:hover{color:var(--pcink);background:var(--pcsoft)}
+html.pcx .eqfd:focus-visible{outline:2px solid var(--pcacc);outline-offset:2px}
+html.pcx .eqfd.busy{opacity:.55;cursor:progress}
+html.pcx .uptb2 td.upn2 .eqfdn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-block;margin-left:8px;padding:2px 8px;border:1px solid var(--pcline);border-radius:6px;font-size:11px;font-weight:700;color:var(--pcsub);vertical-align:2px}
+html.pcx .uptb2 td.upn2 .eqfdn:hover{color:var(--pcink);border-color:var(--pcacc)}
+html.pcx #pceqm .fx.eqfdm{color:var(--pcink)}
+html.pcx #pceqm .fx.eqfdm.busy{opacity:.55;cursor:progress}
