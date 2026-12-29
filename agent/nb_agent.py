@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.3.0 (2026-12-29)"
+VER = "2.3.1 (2026-12-29)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -3870,6 +3870,134 @@ def status_json():
                 "cardSent": STATE.get("cardSent") or None, "gwWatch": (GW_WATCH.get("no") or "") if GW_WATCH.get("pg") else ""}
 
 
+# ── 📄 2026-12-29 재발방지 대책서 미리보기 (손성민 요청 · B안: 회사 서버에서 바로 보기 · 클라우드에 안 남김) ──
+#  니아 대책서는 회사 PC 프로그램(ncr_sync.ps1)이 Y:\생산업무\Ninebell Document\2. PROJECT\1. 진행 프로젝트\<장비 폴더>\<장비 이슈 폴더>에 저장함
+#  → 앱이 장비(PROJECT NO.) · 파일 이름을 주면 같은 규칙으로 찾아서
+#    · 미리보기: PDF · 그림은 그대로, PPT · 워드 · 엑셀은 이 PC의 오피스로 PDF를 만들어 보냄 (이 PC 안 임시 폴더에만 · 7일 뒤 지움)
+#    · 파일 열기 / 폴더 열기: 이 PC에서 바로 엶
+#  읽기만 함 (회사 서버 폴더 · 파일은 만들거나 바꾸지 않음) · 회사 서버 폴더 밖은 안 엶
+NCR_EXT_VIEW = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg"}
+NCR_EXT_OFFICE = {".pptx": "ppt", ".ppt": "ppt", ".docx": "word", ".doc": "word", ".xlsx": "excel", ".xls": "excel"}
+NCR_CACHE = BASE / "ncr_preview"
+NCR_LOCK = threading.Lock()
+
+
+def ncr_root():
+    return Path(CFG.get("ncr_root") or r"Y:\생산업무\Ninebell Document")
+
+
+def ncr_find(prj, name):
+    """장비 · 파일 이름 → 회사 서버의 실제 파일 (ncr_sync.ps1 Find-Dst와 같은 규칙 · 못 찾으면 None, 이유)"""
+    name = str(name or "").strip()
+    if not name or len(name) > 160 or re.search(r'[\\/:*?"<>|]', name) or name in (".", ".."):
+        return None, "파일 이름이 올바르지 않습니다"
+    root = ncr_root()
+    if not root.is_dir():
+        return None, "회사 서버(Y:)가 이 PC에 연결돼 있지 않습니다"
+    proj, etc = root / "2. PROJECT" / "1. 진행 프로젝트", root / "1. 사내 문서" / "16. 재발방지 대책서"
+    stem, ext = os.path.splitext(name)
+    names = [name] + ["%s (%d)%s" % (stem, k, ext) for k in range(2, 10)]
+
+    def look(d):
+        for n in names:
+            p = d / n
+            if p.is_file():
+                return p
+        return None
+    parts = str(prj or "").strip().split()
+    base = parts[0] if parts else ""
+    if base and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_().#-]{1,39}", base) and proj.is_dir():
+        try:
+            dirs = [d for d in proj.glob(base + "*") if d.is_dir()]
+        except Exception:
+            dirs = []
+        whole = " ".join(parts)
+        hit = [d for d in dirs if re.match(re.escape(whole) + r"(?![0-9A-Za-z])", d.name, re.I)]
+        if not hit:
+            hit = [d for d in dirs if re.match(re.escape(base) + r"(?![0-9A-Za-z])", d.name, re.I)]
+            rest = parts[1:]
+            if len(hit) > 1 and rest:
+                sc = [(sum(1 for w in rest if re.search(re.escape(w) + r"(?![0-9A-Za-z])", d.name, re.I)), d) for d in hit]
+                mx = max(s for s, _ in sc)
+                if mx > 0:
+                    hit = [d for s, d in sc if s == mx]
+        for d in hit[:4]:
+            try:
+                subs = [s for s in d.iterdir() if s.is_dir()]
+            except Exception:
+                subs = []
+            subs.sort(key=lambda s: (0 if "장비이슈" in s.name.replace(" ", "") else 1 if "이슈" in s.name else 2, s.name))
+            for s in subs[:3]:
+                p = look(s)
+                if p:
+                    return p, ""
+            p = look(d)
+            if p:
+                return p, ""
+    p = look(etc) if etc.is_dir() else None
+    if p:
+        return p, ""
+    return None, "회사 서버에서 파일을 찾지 못했습니다 (옮겨졌거나 이름이 바뀌었을 수 있습니다)"
+
+
+def ncr_inside(p):
+    try:
+        return Path(os.path.realpath(p)).as_posix().lower().startswith(Path(os.path.realpath(ncr_root())).as_posix().lower() + "/")
+    except Exception:
+        return False
+
+
+NCR_PS = {
+    "ppt": "$a=New-Object -ComObject PowerPoint.Application; $p=$a.Presentations.Open($env:NB_SRC,-1,0,0); $p.SaveAs($env:NB_DST,32); $p.Close(); if($a.Presentations.Count -eq 0){$a.Quit()}",
+    "word": "$a=New-Object -ComObject Word.Application; $a.Visible=$false; $a.DisplayAlerts=0; $d=$a.Documents.Open($env:NB_SRC,$false,$true); $d.ExportAsFixedFormat($env:NB_DST,17); $d.Close(0); $a.Quit()",
+    "excel": "$a=New-Object -ComObject Excel.Application; $a.Visible=$false; $a.DisplayAlerts=$false; $b=$a.Workbooks.Open($env:NB_SRC,0,$true); $b.ExportAsFixedFormat(0,$env:NB_DST); $b.Close($false); $a.Quit()",
+}
+
+
+def ncr_pdf(src, kind):
+    """오피스 파일 → PDF (이 PC의 오피스 · 같은 파일 · 같은 수정 시각이면 만들어 둔 것)"""
+    import hashlib
+    NCR_CACHE.mkdir(parents=True, exist_ok=True)
+    try:   # 7일 지난 미리보기는 지움
+        for f in NCR_CACHE.glob("*.pdf"):
+            if time.time() - f.stat().st_mtime > 7 * 86400:
+                f.unlink()
+    except Exception:
+        pass
+    stt = os.stat(src)
+    key = hashlib.sha1(("%s|%s|%s" % (src, stt.st_mtime, stt.st_size)).encode("utf-8")).hexdigest()[:24]
+    dst = NCR_CACHE / (key + ".pdf")
+    if dst.is_file() and dst.stat().st_size > 0:
+        return dst, ""
+    with NCR_LOCK:
+        if dst.is_file() and dst.stat().st_size > 0:
+            return dst, ""
+        tmp = NCR_CACHE / (key + "_src" + os.path.splitext(str(src))[1])   # 서버 파일을 이 PC로 복사해서 엶 (다른 사람이 열어 둬도 · 원본은 안 건드림)
+        try:
+            import shutil
+            shutil.copyfile(str(src), str(tmp))
+            env = dict(os.environ, NB_SRC=str(tmp), NB_DST=str(dst))
+            r = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", "$ErrorActionPreference='Stop'; " + NCR_PS[kind]],
+                               env=env, capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            if not dst.is_file() or dst.stat().st_size == 0:
+                err = (r.stderr or b"").decode("utf-8", "ignore")
+                log("대책서 미리보기 실패: " + err[-300:])
+                app = {"ppt": "PowerPoint", "word": "Word", "excel": "Excel"}[kind]
+                return None, ("이 PC에 %s가 없어 미리보기를 만들지 못했습니다" % app) if ("80040154" in err or "ComObject" in err) else "미리보기를 만들지 못했습니다 · 파일 열기로 봅니다"
+            return dst, ""
+        except subprocess.TimeoutExpired:
+            return None, "미리보기를 만드는 데 너무 오래 걸립니다 · 파일 열기로 봅니다"
+        except Exception as e:
+            log("대책서 미리보기 오류: %r" % e)
+            return None, "미리보기를 만들지 못했습니다 · 파일 열기로 봅니다"
+        finally:
+            try:
+                tmp.unlink()
+            except Exception:
+                pass
+
+
+
 class H(BaseHTTPRequestHandler):
     server_version = "NBAgent"
 
@@ -4025,6 +4153,39 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
         except Exception:
             return self._send(400, {"ok": False, "error": "내용을 읽지 못했습니다"})
+        if u.path == "/ncr":   # 📄 재발방지 대책서: op = find(있는지) · preview(PDF · 그림) · open(파일 열기) · folder(폴더 열기)
+            op = str(body.get("op") or "find")
+            p, why = ncr_find(body.get("prj"), body.get("file"))
+            if not p or not ncr_inside(p):
+                return self._send(200, {"ok": False, "error": why or "회사 서버 폴더 밖 파일은 열지 않습니다"})
+            ext = p.suffix.lower()
+            if op == "find":
+                return self._send(200, {"ok": True, "name": p.name, "where": str(p.parent.relative_to(ncr_root())).replace("\\", " › "), "size": p.stat().st_size,
+                                        "view": ext in NCR_EXT_VIEW or ext in NCR_EXT_OFFICE})
+            if op == "open":
+                try:
+                    os.startfile(str(p))
+                    return self._send(200, {"ok": True})
+                except Exception:
+                    return self._send(200, {"ok": False, "error": "파일을 열지 못했습니다"})
+            if op == "folder":
+                try:
+                    subprocess.Popen(["explorer", "/select,", str(p)])
+                    return self._send(200, {"ok": True})
+                except Exception:
+                    return self._send(200, {"ok": False, "error": "폴더를 열지 못했습니다"})
+            if op == "preview":
+                if p.stat().st_size > 80 * 1048576:
+                    return self._send(200, {"ok": False, "error": "파일이 커서 미리보기를 만들지 않습니다 · 파일 열기로 봅니다"})
+                if ext in NCR_EXT_VIEW:
+                    return self._send(200, p.read_bytes(), NCR_EXT_VIEW[ext])
+                if ext in NCR_EXT_OFFICE:
+                    pdf, why2 = ncr_pdf(p, NCR_EXT_OFFICE[ext])
+                    if not pdf:
+                        return self._send(200, {"ok": False, "error": why2})
+                    return self._send(200, pdf.read_bytes(), "application/pdf")
+                return self._send(200, {"ok": False, "error": "이 파일은 미리보기가 안 됩니다 · 파일 열기로 봅니다"})
+            return self._send(400, {"ok": False})
         if u.path == "/input":   # 제조1-B 화면(실시간 화면)에서 누른 것
             evs = body.get("evs") or [body]
             done = threading.Event()

@@ -3672,6 +3672,73 @@
       .then(function (s) { AG.ok = true; AG.st = s; try { localStorage.setItem("agLnaOk", "1"); localStorage.setItem("agSeen", "1"); } catch (eL) {} AG.ver = s.ver || AG.ver; agTrack(s); return s; })
       .catch(function () { AG.ok = false; AG.st = null; return null; });
   }
+  // 📄 2026-12-29 재발방지 대책서 미리보기 · 파일 열기 · 폴더 열기 (이 PC의 에이전트가 회사 서버에서 바로 엶 · PC 전용)
+  var NCV = { url: {}, ov: null };
+  function ncrAg(op, x) {
+    var go = function () {
+      return fetch(agUrl("/ncr"), { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: op, prj: x.prj, file: x.file }) })
+        .then(function (r) { if (r.status === 401) { AG.tok = ""; throw new Error("tok"); } var ct = r.headers.get("Content-Type") || ""; return ct.indexOf("json") >= 0 ? r.json() : r.blob().then(function (b) { return { ok: true, blob: b }; }); });
+    };
+    var p = AG.tok ? go() : agPair().then(go);
+    return p.catch(function (e) { if (String(e && e.message) === "tok") return agPair().then(go); throw e; })
+      .then(function (j) { if (j && j.ok === false && /not found|404/i.test(j.error || "")) j.error = "에이전트를 새 버전으로 바꾼 뒤 볼 수 있습니다"; return j; })
+      .catch(function () { return { ok: false, off: true, error: "이 PC에서 ERP 에이전트가 실행 중일 때 볼 수 있습니다" }; });
+  }
+  function ncrMsg(m, t, bad) { if (!m) return; m.textContent = t || ""; m.className = "ncrm" + (bad ? " bad" : ""); }
+  function ncrAct(op, x, m) { ncrMsg(m, op === "open" ? "파일을 여는 중입니다" : "폴더를 여는 중입니다"); return ncrAg(op, x).then(function (j) { ncrMsg(m, j && j.ok ? (op === "open" ? "이 PC에서 파일을 열었습니다" : "이 PC에서 폴더를 열었습니다") : (j && j.error) || "열지 못했습니다", !(j && j.ok)); }); }
+  function ncrView(x) {
+    var ov = NCV.ov;
+    if (!ov) {
+      ov = NCV.ov = document.createElement("div"); ov.id = "ncrv"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true");
+      document.body.appendChild(ov);
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape" && ov.classList.contains("on")) { e.stopImmediatePropagation(); e.preventDefault(); ov.classList.remove("on"); } }, true);
+      ov.addEventListener("click", function (e) { if (e.target === ov) ov.classList.remove("on"); });
+    }
+    ov.innerHTML = "";
+    var bx = document.createElement("div"); bx.className = "ncrb";
+    var hd = document.createElement("div"); hd.className = "ncrh";
+    var tl = document.createElement("div"); tl.innerHTML = "<span></span><b></b>"; tl.firstChild.textContent = x.prj + " · " + x.v; tl.lastChild.textContent = x.file; hd.appendChild(tl);
+    var m = document.createElement("span"); m.className = "ncrm";
+    var bt = document.createElement("div"); bt.className = "ncra";
+    [["파일 열기", "open"], ["폴더 열기", "folder"], ["닫기", ""]].forEach(function (a) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = a[0];
+      b.onclick = a[1] ? function () { ncrAct(a[1], x, m); } : function () { ov.classList.remove("on"); };
+      bt.appendChild(b);
+    });
+    hd.appendChild(m); hd.appendChild(bt); bx.appendChild(hd);
+    var body = document.createElement("div"); body.className = "ncrbody";
+    var wait = document.createElement("p"); wait.className = "ncrw"; wait.textContent = "회사 서버에서 파일을 불러오는 중입니다"; body.appendChild(wait);
+    var sub = document.createElement("p"); sub.className = "ncrw2"; sub.textContent = /\.(pptx?|docx?|xlsx?)$/i.test(x.file) ? "PowerPoint 파일은 처음 열 때 PDF로 바꾸느라 몇 초 걸립니다 · 다음부터는 바로 열립니다" : ""; body.appendChild(sub);
+    bx.appendChild(body); ov.appendChild(bx); ov.classList.add("on");
+    var k = x.prj + "|" + x.file, t0 = Date.now();
+    var show = function (u, img) {
+      body.innerHTML = "";
+      var f = document.createElement(img ? "img" : "iframe"); f.src = img ? u : u + "#navpanes=0&view=FitH"; if (!img) f.title = x.file; else f.alt = x.file;
+      body.appendChild(f);
+    };
+    if (NCV.url[k]) return show(NCV.url[k][0], NCV.url[k][1]);
+    ncrAg("preview", x).then(function (j) {
+      if (!ov.classList.contains("on")) return;
+      if (j && j.ok && j.blob) {
+        var img = /^image\//.test(j.blob.type), u = URL.createObjectURL(j.blob); NCV.url[k] = [u, img]; show(u, img);
+        ncrMsg(m, "불러온 시간 " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
+        return;
+      }
+      wait.textContent = (j && j.error) || "미리보기를 만들지 못했습니다"; wait.className = "ncrw bad";
+      var er = (j && j.error) || ""; sub.textContent = j && j.off ? "ERP 자동화 메뉴에서 에이전트를 켠 뒤 다시 엽니다" : /Y:/.test(er) ? "회사 네트워크와 Y: 드라이브 연결을 확인한 뒤 다시 엽니다" : /찾지 못/.test(er) ? "" : "파일 열기 · 폴더 열기로 이 PC에서 직접 볼 수 있습니다";
+    });
+  }
+  window.ncrFileBtns = function (x) {   // 대책서 자세히 → '올린 파일' 아래 버튼 (회사 서버에 저장된 것만)
+    var w = document.createElement("div"); w.className = "ncrfb";
+    var m = document.createElement("span"); m.className = "ncrm";
+    [["미리보기", "view"], ["파일 열기", "open"], ["폴더 열기", "folder"]].forEach(function (a) {
+      var b = document.createElement("button"); b.type = "button"; b.textContent = a[0]; if (a[1] === "view") b.className = "pri";
+      b.onclick = function () { if (a[1] === "view") ncrView(x); else ncrAct(a[1], x, m); };
+      w.appendChild(b);
+    });
+    w.appendChild(m);
+    return w;
+  };
   function agTrack(s) {   // 최근 실행 기록 (이 PC에만)
     var j = s && s.job; if (!j || (j.kind !== "leave" && j.kind !== "overtime" && j.kind !== "card")) return;
     var r = AG.log.filter(function (x) { return x.id === j.id; })[0];
