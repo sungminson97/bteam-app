@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.3.7 (2026-12-29)"
+VER = "2.3.8 (2026-12-29)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -3959,66 +3959,17 @@ def ncr_find0(prj, name):
 # ── 📁 2026-12-29 업로드 탭 '폴더 열기' (요청: 장비마다 회사 서버 프로젝트 폴더 · 1차/2차/ISSUE 칸이면 그 하위 폴더) ──
 #  장비 폴더 고르기는 대책서(ncr_sync.ps1 Find-Dst)와 같음: 장비 이름 그대로 → PROJECT NO. + 나머지 단어가 가장 많이 맞는 폴더
 #  진행 프로젝트에 없으면 2. PROJECT 아래 다른 폴더(완료 프로젝트 등)도 봄 · 못 찾으면 아무 폴더도 열지 않음 · 읽기만 함
-EQ_KIND = {   # 칸 → 하위 폴더 이름에 들어가는 말 (띄어쓰기 · 대소문자 무시 · 앞쪽이 우선)
-    "1": [["1차검수"], ["1차검사"], ["1차"]],
-    "2": [["2차검수"], ["2차검사"], ["2차"]],
-    "issue": [["issue"], ["장비이슈"], ["이슈"]],
-}
-
-
-def eq_dirs(prj, typ=""):
-    """장비 이름 (+ TYPE) → 장비 폴더 후보 (가장 잘 맞는 것 먼저) · 같은 PROJECT NO. 폴더가 여러 개면 TYPE 단어로 고름"""
-    root = ncr_root()
-    parts = str(prj or "").strip().split()
-    tw = [w for w in re.split(r"[\s()\[\],/·_-]+", str(typ or "").upper()) if len(w) >= 2]
-    base = parts[0] if parts else ""
-    if not base or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_().#-]{1,39}", base):
-        return []
-    pr = root / "2. PROJECT"
-    tops = [pr / "1. 진행 프로젝트"]
-    try:
-        tops += sorted([d for d in pr.iterdir() if d.is_dir() and d.name != "1. 진행 프로젝트"], key=lambda d: d.name)
-    except Exception:
-        pass
-    whole = " ".join(parts)
-    for top in tops:
-        try:
-            dirs = [d for d in top.glob(base + "*") if d.is_dir()]
-        except Exception:
-            continue
-        if not dirs:
-            continue
-        hit = [d for d in dirs if re.match(re.escape(whole) + r"(?![0-9A-Za-z])", d.name, re.I)]
-        if not hit:
-            hit = [d for d in dirs if re.match(re.escape(base) + r"(?![0-9A-Za-z])", d.name, re.I)]
-            rest = parts[1:]
-            if len(hit) > 1 and rest:
-                sc = [(sum(1 for w in rest if re.search(re.escape(w) + r"(?![0-9A-Za-z])", d.name, re.I)), d) for d in hit]
-                mx = max(s for s, _ in sc)
-                if mx == 0:   # 같은 PROJECT NO. 폴더가 여러 개인데 나머지 이름이 하나도 안 맞으면 엉뚱한 폴더를 열지 않음
-                    return []
-                hit = [d for s, d in sc if s == mx]
-        if len(hit) > 1 and tw:   # 예: HJ92-246 (NEW 12CH HIZ PROCESS) / HJ92-246 (NEW 12CH HIZ-L3 EFEM) → TYPE으로 고름
-            def tsc(d):
-                nw = set(w for w in re.split(r"[\s()\[\],/·_-]+", d.name.upper()) if w)
-                return sum(1 for w in tw if w in nw)
-            sc = [(tsc(d), d) for d in hit]
-            mx = max(x for x, _ in sc)
-            top = [d for x, d in sc if x == mx]
-            if len(top) > 1 and len(set(x for x, _ in sc)) == 1:
-                return [None] + sorted(hit, key=lambda d: d.name)   # 못 고름 (앞의 None = 여러 개)
-            hit = top
-        elif len(hit) > 1:
-            return [None] + sorted(hit, key=lambda d: d.name)
-        if hit:
-            return sorted(hit, key=lambda d: (len(d.name), d.name))
-    return []
+EQ_KIND = {"1": "1차", "2": "2차", "issue": "issue"}
+# 실제 서버 구조 (12/29 확인 · 진행 프로젝트 10여 대): 장비 폴더 › 'N. 검사 Check Sheet' › '1. 1차 검수 SHEET' · '2. 출하검사 SHEET' · '3. ACM 검수 SHEET'
+#                                                    장비 폴더 › 'N. 장비 이슈사항'
+#  → 1차: 검사 Check Sheet › 1차 검수 SHEET (없으면 검사 Check Sheet · 그것도 없으면 '1차 검수'가 들어간 폴더)
+#  → 2차: 검사 Check Sheet 안에 '2차' 폴더가 있으면 그 폴더, 없으면 검사 Check Sheet
+#  → ISSUE: 장비 이슈사항 (이슈 · ISSUE가 들어간 폴더)
 
 
 def eq_sub(d, kind):
-    """장비 폴더 안에서 칸(1차 · 2차 · ISSUE)에 맞는 하위 폴더 (두 단계까지) · 없으면 None"""
-    keys = EQ_KIND.get(kind)
-    if not keys:
+    """장비 폴더 안에서 칸(1차 · 2차 · ISSUE)에 맞는 하위 폴더 · 없으면 None"""
+    if kind not in EQ_KIND:
         return None
 
     def kids(x):
@@ -4026,18 +3977,29 @@ def eq_sub(d, kind):
             return sorted([s for s in x.iterdir() if s.is_dir()], key=lambda s: s.name)
         except Exception:
             return []
+
+    def nm(x):
+        return x.name.replace(" ", "").lower()
     lv1 = kids(d)
-    for ks in keys:
+    if kind == "issue":
+        for k in ("장비이슈", "이슈", "issue"):
+            for s in lv1:
+                if k in nm(s):
+                    return s
+        return None
+    chk = [s for s in lv1 if "checksheet" in nm(s) or "검사" in nm(s) or "검수" in nm(s) and "sheet" in nm(s) and "차" not in nm(s)]
+    chk.sort(key=lambda s: (0 if "checksheet" in nm(s) else 1, s.name))
+    key = EQ_KIND[kind]
+    for c in chk:
+        for t in kids(c):
+            if key in nm(t):
+                return t
+    if chk:
+        return chk[0]
+    if kind == "1":
         for s in lv1:
-            n = s.name.replace(" ", "").lower()
-            if all(k in n for k in ks):
+            if "1차검수" in nm(s) or "1차검사" in nm(s):
                 return s
-    for s in lv1:   # 예: '5. 검수 › 1차'처럼 한 단계 안에 있는 경우
-        for ks in keys:
-            for t in kids(s):
-                n = t.name.replace(" ", "").lower()
-                if all(k in n for k in ks):
-                    return t
     return None
 
 
