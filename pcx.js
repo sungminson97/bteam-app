@@ -4195,7 +4195,7 @@
           var w0 = (OP.why || []).filter(function (x) { return x !== O.why; }); w0.unshift(O.why); OP.why = w0.slice(0, 8); OP.st = O.st; OP.en = O.en; otSaveP(OP);
           go.disabled = true;
           agFetch("/overtime", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title: title, html: html, url: otFormUrl() }) })
-            .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; return; } AG.live = null; S.tab = 1; setTimeout(function () { agStatus().then(function (s0) { if (s0 && s0.job) AG.live = s0.job.id; draw(); poll(); }); }, 400); toast("에이전트가 연장근로 신청서를 채우기 시작했습니다"); })
+            .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; return; } AG.livePrev = (AG.st && AG.st.job && AG.st.job.id) || ""; AG.live = null; S.tab = 1; setTimeout(function () { agStatus().then(function (s0) { if (s0 && s0.job && s0.job.id !== AG.livePrev) { AG.live = s0.job.id; AG.livePrev = null; } draw(); poll(); }); }, 400); toast("에이전트가 연장근로 신청서를 채우기 시작했습니다"); })
             .catch(function () { toast("에이전트에 연결하지 못했습니다", true); go.disabled = false; AG.ok = false; flowDraw(); });
         } }] });
     }
@@ -4536,7 +4536,7 @@
           go.disabled = true;
           agFetch("/card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ from: C.a, to: C.b, acc: C.acc, memo: cdTitle() }) })
             .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; call("agentRun", [{ kind: "card", state: "nostart", msg: "실행 거절: " + (r.error || ""), ver: (AG.st && AG.st.ver) || "", erpId: (AG.st && AG.st.erpId) || "" }]).catch(function () {}); return; }
-              var t0c = Date.now(), prevId = AG.st && AG.st.job && AG.st.job.id; AG.live = null; S.tab = 1; S.cdView = ""; setTimeout(function () { agStatus().then(function (s0) { if (s0 && s0.job) AG.live = s0.job.id; draw(); poll(); }); }, 400); toast("에이전트가 법인카드 결의서를 만들기 시작했습니다");
+              var t0c = Date.now(), prevId = AG.st && AG.st.job && AG.st.job.id; AG.live = null; AG.livePrev = prevId || ""; S.tab = 1; S.cdView = ""; setTimeout(function () { agStatus().then(function (s0) { if (s0 && s0.job && s0.job.id !== prevId) { AG.live = s0.job.id; AG.livePrev = null; } draw(); poll(); }); }, 400); toast("에이전트가 법인카드 결의서를 만들기 시작했습니다");
               setTimeout(function () { agStatus().then(function (s1) { var j1 = s1 && s1.job; if (!j1 || j1.id === prevId || j1.kind !== "card") call("agentRun", [{ kind: "card", state: "nostart", msg: "실행 요청 뒤 " + Math.round((Date.now() - t0c) / 1000) + "초 동안 시작하지 않았습니다", ver: (s1 && s1.ver) || "", erpId: (s1 && s1.erpId) || "", logs: ((s1 && s1.logs) || []).slice(-30) }]).catch(function () {}); }).catch(function () {}); }, 20000);   // 2026-12-22 실행이 늦거나 무반응이면 그때 상태를 기록으로 남김
             })
             .catch(function () { toast("에이전트에 연결하지 못했습니다", true); go.disabled = false; AG.ok = false; flowDraw(); });
@@ -4835,7 +4835,10 @@
     cdDraw();
     function half() { return AG_TYPES.filter(function (o) { return o[0] === S.t; })[0][1] < 1; }
     var shotT = 0, shotImg = null, polT = 0, closed = false, lastKey = "";
-    function curJob() { var s = AG.st, kd = S.job === "ot" ? "overtime" : S.job === "card" ? "card" : "leave", j = s && s.job && s.job.kind === kd && (!AG.live || s.job.id === AG.live) ? s.job : null; if (j && !AG.live && j.state !== "running") j = null; return j; }
+    function curJob() {   /* 2026-12-29: 에이전트가 새로 켜지는 중(10초 남짓)에 실행을 누르면 400ms 뒤 상태가 아직 '지난 실행'이라 그 번호를 지금 실행으로 잡아 → 진짜 실행 화면 대신 '실행' 첫 화면이 뜨던 것 → 실행을 누른 뒤 처음 나타나는 새 번호를 지금 실행으로 잡음 */
+      var s = AG.st, kd = S.job === "ot" ? "overtime" : S.job === "card" ? "card" : "leave";
+      if (!AG.live && AG.livePrev != null && s && s.job && s.job.kind === kd && s.job.id !== AG.livePrev) { AG.live = s.job.id; AG.livePrev = null; }
+      var j = s && s.job && s.job.kind === kd && (!AG.live || s.job.id === AG.live) ? s.job : null; if (j && !AG.live && j.state !== "running") j = null; return j; }
     function layout() {
       qa("button", jobs).forEach(function (b) { b.classList.toggle("on", b.dataset.k === S.job); });
       if (S.mode === 2 && S.job !== "card") S.mode = 0;
@@ -5409,7 +5412,7 @@
       S.ok1 = 0;
       go.disabled = true;
       agFetch("/leave", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: S.t, from: S.a, to: S.b, reason: S.why || "개인사유", title: title, lead: lead, test: S.test }) })
-        .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; return; } AG.live = null; S.tab = 1; setTimeout(function () { agStatus().then(function (s) { if (s && s.job) AG.live = s.job.id; draw(); poll(); }); }, 400); toast(S.test ? "시험을 시작했습니다" : "에이전트가 신청을 시작했습니다"); })
+        .then(function (r) { if (!r.ok) { toast(r.error || "시작하지 못했습니다", true); go.disabled = false; return; } AG.livePrev = (AG.st && AG.st.job && AG.st.job.id) || ""; AG.live = null; S.tab = 1; setTimeout(function () { agStatus().then(function (s) { if (s && s.job && s.job.id !== AG.livePrev) { AG.live = s.job.id; AG.livePrev = null; } draw(); poll(); }); }, 400); toast(S.test ? "시험을 시작했습니다" : "에이전트가 신청을 시작했습니다"); })
         .catch(function () { toast("에이전트에 연결하지 못했습니다", true); go.disabled = false; AG.ok = false; flowDraw(); });
     }
     D.body.appendChild(ov); layout(); draw(); requestAnimationFrame(function () { ov.classList.add("on"); });
