@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.3.4 (2026-12-29)"
+VER = "2.3.5 (2026-12-29)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -653,9 +653,9 @@ def menu_walk(pg, job):
         pg.mouse.click(p0["x"], p0["y"])
         return True
     try:
-        def home():
-            # 2026-12-29: 에이전트가 켜질 때 ERP 첫 화면을 미리 열어 둠 → 이미 첫 화면이면 다시 열지 않음 (8초 줄임)
-            if not (at("전체보기") and "GLDDOC" not in (pg.url or "")):
+        def home(go=True):
+            # 2026-12-29: 에이전트가 켜질 때 ERP 첫 화면을 미리 열어 둠 → 이미 첫 화면이면 다시 열지 않음 (8초 줄임) · 소속을 바꾼 직후엔 ERP가 스스로 첫 화면을 다시 그리므로 새로 열지 않고 기다림 (5초 줄임)
+            if go and not (at("전체보기") and "GLDDOC" not in (pg.url or "")):
                 job.sub("ERP 첫 화면을 엽니다")
                 B.go(pg, ERP_HOME)
             if not W(lambda: at("전체보기") or (ev(pg, JS_GL_STATE).get("login") and "login"), 15) or ev(pg, JS_GL_STATE).get("login"):
@@ -670,9 +670,20 @@ def menu_walk(pg, job):
                 pass
             B.pump(200)
             return True
-        if not home() or not click("전체보기", "전체 메뉴를 엽니다"):
+        if not home():
             return False
-        if not W(lambda: at("재무회계"), 2.5):
+        # 2026-12-29: 첫 화면 '내 프로필'에 소속이 보이면 메뉴를 열어 보기 전에 바로 판단 (재무회계를 2.5초 기다리던 것 줄임)
+        pre = ""
+        try:
+            pre = pg.evaluate("() => { const t = document.body ? document.body.innerText : ''; if (!/내\\s*프로필/.test(t)) return ''; return /전사공통\\(회계\\)/.test(t) ? 'acct' : 'other'; }") or ""
+        except Exception:
+            pass
+        need = pre == "other"
+        if not need:
+            if not click("전체보기", "전체 메뉴를 엽니다"):
+                return False
+            need = not W(lambda: at("재무회계"), 2.5)
+        if need:
             # 2026-12-29: 소속이 회계가 아니면 재무회계가 안 보임 → 결의서입력 주소로 갔다가 오류를 보고 바꾸던 것(4초+) 대신 이 첫 화면에서 바로 소속을 바꾸고 다시 메뉴로
             try:
                 pg.keyboard.press("Escape")
@@ -680,38 +691,22 @@ def menu_walk(pg, job):
                 pass
             t1 = time.time()
             job.sub("ERP 소속을 전사공통(회계)로 바꾸는 중입니다")
-            log("전체 메뉴에 재무회계가 없어 첫 화면에서 소속을 전사공통(회계)로 바꿉니다.")
+            log(("첫 화면 내 프로필의 소속이 회계가 아니라" if pre == "other" else "전체 메뉴에 재무회계가 없어") + " 첫 화면에서 소속을 전사공통(회계)로 바꿉니다.")
             how = erp_switch_group(pg, "전사공통(회계)", ERP_HOME)
             g0 = DIAG["card"].get("group") or {}
             log("소속 바꾸기: %s (%.1f초 · 다시 그리기 %s초)" % (how, time.time() - t1, g0.get("load", "-")))
             WALK["switched"] = True
-            if not home() or not click("전체보기", "전체 메뉴를 엽니다") or not W(lambda: at("재무회계"), 3):
+            if not home(False) or not click("전체보기", "전체 메뉴를 엽니다") or not W(lambda: at("재무회계"), 3):
                 log("소속을 바꾼 뒤에도 전체 메뉴에 재무회계가 없어 결의서입력 주소로 바로 엽니다.")
                 return False
         B.pump(200)
         click("재무회계", "재무회계를 엽니다")
-        # 2026-12-29: 총계정원장 트리는 눌러도 안 펼쳐져 6초를 버림 → 결의서입력이 바로 안 보이면 왼쪽 위 '메뉴 검색'으로 곧장
-        if not W(lambda: at("결의서입력"), 1.5):
-            sp = None
-            for fr in pg.frames:
-                try:
-                    sp = fr.evaluate("() => { const i = [...document.querySelectorAll('input')].find(x => /메뉴\\s*검색/.test(x.placeholder || '') && x.getClientRects().length); if (!i) return null; const r = i.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }")
-                    if sp and fr != pg.main_frame:
-                        bx = fr.frame_element().bounding_box()
-                        sp = {"x": sp["x"] + bx["x"], "y": sp["y"] + bx["y"]} if bx else None
-                    if sp:
-                        break
-                except Exception:
-                    continue
-            if sp:
-                job.sub("메뉴 검색에 결의서입력을 칩니다")
-                pg.mouse.click(sp["x"], sp["y"])
-                pg.keyboard.type("결의서입력", delay=40)
-                pg.keyboard.press("Enter")
-                W(lambda: at("결의서입력"), 3)
+        # 2026-12-29: 총계정원장 트리 · 메뉴 검색 모두 이 계정에선 결의서입력이 안 나와 매번 6~10초를 버림 → 1초 안에 안 보이면 바로 주소로
+        W(lambda: at("결의서입력"), 1)
         if not at("결의서입력"):
             seen = [nm for nm in ("총계정원장", "전표관리", "결의서입력") if at(nm)]
-            log("재무회계 메뉴에서 결의서입력을 찾지 못해 주소로 바로 엽니다 (보인 메뉴: %s)." % (", ".join(seen) or "없음"))
+            job.sub("결의서입력을 엽니다")
+            log("재무회계를 열고 결의서입력은 주소로 바로 엽니다 (보인 메뉴: %s · %.1f초)." % (", ".join(seen) or "없음", time.time() - t0))
             DIAG["card"]["menu"] = {"seen": seen, "url": pg.url, "frames": [(f.url or "")[-60:] for f in pg.frames][:10]}
             return False
         B.pump(150)
