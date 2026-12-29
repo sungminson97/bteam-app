@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.3.6 (2026-12-29)"
+VER = "2.3.7 (2026-12-29)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -3966,10 +3966,11 @@ EQ_KIND = {   # 칸 → 하위 폴더 이름에 들어가는 말 (띄어쓰기 �
 }
 
 
-def eq_dirs(prj):
-    """장비 이름 → 장비 폴더 후보 (가장 잘 맞는 것 먼저)"""
+def eq_dirs(prj, typ=""):
+    """장비 이름 (+ TYPE) → 장비 폴더 후보 (가장 잘 맞는 것 먼저) · 같은 PROJECT NO. 폴더가 여러 개면 TYPE 단어로 고름"""
     root = ncr_root()
     parts = str(prj or "").strip().split()
+    tw = [w for w in re.split(r"[\s()\[\],/·_-]+", str(typ or "").upper()) if len(w) >= 2]
     base = parts[0] if parts else ""
     if not base or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_().#-]{1,39}", base):
         return []
@@ -3997,6 +3998,18 @@ def eq_dirs(prj):
                 if mx == 0:   # 같은 PROJECT NO. 폴더가 여러 개인데 나머지 이름이 하나도 안 맞으면 엉뚱한 폴더를 열지 않음
                     return []
                 hit = [d for s, d in sc if s == mx]
+        if len(hit) > 1 and tw:   # 예: HJ92-246 (NEW 12CH HIZ PROCESS) / HJ92-246 (NEW 12CH HIZ-L3 EFEM) → TYPE으로 고름
+            def tsc(d):
+                nw = set(w for w in re.split(r"[\s()\[\],/·_-]+", d.name.upper()) if w)
+                return sum(1 for w in tw if w in nw)
+            sc = [(tsc(d), d) for d in hit]
+            mx = max(x for x, _ in sc)
+            top = [d for x, d in sc if x == mx]
+            if len(top) > 1 and len(set(x for x, _ in sc)) == 1:
+                return [None] + sorted(hit, key=lambda d: d.name)   # 못 고름 (앞의 None = 여러 개)
+            hit = top
+        elif len(hit) > 1:
+            return [None] + sorted(hit, key=lambda d: d.name)
         if hit:
             return sorted(hit, key=lambda d: (len(d.name), d.name))
     return []
@@ -4351,9 +4364,18 @@ class H(BaseHTTPRequestHandler):
             prj = str(body.get("prj") or "").strip()[:60]
             if not ncr_root().is_dir():
                 return self._send(200, {"ok": False, "error": "회사 서버(Y:)가 이 PC에 연결돼 있지 않습니다"})
-            ds = eq_dirs(prj)
+            if str(body.get("op") or "") == "ls":   # 확인용: 진행 프로젝트 폴더 이름 목록 (읽기만)
+                try:
+                    pr = ncr_root() / "2. PROJECT"
+                    return self._send(200, {"ok": True, "tops": sorted(d.name for d in pr.iterdir() if d.is_dir()),
+                                            "names": sorted(d.name for d in (pr / "1. 진행 프로젝트").iterdir() if d.is_dir())[:3000]})
+                except Exception as e:
+                    return self._send(200, {"ok": False, "error": str(e)})
+            ds = eq_dirs(prj, body.get("type"))
             if not ds:
                 return self._send(200, {"ok": False, "error": "회사 서버에서 %s 폴더를 찾지 못했습니다." % (prj or "장비")})
+            if ds[0] is None:
+                return self._send(200, {"ok": False, "error": "회사 서버에 %s 폴더가 %d개 있어 하나를 고르지 못했습니다 (%s)." % (prj, len(ds) - 1, " · ".join(x.name for x in ds[1:4]))})
             d = ds[0]
             sub = eq_sub(d, str(body.get("kind") or ""))
             tgt = sub or d
