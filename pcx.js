@@ -3673,19 +3673,43 @@
       .catch(function () { AG.ok = false; AG.st = null; return null; });
   }
   // 📄 2026-12-29 재발방지 대책서 미리보기 · 파일 열기 · 폴더 열기 (이 PC의 에이전트가 회사 서버에서 바로 엶 · PC 전용)
-  var NCV = { url: {}, ov: null };
-  function ncrAg(op, x) {
+  var NCV = { url: {}, pre: {}, ov: null };
+  function ncrAg(op, x, prog) {
     var go = function () {
       return fetch(agUrl("/ncr"), { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: op, prj: x.prj, file: x.file }) })
-        .then(function (r) { if (r.status === 401) { AG.tok = ""; throw new Error("tok"); } var ct = r.headers.get("Content-Type") || ""; return ct.indexOf("json") >= 0 ? r.json() : r.blob().then(function (b) { return { ok: true, blob: b }; }); });
+        .then(function (r) {
+          if (r.status === 401) { AG.tok = ""; throw new Error("tok"); }
+          if (r.status === 404) return { ok: false, old: true };   // 예전 에이전트 (대책서 기능 없음)
+          var ct = r.headers.get("Content-Type") || ""; return ct.indexOf("json") >= 0 ? r.json() : r.blob().then(function (b) { return { ok: true, blob: b }; });
+        });
     };
     var p = AG.tok ? go() : agPair().then(go);
     return p.catch(function (e) { if (String(e && e.message) === "tok") return agPair().then(go); throw e; })
-      .then(function (j) { if (j && j.ok === false && /not found|404/i.test(j.error || "")) j.error = "에이전트를 새 버전으로 바꾼 뒤 볼 수 있습니다"; return j; })
+      .then(function (j) { return j && j.old ? ncrUpgrade(prog).then(function (ok) { return ok ? go() : { ok: false, error: "에이전트를 새 버전으로 바꾸지 못했습니다 · 진행 중인 ERP 작업이 끝난 뒤 다시 엽니다" }; }) : j; })
       .catch(function () { return { ok: false, off: true, error: "이 PC에서 ERP 에이전트가 실행 중일 때 볼 수 있습니다" }; });
   }
+  var NCUP = null;
+  function ncrUpgrade(prog) {   // 대책서 기능이 없는 예전 에이전트 → 그 자리에서 새 버전으로 바꾸고 이어서 엶 (ERP 작업 중이면 바꾸지 않음)
+    if (NCUP) return NCUP;
+    if (prog) prog("에이전트를 새 버전으로 바꾸고 있습니다 · 5초쯤 걸립니다");
+    var t0 = Date.now();
+    NCUP = agFetch("/update").then(function (r) {
+      if (!r || !r.ok) return false;
+      return new Promise(function (res) {
+        (function wait() {
+          if (Date.now() - t0 > 40000) return res(false);
+          setTimeout(function () {
+            fetch("http://127.0.0.1:" + AG_PORT + "/ping", { cache: "no-store" }).then(function (q) { return q.json(); })
+              .then(function (q) { var v = String(q && q.ver || "").split(" ")[0]; if (v && agVcmp(v, "2.3.1") >= 0) { AG.ver = q.ver; res(true); } else wait(); })
+              .catch(wait);
+          }, 1200);
+        })();
+      });
+    }).catch(function () { return false; }).then(function (ok) { NCUP = null; return ok; });
+    return NCUP;
+  }
   function ncrMsg(m, t, bad) { if (!m) return; m.textContent = t || ""; m.className = "ncrm" + (bad ? " bad" : ""); }
-  function ncrAct(op, x, m) { ncrMsg(m, op === "open" ? "파일을 여는 중입니다" : "폴더를 여는 중입니다"); return ncrAg(op, x).then(function (j) { ncrMsg(m, j && j.ok ? (op === "open" ? "이 PC에서 파일을 열었습니다" : "이 PC에서 폴더를 열었습니다") : (j && j.error) || "열지 못했습니다", !(j && j.ok)); }); }
+  function ncrAct(op, x, m) { ncrMsg(m, op === "open" ? "파일을 여는 중입니다" : "폴더를 여는 중입니다"); return ncrAg(op, x, function (t) { ncrMsg(m, t); }).then(function (j) { ncrMsg(m, j && j.ok ? (op === "open" ? "이 PC에서 파일을 열었습니다" : "이 PC에서 폴더를 열었습니다") : (j && j.error) || "열지 못했습니다", !(j && j.ok)); }); }
   function ncrView(x) {
     var ov = NCV.ov;
     if (!ov) {
@@ -3708,7 +3732,7 @@
     hd.appendChild(m); hd.appendChild(bt); bx.appendChild(hd);
     var body = document.createElement("div"); body.className = "ncrbody";
     var wait = document.createElement("p"); wait.className = "ncrw"; wait.textContent = "회사 서버에서 파일을 불러오는 중입니다"; body.appendChild(wait);
-    var sub = document.createElement("p"); sub.className = "ncrw2"; sub.textContent = /\.(pptx?|docx?|xlsx?)$/i.test(x.file) ? "PowerPoint 파일은 처음 열 때 PDF로 바꾸느라 몇 초 걸립니다 · 다음부터는 바로 열립니다" : ""; body.appendChild(sub);
+    var sub = document.createElement("p"); sub.className = "ncrw2"; sub.textContent = /\.(pptx?|docx?|xlsx?)$/i.test(x.file) ? "PowerPoint 파일은 처음 열 때 PDF로 바꾸느라 10초쯤 걸립니다 · 다음부터는 1초 안에 열립니다" : ""; body.appendChild(sub);
     bx.appendChild(body); ov.appendChild(bx); ov.classList.add("on");
     var k = x.prj + "|" + x.file, t0 = Date.now();
     var show = function (u, img) {
@@ -3717,10 +3741,10 @@
       body.appendChild(f);
     };
     if (NCV.url[k]) return show(NCV.url[k][0], NCV.url[k][1]);
-    ncrAg("preview", x).then(function (j) {
+    (NCV.pre[k] || ncrPre(x, function (t) { wait.textContent = t; sub.textContent = "새 버전으로 바뀌면 바로 미리보기를 엽니다"; })).then(function (j) {
       if (!ov.classList.contains("on")) return;
       if (j && j.ok && j.blob) {
-        var img = /^image\//.test(j.blob.type), u = URL.createObjectURL(j.blob); NCV.url[k] = [u, img]; show(u, img);
+        var img = /^image\//.test(j.blob.type), u = NCV.url[k] ? NCV.url[k][0] : URL.createObjectURL(j.blob); NCV.url[k] = [u, img]; show(u, img);
         ncrMsg(m, "불러온 시간 " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
         return;
       }
@@ -3728,12 +3752,18 @@
       var er = (j && j.error) || ""; sub.textContent = j && j.off ? "ERP 자동화 메뉴에서 에이전트를 켠 뒤 다시 엽니다" : /Y:/.test(er) ? "회사 네트워크와 Y: 드라이브 연결을 확인한 뒤 다시 엽니다" : /찾지 못/.test(er) ? "" : "파일 열기 · 폴더 열기로 이 PC에서 직접 볼 수 있습니다";
     });
   }
+  function ncrPre(x, prog) {   // 미리보기 받기 (버튼에 마우스를 올리면 미리 시작 · 같은 파일은 한 번만)
+    var k = x.prj + "|" + x.file;
+    if (!NCV.pre[k]) NCV.pre[k] = ncrAg("preview", x, prog).then(function (j) { if (!(j && j.ok)) delete NCV.pre[k]; return j; });
+    return NCV.pre[k];
+  }
   window.ncrFileBtns = function (x) {   // 대책서 자세히 → '올린 파일' 아래 버튼 (회사 서버에 저장된 것만)
     var w = document.createElement("div"); w.className = "ncrfb";
     var m = document.createElement("span"); m.className = "ncrm";
     [["미리보기", "view"], ["파일 열기", "open"], ["폴더 열기", "folder"]].forEach(function (a) {
       var b = document.createElement("button"); b.type = "button"; b.textContent = a[0]; if (a[1] === "view") b.className = "pri";
       b.onclick = function () { if (a[1] === "view") ncrView(x); else ncrAct(a[1], x, m); };
+      if (a[1] === "view") b.addEventListener("mouseenter", function () { if (/\.(pptx?|docx?|xlsx?)$/i.test(x.file) && !NCV.url[x.prj + "|" + x.file]) ncrPre(x); }, { once: true });
       w.appendChild(b);
     });
     w.appendChild(m);

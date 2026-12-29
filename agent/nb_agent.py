@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.3.1 (2026-12-29)"
+VER = "2.3.2 (2026-12-29)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -3940,6 +3940,46 @@ def ncr_find(prj, name):
     return None, "회사 서버에서 파일을 찾지 못했습니다 (옮겨졌거나 이름이 바뀌었을 수 있습니다)"
 
 
+def ncr_front():
+    """앱 버튼으로 연 창이 다른 창 뒤에 숨지 않게 (백그라운드 에이전트가 연 창도 앞으로)"""
+    try:
+        import ctypes
+        ctypes.windll.user32.AllowSetForegroundWindow(-1)
+    except Exception:
+        pass
+
+
+def ncr_reveal(p):
+    """탐색기에서 그 파일이 선택된 폴더를 바로 엶 — explorer.exe를 새로 띄우지 않고 윈도우 셸에 직접 부탁 (12/29: explorer /select가 3분 걸림)"""
+    ncr_front()
+    def go():
+        try:
+            import ctypes
+            from ctypes import wintypes
+            ole32, shell32 = ctypes.windll.ole32, ctypes.windll.shell32
+            ole32.CoInitializeEx(None, 2)
+            shell32.ILCreateFromPathW.restype = ctypes.c_void_p
+            shell32.ILCreateFromPathW.argtypes = [wintypes.LPCWSTR]
+            shell32.SHOpenFolderAndSelectItems.argtypes = [ctypes.c_void_p, wintypes.UINT, ctypes.c_void_p, wintypes.DWORD]
+            shell32.ILFree.argtypes = [ctypes.c_void_p]
+            pidl = shell32.ILCreateFromPathW(str(p))
+            if not pidl:
+                raise OSError("pidl")
+            try:
+                hr = shell32.SHOpenFolderAndSelectItems(pidl, 0, None, 0)
+            finally:
+                shell32.ILFree(pidl)
+            if hr != 0:
+                raise OSError("hr %s" % hr)
+        except Exception as e:
+            log("폴더 열기 셸 실패 → 폴더만 엶: %r" % e)
+            try:
+                os.startfile(str(Path(p).parent))
+            except Exception:
+                pass
+    threading.Thread(target=go, daemon=True).start()
+
+
 def ncr_inside(p):
     try:
         return Path(os.path.realpath(p)).as_posix().lower().startswith(Path(os.path.realpath(ncr_root())).as_posix().lower() + "/")
@@ -4164,13 +4204,14 @@ class H(BaseHTTPRequestHandler):
                                         "view": ext in NCR_EXT_VIEW or ext in NCR_EXT_OFFICE})
             if op == "open":
                 try:
+                    ncr_front()
                     os.startfile(str(p))
                     return self._send(200, {"ok": True})
                 except Exception:
                     return self._send(200, {"ok": False, "error": "파일을 열지 못했습니다"})
             if op == "folder":
                 try:
-                    subprocess.Popen(["explorer", "/select,", str(p)])
+                    ncr_reveal(p)
                     return self._send(200, {"ok": True})
                 except Exception:
                     return self._send(200, {"ok": False, "error": "폴더를 열지 못했습니다"})
