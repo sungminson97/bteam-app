@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.2.9 (2026-12-28)"
+VER = "2.3.0 (2026-12-29)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -420,7 +420,7 @@ class Browser:
             u0 = self.page.url or "about:blank"
             if u0.startswith(("about:", "chrome:", "opera:")) or "GLDDOC00300" not in u0:
                 if JOBS.empty():
-                    self.page.goto(ERP_CARD, wait_until="commit", timeout=15000)   # 2026-12-22: 주소만 넘기고 바로 돌아옴 (미리 켜는 동안 실행을 누르면 30초까지 기다리던 것)
+                    self.page.goto(ERP_HOME, wait_until="commit", timeout=15000)   # 2026-12-29: 결의서입력 대신 ERP 첫 화면을 미리 엶 (메뉴로 들어가는 걸 보여 주므로) · 2026-12-22: 주소만 넘기고 바로 돌아옴 (미리 켜는 동안 실행을 누르면 30초까지 기다리던 것)
                     WARM["fresh"] = time.time()
         except Exception:
             pass
@@ -614,6 +614,9 @@ JS_MENU_AT = r"""(name) => {
 }"""
 
 
+WALK = {"switched": False}
+
+
 def menu_walk(pg, job):
     """결의서입력까지 메뉴를 눌러 들어감 · 성공하면 True (중간에 막히면 False → 호출한 곳이 주소로 바로 엶)"""
     t0 = time.time()
@@ -650,24 +653,41 @@ def menu_walk(pg, job):
         pg.mouse.click(p0["x"], p0["y"])
         return True
     try:
-        job.sub("ERP 첫 화면을 엽니다")
-        B.go(pg, ERP_HOME)
-        if not W(lambda: at("전체보기") or (ev(pg, JS_GL_STATE).get("login") and "login"), 15) or ev(pg, JS_GL_STATE).get("login"):
+        def home():
+            # 2026-12-29: 에이전트가 켜질 때 ERP 첫 화면을 미리 열어 둠 → 이미 첫 화면이면 다시 열지 않음 (8초 줄임)
+            if not (at("전체보기") and "GLDDOC" not in (pg.url or "")):
+                job.sub("ERP 첫 화면을 엽니다")
+                B.go(pg, ERP_HOME)
+            if not W(lambda: at("전체보기") or (ev(pg, JS_GL_STATE).get("login") and "login"), 15) or ev(pg, JS_GL_STATE).get("login"):
+                return False
+            for _ in range(3):   # ERP공지 · 회사공지 창
+                if not ev_frames(pg, JS_CLOSE_POPUPS):
+                    break
+                B.pump(250)
+            try:
+                pg.keyboard.press("Escape")
+            except Exception:
+                pass
+            B.pump(200)
+            return True
+        if not home() or not click("전체보기", "전체 메뉴를 엽니다"):
             return False
-        for _ in range(3):   # ERP공지 · 회사공지 창
-            if not ev_frames(pg, JS_CLOSE_POPUPS):
-                break
-            B.pump(300)
-        try:
-            pg.keyboard.press("Escape")
-        except Exception:
-            pass
-        B.pump(300)
-        if not click("전체보기", "전체 메뉴를 엽니다"):
-            return False
-        if not W(lambda: at("재무회계"), 3):
-            log("전체 메뉴에 재무회계가 없어 결의서입력 주소로 바로 엽니다 (소속 확인).")
-            return False
+        if not W(lambda: at("재무회계"), 2.5):
+            # 2026-12-29: 소속이 회계가 아니면 재무회계가 안 보임 → 결의서입력 주소로 갔다가 오류를 보고 바꾸던 것(4초+) 대신 이 첫 화면에서 바로 소속을 바꾸고 다시 메뉴로
+            try:
+                pg.keyboard.press("Escape")
+            except Exception:
+                pass
+            t1 = time.time()
+            job.sub("ERP 소속을 전사공통(회계)로 바꾸는 중입니다")
+            log("전체 메뉴에 재무회계가 없어 첫 화면에서 소속을 전사공통(회계)로 바꿉니다.")
+            how = erp_switch_group(pg, "전사공통(회계)", ERP_HOME)
+            g0 = DIAG["card"].get("group") or {}
+            log("소속 바꾸기: %s (%.1f초 · 다시 그리기 %s초)" % (how, time.time() - t1, g0.get("load", "-")))
+            WALK["switched"] = True
+            if not home() or not click("전체보기", "전체 메뉴를 엽니다") or not W(lambda: at("재무회계"), 3):
+                log("소속을 바꾼 뒤에도 전체 메뉴에 재무회계가 없어 결의서입력 주소로 바로 엽니다.")
+                return False
         B.pump(250)
         click("재무회계", "재무회계를 엽니다")
         done, tclk = {}, {"t": time.time()}
@@ -2158,6 +2178,7 @@ def erp_switch_group(pg, name, back_url):
                 pg.mouse.click(ap["x"], ap["y"])
                 st["apply"] = "변경적용"
             B.pump(600)
+            tl = time.time()
             for _ in range(30):   # 변경적용 → ERP가 다시 그림 (LOADING) · 끝날 때까지
                 try:
                     if pg.evaluate("() => document.readyState === 'complete' && !/LOADING/.test((document.body.innerText || '').slice(0, 400))"):
@@ -2165,6 +2186,7 @@ def erp_switch_group(pg, name, back_url):
                 except Exception:
                     pass
                 B.pump(500)
+            st["load"] = round(time.time() - tl, 1)   # 2026-12-29: 어디서 오래 걸리는지 기록
         elif st.get("pick"):
             st["apply"] = "그대로"
         sw_dismiss(pg)
