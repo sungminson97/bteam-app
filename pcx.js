@@ -3709,7 +3709,28 @@
     return NCUP;
   }
   function ncrMsg(m, t, bad) { if (!m) return; m.textContent = t || ""; m.className = "ncrm" + (bad ? " bad" : ""); }
-  function ncrAct(op, x, m) { ncrMsg(m, op === "open" ? "파일을 여는 중입니다" : "폴더를 여는 중입니다"); return ncrAg(op, x, function (t) { ncrMsg(m, t); }).then(function (j) { ncrMsg(m, j && j.ok ? (op === "open" ? "이 PC에서 파일을 열었습니다" : "이 PC에서 폴더를 열었습니다") : (j && j.error) || "열지 못했습니다", !(j && j.ok)); }); }
+  var NCT = { el: null, tm: 0 };
+  function ncrToast(t, sub, st) {   // 화면 아래 가운데 알림: st = run(진행 막대) · ok · bad
+    var el = NCT.el;
+    if (!el) { el = NCT.el = document.createElement("div"); el.id = "ncrtoast"; el.setAttribute("role", "status"); el.setAttribute("aria-live", "polite"); el.innerHTML = "<b></b><span></span><i></i>"; document.body.appendChild(el); }
+    clearTimeout(NCT.tm);
+    el.children[0].textContent = t; el.children[1].textContent = sub || ""; el.className = "on " + (st || "");
+    if (st !== "run") NCT.tm = setTimeout(function () { el.className = ""; }, st === "bad" ? 6000 : 3200);
+  }
+  function ncrAct(op, x, m, btn) {
+    var isOpen = op === "open", ext = (String(x.file).match(/\.([a-z0-9]+)$/i) || [, ""])[1].toLowerCase();
+    var app = /^pptx?$/.test(ext) ? "PowerPoint" : /^docx?$/.test(ext) ? "Word" : /^xlsx?$/.test(ext) ? "Excel" : /^pdf$/.test(ext) ? "PDF 보기 프로그램" : "프로그램";
+    if (btn) { if (btn.disabled) return; btn.disabled = true; btn.classList.add("busy"); }
+    var done = function () { if (btn) { btn.disabled = false; btn.classList.remove("busy"); } };
+    ncrMsg(m, "");
+    ncrToast(isOpen ? "파일을 여는 중입니다" : "폴더를 여는 중입니다", x.file, "run");
+    return ncrAg(op, x, function (t) { ncrToast(t, x.file, "run"); }).then(function (j) {
+      if (!(j && j.ok)) { done(); ncrToast(isOpen ? "파일을 열지 못했습니다" : "폴더를 열지 못했습니다", (j && j.error) || "", "bad"); return; }
+      if (!isOpen) { done(); ncrToast("폴더를 열었습니다", "탐색기에서 이 파일이 선택돼 있습니다", "ok"); return; }
+      ncrToast(app + "로 여는 중입니다", "회사 서버 파일이라 창이 뜨기까지 5~10초 걸립니다", "run");   // 에이전트는 바로 답하고 프로그램 창은 몇 초 뒤에 뜸
+      setTimeout(function () { done(); ncrToast(app + " 창이 열렸습니다", "작업 표시줄에서 " + app + "를 확인합니다", "ok"); }, 7000);
+    });
+  }
   function ncrView(x) {
     var ov = NCV.ov;
     if (!ov) {
@@ -3725,16 +3746,19 @@
     var m = document.createElement("span"); m.className = "ncrm";
     var bt = document.createElement("div"); bt.className = "ncra";
     [["파일 열기", "open"], ["폴더 열기", "folder"], ["닫기", ""]].forEach(function (a) {
-      var b = document.createElement("button"); b.type = "button"; b.textContent = a[0];
-      b.onclick = a[1] ? function () { ncrAct(a[1], x, m); } : function () { ov.classList.remove("on"); };
+      var b = document.createElement("button"); b.type = "button"; b.textContent = a[0]; if (a[1] === "open") b.className = "pri";
+      b.onclick = a[1] ? function () { ncrAct(a[1], x, m, b); } : function () { ov.classList.remove("on"); };
       bt.appendChild(b);
     });
     hd.appendChild(m); hd.appendChild(bt); bx.appendChild(hd);
-    var body = document.createElement("div"); body.className = "ncrbody";
-    var wait = document.createElement("p"); wait.className = "ncrw"; wait.textContent = "회사 서버에서 파일을 불러오는 중입니다"; body.appendChild(wait);
-    var sub = document.createElement("p"); sub.className = "ncrw2"; sub.textContent = /\.(pptx?|docx?|xlsx?)$/i.test(x.file) ? "PowerPoint 파일은 처음 열 때 PDF로 바꾸느라 10초쯤 걸립니다 · 다음부터는 1초 안에 열립니다" : ""; body.appendChild(sub);
-    bx.appendChild(body); ov.appendChild(bx); ov.classList.add("on");
     var k = x.prj + "|" + x.file, t0 = Date.now();
+    var body = document.createElement("div"); body.className = "ncrbody";
+    var bar = document.createElement("i"); bar.className = "ncrbar"; body.appendChild(bar);
+    var wait = document.createElement("p"); wait.className = "ncrw"; wait.textContent = "회사 서버에서 파일을 불러오는 중입니다"; body.appendChild(wait);
+    var sec = document.createElement("p"); sec.className = "ncrsec"; body.appendChild(sec);
+    var tk = setInterval(function () { if (!document.body.contains(sec) || !ov.classList.contains("on")) return clearInterval(tk); sec.textContent = Math.floor((Date.now() - t0) / 1000) + "초"; }, 250);
+    var sub = document.createElement("p"); sub.className = "ncrw2"; sub.textContent = /\.(pptx?|docx?|xlsx?)$/i.test(x.file) ? "PowerPoint 파일은 처음 한 번 PDF로 바꾸느라 몇 초 걸립니다 · 다음부터는 1초 안에 열립니다" : ""; body.appendChild(sub);
+    bx.appendChild(body); ov.appendChild(bx); ov.classList.add("on");
     var show = function (u, img) {
       body.innerHTML = "";
       var f = document.createElement(img ? "img" : "iframe"); f.src = img ? u : u + "#navpanes=0&view=FitH"; if (!img) f.title = x.file; else f.alt = x.file;
@@ -3748,6 +3772,7 @@
         ncrMsg(m, "불러온 시간 " + ((Date.now() - t0) / 1000).toFixed(1) + "초");
         return;
       }
+      clearInterval(tk); bar.remove(); sec.remove();
       wait.textContent = (j && j.error) || "미리보기를 만들지 못했습니다"; wait.className = "ncrw bad";
       var er = (j && j.error) || ""; sub.textContent = j && j.off ? "ERP 자동화 메뉴에서 에이전트를 켠 뒤 다시 엽니다" : /Y:/.test(er) ? "회사 네트워크와 Y: 드라이브 연결을 확인한 뒤 다시 엽니다" : /찾지 못/.test(er) ? "" : "파일 열기 · 폴더 열기로 이 PC에서 직접 볼 수 있습니다";
     });
@@ -3757,16 +3782,29 @@
     if (!NCV.pre[k]) NCV.pre[k] = ncrAg("preview", x, prog).then(function (j) { if (!(j && j.ok)) delete NCV.pre[k]; return j; });
     return NCV.pre[k];
   }
+  window.ncrWarm = function (rows) {   // 대책서 현황을 받으면 최근 7일 PPT · 워드 · 엑셀 대책서를 이 PC 에이전트가 뒤에서 PDF로 미리 만들어 둠 (하루 한 번 · 에이전트 켜져 있을 때만)
+    try {
+      if (!AG.tok || !rows || !rows.length) return;
+      var lim = Date.now() - 7 * 86400000, it = [];
+      rows.forEach(function (r) { if (it.length < 12 && r[0] >= lim && r[4] === 1 && r[3] && /\.(pptx?|docx?|xlsx?)$/i.test(r[3])) it.push({ prj: r[2], file: r[3] }); });
+      if (!it.length) return;
+      var sig = new Date().toDateString() + "|" + it.map(function (o) { return o.file; }).join("|");
+      if (localStorage.getItem("ncrWarm1") === sig) return;
+      fetch(agUrl("/ncr"), { method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ op: "warm", items: it }) })
+        .then(function (r) { if (r.ok) localStorage.setItem("ncrWarm1", sig); }).catch(function () {});
+    } catch (e) {}
+  };
   window.ncrFileBtns = function (x) {   // 대책서 자세히 → '올린 파일' 아래 버튼 (회사 서버에 저장된 것만)
     var w = document.createElement("div"); w.className = "ncrfb";
     var m = document.createElement("span"); m.className = "ncrm";
     [["미리보기", "view"], ["파일 열기", "open"], ["폴더 열기", "folder"]].forEach(function (a) {
       var b = document.createElement("button"); b.type = "button"; b.textContent = a[0]; if (a[1] === "view") b.className = "pri";
-      b.onclick = function () { if (a[1] === "view") ncrView(x); else ncrAct(a[1], x, m); };
+      b.onclick = function () { if (a[1] === "view") ncrView(x); else ncrAct(a[1], x, m, b); };
       if (a[1] === "view") b.addEventListener("mouseenter", function () { if (/\.(pptx?|docx?|xlsx?)$/i.test(x.file) && !NCV.url[x.prj + "|" + x.file]) ncrPre(x); }, { once: true });
       w.appendChild(b);
     });
     w.appendChild(m);
+    if (/\.(pptx?|docx?|xlsx?)$/i.test(x.file) && !NCV.url[x.prj + "|" + x.file] && AG.tok) setTimeout(function () { ncrPre(x); }, 300);   // 창을 열면 바로 미리보기 준비 (읽는 동안 만들어 둠)
     return w;
   };
   function agTrack(s) {   // 최근 실행 기록 (이 PC에만)
