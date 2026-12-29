@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.3.5 (2026-12-29)"
+VER = "2.3.6 (2026-12-29)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -3956,6 +3956,88 @@ def ncr_find0(prj, name):
     return None, "회사 서버에서 파일을 찾지 못했습니다 (옮겨졌거나 이름이 바뀌었을 수 있습니다)"
 
 
+# ── 📁 2026-12-29 업로드 탭 '폴더 열기' (요청: 장비마다 회사 서버 프로젝트 폴더 · 1차/2차/ISSUE 칸이면 그 하위 폴더) ──
+#  장비 폴더 고르기는 대책서(ncr_sync.ps1 Find-Dst)와 같음: 장비 이름 그대로 → PROJECT NO. + 나머지 단어가 가장 많이 맞는 폴더
+#  진행 프로젝트에 없으면 2. PROJECT 아래 다른 폴더(완료 프로젝트 등)도 봄 · 못 찾으면 아무 폴더도 열지 않음 · 읽기만 함
+EQ_KIND = {   # 칸 → 하위 폴더 이름에 들어가는 말 (띄어쓰기 · 대소문자 무시 · 앞쪽이 우선)
+    "1": [["1차검수"], ["1차검사"], ["1차"]],
+    "2": [["2차검수"], ["2차검사"], ["2차"]],
+    "issue": [["issue"], ["장비이슈"], ["이슈"]],
+}
+
+
+def eq_dirs(prj):
+    """장비 이름 → 장비 폴더 후보 (가장 잘 맞는 것 먼저)"""
+    root = ncr_root()
+    parts = str(prj or "").strip().split()
+    base = parts[0] if parts else ""
+    if not base or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_().#-]{1,39}", base):
+        return []
+    pr = root / "2. PROJECT"
+    tops = [pr / "1. 진행 프로젝트"]
+    try:
+        tops += sorted([d for d in pr.iterdir() if d.is_dir() and d.name != "1. 진행 프로젝트"], key=lambda d: d.name)
+    except Exception:
+        pass
+    whole = " ".join(parts)
+    for top in tops:
+        try:
+            dirs = [d for d in top.glob(base + "*") if d.is_dir()]
+        except Exception:
+            continue
+        if not dirs:
+            continue
+        hit = [d for d in dirs if re.match(re.escape(whole) + r"(?![0-9A-Za-z])", d.name, re.I)]
+        if not hit:
+            hit = [d for d in dirs if re.match(re.escape(base) + r"(?![0-9A-Za-z])", d.name, re.I)]
+            rest = parts[1:]
+            if len(hit) > 1 and rest:
+                sc = [(sum(1 for w in rest if re.search(re.escape(w) + r"(?![0-9A-Za-z])", d.name, re.I)), d) for d in hit]
+                mx = max(s for s, _ in sc)
+                if mx == 0:   # 같은 PROJECT NO. 폴더가 여러 개인데 나머지 이름이 하나도 안 맞으면 엉뚱한 폴더를 열지 않음
+                    return []
+                hit = [d for s, d in sc if s == mx]
+        if hit:
+            return sorted(hit, key=lambda d: (len(d.name), d.name))
+    return []
+
+
+def eq_sub(d, kind):
+    """장비 폴더 안에서 칸(1차 · 2차 · ISSUE)에 맞는 하위 폴더 (두 단계까지) · 없으면 None"""
+    keys = EQ_KIND.get(kind)
+    if not keys:
+        return None
+
+    def kids(x):
+        try:
+            return sorted([s for s in x.iterdir() if s.is_dir()], key=lambda s: s.name)
+        except Exception:
+            return []
+    lv1 = kids(d)
+    for ks in keys:
+        for s in lv1:
+            n = s.name.replace(" ", "").lower()
+            if all(k in n for k in ks):
+                return s
+    for s in lv1:   # 예: '5. 검수 › 1차'처럼 한 단계 안에 있는 경우
+        for ks in keys:
+            for t in kids(s):
+                n = t.name.replace(" ", "").lower()
+                if all(k in n for k in ks):
+                    return t
+    return None
+
+
+def eq_tree(d, depth=2):
+    out = []
+    try:
+        for s in sorted([s for s in d.iterdir() if s.is_dir()], key=lambda s: s.name)[:40]:
+            out.append({"n": s.name, "c": eq_tree(s, depth - 1) if depth > 1 else []})
+    except Exception:
+        pass
+    return out
+
+
 def ncr_front():
     """앱 버튼으로 연 창이 다른 창 뒤에 숨지 않게 (백그라운드 에이전트가 연 창도 앞으로)"""
     try:
@@ -4265,6 +4347,27 @@ class H(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
         except Exception:
             return self._send(400, {"ok": False, "error": "내용을 읽지 못했습니다"})
+        if u.path == "/eqdir":   # 📁 업로드 탭 폴더 열기: op = open(폴더 열기) · tree(폴더 구조 보기 · 확인용) · kind = 1 · 2 · issue · ''(장비 폴더)
+            prj = str(body.get("prj") or "").strip()[:60]
+            if not ncr_root().is_dir():
+                return self._send(200, {"ok": False, "error": "회사 서버(Y:)가 이 PC에 연결돼 있지 않습니다"})
+            ds = eq_dirs(prj)
+            if not ds:
+                return self._send(200, {"ok": False, "error": "회사 서버에서 %s 폴더를 찾지 못했습니다." % (prj or "장비")})
+            d = ds[0]
+            sub = eq_sub(d, str(body.get("kind") or ""))
+            tgt = sub or d
+            if not ncr_inside(tgt):
+                return self._send(200, {"ok": False, "error": "회사 서버 폴더 밖은 열지 않습니다"})
+            rel = lambda x: str(x.relative_to(ncr_root())).replace("\\", " › ").replace("/", " › ")
+            if str(body.get("op") or "") == "tree":
+                return self._send(200, {"ok": True, "dirs": [rel(x) for x in ds[:5]], "pick": rel(tgt), "sub": bool(sub), "tree": eq_tree(d)})
+            try:
+                ncr_front()
+                os.startfile(str(tgt))
+            except Exception:
+                return self._send(200, {"ok": False, "error": "폴더를 열지 못했습니다"})
+            return self._send(200, {"ok": True, "where": rel(tgt), "sub": bool(sub)})
         if u.path == "/ncr":   # 📄 재발방지 대책서: op = find(있는지) · preview(PDF · 그림) · open(파일 열기) · folder(폴더 열기)
             op = str(body.get("op") or "find")
             if op == "warm":   # 대책서 현황을 열었을 때 최근 대책서 몇 건 (뒤에서 하나씩 · 이미 만든 건 건너뜀)
