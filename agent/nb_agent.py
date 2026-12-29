@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.3.3 (2026-12-29)"
+VER = "2.3.4 (2026-12-29)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -688,30 +688,10 @@ def menu_walk(pg, job):
             if not home() or not click("전체보기", "전체 메뉴를 엽니다") or not W(lambda: at("재무회계"), 3):
                 log("소속을 바꾼 뒤에도 전체 메뉴에 재무회계가 없어 결의서입력 주소로 바로 엽니다.")
                 return False
-        B.pump(250)
+        B.pump(200)
         click("재무회계", "재무회계를 엽니다")
-        done, tclk = {}, {"t": time.time()}
-
-        def step():   # 2026-12-28: 총계정원장을 눌러도 안 펼쳐지면 두 번 누름
-            if at("결의서입력"):
-                return True
-            for nm in ("전표관리", "총계정원장", "총괄관리"):   # 실제 메뉴: 재무회계 → 총계정원장 → 전표관리 → 결의서입력
-                p0 = at(nm)
-                if not p0:
-                    continue
-                k = done.get(nm, 0)
-                if k == 0:
-                    click(nm, nm + "를 펼칩니다")
-                elif k == 1 and time.time() - tclk["t"] > 2.5:
-                    job.sub(nm + "를 두 번 눌러 펼칩니다")
-                    pg.mouse.dblclick(p0["x"], p0["y"])
-                else:
-                    return None
-                done[nm] = k + 1
-                tclk["t"] = time.time()
-                return None
-            return None
-        if not W(step, 6):   # 그래도 안 되면 왼쪽 위 '메뉴 검색'에 결의서입력을 쳐서 들어감
+        # 2026-12-29: 총계정원장 트리는 눌러도 안 펼쳐져 6초를 버림 → 결의서입력이 바로 안 보이면 왼쪽 위 '메뉴 검색'으로 곧장
+        if not W(lambda: at("결의서입력"), 1.5):
             sp = None
             for fr in pg.frames:
                 try:
@@ -726,20 +706,43 @@ def menu_walk(pg, job):
             if sp:
                 job.sub("메뉴 검색에 결의서입력을 칩니다")
                 pg.mouse.click(sp["x"], sp["y"])
-                pg.keyboard.type("결의서입력", delay=60)
+                pg.keyboard.type("결의서입력", delay=40)
                 pg.keyboard.press("Enter")
-                W(lambda: at("결의서입력"), 4)
-        if not W(step, 3):
-            seen = [nm for nm in ("총계정원장", "총괄관리", "전표관리", "결의서입력") if at(nm)]
-            log("재무회계 메뉴에서 결의서입력을 찾지 못해 주소로 바로 엽니다 (보인 메뉴: %s · %s)." % (", ".join(seen) or "없음", (pg.url or "")[-40:]))
+                W(lambda: at("결의서입력"), 3)
+        if not at("결의서입력"):
+            seen = [nm for nm in ("총계정원장", "전표관리", "결의서입력") if at(nm)]
+            log("재무회계 메뉴에서 결의서입력을 찾지 못해 주소로 바로 엽니다 (보인 메뉴: %s)." % (", ".join(seen) or "없음"))
             DIAG["card"]["menu"] = {"seen": seen, "url": pg.url, "frames": [(f.url or "")[-60:] for f in pg.frames][:10]}
             return False
-        B.pump(250)
+        B.pump(150)
+        before = set(id(x) for x in B.ctx.pages)
         click("결의서입력", "결의서입력을 엽니다")
-        if not W(lambda: "GLDDOC00300" in (pg.url or "") or ev(pg, JS_GL_STATE).get("ready") or ev(pg, JS_GL_STATE).get("noAuth"), 8):
-            log("결의서입력이 이 화면에서 열리지 않아 주소로 바로 엽니다.")
+        where = {"v": ""}
+
+        def opened():   # 2026-12-29: 이 화면 · 새 창 · 안쪽 화면(iframe) 어디에 열렸는지 바로 알아챔 (예전엔 이 화면만 보고 8초를 다 기다림)
+            s0 = ev(pg, JS_GL_STATE)
+            if "GLDDOC00300" in (pg.url or "") or s0.get("ready") or s0.get("noAuth"):
+                where["v"] = "here"
+                return True
+            for x in B.ctx.pages:
+                if id(x) not in before and "GLDDOC" in (x.url or ""):
+                    where["v"] = "newpage"
+                    try:
+                        x.close()
+                    except Exception:
+                        pass
+                    return True
+            for f in pg.frames:
+                if f != pg.main_frame and "GLDDOC" in (f.url or ""):
+                    where["v"] = "frame"
+                    return True
+            return None
+        W(opened, 6)
+        DIAG["card"]["menu2"] = {"where": where["v"], "url": pg.url, "pages": [(x.url or "")[-60:] for x in B.ctx.pages][:6], "frames": [(f.url or "")[-60:] for f in pg.frames][:10]}
+        if where["v"] != "here":
+            log("결의서입력이 %s 열려 이 화면에 주소로 바로 엽니다." % {"newpage": "새 창으로", "frame": "안쪽 화면으로"}.get(where["v"], "6초 안에 안"))
             return False
-        log("메뉴로 들어갔습니다: 재무회계 → 총계정원장 → 전표관리 → 결의서입력 (%.1f초)" % (time.time() - t0))
+        log("메뉴로 들어갔습니다: 재무회계 → 결의서입력 (%.1f초)" % (time.time() - t0))
         return True
     except Stopped:
         raise
