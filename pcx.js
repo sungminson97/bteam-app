@@ -4073,6 +4073,10 @@
     try { var jb = job0 || localStorage.getItem("agJob"); if (jb === "card" || jb === "ot" || jb === "leave") S.job = jb; if (job0) localStorage.setItem("agJob", job0); } catch (eJ) {}
     var lead = LEADERS.indexOf(me) >= 0, line = (lead ? [me] : [me, "고현우"]).concat(["천래경", "최동원"]);
     var ov = E("div", "agp"); ov.id = "pcotm"; var bx = E("div", "fm"); bx.setAttribute("role", "dialog"); bx.setAttribute("aria-label", "에이전트 연차 신청"); ov.appendChild(bx);
+    /* 2026-12-29: 창 안 목록 끝까지 굴린 뒤 휠이 뒤 앱 화면까지 굴리던 것 — 굴릴 수 있는 칸 안에서만 굴러갑니다 */
+    ov.addEventListener("wheel", function (e) { if (e.defaultPrevented) return; var el = e.target, dy = e.deltaY, dx = e.deltaX;
+      while (el && el !== ov) { var cs = getComputedStyle(el); if (Math.abs(dy) >= Math.abs(dx) ? /(auto|scroll)/.test(cs.overflowY) && el.scrollHeight > el.clientHeight + 1 && (dy < 0 ? el.scrollTop > 0 : el.scrollTop + el.clientHeight < el.scrollHeight - 1) : /(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 1 && (dx < 0 ? el.scrollLeft > 0 : el.scrollLeft + el.clientWidth < el.scrollWidth - 1)) return; el = el.parentElement; }
+      e.preventDefault(); }, { passive: false });
     bx.setAttribute("aria-label", "에이전트 ERP 자동화");
     // 위 줄: ERP 자동화 · 작업(연차 신청 · 법인카드) · 실행/내역
     var hd = E("div", "agph"), ht = E("div", "agpt"); ht.appendChild(E("span", "cap", "에이전트")); var h3 = E("h3", null, "ERP 자동화"); ht.appendChild(h3);
