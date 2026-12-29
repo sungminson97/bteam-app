@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.3.8 (2026-12-29)"
+VER = "2.3.9 (2026-12-29)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -3965,6 +3965,55 @@ EQ_KIND = {"1": "1차", "2": "2차", "issue": "issue"}
 #  → 1차: 검사 Check Sheet › 1차 검수 SHEET (없으면 검사 Check Sheet · 그것도 없으면 '1차 검수'가 들어간 폴더)
 #  → 2차: 검사 Check Sheet 안에 '2차' 폴더가 있으면 그 폴더, 없으면 검사 Check Sheet
 #  → ISSUE: 장비 이슈사항 (이슈 · ISSUE가 들어간 폴더)
+
+
+def eq_dirs(prj, typ=""):
+    """장비 이름 (+ TYPE) → 장비 폴더 후보 (가장 잘 맞는 것 먼저) · 같은 PROJECT NO. 폴더가 여러 개면 TYPE 단어로 고름"""
+    root = ncr_root()
+    parts = str(prj or "").strip().split()
+    tw = [w for w in re.split(r"[\s()\[\],/·_-]+", str(typ or "").upper()) if len(w) >= 2]
+    base = parts[0] if parts else ""
+    if not base or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_().#-]{1,39}", base):
+        return []
+    pr = root / "2. PROJECT"
+    tops = [pr / "1. 진행 프로젝트"]
+    try:
+        tops += sorted([d for d in pr.iterdir() if d.is_dir() and d.name != "1. 진행 프로젝트"], key=lambda d: d.name)
+    except Exception:
+        pass
+    whole = " ".join(parts)
+    for top in tops:
+        try:
+            dirs = [d for d in top.glob(base + "*") if d.is_dir()]
+        except Exception:
+            continue
+        if not dirs:
+            continue
+        hit = [d for d in dirs if re.match(re.escape(whole) + r"(?![0-9A-Za-z])", d.name, re.I)]
+        if not hit:
+            hit = [d for d in dirs if re.match(re.escape(base) + r"(?![0-9A-Za-z])", d.name, re.I)]
+            rest = parts[1:]
+            if len(hit) > 1 and rest:
+                sc = [(sum(1 for w in rest if re.search(re.escape(w) + r"(?![0-9A-Za-z])", d.name, re.I)), d) for d in hit]
+                mx = max(s for s, _ in sc)
+                if mx == 0:   # 같은 PROJECT NO. 폴더가 여러 개인데 나머지 이름이 하나도 안 맞으면 엉뚱한 폴더를 열지 않음
+                    return []
+                hit = [d for s, d in sc if s == mx]
+        if len(hit) > 1 and tw:   # 예: HJ92-246 (NEW 12CH HIZ PROCESS) / HJ92-246 (NEW 12CH HIZ-L3 EFEM) → TYPE으로 고름
+            def tsc(d):
+                nw = set(w for w in re.split(r"[\s()\[\],/·_-]+", d.name.upper()) if w)
+                return sum(1 for w in tw if w in nw)
+            sc = [(tsc(d), d) for d in hit]
+            mx = max(x for x, _ in sc)
+            top = [d for x, d in sc if x == mx]
+            if len(top) > 1 and len(set(x for x, _ in sc)) == 1:
+                return [None] + sorted(hit, key=lambda d: d.name)   # 못 고름 (앞의 None = 여러 개)
+            hit = top
+        elif len(hit) > 1:
+            return [None] + sorted(hit, key=lambda d: d.name)
+        if hit:
+            return sorted(hit, key=lambda d: (len(d.name), d.name))
+    return []
 
 
 def eq_sub(d, kind):
