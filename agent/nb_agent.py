@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.3.9 (2026-12-29)"
+VER = "2.3.10 (2026-12-29)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -3963,8 +3963,25 @@ EQ_KIND = {"1": "1차", "2": "2차", "issue": "issue"}
 # 실제 서버 구조 (12/29 확인 · 진행 프로젝트 10여 대): 장비 폴더 › 'N. 검사 Check Sheet' › '1. 1차 검수 SHEET' · '2. 출하검사 SHEET' · '3. ACM 검수 SHEET'
 #                                                    장비 폴더 › 'N. 장비 이슈사항'
 #  → 1차: 검사 Check Sheet › 1차 검수 SHEET (없으면 검사 Check Sheet · 그것도 없으면 '1차 검수'가 들어간 폴더)
-#  → 2차: 검사 Check Sheet 안에 '2차' 폴더가 있으면 그 폴더, 없으면 검사 Check Sheet
+#  → 2차: 검사 Check Sheet 안에 '2차' · '자주검사' 폴더가 있으면 그 폴더, 없으면 검사 Check Sheet
 #  → ISSUE: 장비 이슈사항 (이슈 · ISSUE가 들어간 폴더)
+
+
+EQ_LS = {}   # 폴더 → (읽은 시각, 하위 폴더 이름) · 회사 서버 목록(1,200여 개)을 매번 읽지 않게 10분 보관
+
+
+def eq_ls(top, fresh=False):
+    k = str(top)
+    c = EQ_LS.get(k)
+    if c and not fresh and time.time() - c[0] < 600:
+        return c[1]
+    try:
+        with os.scandir(k) as it:
+            names = [e.name for e in it if e.is_dir()]
+    except Exception:
+        names = []
+    EQ_LS[k] = (time.time(), names)
+    return names
 
 
 def eq_dirs(prj, typ=""):
@@ -3978,15 +3995,15 @@ def eq_dirs(prj, typ=""):
     pr = root / "2. PROJECT"
     tops = [pr / "1. 진행 프로젝트"]
     try:
-        tops += sorted([d for d in pr.iterdir() if d.is_dir() and d.name != "1. 진행 프로젝트"], key=lambda d: d.name)
+        tops += [pr / n for n in sorted(eq_ls(pr)) if n != "1. 진행 프로젝트" and not n.startswith("999")]
     except Exception:
         pass
     whole = " ".join(parts)
     for top in tops:
-        try:
-            dirs = [d for d in top.glob(base + "*") if d.is_dir()]
-        except Exception:
-            continue
+        bl = base.lower()
+        dirs = [top / n for n in eq_ls(top) if n.lower().startswith(bl)]
+        if dirs and not all(d.is_dir() for d in dirs[:3]):   # 목록이 오래됐으면 다시 읽음
+            dirs = [top / n for n in eq_ls(top, True) if n.lower().startswith(bl)]
         if not dirs:
             continue
         hit = [d for d in dirs if re.match(re.escape(whole) + r"(?![0-9A-Za-z])", d.name, re.I)]
@@ -4038,11 +4055,12 @@ def eq_sub(d, kind):
         return None
     chk = [s for s in lv1 if "checksheet" in nm(s) or "검사" in nm(s) or "검수" in nm(s) and "sheet" in nm(s) and "차" not in nm(s)]
     chk.sort(key=lambda s: (0 if "checksheet" in nm(s) else 1, s.name))
-    key = EQ_KIND[kind]
-    for c in chk:
-        for t in kids(c):
-            if key in nm(t):
-                return t
+    keys = ["1차"] if kind == "1" else ["2차", "자주검사"]   # 2차 = 제조 (2차) 자주검사 (예: RD-SH-13-013 › 6. 검사 Check Sheet › 1. 제조 자주검사 SHEET)
+    for key in keys:
+        for c in chk:
+            for t in kids(c):
+                if key in nm(t):
+                    return t
     if chk:
         return chk[0]
     if kind == "1":
