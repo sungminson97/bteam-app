@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.3.10 (2026-12-29)"
+VER = "2.4.0 (2026-12-30)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -820,11 +820,146 @@ def gw_watch_tick():
         GW_WATCH.clear()
 
 
+# 2026-12-30 손성민 요청: 지출결의서 결재선 · 합의 · 수신및참조 자동
+#   결재: 본인(담당) → 고현우 → 천래경 → 최동원 (팀장은 본인이 담당) · 합의: 이정호(회계팀) · 수신및참조: 제조본부(동탄) · 회계팀 · 제조본부(성남)
+#   그룹웨어 '결재라인 지정' 창(조직도 검색 → 체크 → 결재/합의 → 저장)을 실제 화면(2026-12-30)에서 확인한 구조대로 씀 · 표는 RealGrid라 표 객체로 읽고 체크
+CARD_LINE = ["고현우", "천래경", "최동원"]
+CARD_AGREE = ["이정호"]
+CARD_REFS = [{"q": "제조본부", "id": "ERP10_1000_D2500", "label": "제조본부", "need": 1, "nm": "제조본부(동탄)"},
+             {"q": "회계팀", "id": "ERP10_1000_D2005", "label": "회계팀", "need": 1, "nm": "회계팀"},
+             {"q": "제조본부", "id": "1207", "label": "제조본부", "need": 2, "nm": "제조본부(성남)"}]
+CARD_PREF_DEPT = {"이정호": "ERP10_1000_D2005"}
+
+JS_LD = r"""async (a) => {
+  const sleep = ms => new Promise(f => setTimeout(f, ms));
+  const vis = e => e && e.offsetParent && e.getBoundingClientRect().width > 2;
+  const head = [...document.querySelectorAll('h1,h2,h3,div,span,p')].find(e => vis(e) && (e.innerText || '').trim() === '결재라인 지정' && !e.children.length);
+  if (!head) return { open: false };
+  let dlg = head; while (dlg && !dlg.querySelector('canvas')) dlg = dlg.parentElement;
+  if (!dlg) return { open: false };
+  const gvOf = c => { let el = c; for (let i = 0; i < 12 && el; i++) { const k = Object.keys(el).find(x => x.indexOf('__reactFiber') === 0 || x.indexOf('__reactInternalInstance') === 0);
+      if (k) { let n = el[k], j = 0; while (n && j < 30) { const s = n.stateNode; if (s && s.gridView) return s.gridView; n = n.return; j++; } } el = el.parentElement; } return null; };
+  const grids = () => [...dlg.querySelectorAll('canvas')].filter(vis).sort((x, y) => x.getBoundingClientRect().top - y.getBoundingClientRect().top).map(gvOf).filter(Boolean);
+  const rows = g => { try { return g.getDataSource().getJsonRows(0, -1); } catch (e) { return []; } };
+  const line = () => { const g = grids()[1]; return g ? rows(g).map(r => ({ act: r.act_nm, user: r.user_nm, dept: r.dept_nm })) : []; };
+  const btn = t => { const b = [...dlg.querySelectorAll('button')].filter(vis); const bar = b.filter(x => x.innerText.trim() === '병렬')[0];   /* 위쪽 '병렬 · 결재 · 합의 · 수신참조 · 시행' 줄 (아래 탭의 '결재'와 구분) */
+    const y = bar ? bar.getBoundingClientRect().top : null; return b.filter(x => x.innerText.trim() === t && (y == null || Math.abs(x.getBoundingClientRect().top - y) < 8))[0]; };
+  if (a.op === 'state') return { open: true, line: line() };
+  if (a.op === 'add') {
+    if (line().some(r => r.user === a.q && r.act === a.act)) return { open: true, r: 'had', line: line() };
+    const inp = [...dlg.querySelectorAll('input')].filter(vis).find(i => i.placeholder === '검색어를 입력하세요.' || i.placeholder === '검색어를 입력하세요');
+    if (!inp) return { open: true, r: 'noinput' };
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    inp.focus(); set.call(inp, a.q); inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+    let top = null, rs = [];
+    for (let t = 0; t < 25; t++) { await sleep(200); top = grids()[0]; rs = top ? rows(top) : []; if (rs.some(r => r.user_nm === a.q)) break; }
+    let i = rs.findIndex(r => r.user_nm === a.q && a.dept && r.dept_id === a.dept); if (i < 0) i = rs.findIndex(r => r.user_nm === a.q);
+    if (i < 0) return { open: true, r: 'notfound' };
+    const b = btn(a.act); if (!b) return { open: true, r: 'nobtn' };
+    try { top.checkAll(false); } catch (e) {} top.checkRow(i, true); await sleep(150); b.click();
+    for (let t = 0; t < 15; t++) { await sleep(200); if (line().some(r => r.user === a.q)) return { open: true, r: 'added', line: line() }; }
+    return { open: true, r: 'noadd', line: line() };
+  }
+  if (a.op === 'xpos') {   /* 닫기(X)는 화면 클릭으로만 닫혀서 위치만 돌려줌 */
+    const hr = head.getBoundingClientRect();
+    const x = [...dlg.querySelectorAll('button')].filter(vis).find(x => /dialog_button/i.test(x.className) && Math.abs(x.getBoundingClientRect().top - hr.top) < 30);
+    if (!x) return { open: true, r: 'nobtn' }; const r = x.getBoundingClientRect(); return { open: true, x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }
+  if (a.op === 'save') {
+    const b = [...dlg.querySelectorAll('button')].filter(vis).find(x => x.innerText.trim() === '저장');
+    if (!b) return { open: true, r: 'nobtn' }; b.click();
+    for (let t = 0; t < 20; t++) { await sleep(200); if (!vis(head)) return { open: false, r: 'ok' }; }
+    return { open: true, r: 'still' };
+  }
+  return { open: true };
+}"""
+
+
+def _ld_close(gw):
+    """결재라인 지정 창을 저장하지 않고 닫음 (X는 실제 클릭으로만 닫힘)"""
+    try:
+        r = gw.evaluate(JS_LD, {"op": "xpos"})
+        if r.get("x") is not None:
+            gw.mouse.click(r["x"], r["y"])
+            B.pump(600)
+    except Exception:
+        pass
+
+
+def card_gw_line(gw, line, agree):
+    """결재라인 지정 창을 열어 결재 · 합의를 넣고 저장 · 결재 칸 이름을 다시 읽어 확인 · 실패하면 창을 닫고 False"""
+    st = {"open": False}
+    for k in range(2):   # 결재 칸(이름 칸)을 실제로 누르면 '결재라인 지정' 창이 뜸 (화면 스크립트 클릭으로는 안 뜸)
+        try:
+            p0 = gw.evaluate("""() => { const c = [...document.querySelectorAll('td.lineUserInfo')].filter(e => e.offsetParent && /[가-힣]/.test(e.innerText || ''));
+              const e = c[0] || document.querySelector('td.lineUserInfo'); if (!e) return null; e.scrollIntoView({ block: 'center' }); const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }""")
+            if not p0:
+                break
+            gw.mouse.move(p0["x"], p0["y"], steps=10)
+            gw.mouse.click(p0["x"], p0["y"])
+        except Exception:
+            continue
+        t0 = time.time()
+        while time.time() - t0 < 12:   # 창이 뜬 뒤 'Loading'이 몇 초 걸림
+            B.pump(300)
+            st = gw.evaluate(JS_LD, {"op": "state"})
+            if st.get("open"):
+                break
+        if st.get("open"):
+            break
+    if not st.get("open"):
+        log("결재라인 지정 창이 열리지 않았습니다 · 결재선은 결재 칸을 눌러 직접 넣습니다.")
+        return False
+    fail = []
+    for nm, act in [(x, "결재") for x in line] + [(x, "합의") for x in agree]:
+        r = gw.evaluate(JS_LD, {"op": "add", "q": nm, "act": act, "dept": CARD_PREF_DEPT.get(nm, "")})
+        HEART["t"] = time.time()
+        if r.get("r") not in ("added", "had"):
+            fail.append("%s(%s · %s)" % (nm, act, r.get("r")))
+    st = gw.evaluate(JS_LD, {"op": "state"})
+    got = [x["user"] for x in (st.get("line") or []) if x.get("act") == "결재"]
+    want = [x for x in line]
+    order_ok = [x for x in got if x in want] == want
+    log("결재라인: " + " → ".join("%s(%s)" % (x["user"], x["act"]) for x in (st.get("line") or [])))
+    if fail or not order_ok:
+        _ld_close(gw)
+        log("결재라인을 다 넣지 못해 저장하지 않고 닫았습니다 (%s) · 결재선은 직접 넣습니다." % (" · ".join(fail) or "순서가 다릅니다"))
+        return False
+    show(gw, text="저장")
+    r = gw.evaluate(JS_LD, {"op": "save"})
+    B.pump(800)
+    sg = ev(gw, JS_GW_SIGNERS) or {}
+    DIAG["card"]["gwline"] = {"line": st.get("line"), "save": r, "sign": sg}
+    if r.get("open"):
+        log("결재라인 저장 창이 닫히지 않았습니다 · 결재선 창에서 저장을 직접 누릅니다.")
+        return False
+    log("결재선을 넣었습니다: " + " → ".join(sg.get("names") or got))
+    return True
+
+
+def card_gw_refs(gw, refs):
+    miss = []
+    for ref in refs:
+        try:
+            rr = gw.evaluate(JS_GW_REF, ref)
+        except Exception:
+            rr = "err"
+        HEART["t"] = time.time()
+        if rr not in ("had", "added", "clicked"):
+            miss.append(ref.get("nm") or ref["label"])
+    try:
+        chips = gw.evaluate("() => [...document.querySelectorAll(\"[class*='OBTAutoCompleteChips_item']\")].map(e => e.innerText.trim())")
+    except Exception:
+        chips = []
+    DIAG["card"]["gwref"] = {"chips": chips, "miss": miss}
+    log(("수신및참조를 넣었습니다: " + " · ".join(chips)) if not miss else ("수신및참조 %s은(는) 직접 넣습니다 (지금: %s)" % (" · ".join(miss), " · ".join(chips) or "없음")))
+    return miss
+
+
 def card_gw_fill(gw, ap):
     """결재 양식에 제목 · 사용 내역(사용일자 · 사용인원 · 사용내역)을 넣음 · 상신은 누르지 않음 · 실패해도 멈추지 않고 직접 넣게 안내"""
     t, h = (ap.get("title") or "").strip(), ap.get("html") or ""
-    if not (t or h):
-        return
     try:
         if t:
             ok = ev(gw, JS_GW_TITLE, t)
@@ -835,6 +970,31 @@ def card_gw_fill(gw, ap):
         DIAG["card"]["gwfill"] = {"title": t, "len": len(h), "state": ev(gw, JS_CARD_GW_STATE)}
     except Exception as e:
         log("결재 제목 · 본문 넣기 실패 (%s) · 직접 넣습니다." % str(e)[:80])
+    try:
+        me = STATE.get("erpId") or ""
+        line = ap.get("line") if isinstance(ap.get("line"), list) else [x for x in CARD_LINE if x != me]
+        agree = ap.get("agree") if isinstance(ap.get("agree"), list) else CARD_AGREE
+        if line or agree:
+            card_gw_line(gw, line, agree)
+    except Stopped:
+        raise
+    except Exception as e:
+        _ld_close(gw)
+        log("결재선 넣기 실패 (%s) · 결재선은 직접 넣습니다." % str(e)[:80])
+    try:
+        show(gw, sel="[class*='OBTAutoCompleteChips_inputWrapper'] input")
+        card_gw_refs(gw, CARD_REFS)
+    except Stopped:
+        raise
+    except Exception as e:
+        log("수신및참조 넣기 실패 (%s) · 직접 넣습니다." % str(e)[:80])
+    try:   # 결재선 창을 저장하면 양식을 다시 그리는 경우가 있어 제목 · 본문을 한 번 더 확인 (이미 있으면 그대로)
+        if t:
+            ev(gw, JS_GW_TITLE, t)
+        if h:
+            ev(gw, JS_CARD_GW_BODY, h)
+    except Exception:
+        pass
 
 
 USER_INPUT = {"on": False}
@@ -1082,7 +1242,7 @@ JS_GW_SIGNERS = r"""() => {
 JS_GW_REF = r"""async (r) => {
   const sleep = ms => new Promise(f => setTimeout(f, ms));
   const chips = () => [...document.querySelectorAll("[class*='OBTAutoCompleteChips_item']")].map(e => e.innerText.trim());
-  if (chips().some(c => c.indexOf(r.label) >= 0)) return 'had';
+  if (r.need ? chips().filter(c => c === r.label || c.indexOf(r.label + ' ') === 0).length >= r.need : chips().some(c => c.indexOf(r.label) >= 0)) return 'had';   /* 2026-12-30: 이름이 같은 부서(제조본부 동탄 · 성남)는 개수로 셈 */
   const inp = document.querySelector("[class*='OBTAutoCompleteChips_inputWrapper'] input"); if (!inp) return 'noinput';
   const liData = li => { const k = Object.keys(li).find(x => x.indexOf('__reactInternalInstance') === 0 || x.indexOf('__reactFiber') === 0); if (!k) return null;
     let n = li[k], i = 0; while (n && i < 8) { const p = n.memoizedProps; if (p && p.value && p.value.data) return p.value; n = n.return; i++; } return null; };
@@ -4476,7 +4636,9 @@ class H(BaseHTTPRequestHandler):
             if not isinstance(rows, list) or not rows:
                 return self._send(200, {"ok": False, "error": "보낼 행이 없습니다"})
             ap = body.get("appr") if isinstance(body.get("appr"), dict) else {}
-            CARD_IN.put({"rows": rows[:400], "appr": {"title": str(ap.get("title") or "")[:200], "html": str(ap.get("html") or "")[:20000]}})
+            CARD_IN.put({"rows": rows[:400], "appr": {"title": str(ap.get("title") or "")[:200], "html": str(ap.get("html") or "")[:20000],
+                                                   "line": [str(x)[:20] for x in (ap.get("line") or [])][:6] if isinstance(ap.get("line"), list) else None,
+                                                   "agree": [str(x)[:20] for x in (ap.get("agree") or [])][:4] if isinstance(ap.get("agree"), list) else None}})
             JOBS.put(("noop", None))
             return self._send(200, {"ok": True})
         if u.path == "/card":

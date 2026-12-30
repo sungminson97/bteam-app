@@ -5009,3 +5009,19 @@ html.pcx .uptb2 td.upn2 .eqfdn{all:unset;box-sizing:border-box;cursor:pointer;di
 html.pcx .uptb2 td.upn2 .eqfdn:hover{color:var(--pcink);border-color:var(--pcacc)}
 html.pcx #pceqm .fx.eqfdm{color:var(--pcink)}
 html.pcx #pceqm .fx.eqfdm.busy{opacity:.55;cursor:progress}
+/* 2026-12-30 법인카드 신청 탭: 날짜별 사용인원 */
+#pcotm.agp .cdform .cdppl h4 small{margin-left:8px;font-size:12px;font-weight:700;color:var(--pcacc)}
+#pcotm.agp .cdform .cpl{display:flex;flex-direction:column;margin-top:10px;border-top:1px solid var(--pcline2)}
+#pcotm.agp .cdform .cpr{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:start;column-gap:12px;padding:12px 0;border-bottom:1px solid var(--pcline2)}
+#pcotm.agp .cdform .cpc{display:flex;flex-direction:column;gap:8px;min-width:0}
+#pcotm.agp .cdform .cpd{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding-top:5px}
+#pcotm.agp .cdform .cpd b{font-size:13px;font-weight:750;color:var(--pcink);font-variant-numeric:tabular-nums}
+#pcotm.agp .cdform .cpd span{font-size:11.5px;font-weight:700;color:var(--pcsub)}
+#pcotm.agp .cdform .cpd span.h{color:#cc7620}
+#pcotm.agp .cdform .cpn{margin-top:0;gap:5px}
+#pcotm.agp .cdform .cpn button{height:28px;padding:0 10px;font-size:12px}
+#pcotm.agp .cdform .cpx{height:32px;font-size:12.5px;padding:0 10px;width:100%;min-width:0}
+#pcotm.agp .cdform .cprm{font-size:11.5px;white-space:nowrap;margin-top:4px}
+#pcotm.agp .cdform .cpe{margin:12px 0 0;font-size:12.5px;line-height:1.6;color:var(--pcmute);word-break:keep-all}
+#pcotm.agp .cdform .cpadd{display:flex;gap:8px;align-items:center;margin-top:12px}
+#pcotm.agp .cdform .cpadd .otin{width:170px;height:34px;font-size:13px}
