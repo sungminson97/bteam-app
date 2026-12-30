@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.4.1 (2026-12-30)"
+VER = "2.4.2 (2026-12-30)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -120,6 +120,36 @@ def log(msg):
             f.write(dt.date.today().isoformat() + " " + line + "\n")
     except Exception:
         pass
+
+
+SESS_T = {"t": 0}
+SESS_FILE = BASE / "erp_session.json"   # 2026-12-30: 전용 크롬이 새로 켜지면(에이전트 업데이트 등) ERP 로그인이 풀려 매번 비밀번호를 다시 넣던 것 → 로그인 쿠키만 이 PC에 잠깐 보관 (8시간)
+
+
+def sess_save(ctx=None):
+    try:
+        ctx = ctx or B.ctx
+        if not ctx:
+            return
+        ck = [c for c in ctx.cookies() if "ninebell.co.kr" in (c.get("domain") or "")]
+        if ck:
+            SESS_FILE.write_text(json.dumps({"at": time.time(), "cookies": ck}, ensure_ascii=False), "utf-8")
+    except Exception:
+        pass
+
+
+def sess_load(ctx):
+    try:
+        d = json.loads(SESS_FILE.read_text("utf-8"))
+        if time.time() - float(d.get("at", 0)) > 8 * 3600:
+            return 0
+        have = {(c.get("name"), c.get("domain"), c.get("path")) for c in ctx.cookies() if "ninebell.co.kr" in (c.get("domain") or "")}
+        add = [c for c in d.get("cookies") or [] if (c.get("name"), c.get("domain"), c.get("path")) not in have]
+        if add:
+            ctx.add_cookies(add)
+        return len(add)
+    except Exception:
+        return 0
 
 
 class Stopped(Exception):
@@ -302,6 +332,9 @@ class Browser:
         self.br = br
         self.ctx = br.contexts[0] if br.contexts else br.new_context()
         log("전용 %s 창을 열었습니다." % name)
+        n0 = sess_load(self.ctx)
+        if n0:
+            log("지난 ERP 로그인을 이어 씁니다 (쿠키 %d개)." % n0)
         with LOCK:
             STATE["bname"] = name
         self.ctx.on("page", self._on_page)
@@ -1470,7 +1503,10 @@ def erp_login(pg, req):
                     msg("로그인했습니다")
                     with LOCK:
                         STATE["erpId"] = req["id"]
+                        STATE["needLogin"] = False   # 2026-12-30: 로그인되면 바로 앱 로그인 창을 닫음 (ERP가 다 그려질 때까지 '로그인했습니다' 창이 떠 있던 것)
+                        STATE["login"] = True
                     save_cfg(erpId=req["id"])   # 이 브라우저에 로그인돼 있는 ERP 아이디 (다른 사람이 실행할 때 알아보게)
+                    sess_save()
                     return
             except Exception:
                 return
@@ -3925,6 +3961,9 @@ def worker():
         if item is None:
             gw_watch_tick()
             pump_input()
+            if B.alive() and time.time() - SESS_T["t"] > 600:   # 10분마다 로그인 쿠키 보관 (업데이트로 크롬이 다시 켜져도 이어 쓰게)
+                SESS_T["t"] = time.time()
+                sess_save()
             if B.alive():
                 B.pump(40)   # 쉬는 동안에도 영상 프레임을 계속 받음
             continue
@@ -3971,6 +4010,7 @@ def worker():
             save_cfg(erpId="")
             continue
         if kind == "quit":
+            sess_save()
             os._exit(0)   # 전용 브라우저 창은 닫지 않음 (새 버전이 그대로 이어서 씀)
         STOP.clear()
         with LOCK:

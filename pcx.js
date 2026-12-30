@@ -5044,7 +5044,7 @@
     lmC.appendChild(LF); var lmF = E("div", "aglmf"); lmF.appendChild(lmX); lmC.appendChild(lmF); LM.appendChild(lmC);
     lmX.onclick = function () { S.lgHide = S.lgKey; lgSync(null); };
     function lgSync(j, run, s) {   // 로그인 창 보이기 · 숨기기 (같은 칸을 계속 써서 입력 중에 지워지지 않게)
-      var want = !!(j && run && s && (s.needLogin || (j.i === 0 && s.login === false && s.loginMsg !== "로그인했습니다")));
+      var want = !!(j && run && s && s.loginMsg !== "로그인했습니다" && (s.needLogin || (j.i === 0 && s.login === false)));   /* 2026-12-30: 로그인되면 바로 닫음 (ERP가 다 그려질 때까지 떠 있던 것) */
       var key = j ? (j.id || j.t0 || "") : ""; S.lgKey = key;
       if (want && S.lgHide === key) want = false;
       if (S.lgPend && (!j || !run || Date.now() - S.lgPend.at > 120000)) { S.lgPend = null; lfGo.disabled = false; }   // 작업이 끝났거나 2분 지나면 들고 있던 값은 버림
