@@ -2620,9 +2620,9 @@
       ab.onchange = function () { vis.forEach(function (v) { sel[v] = ab.checked; }); list(); };
       vis.forEach(function (v) { var l = E("label"), cb = E("input"); cb.type = "checkbox"; cb.checked = sel[v]; cb.onchange = function () { sel[v] = cb.checked; list(); }; l.appendChild(cb); l.appendChild(E("span", null, stColLbl(k, v))); l.appendChild(E("em", null, String(cnt[v]))); ls.appendChild(l); });
       if (!vis.length) ls.appendChild(E("div", "nv", "찾는 값이 없습니다"));
-      ok.disabled = !ord.some(function (v) { return sel[v]; });
+      ok.disabled = q ? !vis.some(function (v) { return sel[v]; }) : !ord.some(function (v) { return sel[v]; });
     }
-    function apply() { var on = ord.filter(function (v) { return sel[v]; }); if (!on.length) return; if (on.length === ord.length) delete C[k]; else { var o = {}; on.forEach(function (v) { o[v] = 1; }); C[k] = o; } close(); redraw(); }
+    function apply() { var q = qi.value.trim().toUpperCase(), on = ord.filter(function (v) { return sel[v] && (!q || stColLbl(k, v).toUpperCase().indexOf(q) >= 0); }); if (!on.length) return; /* 12/30 엑셀과 같게: 찾기 중에 확인하면 찾은 값 중 고른 것만 남김 */ if (on.length === ord.length) delete C[k]; else { var o = {}; on.forEach(function (v) { o[v] = 1; }); C[k] = o; } close(); redraw(); }
     qi.oninput = list; ok.onclick = apply; no.onclick = function () { close(); }; clr.onclick = function () { delete C[k]; close(); redraw(); };
     function key(e) { if (e.key === "Escape") { e.stopPropagation(); close(); } else if (e.key === "Enter" && D.activeElement !== no && D.activeElement !== clr) { e.preventDefault(); apply(); } }
     function out(e) { if (!pp.contains(e.target) && !th.contains(e.target)) close(); }
