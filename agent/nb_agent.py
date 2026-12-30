@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.4.0 (2026-12-30)"
+VER = "2.4.1 (2026-12-30)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -100,6 +100,7 @@ LOCK = threading.RLock()
 LOGS = deque(maxlen=400)   # 2026-12-21: 80 → 400 (긴 실행도 처음부터 남게)
 JOBS = queue.Queue()
 STATE = {"job": None, "login": None, "browser": False, "hidden": False, "busy": False, "erpId": CFG.get("erpId") or ""}
+VIEW = {"pend": 0, "lat": []}   # 2026-12-30 실시간 화면 반응 시간 (조작 → 다음 프레임)
 SHOT = {"jpg": b"", "at": 0.0, "want": 0.0, "n": 0}
 FRAME_CV = threading.Condition()
 STOP = threading.Event()
@@ -271,21 +272,30 @@ class Browser:
                 "--window-size=1280,800", "about:blank"]   # 16:10 · 1.5배라 영상은 1920x1200
         if HIDDEN_MODE:   # 2026-12-16 창 없이 켬 (화면 밖 위치는 윈도우가 다시 화면 안으로 끌어와서 창이 보였음) · 보고 누르는 건 제조1-B 화면에서
             args[1:1] = ["--headless=new", "--user-agent=" + UA, "--force-device-scale-factor=1.5", "--hide-scrollbars"]
-        try:
-            self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-        except Exception as e:
-            raise RuntimeError("%s을(를) 켜지 못했습니다. 보안 프로그램이 막았는지 확인합니다. (%s)" % (name, e))
         br = None
-        for _ in range(40):   # 최대 20초
-            time.sleep(0.5)
-            if self.proc.poll() is not None and not self._port_open():
-                raise RuntimeError("%s이(가) 바로 꺼졌습니다. 보안 프로그램이 막았는지 확인합니다." % name)
+        for tryn in range(3):   # 2026-12-30: 새 버전으로 바뀐 직후 예전 크롬이 아직 꺼지는 중이면 새 크롬이 프로필을 못 잡고 바로 꺼짐 → 2초 쉬고 다시 켬 (14:17 고현우 PC '바로 꺼졌습니다')
             try:
-                br = self.pw.chromium.connect_over_cdp("http://127.0.0.1:%d" % CDP_PORT, timeout=3000)
+                self.proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            except Exception as e:
+                raise RuntimeError("%s을(를) 켜지 못했습니다. 보안 프로그램이 막았는지 확인합니다. (%s)" % (name, e))
+            quit0 = False
+            for _ in range(40):   # 최대 20초
+                time.sleep(0.5)
+                if self.proc.poll() is not None and not self._port_open():
+                    quit0 = True
+                    break
+                try:
+                    br = self.pw.chromium.connect_over_cdp("http://127.0.0.1:%d" % CDP_PORT, timeout=3000)
+                    break
+                except Exception:
+                    pass
+            if br or not quit0:
                 break
-            except Exception:
-                pass
+            if tryn == 2:
+                raise RuntimeError("%s이(가) 바로 꺼졌습니다. 보안 프로그램이 막았는지 확인합니다." % name)
+            log("%s이(가) 바로 꺼져 2초 뒤 다시 켭니다 (예전 창이 아직 닫히는 중일 수 있습니다)." % name)
+            time.sleep(2)
         if not br:
             self.close()
             raise RuntimeError("%s에 연결하지 못했습니다." % name)
@@ -382,20 +392,27 @@ class Browser:
                 except Exception:
                     pass
             s0 = self.ctx.new_cdp_session(p)
+            SHOT["cast_n"] = 0
 
             def frame(ev0, s0=s0):
                 try:
                     b = base64.b64decode(ev0["data"])
+                    s0.send("Page.screencastFrameAck", {"sessionId": ev0["sessionId"]})   # 2026-12-30: 받자마자 응답 → 크롬이 다음 프레임을 바로 만듦 (예전엔 넘겨준 뒤 응답해 프레임이 늦게 옴)
+                    now = time.time()
                     with FRAME_CV:
                         SHOT["jpg"] = b
-                        SHOT["at"] = time.time()
+                        SHOT["at"] = now
                         SHOT["n"] = SHOT.get("n", 0) + 1
+                        SHOT["cast_n"] = SHOT.get("cast_n", 0) + 1
                         FRAME_CV.notify_all()
-                    s0.send("Page.screencastFrameAck", {"sessionId": ev0["sessionId"]})
+                    if VIEW["pend"]:   # 화면 조작 → 다음 프레임까지 걸린 시간 (느린지 기록으로 확인 · 3초 넘으면 화면이 안 바뀐 조작으로 보고 버림)
+                        if now - VIEW["pend"] < 3:
+                            VIEW["lat"] = (VIEW["lat"] + [round(now - VIEW["pend"], 3)])[-30:]
+                        VIEW["pend"] = 0
                 except Exception:
                     pass
             s0.on("Page.screencastFrame", frame)
-            s0.send("Page.startScreencast", {"format": "jpeg", "quality": 82, "maxWidth": 2400, "maxHeight": 1600, "everyNthFrame": 1})
+            s0.send("Page.startScreencast", {"format": "jpeg", "quality": 72, "maxWidth": 1680, "maxHeight": 1050, "everyNthFrame": 1})   # 2026-12-30: 1920x1200 · 82 → 1680x1050 · 72 (프레임 크기 약 1/2 · 노트북에서 화면 조작이 느리던 것)
             self.sc, self.sc_page = s0, p
             return True
         except Exception as e:
@@ -434,7 +451,7 @@ class Browser:
             p = self.front if (self.front and not self.front.is_closed()) else self.page
             if p:
                 self.cast()
-                if time.time() - SHOT["at"] > 2.5 and time.time() - SHOT.get("tried", 0) > 2.5:   # 크롬이 프레임을 안 보내면(창 숨김 · 화면 그대로) 사진으로 채움
+                if not SHOT.get("cast_n") and time.time() - SHOT["at"] > 2.5 and time.time() - SHOT.get("tried", 0) > 4:   # 크롬이 프레임을 하나도 안 보냈을 때만 사진으로 채움 · 2026-12-30: 영상이 도는데 화면이 그대로라고 2.5초마다 전체 사진(0.3~0.8초)을 찍어 그동안 클릭 · 휠이 밀리던 것
                     SHOT["tried"] = time.time()
                     self.shot()
                 p.wait_for_timeout(ms)
@@ -447,10 +464,10 @@ class Browser:
         p = self.front if (self.front and not self.front.is_closed()) else self.page
         if not p:   # 창을 화면 밖에 둬도 계속 그려지므로 숨김 상태에서도 찍음 (2026-12-16)
             return
-        if self.cast() and time.time() - SHOT["at"] < 3:   # 실시간 영상이 돌고 있으면 사진은 안 찍음
+        if self.cast() and (SHOT.get("cast_n") or time.time() - SHOT["at"] < 3):   # 실시간 영상이 돌고 있으면 사진은 안 찍음 (화면이 그대로면 크롬이 프레임을 안 보낼 뿐)
             return
         try:
-            b = p.screenshot(type="jpeg", quality=86, timeout=3000)   # 2026-12-16 화질 올림 (60 → 86 · 1.5배 선명하게 켬)
+            b = p.screenshot(type="jpeg", quality=75, timeout=3000)   # 2026-12-16 화질 올림 (60 → 86 · 1.5배 선명하게 켬)
             with FRAME_CV:   # 2026-12-21: 찍은 사진도 실시간 영상(MJPEG)으로 흘려보냄 — 전엔 번호를 안 올려 영상에 안 나가 '화면을 여는 중'만 보였음
                 SHOT["jpg"] = b
                 SHOT["at"] = time.time()
@@ -809,6 +826,14 @@ def gw_watch_tick():
             with LOCK:
                 STATE["cardSent"] = {"no": w["no"], "st": st, "at": time.time()}
             log("결의서 %s 상신을 확인했습니다 (ERP 결재상태: %s) · 법인카드 메모를 결재 완료로 바꿉니다." % (w["no"], st))
+            try:   # 2026-12-30: 상신하면 실시간 화면을 ERP 결의서입력(새로 조회한 목록)으로 돌려 상태가 바뀐 걸 바로 보이게
+                erp = w.get("erp")
+                if erp and not erp.is_closed():
+                    B.front = erp
+                    erp.bring_to_front()
+                    B.cast()
+            except Exception:
+                pass
             GW_WATCH.clear()
         elif closed or w["chk"] >= 3:
             log("결재 양식 창이 닫혔지만 결의서 %s는 아직 상신 전입니다." % w["no"] if st == "" else "결의서 %s 상신 여부를 확인하지 못했습니다." % w["no"])
@@ -1057,11 +1082,13 @@ def pump_input():
             vs = p.viewport_size or p.evaluate("() => ({width: innerWidth, height: innerHeight})")
             t = ev0.get("t")
             if t == "done":
-                if not (B.sc and time.time() - SHOT["at"] < 3):   # 실시간 영상이 돌면 기다리거나 찍지 않음 (영상에 바로 보임)
+                if not (B.sc and SHOT.get("cast_n")):   # 실시간 영상이 돌면 기다리거나 찍지 않음 (영상에 바로 보임)
                     time.sleep(0.12)
                     B.shot()
                 ev0["ev"].set()
                 continue
+            if t in ("click", "key", "text") and not VIEW["pend"]:
+                VIEW["pend"] = time.time()
             if t == "click":
                 x, y = float(ev0["x"]) * vs["width"], float(ev0["y"]) * vs["height"]
                 USER_INPUT["on"] = True
@@ -4025,7 +4052,8 @@ def status_json():
         return {"app": "nb-agent", "ver": VER, "erpId": STATE.get("erpId") or "", "browser": STATE["browser"], "bname": STATE.get("bname") or ("오페라" if find_opera() else "크롬"), "login": STATE["login"], "hidden": STATE["hidden"],
                 "busy": STATE["busy"], "job": j, "logs": list(LOGS)[-40:], "shotAt": SHOT["at"],
                 "needLogin": bool(STATE.get("needLogin")), "loginMsg": STATE.get("loginMsg") or "", "remote": HIDDEN_MODE, "stream": True,
-                "cardSent": STATE.get("cardSent") or None, "gwWatch": (GW_WATCH.get("no") or "") if GW_WATCH.get("pg") else ""}
+                "cardSent": STATE.get("cardSent") or None, "gwWatch": (GW_WATCH.get("no") or "") if GW_WATCH.get("pg") else "",
+                "view": {"lat": sorted(VIEW["lat"])[len(VIEW["lat"]) // 2] if VIEW["lat"] else None, "n": len(VIEW["lat"]), "frames": SHOT.get("cast_n", 0)}}
 
 
 # ── 📄 2026-12-29 재발방지 대책서 미리보기 (손성민 요청 · B안: 회사 서버에서 바로 보기 · 클라우드에 안 남김) ──

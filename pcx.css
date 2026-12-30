@@ -3865,6 +3865,7 @@ html.pcx #nsov .nsdl em.ok{color:var(--pcok)}
 #pcotm.agp .agov p{margin:0 0 6px;font-size:13px;color:var(--pcsub)}
 #pcotm.agp .agov .pcbtn{min-width:160px;height:42px}
 #pcotm.agp .agov.bad b{color:var(--pcbad)}
+#pcotm.agp .agov.ok b{color:var(--pcok,#1f9d55)}
 #pcotm.agp .aglive{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:11.5px;font-weight:700;color:var(--pcacc);font-variant-numeric:tabular-nums}
 #pcotm.agp .aglive::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--pcacc);animation:agblink 1.2s ease-in-out infinite}
 @keyframes agblink{50%{opacity:.25}}
@@ -5025,3 +5026,4 @@ html.pcx #pceqm .fx.eqfdm.busy{opacity:.55;cursor:progress}
 #pcotm.agp .cdform .cpe{margin:12px 0 0;font-size:12.5px;line-height:1.6;color:var(--pcmute);word-break:keep-all}
 #pcotm.agp .cdform .cpadd{display:flex;gap:8px;align-items:center;margin-top:12px}
 #pcotm.agp .cdform .cpadd .otin{width:170px;height:34px;font-size:13px}
+#pcotm.agp .agov.ok p.why{color:var(--pcok);background:var(--pcokS)}
