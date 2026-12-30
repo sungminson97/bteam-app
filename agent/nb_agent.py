@@ -28,7 +28,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-VER = "2.4.2 (2026-12-30)"
+VER = "2.4.3 (2026-12-30)"
 PORT = 47615
 APP_ORIGIN = "https://sungminson97.github.io"     # 제조1-B 앱 주소 — 여기서만 연결 열쇠를 받아 갈 수 있음
 UPDATE_URL = "https://sungminson97.github.io/bteam-app/agent/version.json"
@@ -1018,12 +1018,15 @@ def card_gw_refs(gw, refs):
 def card_gw_fill(gw, ap):
     """결재 양식에 제목 · 사용 내역(사용일자 · 사용인원 · 사용내역)을 넣음 · 상신은 누르지 않음 · 실패해도 멈추지 않고 직접 넣게 안내"""
     t, h = (ap.get("title") or "").strip(), ap.get("html") or ""
+    res = {"title": False, "body": False, "line": False, "refs": False}   # 2026-12-30: 앱 '상신만 누르면 됩니다' 창에 무엇을 넣었는지 보여 줌
     try:
         if t:
             ok = ev(gw, JS_GW_TITLE, t)
+            res["title"] = bool(ok)
             log(("결재 제목: %s" % t) if ok else ("결재 제목을 넣지 못했습니다 · 직접 넣습니다: %s" % t))
         if h:
             r = ev(gw, JS_CARD_GW_BODY, h)
+            res["body"] = r in ("ok", "had")
             log({"ok": "결재 본문에 사용 내역(사용일자 · 사용인원 · 사용내역)을 넣었습니다.", "had": "결재 본문에 사용 내역이 이미 있어 그대로 둡니다."}.get(r, "결재 본문에 사용 내역을 넣지 못했습니다 (%s) · 직접 넣습니다." % r))
         DIAG["card"]["gwfill"] = {"title": t, "len": len(h), "state": ev(gw, JS_CARD_GW_STATE)}
     except Exception as e:
@@ -1033,7 +1036,9 @@ def card_gw_fill(gw, ap):
         line = ap.get("line") if isinstance(ap.get("line"), list) else [x for x in CARD_LINE if x != me]
         agree = ap.get("agree") if isinstance(ap.get("agree"), list) else CARD_AGREE
         if line or agree:
-            card_gw_line(gw, line, agree)
+            res["line"] = bool(card_gw_line(gw, line, agree))
+            res["lineNames"] = line
+            res["agree"] = agree
     except Stopped:
         raise
     except Exception as e:
@@ -1041,7 +1046,7 @@ def card_gw_fill(gw, ap):
         log("결재선 넣기 실패 (%s) · 결재선은 직접 넣습니다." % str(e)[:80])
     try:
         show(gw, sel="[class*='OBTAutoCompleteChips_inputWrapper'] input")
-        card_gw_refs(gw, CARD_REFS)
+        res["refs"] = not card_gw_refs(gw, CARD_REFS)
     except Stopped:
         raise
     except Exception as e:
@@ -1053,6 +1058,7 @@ def card_gw_fill(gw, ap):
             ev(gw, JS_CARD_GW_BODY, h)
     except Exception:
         pass
+    return res
 
 
 USER_INPUT = {"on": False}
@@ -3755,7 +3761,7 @@ def run_card(p):
                     pass
                 gw_ok = True
                 fit_view(gw)
-                card_gw_fill(gw, (sub or {}).get("appr") or {})
+                R["gw"] = card_gw_fill(gw, (sub or {}).get("appr") or {}) or {}
                 gw_watch_start(gw, pg, saved)
                 log("그룹웨어 결재 양식 창이 열렸습니다. 결재선 · 내용 확인 후 상신은 직접 누릅니다.")
             elif not gw_msg:

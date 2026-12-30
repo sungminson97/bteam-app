@@ -5027,3 +5027,7 @@ html.pcx #pceqm .fx.eqfdm.busy{opacity:.55;cursor:progress}
 #pcotm.agp .cdform .cpadd{display:flex;gap:8px;align-items:center;margin-top:12px}
 #pcotm.agp .cdform .cpadd .otin{width:170px;height:34px;font-size:13px}
 #pcotm.agp .agov.ok p.why{color:var(--pcok);background:var(--pcokS)}
+#pcotm.agp .agov.rdy .agrdl{display:grid;grid-template-columns:auto auto;column-gap:18px;row-gap:7px;margin:4px 0 2px;font-size:13px;text-align:left}
+#pcotm.agp .agov.rdy .agrdl dt{color:var(--pcsub);font-weight:650}
+#pcotm.agp .agov.rdy .agrdl dd{margin:0;color:var(--pcink);font-weight:700}
+#pcotm.agp .agov.rdy .agrdl dd.w{color:var(--pcwarn)}

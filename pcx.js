@@ -4265,8 +4265,8 @@
     function cdN(n) { return Math.round(+n || 0).toLocaleString("ko-KR"); }
     function cdTitle() { return (+(C.b || todayY()).slice(5, 7)) + "월 법인카드 지출결의서(" + (S.asWho || me) + ")"; }   // 2026-12-23: 다른 ERP 계정으로 그대로 실행하면 그 계정 이름
     var CD_LINE = ["고현우", "천래경", "최동원"], CD_AGREE = ["이정호"], CD_RANK = { "고현우": "팀장", "천래경": "총괄팀장", "최동원": "COO", "이정호": "회계팀" };   // 2026-12-30 손성민 기준 (제조1-B): 결재 본인 → 고현우 → 천래경 → 최동원 · 합의 이정호 · 수신및참조 제조본부(동탄) · 회계팀 · 제조본부(성남)
-    function cdLineArr() { return CD_LINE.filter(function (n) { return n !== me; }); }
-    function cdLine() { return [me + "(기안)"].concat(cdLineArr().map(function (n) { return n + " " + CD_RANK[n]; })).join(" → ") + " · 합의 " + CD_AGREE.join(" · "); }
+    function cdLineArr() { var w = S.asWho || me; return CD_LINE.filter(function (n) { return n !== w; }); }   // 기안자 본인은 담당 칸 · 팀장이 쓰면 고현우(담당) → 천래경 → 최동원
+    function cdLine() { return [(S.asWho || me) + "(기안)"].concat(cdLineArr().map(function (n) { return n + " " + CD_RANK[n]; })).join(" → ") + " · 합의 " + CD_AGREE.join(" · "); }
     var CF = E("div", "agform cdform");
     var c1 = E("section", "ots"); c1.appendChild(E("h4", null, "카드 사용 기간"));
     var cr1 = E("div", "otrow"), ca = E("input", "otin"), cb = E("input", "otin"); ca.type = cb.type = "date"; cr1.appendChild(ca); cr1.appendChild(E("span", "otdash", "~")); cr1.appendChild(cb); c1.appendChild(cr1);
@@ -4580,11 +4580,13 @@
     function ckmSent() {   // 2026-12-28: 결재 양식에서 상신하면 에이전트가 ERP 결재상태로 확인 → 그 결의번호 메모를 '결재 완료'로 (한 번만)
       var c = AG.st && AG.st.cardSent; if (!c || !c.no) return;
       var eid = (AG.st && AG.st.erpId) || ""; if (eid && accNm(eid) !== accNm(me)) return;   // 다른 사람 ERP 계정이면 내 메모는 건드리지 않음
-      var k = c.no + ":" + Math.round(c.at || 0), done = []; try { done = JSON.parse(localStorage.getItem("ckmSent") || "[]"); } catch (eD) {}
-      if (done.indexOf(k) >= 0 || AG.ckmSentBusy === k) return;
-      AG.ckmSentBusy = k;
-      ckmCall("mark", { no: c.no, st: "결재" }).then(function (r) {
-        done.push(k); try { localStorage.setItem("ckmSent", JSON.stringify(done.slice(-30))); } catch (eS) {}
+      var k = c.no + ":" + Math.round(c.at || 0), done = []; try { done = JSON.parse(localStorage.getItem("ckmSent2") || "[]"); } catch (eD) {}
+      if (done.indexOf(k) >= 0 || AG.ckmSentBusy === k || Date.now() - (AG.ckmSentTry || 0) < 60000) return;   /* 못 찾았으면 1분 뒤에 다시 (매 확인마다 서버에 묻지 않게) */
+      AG.ckmSentBusy = k; AG.ckmSentTry = Date.now();
+      var jr = AG.st && AG.st.job && AG.st.job.result, rg = jr && jr.no === c.no ? { from: jr.from, to: jr.to } : {};   // 2026-12-30: 메모가 예전 결의번호(저장만 하고 지운 것)에 묶여 있어도 그 기간 메모를 찾아 바꿈
+      ckmCall("mark", { no: c.no, st: "결재", from: rg.from, to: rg.to }).then(function (r) {
+        if (!r.n && !rg.from) { AG.ckmSentBusy = ""; return; }      // 기간을 모르면 다음 확인 때 다시
+        done.push(k); try { localStorage.setItem("ckmSent2", JSON.stringify(done.slice(-30))); } catch (eS) {}
         AG.ckmSentBusy = ""; if (ckmOn()) ckmGrid();
         if (r && r.n) toast("상신을 확인했습니다 · 법인카드 메모 " + r.n + "건을 결재 완료로 바꿨습니다");
       }, function () { AG.ckmSentBusy = ""; });
@@ -5154,6 +5156,16 @@
           SO.insertBefore(sw0, rb0); if (who0) SO.insertBefore(E("p", null, "지금 에이전트에 로그인된 ERP 계정은 " + who0 + "입니다. 카드 명의자 계정으로 바꿔 실행합니다."), sw0);
         }
         var cl0 = E("button", "pcbtn", "닫고 화면 보기"); cl0.type = "button"; cl0.onclick = function () { S.ovHide = ovK; SO.className = "agov"; SO.innerHTML = ""; }; SO.appendChild(cl0); }
+      else if (fin && j.kind === "card" && !sent && !test && j.result && j.result.no && j.result.gw && S.ovHide !== "ready|" + j.result.no) {   /* 2026-12-30 손성민 요청: 결재 양식을 다 채웠으면 '상신만 직접 누르면 됩니다' 창 */
+        var G0 = j.result.gw, ln0 = (G0.lineNames || []), ok0 = function (b) { return b ? "넣었습니다" : "직접 넣습니다"; };
+        SO.classList.add("on", "ok", "rdy"); SO.appendChild(E("b", null, "상신 버튼만 직접 누르면 됩니다"));
+        SO.appendChild(E("p", "why", "결의번호 " + j.result.no + " · 결재 양식을 모두 채웠습니다"));
+        var dl0 = E("dl", "agrdl");
+        [["제목", ok0(G0.title)], ["본문 (사용일자 · 사용인원 · 사용내역)", ok0(G0.body)], ["결재선", G0.line ? [S.asWho || me].concat(ln0).join(" → ") : "직접 넣습니다"], ["합의", G0.line ? (G0.agree || []).join(" · ") : "직접 넣습니다"], ["수신및참조", G0.refs ? "제조본부 · 회계팀 · 제조본부(성남)" : "직접 넣습니다"]].forEach(function (x) {
+          dl0.appendChild(E("dt", null, x[0])); var dd = E("dd", /^직접/.test(x[1]) ? "w" : "", x[1]); dl0.appendChild(dd); });
+        SO.appendChild(dl0);
+        SO.appendChild(E("p", null, "창을 닫고 결재 양식 내용을 한 번 확인한 뒤 오른쪽 위 상신을 누릅니다. 상신하면 이 화면이 상신 완료로 바뀝니다."));
+        var ok1 = E("button", "pcbtn pri", "확인하고 결재 양식 보기"); ok1.type = "button"; ok1.onclick = function () { S.ovHide = "ready|" + j.result.no; SO.className = "agov"; SO.innerHTML = ""; }; SO.appendChild(ok1); }
       else if (sent && S.ovHide !== "sent|" + sent.no) { SO.classList.add("on", "ok"); SO.appendChild(E("b", null, "상신 완료")); SO.appendChild(E("p", "why", "결의번호 " + sent.no + " · ERP 결재상태 " + (sent.st || "결재중"))); SO.appendChild(E("p", null, "결재 양식 상신을 ERP에서 확인했습니다. 법인카드 메모도 결재 완료로 바뀝니다."));
         var nw1 = E("button", "pcbtn pri", "새로 실행"); nw1.type = "button"; nw1.onclick = function () { AG.live = null; S.tab = 0; flowDraw(); }; SO.appendChild(nw1);
         var cl1 = E("button", "pcbtn", "닫고 화면 보기"); cl1.type = "button"; cl1.onclick = function () { S.ovHide = "sent|" + sent.no; SO.className = "agov"; SO.innerHTML = ""; }; SO.appendChild(cl1); }
