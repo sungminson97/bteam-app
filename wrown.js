@@ -397,15 +397,14 @@
       co += s3.ok; cn += s3.ng; ro += s3.rok; rn += s3.rng;
       monR.push([+mk.slice(5, 7) + "월", s3.acm, s3.rb, s3.n, s3.ok, s3.ng, s3.pr == null ? "-" : s3.pr / 100, co + cn ? co / (co + cn) : "-", ro + rn ? ro / (ro + rn) : "-"]);
     }
-    // TRACK (따로 · 전 사업장)
-    var tk = (d.trk || []).filter(function (t) { return t[0].slice(0, 7) === m; }), trk = ["TRACK", tk.length, tk.filter(function (t) { return t[2]; }).length];
+    // TRACK: 자체 집계에서는 뺌 (12/30 요청 · 출하 · 준수 숫자도 원래 TRACK 제외)
     // 미준수 · 출하 · 남은 출하 (동탄)
     var miss = shipped.filter(function (r) { return !r.r && judge(r).j === "지연"; }).map(function (r) { var J = judge(r); return { site: "동탄", n: r.n, t: r.t, d: r.d, gap: J.gap + "일 지연", why: whyOf(r) }; });
     var ship = shipped.map(function (r) { var J = judge(r); return { site: "동탄", n: r.n, t: r.t, d: r.d, ok: J.j, gap: J.j === "지연" ? J.gap + "일 지연" : J.j === "준수" ? (J.gap < 0 ? Math.abs(J.gap) + "일 단축" : "표준") : "", why: whyOf(r) }; });
     var next = dtM.filter(function (r) { return !cnt(r); }).map(function (r) { return { site: "동탄", n: r.n, t: r.t, in: r.b, d: r.d, wd: r.w, std: r.sd, rk: rkOf(r).d || 0 }; });
     var conv = function (a) { return "FULL " + a[1] + "·EFEM " + n1(a[2] * .5) + "·PROC " + n1(a[3] * .5) + (a[4] ? "·로봇 " + n1(a[4] * .3) : ""); };
     return { own: 1, src: "own", at: d.at, today: today, month: m + "-01", wk: wk, wkRange: md(cw.s) + "~" + md(cw.e), base: base, pre: dtM.filter(function (r) { return !r.x && cnt(r); }).length, auth: d.auth || {},
-      card: card, cards: { dt: card }, weeks: { head: [], rows: weeks }, tot: tot, mon: monR, type: { dt: tDt, sum: tyOf(allM), cum: tyOf(allY) }, s3: conv(tDt), track: trk, trackPlan: 1,
+      card: card, cards: { dt: card }, weeks: { head: [], rows: weeks }, tot: tot, mon: monR, type: { dt: tDt, sum: tyOf(allM), cum: tyOf(allY) }, s3: conv(tDt), track: null,
       miss: miss, missAll: miss, ship: ship, next: next.sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; }) };
   }
   function onData(fn) { S.onData = fn; }

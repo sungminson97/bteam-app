@@ -243,7 +243,8 @@
       // 금월 Work Day 미준수 (성남 · 동탄)
       var ma = d.missAll || d.miss || [], ls = function (st) { var a = ma.filter(function (x) { return (x.site || "동탄") === st; }); return a.length ? a.slice(0, 6).map(function (x) { return nm(x.n) + " (" + String(x.gap || "").replace(/\s*지연$/, "") + ")"; }).join(" · ") + (a.length > 6 ? " 외 " + (a.length - 6) + "대 (3번 슬라이드)" : "") : "없음"; };   // 7대부터는 6대만 쓰고 나머지는 3번 슬라이드에 (칸 넘침 방지)
       paras(doc, "미준수 목록", [[{ t: c.m + "월 Work Day 미준수 (ACM " + ma.length + "대)" }], [{ t: "성남  " }, { t: ls("성남") }], [{ t: "동탄  " }, { t: ls("동탄") }]]);
-      if (d.track) paras(doc, "TRACK 배지 텍스트", d.trackPlan ? [[{ t: "TRACK(별도) " }, { t: c.m + "월 " + wrN(d.track[2]) + "대 / 계획 " + wrN(d.track[1]) + "대" }, { t: "  Backlog 집계" }]] : [[{ t: "TRACK(별도) " }, { t: c.m + "월 " + wrN(d.track[2]) + "대 / 목표 " + wrN(d.track[1]) + "대" }, { t: "  생산관리 집계" }]]);
+      if (d.own) ["TRACK 배지 텍스트", "TRACK 배지"].forEach(function (nmS) { var sp = shapeBy(doc, nmS); if (sp && sp.parentNode) sp.parentNode.removeChild(sp); });   // 자체 집계: TRACK 빼기 (12/30 요청 · 숫자에도 원래 TRACK 제외)
+      else if (d.track) paras(doc, "TRACK 배지 텍스트", d.trackPlan ? [[{ t: "TRACK(별도) " }, { t: c.m + "월 " + wrN(d.track[2]) + "대 / 계획 " + wrN(d.track[1]) + "대" }, { t: "  Backlog 집계" }]] : [[{ t: "TRACK(별도) " }, { t: c.m + "월 " + wrN(d.track[2]) + "대 / 목표 " + wrN(d.track[1]) + "대" }, { t: "  생산관리 집계" }]]);
       // 월별 출하 · ACM 누적 준수율
       var mon = d.mon || []; if (mon.length) chart(doc, res.s2, "월별 출하·ACM 누적 준수율 차트", mon.map(function (r) { return r[0]; }), { "ACM장비": mon.map(function (r) { return r[1]; }), "단품로봇": mon.map(function (r) { return r[2]; }), "ACM누적준수율": mon.map(function (r) { return r[7] === "-" ? null : r[7]; }) });
     }
