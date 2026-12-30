@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2026-12-30-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2026-12-30-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -4302,6 +4302,10 @@ html.rev #moreov .mgg button.on{background:none;box-shadow:none}
 html.rev #moreov .mgg button.on .mtx b{color:#9CC0FF}
 html.rev #moreov .mgg .now{position:static;background:none;color:#9CC0FF;padding:0;margin-left:8px;font-size:12px}
 html.rev #moreov .mc{color:var(--sub);box-shadow:inset 0 0 0 1px var(--line)}
+/* 📱 12/30 더보기 아래 닫기가 아이폰에서 살짝 잘림 → 창 높이를 실제 보이는 화면 높이(--vvh)에 맞추고, 목록만 스크롤 · 제목과 닫기는 항상 보이게 */
+#moreov.on{bottom:auto;height:var(--vvh,100dvh)}
+#moreov .box{grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;max-height:calc(var(--vvh,100dvh) - 24px - env(safe-area-inset-top));padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#moreov .mg{overflow-y:auto;min-height:0;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
 /* 창 · 알림 */
 html.rev .ov{background:rgba(4,8,18,.62)}
 html.rev .ov .box{background:#121C2F;color:var(--text)}
@@ -11546,6 +11550,7 @@ function openMore() {
     });
     sec.appendChild(grid); g.appendChild(sec);
   });
+  moreVh(); $("moreg").scrollTop = 0;
   $("moreov").className = "ov on";
 }
 $("tmore").onclick = openMore;
@@ -11556,6 +11561,11 @@ $("tmore").onclick = openMore;
     window[w[0]] = function () { var r = f.apply(this, arguments); try { if (!maybeAnim(w[1], w[2])) $(w[1]).classList.remove("ani"); } catch (e) {} return r; };   // 새 데이터로 다시 그린 거면 안 움직임 (두 번 움직이는 것 방지)
   });
 })();
+function moreVh() {   // 📱 실제 보이는 화면 높이 (아이폰 홈 화면 앱 · 사파리 주소창 접힘에도 정확)
+  var vv = window.visualViewport, h = vv ? vv.height : window.innerHeight;
+  document.documentElement.style.setProperty("--vvh", Math.round(Math.min(h, window.innerHeight || h)) + "px");
+}
+try { moreVh(); (window.visualViewport || window).addEventListener("resize", moreVh); window.addEventListener("orientationchange", function () { setTimeout(moreVh, 300); }); } catch (eVh) {}
 function closeMore() { var o = $("moreov"), b = o.querySelector(".box"); o.className = "ov"; b.style.transform = ""; b.classList.remove("drag"); }
 $("moreov").onclick = function (e) { if (e.target === this) closeMore(); };
 $("morex").onclick = closeMore;
@@ -11563,7 +11573,7 @@ $("morec").onclick = closeMore;
 // 👇 창을 아래로 쓸어내리면 닫힘 (80px 넘게 내리면)
 (function () {
   var b = $("moreov").querySelector(".box"), y0 = null, dy = 0;
-  b.addEventListener("touchstart", function (e) { if (e.touches.length !== 1) return; y0 = e.touches[0].clientY; dy = 0; }, { passive: true });
+  b.addEventListener("touchstart", function (e) { if (e.touches.length !== 1) return; var g = $("moreg"); if (g.contains(e.target) && g.scrollTop > 0) { y0 = null; return; } y0 = e.touches[0].clientY; dy = 0; }, { passive: true });   // 목록을 스크롤해 둔 상태에서 위로 올릴 때는 창을 끌어내리지 않음
   b.addEventListener("touchmove", function (e) {
     if (y0 == null) return;
     dy = Math.max(0, e.touches[0].clientY - y0);
@@ -15287,10 +15297,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2026-12-30-1";
+var APP_VER = "2026-12-30-2";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2026-12-30-2", ["더보기: 아이폰에서 아래 닫기 버튼이 살짝 잘리던 문제를 고쳤습니다 · 화면이 작으면 목록만 스크롤되고 제목과 닫기는 항상 보입니다"]],
   ["2026-12-30-1", ["주간 업무 보고 (PC): 자체 집계에서 TRACK을 뺐습니다 · PPT의 TRACK(별도) 칸도 나오지 않습니다 (출하 · 준수 숫자는 원래 TRACK 제외)"]],
   ["2026-12-29-7", ["업로드 (PC): 장비 줄과 1차검수 · 2차검수 · ISSUE 칸 옆에 폴더 버튼이 생겼습니다 · 누르면 회사 서버의 그 장비 폴더가 바로 열립니다 · 1차검수는 1차 검수 SHEET, 2차검수는 검사 Check Sheet(제조 자주검사 SHEET), ISSUE는 장비 이슈사항 폴더로 엽니다 · 장비 일정 창에도 폴더 열기가 있습니다"]],
   ["2026-12-29-6", ["ERP 자동화 창에서 오른쪽 단계 목록을 끝까지 굴린 뒤에도 뒤쪽 앱 화면이 같이 움직이지 않습니다"]],
