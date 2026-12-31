@@ -2554,7 +2554,7 @@
     C.P.forEach(function (p, i) {
       var on = STF.open === p.n, tr = E("tr", "r stfr" + (on ? " on" : "") + (p.L.length ? "" : " z")); tr.tabIndex = 0;
       var rc = td(tr, "", "nm"); rc.textContent = ""; rc.appendChild(E("b", "stfrk r" + (p.rk ? Math.min(p.rk, 4) : 4), p.rk ? String(p.rk) : "-")); td(tr, typeof pnm === "function" ? pnm(p.n) : p.n, "stfn");
-      var cN = td(tr, "", "nm"); cN.textContent = ""; cN.appendChild(E("b", null, String(p.L.length))); cN.appendChild(E("small", null, "대"));
+      var cN = td(tr, "", "nm"); cN.textContent = ""; cN.appendChild(E("b", p.rk === 1 ? "stftopn" : null, String(p.L.length))); cN.appendChild(E("small", null, "대"));
       var cP = td(tr, "", "nm"); cP.textContent = ""; cP.appendChild(E("b", "stfp", p.pts.toFixed(1))); cP.appendChild(E("small", null, "점"));
       var xv = avg ? p.pts / avg : 0, cX = td(tr, "", "nm"); cX.textContent = ""; if (xv) { cX.appendChild(E("b", "stfx" + (xv >= 1 ? " up" : ""), xv.toFixed(1))); cX.appendChild(E("small", null, "배")); } else cX.appendChild(E("span", "mut", "-"));
       var cS = td(tr, "", "nm"); cS.textContent = ""; if (p.L.length && C.tot.n) { cS.appendChild(E("b", "stfx" + (p.rk === 1 ? " up" : ""), String(Math.round(p.L.length / C.tot.n * 100)))); cS.appendChild(E("small", null, "%")); } else cS.appendChild(E("span", "mut", "-"));
@@ -2602,7 +2602,7 @@
      ["1위", top && top.L.length ? (typeof pnm === "function" ? pnm(top.n) : top.n) : "-", top && top.L.length ? top.L.length + "대 · " + top.pts.toFixed(1) + "점" : ""],
      ["참여 인원", act, "/ " + SEN.length + "명 · 출하 장비가 있는 사람"]].forEach(function (x) { var c = E("div", "k"); c.appendChild(E("span", null, x[0])); c.appendChild(E("b", null, String(x[1]))); c.appendChild(E("small", null, x[2])); kp.appendChild(c); });
     pn.appendChild(kp);
-    var cols = [["순위", "nm", "48px"], ["이름", "", "100px"]]; ms.forEach(function (m) { cols.push([m + "월", "nm", ""]); }); cols.push(["합계 대수", "nm", "72px"], ["월 평균 대수", "nm", "86px"], ["월 평균 점수", "nm", "86px"], ["비중", "nm", "62px"]);
+    var cols = [["순위", "nm", "48px"], ["이름", "", "100px"]]; ms.forEach(function (m) { cols.push([m + "월", "nm", ""]); }); cols.push(["출하 대수", "nm", "72px"], ["월 평균 대수", "nm", "86px"], ["월 평균 점수", "nm", "86px"], ["비중", "nm", "62px"]);
     var t = tb0(cols), mmx = {}; ms.forEach(function (m) { mmx[m] = 0; C.P.forEach(function (p) { mmx[m] = Math.max(mmx[m], p.mon[m] || 0); }); });
     C.P.forEach(function (p) {
       var tr = E("tr", "r" + (p.L.length ? "" : " z")); td(tr, p.rk ? String(p.rk) : "-", "nm mut"); td(tr, typeof pnm === "function" ? pnm(p.n) : p.n, "stfn");
@@ -2644,7 +2644,7 @@
       var r1 = C.P.map(function (p, i) { return [p.rk || "-", p.n, p.L.length, p.pts, C.tot.pts ? Math.round(p.pts / (C.tot.pts / SEN.length) * 10) / 10 : 0, C.tot.n ? Math.round(p.L.length / C.tot.n * 1000) / 10 : 0, p.cat.SET, p.cat["EFEM,PRO"], p.cat.ROBOT]; }); r1.push(["", "B팀 합계 (장비마다 한 번)", C.tot.n, C.tot.pts, "1인 평균 " + (Math.round(C.tot.pts / SEN.length * 10) / 10) + "점", 100, "", "", ""]);
       var w1 = sheet("FT 사람별", y + "년 FT(FinalTest) 사람별 실적", sub, ["순위", "이름", "출하 대수", "환산 점수", "1인 평균 대비(배)", "팀 비중(%)", "SET", "EFEM,PRO", "ROBOT"], r1, [6, 14, 11, 11, 16, 11, 9, 11, 9], true);
       for (var i = 0; i < r1.length; i++) w1.getRow(5 + i).getCell(4).numFmt = "0.0";
-      var hm = ["순위", "이름"], ms2 = []; for (var mm = 1; mm <= C.M; mm++) { ms2.push(mm); hm.push(mm + "월"); } hm.push("합계 대수");
+      var hm = ["순위", "이름"], ms2 = []; for (var mm = 1; mm <= C.M; mm++) { ms2.push(mm); hm.push(mm + "월"); } hm.push("출하 대수");
       var r3 = C.P.map(function (p) { return [p.rk || "-", p.n].concat(ms2.map(function (m) { return p.mon[m] || 0; })).concat([p.L.length]); }); r3.push(["", "B팀"].concat(ms2.map(function (m) { return C.tot.mon[m] || 0; })).concat([C.tot.n]));
       sheet("FT 월별", y + "년 FT(FinalTest) 월별 대수", sub, hm, r3, [6, 12].concat(ms2.map(function () { return 7; })).concat([8]), true);
       var r2 = []; C.P.forEach(function (p) { p.L.forEach(function (r) { r2.push([p.n, r[0], r[1], r[2], r[3], +r[4], r[12] || "", r[8] || ""]); }); });
