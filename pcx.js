@@ -1480,7 +1480,7 @@
     /* 달 넘기기 ‹ 10월 › : 7월(앱으로 넣기 시작한 달)부터 이번 달까지 */
     var tm0 = +today.slice(5, 7), ty0 = +today.slice(0, 4), curYm = ty0 + "-" + ("0" + tm0).slice(-2), viewYm = HG.mon || curYm, firstYm = HY_START;   // 🗓 앱으로 넣기 시작한 2026년 7월부터 · 해가 바뀌어도 작년 달까지 ‹로 넘겨 봄
     var mv = function (ym, d) { var x = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + d, 1); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2); };
-    var go = function (ym) { HG.mon = ym === curYm ? null : ym; HG.sel = null; HG.msg = ""; HG.sig = ""; hrsDraw(); };
+    var go = function (ym) { HG.mon = ym === curYm ? null : ym; HG.sel = null; HG.msg = ""; HG.sig = ""; try { var yy = +String(ym).slice(0, 4), ty0 = +String(curYm).slice(0, 4); HY.y = yy && yy < ty0 ? yy : 0; } catch (eHy) {} hrsDraw(); };   /* 2027-01-01 위 표를 지난해 달로 넘기면 아래 순위도 그해 전체로 */
     var mseg = E("div", "hmn"), pb = E("button", "a", "‹"), nb2 = E("button", "a", "›"), lb2 = E("button", "l" + (HG.mon ? " past" : ""), (viewYm.slice(0, 4) !== String(ty0) ? viewYm.slice(2, 4) + "년 " : "") + (+viewYm.slice(5)) + "월" + (HG.mon ? "" : " · 이번 달"));
     pb.type = nb2.type = lb2.type = "button"; pb.title = "이전 달"; nb2.title = "다음 달"; lb2.title = HG.mon ? "누르면 이번 달로 돌아갑니다" : "이번 달";
     pb.disabled = viewYm <= firstYm; nb2.disabled = viewYm >= curYm;
@@ -3332,6 +3332,28 @@
       } else if (k === "dev") {
         pane.appendChild(row("Developer", "개발자 PIN으로 들어갑니다. 기기 · 이름 관리와 서버 점검을 합니다.", btn("열기", function () { go(function () { openAdminGate("dev"); }, "apov"); })));
         pane.appendChild(row("이 기기 번호", "문제가 생기면 이 번호를 " + DEV_NAME + "에게 알려 줍니다.", E("strong", null, "기기-" + devId())));
+        // 🙈 2027-01-01 팀 전체 메뉴 숨기기: 고른 화면은 팀원 모두의 PC 왼쪽 메뉴 · 폰 더보기에서 빠짐 (찾기로는 계속 열림) · 개발자 모드에선 '팀 숨김' 표시로 보임
+        var dvp = ""; try { dvp = rsDev(); } catch (eDp) {}
+        var tm = E("div", "tmhw"); tm.appendChild(E("h4", null, "팀 전체 메뉴 숨기기"));
+        tm.appendChild(E("p", null, dvp ? "고른 화면은 팀원 모두의 메뉴(PC 왼쪽 메뉴 · 폰 더보기)에서 빠집니다 · 찾기로는 계속 열 수 있습니다 · 바로 저장됩니다" : "Developer를 먼저 열면 고를 수 있습니다 (개발자 PIN)"));
+        if (dvp) {
+          var tl = E("div", "tmhl"), seen = {}, busy = false, msg = E("span", "tmhm");
+          NAV.forEach(function (g) { g[1].forEach(function (x) { var k0 = String(x[0]); if (k0 === "home" || seen[k0]) return; seen[k0] = 1;
+            var lb = E("label", "tmhi"), cb = E("input"); cb.type = "checkbox"; cb.checked = tmhOn(k0); lb.appendChild(cb); lb.appendChild(E("span", null, x[1])); lb.appendChild(E("em", null, g[0]));
+            cb.onchange = function () {
+              if (busy) { cb.checked = !cb.checked; return; }
+              var next = TMH.slice(), j = next.indexOf(k0); if (cb.checked && j < 0) next.push(k0); if (!cb.checked && j >= 0) next.splice(j, 1);
+              busy = true; tl.classList.add("busy"); msg.textContent = "저장하는 중입니다"; msg.className = "tmhm";
+              call("setTeamMenuHide", [{ dev: rsDev(), keys: next }]).then(function (r) {
+                busy = false; tl.classList.remove("busy");
+                if (r && r.ok) { tmhSet(r.keys); msg.textContent = x[1] + (cb.checked ? " 화면을 팀 전체 메뉴에서 숨겼습니다" : " 화면을 다시 보이게 했습니다"); msg.className = "tmhm ok"; }
+                else { cb.checked = !cb.checked; try { rsDevBad(r); } catch (eB) {} msg.textContent = (r && r.error) || "저장하지 못했습니다"; msg.className = "tmhm bad"; }
+              }, function () { busy = false; tl.classList.remove("busy"); cb.checked = !cb.checked; msg.textContent = "저장하지 못했습니다 · 연결을 확인합니다"; msg.className = "tmhm bad"; });
+            };
+            tl.appendChild(lb); }); });
+          tm.appendChild(tl); tm.appendChild(msg);
+        } else tm.appendChild(btn("Developer 열기", function () { go(function () { openAdminGate("dev"); }, "apov"); }, true));
+        pane.appendChild(tm);
       }
       pane.scrollTop = 0;
     }
@@ -6972,10 +6994,12 @@
   function cusTitle() {   // 이름표만 바꿈 (글자를 칠 때 화면 전체를 다시 적용하지 않아 깜빡이지 않음)
     [q("#pctop .lgc span"), q("#pcrail .br span")].forEach(function (el) { if (!el) return; var x = q(".cust", el.parentNode); if (!CUS.title) { if (x) x.parentNode.removeChild(x); return; } if (!x) { x = E("em", "cust"); el.parentNode.insertBefore(x, el.nextSibling); } if (x.textContent !== CUS.title) x.textContent = CUS.title; });
   }
+  window.addEventListener("tmh", function () { try { cusRail(); } catch (e) {} });
   function cusRail() {   // 메뉴: 숨긴 화면 빼기 · '자주 쓰는 화면' 묶음을 맨 위에
-    qa("#pcrail .nv").forEach(function (b) { if (!b.classList.contains("fv")) b.classList.toggle("cushide", CUS.hide.indexOf(b.dataset.k) >= 0); });
+    var dv0 = false; try { dv0 = !!rsDev(); } catch (eD) {}
+    qa("#pcrail .nv").forEach(function (b) { var th = typeof tmhOn === "function" && tmhOn(b.dataset.k); if (!b.classList.contains("fv")) b.classList.toggle("cushide", CUS.hide.indexOf(b.dataset.k) >= 0); b.classList.toggle("tmhide", th && !dv0); b.classList.toggle("tmdev", th && dv0); });   // 🙈 팀 전체 숨김 (개발자 모드에선 표시만)
     var old = D.getElementById("pcfav"); if (old) old.parentNode.removeChild(old);
-    var fav = CUS.fav.filter(function (k) { return (NAME[k] || NAME[+k]) && (k !== "wr" || wrOk()) && (k !== "agl" || agOk()); }); if (!fav.length) return;
+    var fav = CUS.fav.filter(function (k) { return (NAME[k] || NAME[+k]) && (k !== "wr" || wrOk()) && (k !== "agl" || agOk()) && (dv0 || typeof tmhOn !== "function" || !tmhOn(k)); }); if (!fav.length) return;
     var w = E("div"); w.id = "pcfav"; w.appendChild(E("div", "gp", "자주 쓰는 화면"));
     fav.forEach(function (k) { var kk = /^\d+$/.test(k) ? +k : k, b = E("button", "nv fv"); b.type = "button"; b.dataset.k = String(k); b.appendChild(E("sup", null, "")); b.appendChild(E("span", null, NAME[kk])); b.appendChild(E("em")); b.onclick = function () { pcGo(kk); }; w.appendChild(b); });
     var hr = q("#pcrail > hr"); if (hr) hr.parentNode.insertBefore(w, hr.nextSibling);

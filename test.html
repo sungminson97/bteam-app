@@ -6,7 +6,7 @@
 <link rel="dns-prefetch" href="https://script.googleusercontent.com">
 <meta charset="utf-8">
 <script>
-var PCX_V = "2027-01-01-1";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
+var PCX_V = "2027-01-01-2";   /* 💻 PC 파일(pcx.css · pcx.js) 버전 — 올릴 때마다 APP_VER와 같이 바꿈 (예전엔 17시간마다 바뀌는 값이라 새 화면 + 예전 CSS가 섞여 깨졌음) */
 /* 💻 PC 화면: 휴대폰 · 태블릿이 아니고 창이 760px 이상이면 PC 화면 (pc.css · pc.js를 이때만 받음 · 휴대폰은 그대로) */
 var PCX = false;
 /* 주소창 정리: 업데이트 때 붙은 ?v= · ?_= 는 화면을 연 뒤 지움 (주소가 깔끔하게 · 예전 버전 주소로 다시 열려 두 번 새로고침되는 것 방지) */
@@ -5893,6 +5893,7 @@ function rawCall0(pin, fn, args, editPin) {
         if (useN) { try { sset("useQ", JSON.stringify(useQ().slice(useN))); } catch (eU) {} }   // 보낸 만큼만 지움
         if (fn === "getDashboardAll") { var dU = ymdLocal(); if (sget("useDay") !== dU) { sset("useDay", dU); useLog("open"); } }   // 그날 처음 연 사람
       }
+      if (j && j.ok && fn === "getDashboardAll" && "mh" in j) { try { tmhSet(j.mh); } catch (eMh) {} }   // 🙈 팀 전체 메뉴 숨기기
       if (j && j.ok && j.fth) { try { if (sget("pcFtH") !== j.fth) sset("pcFtH", j.fth); } catch (eFh) {} }   // 🔑 PC 개인 PIN 열쇠: FT용 편집 PIN 지문
       if (j && j.ok && (fn === "ping" || fn === "getDashboardAll") && "ved" in j) {   // ✏️ 편집 열람 계정 · 편집 권한 받은 보기 전용 폰
         if (isVip()) { var ve0 = vipEd(); vedSet(j.ved); if (ve0 !== vipEd()) { try { vBadge(); updLock(); } catch (eVe) {} } }
@@ -11531,6 +11532,7 @@ function openMore() {
     gr[2].forEach(function (k) {
       if (k === 14 && !helpOk()) return;   // 🤝 나인벨 지원: B팀만
       if (k === 16 && !asgOk()) return;   // 🧑‍🔧 장비 배정: B팀만
+      var tmh = tmhOn(k); if (tmh && !rsDev()) return;   // 🙈 개발자가 팀 전체에서 숨긴 화면 (개발자 모드에선 '팀 숨김' 표시로 보임)
       var on = k === "ven" ? vn : (!SR.open && cur === k);
       var bt = el("button", on ? "on" : ""); bt.type = "button";
       var ic = el("i");
@@ -11538,7 +11540,7 @@ function openMore() {
       bt.appendChild(ic);
       var tx = el("span", "mtx");
       tx.appendChild(el("b", null, k === 13 ? "FT" : name[k]));
-      tx.appendChild(el("small", null, MORE_SUB[k]));
+      tx.appendChild(el("small", null, (tmh ? "팀 숨김 · " : "") + (MORE_SUB[k] || "")));
       bt.appendChild(tx);
       if (on) bt.appendChild(el("em", "now", "보는 중"));
       bt.onclick = function () {
@@ -13072,6 +13074,10 @@ function renderAsg() {
  */
 var HP = { rows: [], on: false, form: false, del: "", q: "", pick: null, d: "", busy: false, msg: "", memo: "", ven: "" };
 try { var hp0 = cget("help"); if (hp0 && hp0.rows) { HP.rows = hp0.rows; HP.v = hp0.v || ""; HP.on = true; } } catch (eHp0) {}
+/* 🙈 2027-01-01 팀 전체 메뉴 숨기기 (개발자 모드에서 고름 · 서버 MenuHide.gs) — 앱을 열 때 받는 답(mh)으로 맞춤 · 이 폰 · PC에 기억 */
+var TMH = (function () { try { return JSON.parse(localStorage.getItem("tmh") || "[]") || []; } catch (e) { return []; } })();
+function tmhSet(a) { a = Array.isArray(a) ? a.map(String) : []; if (JSON.stringify(a) === JSON.stringify(TMH)) return; TMH = a; try { localStorage.setItem("tmh", JSON.stringify(a)); } catch (e) {} try { window.dispatchEvent(new Event("tmh")); } catch (e2) {} }
+function tmhOn(k) { return TMH.indexOf(String(k)) >= 0; }
 function helpOk() { return !isVip() && !voRaw() && !!myName() && HP.on; }
 function helpSet(h) {
   if (!h || !h.rows) return;
@@ -15297,10 +15303,11 @@ $("hval").oninput = function () { resetConfirm(); updNote(); };
  * 앱을 열거나, 백그라운드에서 다시 켤 때 서버의 index.html을 캐시 없이 확인해서
  * 버전이 다르면 자동으로 새로 불러와요. (폰이 예전 화면을 붙잡고 있는 문제 해결)
  */
-var APP_VER = "2027-01-01-1";
+var APP_VER = "2027-01-01-2";
 // 📝 버전별 '바뀐 점' (최신이 맨 위) — 새 버전 올릴 때 맨 위에 한 줄 추가
 //    업데이트를 몇 번 건너뛴 사람도 그동안 바뀐 걸 한 번에 보여줌 (JSON 모양 그대로: 큰따옴표, 마지막 쉼표 없이)
 var APP_HISTORY = [
+  ["2027-01-01-2", ["근무시간 (PC): 위 표를 지난해 달(예: 26년 12월)로 넘기면 아래 근무시간 순위도 그해 전체 합계로 바뀝니다", "장비통계: 2027년부터 TRACK은 집계하지 않습니다 · 지난해(2026년) 장비통계는 연도를 골라 그대로 봅니다"]],
   ["2027-01-01-1", ["PC: 설정 창을 열었다 닫으면 아래 도구 줄의 설정 버튼이 사라지던 문제를 고쳤습니다"]],
   ["2026-12-30-7", ["법인카드 결재 양식을 모두 채우면 '상신 버튼만 직접 누르면 됩니다' 창이 뜨고 제목 · 본문 · 결재선 · 합의 · 수신및참조를 넣었는지 한눈에 보입니다", "팀장님이 실행하면 결재선이 고현우 팀장 → 천래경 총괄팀장 → 최동원 COO로 들어갑니다", "예전에 저장만 하고 상신하지 않은 결의번호에 묶여 있던 법인카드 메모도 상신하면 새 결의번호 · 결재 완료로 바뀝니다"]],
   ["2026-12-30-6", ["ERP 자동화 로그인 창이 로그인되면 바로 닫힙니다", "에이전트가 업데이트로 다시 켜져도 ERP 로그인이 이어져 비밀번호를 다시 넣지 않아도 됩니다 (8시간 안)"]],
