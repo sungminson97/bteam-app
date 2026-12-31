@@ -2622,7 +2622,7 @@
     var s1 = iSec("FT · " + y + "년", "B팀"); s1.appendChild(iRow("출하", C.tot.n, "", "대")); s1.appendChild(iRow("환산 점수", C.tot.pts.toFixed(1), "", "점")); s1.appendChild(iRow("1인 평균", (C.tot.pts / SEN.length).toFixed(1), "", "점")); p.appendChild(s1);
     var R = C.P.slice().sort(function (a, b) { return b.pts - a.pts || b.L.length - a.L.length; }), mx = 0.1; R.forEach(function (x) { mx = Math.max(mx, x.pts); });
     var s2 = iSec("환산 점수 순", ""); R.forEach(function (x) { var b = E("button", "stlb" + (STF.open === x.n ? " on" : "")); b.type = "button"; b.appendChild(E("span", null, typeof pnm === "function" ? pnm(x.n) : x.n)); var bar = E("i"); bar.style.width = Math.max(4, x.pts / mx * 100) + "%"; b.appendChild(bar); b.appendChild(E("b", null, x.pts.toFixed(1) + "점")); b.onclick = function () { STF.open = STF.open === x.n ? "" : x.n; statsPc(stView()); }; s2.appendChild(b); }); p.appendChild(s2);
-    p.appendChild(E("div", "inote", "Backlog '제조1팀 담당자'에 이름이 적힌 출하 장비 · 출하일 " + y + "년 1월 1일 ~ " + (y === todayY().slice(0, 4) ? "오늘" : "12월 31일")));
+    p.appendChild(E("div", "inote ifoot", "Backlog '제조1팀 담당자'에 이름이 적힌 출하 장비 · 출하일 " + y + "년 1월 1일 ~ " + (y === todayY().slice(0, 4) ? "오늘" : "12월 31일")));
   }
   function stFtXlsx(C, y, L) {
     var lib = window.ExcelJS ? Promise.resolve() : new Promise(function (res, rej) { var sc = D.createElement("script"); sc.src = "lib/exceljs.min.js?v=" + encodeURIComponent(window.PCX_V || ""); sc.onload = function () { window.ExcelJS ? res() : rej(new Error("도구를 불러오지 못했습니다")); }; sc.onerror = function () { rej(new Error("도구를 불러오지 못했습니다")); }; D.head.appendChild(sc); });
@@ -2792,8 +2792,8 @@
       if (o.length > lim) sec.appendChild(E("div", "inote", "외 " + (o.length - lim) + "가지는 머리글 필터에서 고릅니다"));
       p.appendChild(sec);
     });
-    if (L && L.vc && (!L.vc.fr || !L.vc.pn)) p.appendChild(E("div", "inote", "Backlog에서 " + [!L.vc.fr ? "Frame/판금 업체" : "", !L.vc.pn ? "Panel 업체" : ""].filter(Boolean).join(" · ") + " 열을 찾지 못해 그 칸은 비어 있습니다"));   // 2026-12-28 열 이름이 바뀌면 바로 알 수 있게
-    if (L && L.at) p.appendChild(E("div", "inote", L.at + " 기준 · 출하일이 " + (L.year === todayY().slice(0, 4) ? "1월 1일 ~ 오늘" : L.year + "년") + "인 장비 · 팀은 제조1팀 담당자에 적힌 A팀 · B팀으로 셉니다"));
+    if (L && L.vc && (!L.vc.fr || !L.vc.pn)) p.appendChild(E("div", "inote ifoot", "Backlog에서 " + [!L.vc.fr ? "Frame/판금 업체" : "", !L.vc.pn ? "Panel 업체" : ""].filter(Boolean).join(" · ") + " 열을 찾지 못해 그 칸은 비어 있습니다"));   // 2026-12-28 열 이름이 바뀌면 바로 알 수 있게
+    if (L && L.at) p.appendChild(E("div", "inote ifoot", L.at + " 기준 · 출하일이 " + (L.year === todayY().slice(0, 4) ? "1월 1일 ~ 오늘" : L.year + "년") + "인 장비 · 팀은 제조1팀 담당자에 적힌 A팀 · B팀으로 셉니다"));
   }
   // 엑셀: 화면 목록(필터 그대로) + 요약 · 월별
   function stLsXlsx(rows, y, f, L) {
