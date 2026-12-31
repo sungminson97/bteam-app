@@ -1184,7 +1184,7 @@
     P.slice().sort(function (a, b) { return tOrd(a.name || a.n) - tOrd(b.name || b.n) || P.indexOf(a) - P.indexOf(b); }).forEach(function (p, i) {   // 팀 순서(근무시간 표와 같은 순서) 그대로
       var low = !past && p.remain != null && p.remain <= 2, r = E("tr", "r" + (low ? " low" : "") + (p.name === me ? " me" : "") + (LP.open === p.name ? " sel" : "")); r.style.setProperty("--i", i);
       r.appendChild(E("td", "pn", pnm(p.name)));
-      var rv = E("td", "lrv"); rv.appendChild(E("b", null, fn1(p.remain))); rv.appendChild(E("small", null, p.gen == null && !p.m ? "생성 미입력" : p.m && !past ? "일 · 월차 " + fn1(p.m.left) + " 포함" : "일")); if (!past && p.name === me && p.gen != null && !LV.ge && typeof lvCanGen === "function" && lvCanGen(d)) { var gx = E("button", "lpgx", "생성 고치기"); gx.type = "button"; gx.onclick = function (ev) { ev.stopPropagation(); LV.ge = true; leavePc(LV.data); }; rv.appendChild(gx); } r.appendChild(rv);
+      var rv = E("td", "lrv"); rv.appendChild(E("b", null, fn1(p.remain))); rv.appendChild(E("small", null, p.gen == null && !p.m ? "생성 미입력" : p.m && !past ? "일 · 월차 " + fn1(p.m.left) + " 포함" + (p.gen == null && !p.hy ? " · 생성 미입력" : "") : "일"));   /* 2027-01-01 1년 미만도 올해 생성연차를 한 번 넣음 */ if (!past && p.name === me && p.gen != null && !LV.ge && typeof lvCanGen === "function" && lvCanGen(d)) { var gx = E("button", "lpgx", "생성 고치기"); gx.type = "button"; gx.onclick = function (ev) { ev.stopPropagation(); LV.ge = true; leavePc(LV.data); }; rv.appendChild(gx); } r.appendChild(rv);
       var bc = E("td", "bc"), bar = E("span", "lpb"), u = E("i", "u"), rm = E("i", "m"); u.dataset.g = ((+p.used || 0) / mxg).toFixed(3); rm.dataset.g = ((+p.remain || 0) / mxg).toFixed(3); bar.appendChild(u); bar.appendChild(rm); bar.title = "사용 " + fn1(p.used) + "일 · 남음 " + fn1(p.remain) + "일 / 생성 " + fn1(p.gen) + "일"; bc.appendChild(bar); r.appendChild(bc);
       /* 2026-12-21 사용 · 예정에 월차에서 빠진 것도 더함 (전에는 회계연도 연차만 보여서 1년 미만은 반차를 올려도 0으로 보였음) */
       var mU = p.m && !past ? +p.m.used || 0 : 0, mP = p.m && !past ? +p.m.plan || 0 : 0, uT = p.used == null && !mU ? p.used : (+p.used || 0) + mU, pT = p.planned == null && !mP ? p.planned : (+p.planned || 0) + mP;
@@ -1500,7 +1500,7 @@
       h1.appendChild(x);
     });
     var toth = E("th", "tot", "합계"); toth.rowSpan = 2; h1.appendChild(toth);
-    cols.forEach(function (c) { if (c.ws) { hr.appendChild(E("th", "ws", "주 합계")); return; } var k = pre + ("0" + c.d).slice(-2), x2 = E("th", (c.w === 0 ? "su" : c.w === 6 ? "sa" : "") + (k === today ? " td" : "")); x2.appendChild(E("b", null, String(c.d))); x2.appendChild(D.createTextNode(WDK[c.w])); hr.appendChild(x2); });
+    cols.forEach(function (c) { if (c.ws) { hr.appendChild(E("th", "ws", "주 합계")); return; } var k = pre + ("0" + c.d).slice(-2), hn = otHoli(k), x2 = E("th", (c.w === 0 || hn ? "su" : c.w === 6 ? "sa" : "") + (hn ? " hol" : "") + (k === today ? " td" : "")); x2.appendChild(E("b", null, String(c.d))); x2.appendChild(D.createTextNode(WDK[c.w])); if (hn) x2.title = hn; hr.appendChild(x2); });   /* 🔴 2027-01-01 빨간날(공휴일)도 일요일처럼 */
     th.appendChild(h1); th.appendChild(hr); t.appendChild(th);
     var tb = E("tbody"), order = names.slice();   // 팀 순서 그대로 (내 줄을 위로 올리지 않음)
     order.forEach(function (n, ri) {
@@ -1515,7 +1515,7 @@
           var wc = E("td", "ws " + cl + (W && gp.wi === W.cur ? " wkn" : "")); wc.appendChild(E("b", null, hv ? fmtN(hv) : "-"));
           wc.title = pnm(n) + " · " + (gp.wi >= 0 && W ? md(W.weeks[gp.wi].from) + " ~ " + md(W.weeks[gp.wi].to) : "") + " 주 실제 근무 " + fmtN(hv) + "시간" + (lvw ? " (휴가 " + fmtN(lvw) + "시간은 빼고 셈)" : "") + (done ? (hv < lim && lvw ? " · 휴가가 있는 주라 모자람 판정 안 함" : hv < lim ? " · " + fmtN(lim - hv) + "시간 모자람" : hv > lim ? " · " + fmtN(hv - lim) + "시간 넘음" : "") : " · 아직 진행 중인 주");
           tr.appendChild(wc); ws = 0; wd = 0; return; }
-        var k = pre + ("0" + c.d).slice(-2), raw = String(v[c.d - 1] == null ? "" : v[c.d - 1]).trim(), we = c.w === 0 || c.w === 6;
+        var k = pre + ("0" + c.d).slice(-2), raw = String(v[c.d - 1] == null ? "" : v[c.d - 1]).trim(), we = c.w === 0 || c.w === 6 || !!otHoli(k);
         if (/^(토|일|토요일|일요일)$/.test(raw)) raw = "";
         var nn = /^\d+(\.\d+)?$/.test(raw) ? +raw : 0; ws += nn; tot += nn; if (raw) wd++;
         var off = false; try { off = !!hOffDay(k); } catch (e) { off = we; }
@@ -2431,6 +2431,7 @@
     if (d.error) { box.appendChild(E("div", "warn", d.error)); return; }
     $("upd").textContent = updTxt(d, "stats");
     if (ST.v === "l") { stListPc(d, box, yb0, anim); return; }   // 📋 2026-12-28 목록
+    if (ST.v === "f") { stFtPc(d, box, yb0, anim); return; }   // 🧪 2027-01-01 FT(FinalTest) 사람별
     var months = d.months || [], okM = months.filter(function (m) { return m.m <= d.current; }).map(function (m) { return m.m; });
     if (!ST.sel || okM.indexOf(ST.sel) < 0) ST.sel = d.current;
     var g = E("div", "pgw"), go2 = function (k) { ST.sel = k; statsPc(stView()); };
@@ -2516,10 +2517,104 @@
     });
     return w;
   }
+  /* ── 🧪 2027-01-01 장비통계 'FT(FinalTest)': B팀 사람별(입사 순) 그해 출하 장비 대수 · 환산 점수 (Backlog 제조1팀 담당자 이름 기준 · 목록과 같은 데이터)
+   *  환산: SET 1 · EFEM,PRO 0.5 · ROBOT(단품) 0.4 · 못 가른 장비는 장비통계와 같이 1 (검토필요 수동 점수가 있으면 그 점수) · 2027년부터 TRACK 제외
+   *  한 장비에 두 사람이 적혀 있으면 두 사람 모두 1대로 셈 (팀 합계는 장비마다 한 번) · 줄을 누르면 그 사람 장비가 펼쳐짐 */
+  var STF = { open: "" };
+  function stFtCalc(rows, y) {
+    rows = (rows || []).filter(function (r) { return !(+y >= 2027 && r[3] === "TRACK"); });
+    var P = SEN.map(function (n) { return { n: n, L: [], pts: 0, cat: { SET: 0, "EFEM,PRO": 0, ROBOT: 0, "기타": 0 }, mon: {} }; }), seen = {}, tot = { n: 0, pts: 0 };
+    rows.forEach(function (r) {
+      var who = stLsWho(r).map(function (x) { return String(x).replace(/\s*(팀장|프로|님)$/, "").trim(); });
+      P.forEach(function (p) {
+        if (who.indexOf(p.n) < 0) return;
+        p.L.push(r); p.pts += +r[4] || 0; var ck = p.cat[r[3]] != null ? r[3] : "기타"; p.cat[ck] += 1; var mo = +r[0].slice(5, 7); p.mon[mo] = (p.mon[mo] || 0) + 1;
+        if (!seen[r[1] + "|" + r[0]]) { seen[r[1] + "|" + r[0]] = 1; tot.n++; tot.pts += +r[4] || 0; }
+      });
+    });
+    P.forEach(function (p) { p.pts = Math.round(p.pts * 10) / 10; p.L.sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; }); });
+    tot.pts = Math.round(tot.pts * 10) / 10;
+    return { P: P, tot: tot };
+  }
+  function stFtPc(d, box, yb0, anim) {
+    var y = stLsYear(d), L = stLsGet(y);
+    if (!L || Date.now() - (L._at || 0) > 300000) stLsLoad(y);
+    var g = E("div", "pgw stfw"), xb = E("button", "ibtn", "엑셀"); xb.type = "button";
+    g.appendChild(pgHead("장비통계", "FT(FinalTest) · " + (d.past ? d.year + "년" : "올해") + " 출하 장비를 제조1팀 담당자 이름으로 셉니다", pgRight(xb, stVSeg())));
+    if (yb0) g.appendChild(yb0);
+    box.innerHTML = ""; box.appendChild(g);
+    if (!L) { g.appendChild(E("div", "pcempty", ST.lerr ? "목록을 받지 못했습니다 · " + ST.lerr : "출하 장비를 받는 중입니다")); xb.disabled = true; stFtIns(pgPanel(5), null, y); pgShow(); return; }
+    var C = stFtCalc(L.rows, y), mx = 1; C.P.forEach(function (p) { mx = Math.max(mx, p.L.length); });
+    var p1 = E("div", "pcpane stft"), ph = E("div", "pcph"); ph.appendChild(E("h2", null, "사람별 FT 실적")); ph.appendChild(E("span", "c", "B팀 입사 순 · 줄을 누르면 장비가 나옵니다")); p1.appendChild(ph);
+    var t = tb0([["No.", "nm", "48px"], ["이름", "", "110px"], ["출하 대수", "nm", "96px"], ["환산 점수", "nm", "96px"], ["SET", "nm", "70px"], ["EFEM,PRO", "nm", "86px"], ["ROBOT", "nm", "76px"], ["", "", ""]]);
+    C.P.forEach(function (p, i) {
+      var on = STF.open === p.n, tr = E("tr", "r stfr" + (on ? " on" : "") + (p.L.length ? "" : " z")); tr.tabIndex = 0;
+      td(tr, String(i + 1), "nm mut"); td(tr, typeof pnm === "function" ? pnm(p.n) : p.n, "stfn");
+      var cN = td(tr, "", "nm"); cN.textContent = ""; cN.appendChild(E("b", null, String(p.L.length))); cN.appendChild(E("small", null, "대"));
+      var cP = td(tr, "", "nm"); cP.textContent = ""; cP.appendChild(E("b", "stfp", p.pts.toFixed(1))); cP.appendChild(E("small", null, "점"));
+      ["SET", "EFEM,PRO", "ROBOT"].forEach(function (k) { td(tr, p.cat[k] ? String(p.cat[k]) : "-", "nm" + (p.cat[k] ? "" : " mut")); });
+      var bc = td(tr, "", "stfb"); bc.textContent = ""; var bi = E("i"); bi.style.width = (p.L.length / mx * 100).toFixed(1) + "%"; bc.appendChild(bi);
+      var tog = function () { STF.open = on ? "" : p.n; stFtPc(d, box, yb0, false); };
+      tr.onclick = tog; tr.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tog(); } };
+      t[1].appendChild(tr);
+      if (on) {
+        var dr = E("tr", "stfd"), dc = E("td"); dc.colSpan = 8;
+        if (!p.L.length) dc.appendChild(E("div", "stfe", y + "년에 담당으로 적힌 출하 장비가 없습니다"));
+        else {
+          var it = E("table", "stfi"), ih = E("tr"); ["출하일", "PROJECT NO.", "TYPE", "구분", "점수", "사업장"].forEach(function (h) { ih.appendChild(E("th", null, h)); }); it.appendChild(ih);
+          p.L.forEach(function (r) { var ir = E("tr"); [(+r[0].slice(5, 7)) + "/" + (+r[0].slice(8)), r[1], r[2] || "-", r[3], (+r[4]).toFixed(1), r[8] || "-"].forEach(function (v, j) { ir.appendChild(E("td", j === 1 ? "pn" : j === 3 ? "stlk stlk-" + ({ "SET": "s", "EFEM,PRO": "e", "ROBOT": "r" }[r[3]] || "x") : null, String(v))); }); it.appendChild(ir); });
+          dc.appendChild(it);
+        }
+        dr.appendChild(dc); t[1].appendChild(dr);
+      }
+    });
+    var sr = E("tr", "stfs"); td(sr, "", "nm"); td(sr, "B팀 합계", "stfn"); var sN = td(sr, "", "nm"); sN.textContent = ""; sN.appendChild(E("b", null, String(C.tot.n))); sN.appendChild(E("small", null, "대"));
+    var sP = td(sr, "", "nm"); sP.textContent = ""; sP.appendChild(E("b", null, C.tot.pts.toFixed(1))); sP.appendChild(E("small", null, "점"));
+    ["SET", "EFEM,PRO", "ROBOT"].forEach(function () { td(sr, "", "nm"); }); td(sr, "장비마다 한 번 · 두 사람이 적힌 장비는 각자 1대로 셉니다", "stfsn"); t[1].appendChild(sr);
+    var tw = E("div", "xrs"); tw.appendChild(t[0]); p1.appendChild(tw);
+    p1.appendChild(E("div", "xnote", "환산 점수: SET 1점 · EFEM,PRO 0.5점 · ROBOT(단품) 0.4점" + (+y >= 2027 ? " · 2027년부터 TRACK은 세지 않습니다" : "") + " · " + (L.at ? L.at + " 기준" : "")));
+    g.appendChild(p1);
+    xb.onclick = function () { xb.disabled = true; xb.textContent = "만드는 중"; stFtXlsx(C, y, L).then(function () { xb.disabled = false; xb.textContent = "엑셀"; }, function (e) { xb.disabled = false; xb.textContent = "엑셀"; try { toast("엑셀을 만들지 못했습니다 · " + (e && e.message || e)); } catch (e2) {} }); };
+    if (anim) { box.classList.add("pa"); setTimeout(function () { box.classList.remove("pa"); }, 1600); }
+    stFtIns(pgPanel(5), C, y); pgShow();
+  }
+  function stFtIns(p, C, y) {
+    p.innerHTML = ""; if (!C) { p.appendChild(E("div", "inote ipad", ST.lerr ? "목록을 받지 못했습니다" : "불러오는 중입니다")); return; }
+    var s1 = iSec("FT · " + y + "년", "B팀"); s1.appendChild(iRow("출하", C.tot.n, "", "대")); s1.appendChild(iRow("환산 점수", C.tot.pts.toFixed(1), "", "점")); p.appendChild(s1);
+    var R = C.P.slice().sort(function (a, b) { return b.pts - a.pts || b.L.length - a.L.length; }), mx = 0.1; R.forEach(function (x) { mx = Math.max(mx, x.pts); });
+    var s2 = iSec("환산 점수 순", ""); R.forEach(function (x) { var b = E("button", "stlb" + (STF.open === x.n ? " on" : "")); b.type = "button"; b.appendChild(E("span", null, typeof pnm === "function" ? pnm(x.n) : x.n)); var bar = E("i"); bar.style.width = Math.max(4, x.pts / mx * 100) + "%"; b.appendChild(bar); b.appendChild(E("b", null, x.pts.toFixed(1) + "점")); b.onclick = function () { STF.open = STF.open === x.n ? "" : x.n; statsPc(stView()); }; s2.appendChild(b); }); p.appendChild(s2);
+    p.appendChild(E("div", "inote", "Backlog '제조1팀 담당자'에 이름이 적힌 출하 장비 · 출하일 " + y + "년 1월 1일 ~ " + (y === todayY().slice(0, 4) ? "오늘" : "12월 31일")));
+  }
+  function stFtXlsx(C, y, L) {
+    var lib = window.ExcelJS ? Promise.resolve() : new Promise(function (res, rej) { var sc = D.createElement("script"); sc.src = "lib/exceljs.min.js?v=" + encodeURIComponent(window.PCX_V || ""); sc.onload = function () { window.ExcelJS ? res() : rej(new Error("도구를 불러오지 못했습니다")); }; sc.onerror = function () { rej(new Error("도구를 불러오지 못했습니다")); }; D.head.appendChild(sc); });
+    return lib.then(function () {
+      var wb = new window.ExcelJS.Workbook(); wb.creator = "제조1-B"; wb.created = new Date();
+      var F = "맑은 고딕", NAVY = "FF0B2A5B", LINE = "FFDDE2EC", SOFT = "FFF3F5FA";
+      var bd = { top: { style: "thin", color: { argb: LINE } }, bottom: { style: "thin", color: { argb: LINE } }, left: { style: "thin", color: { argb: LINE } }, right: { style: "thin", color: { argb: LINE } } };
+      function sheet(name, title, sub, head, rows, widths, sumRow) {
+        var ws = wb.addWorksheet(name, { views: [{ state: "frozen", ySplit: 4, showGridLines: false }], pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+        var last = String.fromCharCode(64 + head.length);
+        ws.mergeCells("A1:" + last + "1"); var c1 = ws.getCell("A1"); c1.value = title; c1.font = { name: F, size: 15, bold: true, color: { argb: NAVY } }; ws.getRow(1).height = 28;
+        ws.mergeCells("A2:" + last + "2"); var c2 = ws.getCell("A2"); c2.value = sub; c2.font = { name: F, size: 9.5, color: { argb: "FF5B6478" } };
+        var hr = ws.getRow(4); hr.values = head; hr.height = 22; hr.eachCell(function (c) { c.font = { name: F, size: 10, bold: true, color: { argb: "FFFFFFFF" } }; c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: NAVY } }; c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; c.border = bd; });
+        rows.forEach(function (rw, i) { var row = ws.getRow(5 + i); row.height = 19; rw.forEach(function (v, k) { var c = row.getCell(k + 1); c.value = v; c.font = { name: F, size: 10, bold: !!(sumRow && i === rows.length - 1), color: { argb: "FF141A2E" } }; c.alignment = { vertical: "middle", horizontal: "center" }; c.border = bd; if (sumRow && i === rows.length - 1) c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: SOFT } }; }); });
+        widths.forEach(function (w, i) { ws.getColumn(i + 1).width = w; });
+        return ws;
+      }
+      var sub = (L.at || "") + " 기준 · 출하일 " + y + "년 · Backlog 제조1팀 담당자 이름 기준 · 환산 SET 1 · EFEM,PRO 0.5 · ROBOT(단품) 0.4" + (+y >= 2027 ? " · TRACK 제외" : "");
+      var r1 = C.P.map(function (p, i) { return [i + 1, p.n, p.L.length, p.pts, p.cat.SET, p.cat["EFEM,PRO"], p.cat.ROBOT]; }); r1.push(["", "B팀 합계 (장비마다 한 번)", C.tot.n, C.tot.pts, "", "", ""]);
+      var w1 = sheet("FT 사람별", y + "년 FT(FinalTest) 사람별 실적", sub, ["No.", "이름", "출하 대수", "환산 점수", "SET", "EFEM,PRO", "ROBOT"], r1, [6, 14, 11, 11, 9, 11, 9], true);
+      for (var i = 0; i < r1.length; i++) w1.getRow(5 + i).getCell(4).numFmt = "0.0";
+      var r2 = []; C.P.forEach(function (p) { p.L.forEach(function (r) { r2.push([p.n, r[0], r[1], r[2], r[3], +r[4], r[8] || ""]); }); });
+      var w2 = sheet("FT 장비", y + "년 FT(FinalTest) 사람별 장비", sub, ["이름", "출하일", "PROJECT NO.", "TYPE", "구분", "점수", "사업장"], r2, [12, 12, 22, 26, 11, 8, 9], false);
+      for (var j = 0; j < r2.length; j++) w2.getRow(5 + j).getCell(6).numFmt = "0.0";
+      return wb.xlsx.writeBuffer().then(function (buf) { var a = D.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); a.download = y + "년_FT_사람별_실적.xlsx"; D.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); });
+    });
+  }
   /* ── 📋 2026-12-28 장비통계 '목록': 가운데 = 필터 + 출하 장비 표 (머리글을 누르면 정렬) · 오른쪽 = 고른 조건 요약 (월 · 팀 · 구분 · 담당) · 엑셀 ── */
-  function stVSeg() { if ((ST.v || "g") !== "l") stLsPre();
+  function stVSeg() { if ((ST.v || "g") === "g") stLsPre();
     return stVSeg0(); }
-  function stVSeg0() { return pgSeg([["g", "그래프"], ["l", "목록"]], ST.v || "g", function (k) { if ((ST.v || "g") === k) return; ST.v = k; SP2.anim = true; statsPc(stView()); }); }
+  function stVSeg0() { return pgSeg([["g", "그래프"], ["l", "목록"], ["f", "FT(FinalTest)"]], ST.v || "g", function (k) { if ((ST.v || "g") === k) return; ST.v = k; SP2.anim = true; statsPc(stView()); }); }
   // 2026-12-28 손성민 요청 순서: NO · 출하일 · 사업장 · 개발/양산 · PROJECT NO. · TYPE · 팀 · 구분 · 점수 · Frame/판금 업체 · Panel 업체 · 가공업체
   var STLC = [["출하일", 0, "nm", "78px", "최근 출하일 순"], ["사업장", 8, "", "76px", "사업장 순"], ["개발/양산", 12, "", "72px", "개발/양산 순"], ["PROJECT NO.", 1, "pn", "", "장비명 순"], ["TYPE", 2, "", "13%", "TYPE 순"], ["팀", 5, "", "56px", "팀 순"], ["구분", 3, "", "84px", "구분 순"], ["점수", 4, "nm", "64px", "점수 높은 순"], ["Frame/판금 업체", 14, "", "96px", "Frame/판금 업체 순"], ["Panel 업체", 15, "", "82px", "Panel 업체 순"], ["가공업체", 9, "", "10%", "가공업체 순"]];   // 긴 머리글은 두 줄로 (Frame/판금 · 업체)
   // 열마다 거를 값: 출하일은 월로 묶음 (엑셀 날짜 필터처럼) · 담당은 이름마다 · 빈칸은 '(비어 있음)'
@@ -2758,8 +2853,8 @@
     ["일", "월", "화", "수", "목", "금", "토"].forEach(function (d0, i) { grid.appendChild(E("div", "wh" + (i === 0 ? " su" : i === 6 ? " sa" : ""), d0)); });
     for (var i = 0; i < rows * 7; i++) {
       var k = addY(w0, i), inM = k.slice(0, 7) === cm, dd = inM ? schedDaysIn(s, k, k)[0] : null, its = dd ? urgFirst(dd.items) : [], dw = dowOf(k);
-      var cell = E(inM ? "button" : "div", "dc" + (k === T ? " td" : "") + (k < T ? " ps" : "") + (k === SD.sel && !SD.mm ? " on" : "") + (dw === 0 ? " su" : dw === 6 ? " sa" : "") + (inM ? "" : " no")); if (inM) cell.type = "button"; cell.style.setProperty("--i", i);
-      var top = E("div", "dt"); top.appendChild(E("b", null, String(+k.slice(8, 10)))); if (k === T) top.appendChild(E("span", "tdl", "오늘")); if (its.length) top.appendChild(E("em", null, its.length + "대")); cell.appendChild(top);
+      var hn = otHoli(k), cell = E(inM ? "button" : "div", "dc" + (k === T ? " td" : "") + (k < T ? " ps" : "") + (k === SD.sel && !SD.mm ? " on" : "") + (dw === 0 || hn ? " su" : dw === 6 ? " sa" : "") + (hn ? " hol" : "") + (inM ? "" : " no")); if (inM) cell.type = "button"; cell.style.setProperty("--i", i);
+      var top = E("div", "dt"); top.appendChild(E("b", null, String(+k.slice(8, 10)))); if (hn && inM) top.appendChild(E("span", "hln", hn)); if (k === T) top.appendChild(E("span", "tdl", "오늘"));   /* 🔴 빨간날 이름 */ if (its.length) top.appendChild(E("em", null, its.length + "대")); cell.appendChild(top);
       var chp = E("div", "ch"); its.slice(0, 4).forEach(function (it) { chp.appendChild(E("span", teamKey(it).toLowerCase() + (it.u ? " u" : ""), it.n)); }); if (its.length > 4) chp.appendChild(E("span", "m", "외 " + (its.length - 4) + "대")); cell.appendChild(chp);
       if (inM) (function (k) { cell.onclick = function () { SD.sel = k; SD.mm = false; qa(".pgcg .dc.on", box).forEach(function (x) { x.classList.remove("on"); }); this.classList.add("on"); sdIns(pgPanel(6)); }; })(k);
       grid.appendChild(cell);
@@ -3966,12 +4061,12 @@
     var body = E("div", "apb"), top = E("div", "aptop"), fl = E("div", "apfl"), meta = E("span", "apmeta"), pf = E("div", "apfl appf"); top.appendChild(fl); top.appendChild(meta); body.appendChild(top); body.appendChild(pf);
     var sb0 = E("div", "apsb"), tw = E("div", "aptw"); body.appendChild(sb0); body.appendChild(tw); bx.appendChild(body);
     function draw() {
-      var L = AP.list || [], LP = P0 ? L.filter(function (x) { return x.USER_NM === P0; }) : L, cnt = { "전체": LP.length, "연차": 0, "주말 근무": 0, "구매요청": 0, "기타": 0 }; LP.forEach(function (x) { cnt[apKind(x)]++; });
+      var L = (AP.list || []).filter(function (x) { return SEN.indexOf(String(x.USER_NM || "").trim()) >= 0; }), LP = P0 ? L.filter(function (x) { return x.USER_NM === P0; }) : L, cnt = { "전체": LP.length, "연차": 0, "주말 근무": 0, "구매요청": 0, "기타": 0 }; LP.forEach(function (x) { cnt[apKind(x)]++; });
       fl.innerHTML = ""; AP_KINDS.forEach(function (k) { var b = E("button", k === F0 ? "on" : ""); b.type = "button"; b.appendChild(D.createTextNode(k)); b.appendChild(E("small", null, String(cnt[k]))); b.onclick = function () { F0 = k; draw(); }; fl.appendChild(b); });
       // 상신자 고르기 (문서가 많은 순 · 나는 맨 앞)
       var pc = {}; L.forEach(function (x) { if (x.USER_NM) pc[x.USER_NM] = (pc[x.USER_NM] || 0) + 1; });
       var me = (function () { try { return localStorage.getItem("myName") || ""; } catch (eN) { return ""; } })();
-      var ppl = Object.keys(pc).sort(function (a, b) { return (b === me) - (a === me) || pc[b] - pc[a] || a.localeCompare(b); });
+      var ppl = SEN.filter(function (n) { return pc[n]; });   // 2027-01-01 손성민 요청: 짬순(입사 순) · 팀 8명만 (나간 사람 · 다른 팀은 뺌)
       pf.innerHTML = ""; if (P0 && !pc[P0]) P0 = "";
       [""].concat(ppl).forEach(function (n) { var b = E("button", n === P0 ? "on" : ""); b.type = "button"; b.appendChild(D.createTextNode(n || "팀 전체")); b.appendChild(E("small", null, String(n ? pc[n] : L.length))); b.onclick = function () { P0 = n; draw(); }; pf.appendChild(b); });
       pf.style.display = L.length ? "" : "none";

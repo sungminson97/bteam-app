@@ -5048,3 +5048,28 @@ html.pcx #pceqm .fx.eqfdm.busy{opacity:.55;cursor:progress}
 #pcset .tmhm{display:block;min-height:18px;margin-top:10px;font-size:12.5px;font-weight:650;color:var(--pcsub)}
 #pcset .tmhm.ok{color:#3ecf8e}
 #pcset .tmhm.bad{color:var(--pcbad)}
+/* 🔴 2027-01-01 빨간날(공휴일): 일요일과 같은 빨간 글자 + 이름 */
+.pgcg .dc .dt .hln{font-size:11px;font-weight:750;color:var(--pcbad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.pchg thead th.hol{background:color-mix(in srgb,var(--pcbad) 8%,transparent)}
+/* 🧪 2027-01-01 장비통계 FT(FinalTest) 사람별 */
+.stft .pctb td,.stft .pctb th{text-align:center}
+.stft .pctb td.stfn{text-align:left;font-weight:750;color:var(--pcink)}
+.stft .pctb tr.stfr{cursor:pointer}
+.stft .pctb tr.stfr:hover td{background:var(--pcsoft)}
+.stft .pctb tr.stfr:focus-visible{outline:2px solid var(--pcacc);outline-offset:-2px}
+.stft .pctb tr.stfr.on td{background:color-mix(in srgb,var(--pcacc) 9%,transparent)}
+.stft .pctb tr.stfr.z td{color:var(--pcmute)}
+.stft .pctb td b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.stft .pctb td small{margin-left:3px;font-size:11px;color:var(--pcsub);font-weight:600}
+.stft .pctb td b.stfp{color:var(--pcacc)}
+.stft .pctb td.stfb{padding-right:18px}
+.stft .pctb td.stfb i{display:block;height:7px;border-radius:4px;background:var(--pcblue,#3d6fe8);opacity:.75}
+.stft .pctb tr.stfd>td{padding:4px 14px 14px;background:color-mix(in srgb,var(--pcacc) 4%,transparent)}
+.stft .stfi{width:100%;border-collapse:collapse;font-size:12.5px}
+.stft .stfi th{font-size:11.5px;font-weight:700;color:var(--pcsub);padding:7px 8px;border-bottom:1px solid var(--pcline);text-align:center}
+.stft .stfi td{padding:7px 8px;border-bottom:1px solid var(--pcline2);text-align:center;color:var(--pcink);font-variant-numeric:tabular-nums}
+.stft .stfi td.pn{font-weight:750}
+.stft .stfe{padding:12px 4px;font-size:12.5px;color:var(--pcsub)}
+.stft .pctb tr.stfs td{border-top:2px solid var(--pcline);font-weight:800;background:var(--k2)}
+.stft .pctb td.stfsn{font-size:11.5px;color:var(--pcsub);font-weight:600;text-align:left}
+#pcinsp .ipg[data-k="5"] .stlb{grid-template-columns:minmax(0,1fr) 72px 52px}
