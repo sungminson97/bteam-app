@@ -5073,3 +5073,16 @@ html.pcx #pceqm .fx.eqfdm.busy{opacity:.55;cursor:progress}
 .stft .pctb tr.stfs td{border-top:2px solid var(--pcline);font-weight:800;background:var(--k2)}
 .stft .pctb td.stfsn{font-size:11.5px;color:var(--pcsub);font-weight:600;text-align:left}
 #pcinsp .ipg[data-k="5"] .stlb{grid-template-columns:minmax(0,1fr) 72px 52px}
+.stft .stfrk{display:inline-grid;place-items:center;min-width:24px;height:22px;border-radius:6px;font-size:12.5px!important;font-weight:800;color:var(--pcsub);background:var(--k2)}
+.stft .stfrk.r1{color:#fff;background:var(--pcacc)}
+.stft .stfrk.r2,.stft .stfrk.r3{color:var(--pcink);background:color-mix(in srgb,var(--pcacc) 22%,transparent)}
+.stfm{margin-top:14px}
+.stfm .stfk{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1px;margin:0 0 4px;border-top:1px solid var(--pcline2);border-bottom:1px solid var(--pcline2)}
+.stfm .stfk .k{display:grid;gap:3px;padding:14px 18px;background:var(--pcpane)}
+.stfm .stfk .k+.k{border-left:1px solid var(--pcline2)}
+.stfm .stfk span{font-size:11.5px;font-weight:700;color:var(--pcsub)}
+.stfm .stfk b{font-size:20px;font-weight:800;color:var(--pcink);font-variant-numeric:tabular-nums;line-height:1.15}
+.stfm .stfk small{font-size:11.5px;color:var(--pcsub);font-weight:600}
+.stfm .pctb td.stfmx{font-weight:800;color:var(--pcacc)}
+.stfm .pctb td.stfnow,.stfm .pctb th.stfnow{background:color-mix(in srgb,var(--pcacc) 6%,transparent)}
+.stfm .pctb td.stft2{font-weight:800;color:var(--pcink)}

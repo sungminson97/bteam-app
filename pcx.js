@@ -2523,33 +2523,36 @@
   var STF = { open: "" };
   function stFtCalc(rows, y) {
     rows = (rows || []).filter(function (r) { return !(+y >= 2027 && r[3] === "TRACK"); });
-    var P = SEN.map(function (n) { return { n: n, L: [], pts: 0, cat: { SET: 0, "EFEM,PRO": 0, ROBOT: 0, "기타": 0 }, mon: {} }; }), seen = {}, tot = { n: 0, pts: 0 };
+    var P = SEN.map(function (n, i) { return { n: n, i: i, L: [], pts: 0, cat: { SET: 0, "EFEM,PRO": 0, ROBOT: 0, "기타": 0 }, mon: {}, monP: {} }; }), seen = {}, tot = { n: 0, pts: 0, mon: {}, monP: {} };
     rows.forEach(function (r) {
       var who = stLsWho(r).map(function (x) { return String(x).replace(/\s*(팀장|프로|님)$/, "").trim(); });
       P.forEach(function (p) {
         if (who.indexOf(p.n) < 0) return;
-        p.L.push(r); p.pts += +r[4] || 0; var ck = p.cat[r[3]] != null ? r[3] : "기타"; p.cat[ck] += 1; var mo = +r[0].slice(5, 7); p.mon[mo] = (p.mon[mo] || 0) + 1;
-        if (!seen[r[1] + "|" + r[0]]) { seen[r[1] + "|" + r[0]] = 1; tot.n++; tot.pts += +r[4] || 0; }
+        p.L.push(r); p.pts += +r[4] || 0; var ck = p.cat[r[3]] != null ? r[3] : "기타"; p.cat[ck] += 1; var mo = +r[0].slice(5, 7); p.mon[mo] = (p.mon[mo] || 0) + 1; p.monP[mo] = (p.monP[mo] || 0) + (+r[4] || 0);
+        if (!seen[r[1] + "|" + r[0]]) { seen[r[1] + "|" + r[0]] = 1; tot.n++; tot.pts += +r[4] || 0; tot.mon[mo] = (tot.mon[mo] || 0) + 1; tot.monP[mo] = (tot.monP[mo] || 0) + (+r[4] || 0); }
       });
     });
     P.forEach(function (p) { p.pts = Math.round(p.pts * 10) / 10; p.L.sort(function (a, b) { return a[0] < b[0] ? 1 : a[0] > b[0] ? -1 : 0; }); });
+    P.sort(function (a, b) { return b.L.length - a.L.length || b.pts - a.pts || a.i - b.i; });   // 출하 많은 순 (같으면 점수 · 입사 순)
+    var rk = 0, prev = null; P.forEach(function (p, i) { var key = p.L.length + "|" + p.pts; if (key !== prev) { rk = i + 1; prev = key; } p.rk = p.L.length ? rk : 0; });
     tot.pts = Math.round(tot.pts * 10) / 10;
-    return { P: P, tot: tot };
+    var T0 = todayY(), M = String(y) === T0.slice(0, 4) ? +T0.slice(5, 7) : 12;   // 올해는 이번 달까지 · 지난해는 12월까지
+    return { P: P, tot: tot, M: M };
   }
   function stFtPc(d, box, yb0, anim) {
     var y = stLsYear(d), L = stLsGet(y);
-    if (!L || Date.now() - (L._at || 0) > 300000) stLsLoad(y);
+    if (!L || stLsOld(y, L)) stLsLoad(y);
     var g = E("div", "pgw stfw"), xb = E("button", "ibtn", "엑셀"); xb.type = "button";
     g.appendChild(pgHead("장비통계", "FT(FinalTest) · " + (d.past ? d.year + "년" : "올해") + " 출하 장비를 제조1팀 담당자 이름으로 셉니다", pgRight(xb, stVSeg())));
     if (yb0) g.appendChild(yb0);
     box.innerHTML = ""; box.appendChild(g);
     if (!L) { g.appendChild(E("div", "pcempty", ST.lerr ? "목록을 받지 못했습니다 · " + ST.lerr : "출하 장비를 받는 중입니다")); xb.disabled = true; stFtIns(pgPanel(5), null, y); pgShow(); return; }
     var C = stFtCalc(L.rows, y), mx = 1; C.P.forEach(function (p) { mx = Math.max(mx, p.L.length); });
-    var p1 = E("div", "pcpane stft"), ph = E("div", "pcph"); ph.appendChild(E("h2", null, "사람별 FT 실적")); ph.appendChild(E("span", "c", "B팀 입사 순 · 줄을 누르면 장비가 나옵니다")); p1.appendChild(ph);
-    var t = tb0([["No.", "nm", "48px"], ["이름", "", "110px"], ["출하 대수", "nm", "96px"], ["환산 점수", "nm", "96px"], ["SET", "nm", "70px"], ["EFEM,PRO", "nm", "86px"], ["ROBOT", "nm", "76px"], ["", "", ""]]);
+    var p1 = E("div", "pcpane stft"), ph = E("div", "pcph"); ph.appendChild(E("h2", null, "사람별 FT 실적")); ph.appendChild(E("span", "c", "출하 대수 많은 순 · 같으면 환산 점수 · 줄을 누르면 장비가 나옵니다")); p1.appendChild(ph);
+    var t = tb0([["순위", "nm", "48px"], ["이름", "", "110px"], ["출하 대수", "nm", "96px"], ["환산 점수", "nm", "96px"], ["SET", "nm", "70px"], ["EFEM,PRO", "nm", "86px"], ["ROBOT", "nm", "76px"], ["", "", ""]]);
     C.P.forEach(function (p, i) {
       var on = STF.open === p.n, tr = E("tr", "r stfr" + (on ? " on" : "") + (p.L.length ? "" : " z")); tr.tabIndex = 0;
-      td(tr, String(i + 1), "nm mut"); td(tr, typeof pnm === "function" ? pnm(p.n) : p.n, "stfn");
+      var rc = td(tr, "", "nm"); rc.textContent = ""; rc.appendChild(E("b", "stfrk r" + (p.rk ? Math.min(p.rk, 4) : 4), p.rk ? String(p.rk) : "-")); td(tr, typeof pnm === "function" ? pnm(p.n) : p.n, "stfn");
       var cN = td(tr, "", "nm"); cN.textContent = ""; cN.appendChild(E("b", null, String(p.L.length))); cN.appendChild(E("small", null, "대"));
       var cP = td(tr, "", "nm"); cP.textContent = ""; cP.appendChild(E("b", "stfp", p.pts.toFixed(1))); cP.appendChild(E("small", null, "점"));
       ["SET", "EFEM,PRO", "ROBOT"].forEach(function (k) { td(tr, p.cat[k] ? String(p.cat[k]) : "-", "nm" + (p.cat[k] ? "" : " mut")); });
@@ -2574,9 +2577,40 @@
     var tw = E("div", "xrs"); tw.appendChild(t[0]); p1.appendChild(tw);
     p1.appendChild(E("div", "xnote", "환산 점수: SET 1점 · EFEM,PRO 0.5점 · ROBOT(단품) 0.4점" + (+y >= 2027 ? " · 2027년부터 TRACK은 세지 않습니다" : "") + " · " + (L.at ? L.at + " 기준" : "")));
     g.appendChild(p1);
+    g.appendChild(stFtMon(C, y));
     xb.onclick = function () { xb.disabled = true; xb.textContent = "만드는 중"; stFtXlsx(C, y, L).then(function () { xb.disabled = false; xb.textContent = "엑셀"; }, function (e) { xb.disabled = false; xb.textContent = "엑셀"; try { toast("엑셀을 만들지 못했습니다 · " + (e && e.message || e)); } catch (e2) {} }); };
     if (anim) { box.classList.add("pa"); setTimeout(function () { box.classList.remove("pa"); }, 1600); }
     stFtIns(pgPanel(5), C, y); pgShow();
+  }
+  /* 월별 FT 실적: 위 = 요약 숫자 한 줄 (팀 월 평균 · 1인 월 평균 · 가장 많은 달 · 1위) · 아래 = 사람 × 달 표 (그 달 1위 굵게) + 합계 · 월 평균 대수 · 월 평균 점수 · 팀 안 비중 */
+  function stFtMon(C, y) {
+    var M = C.M, ms = []; for (var m = 1; m <= M; m++) ms.push(m);
+    var pn = E("div", "pcpane stft stfm"), ph = E("div", "pcph"); ph.appendChild(E("h2", null, "월별 FT 실적")); ph.appendChild(E("span", "c", y + "년 1월 ~ " + M + "월 · 월 평균은 " + (String(y) === todayY().slice(0, 4) ? "지난 달까지 끝난 달로 (이번 달은 아직 진행 중)" : "12달로") + " 나눕니다")); pn.appendChild(ph);
+    var done = String(y) === todayY().slice(0, 4) ? Math.max(0, M - 1) : 12, div = done || 1;
+    var bestM = 0, bestN = 0; ms.forEach(function (m) { if ((C.tot.mon[m] || 0) > bestN) { bestN = C.tot.mon[m]; bestM = m; } });
+    var act = C.P.filter(function (p) { return p.L.length; }).length, top = C.P[0];
+    var doneN = 0, doneP = 0; ms.forEach(function (m) { if (m <= done) { doneN += C.tot.mon[m] || 0; doneP += C.tot.monP[m] || 0; } });
+    var kp = E("div", "stfk");
+    [["팀 월 평균", done ? (doneN / div).toFixed(1) : "-", done ? "대 · " + (doneP / div).toFixed(1) + "점" : "끝난 달이 아직 없습니다"],
+     ["1인 월 평균", done ? (doneN / div / SEN.length).toFixed(1) : "-", done ? "대 · 8명 기준" : ""],
+     ["가장 많은 달", bestN ? bestM + "월" : "-", bestN ? bestN + "대" : "출하 없음"],
+     ["1위", top && top.L.length ? (typeof pnm === "function" ? pnm(top.n) : top.n) : "-", top && top.L.length ? top.L.length + "대 · " + top.pts.toFixed(1) + "점" : ""],
+     ["참여 인원", act, "/ " + SEN.length + "명 · 출하 장비가 있는 사람"]].forEach(function (x) { var c = E("div", "k"); c.appendChild(E("span", null, x[0])); c.appendChild(E("b", null, String(x[1]))); c.appendChild(E("small", null, x[2])); kp.appendChild(c); });
+    pn.appendChild(kp);
+    var cols = [["순위", "nm", "48px"], ["이름", "", "100px"]]; ms.forEach(function (m) { cols.push([m + "월", "nm", ""]); }); cols.push(["합계", "nm", "64px"], ["월 평균", "nm", "70px"], ["월 평균 점수", "nm", "84px"], ["비중", "nm", "62px"]);
+    var t = tb0(cols), mmx = {}; ms.forEach(function (m) { mmx[m] = 0; C.P.forEach(function (p) { mmx[m] = Math.max(mmx[m], p.mon[m] || 0); }); });
+    C.P.forEach(function (p) {
+      var tr = E("tr", "r" + (p.L.length ? "" : " z")); td(tr, p.rk ? String(p.rk) : "-", "nm mut"); td(tr, typeof pnm === "function" ? pnm(p.n) : p.n, "stfn");
+      ms.forEach(function (m) { var v = p.mon[m] || 0; td(tr, v ? String(v) : "-", "nm" + (v && v === mmx[m] ? " stfmx" : "") + (v ? "" : " mut") + (m === M && String(y) === todayY().slice(0, 4) ? " stfnow" : ""), v ? v + "대 · " + (Math.round((p.monP[m] || 0) * 10) / 10).toFixed(1) + "점" : ""); });
+      var dn = 0, dp = 0; ms.forEach(function (m) { if (m <= done) { dn += p.mon[m] || 0; dp += p.monP[m] || 0; } });
+      td(tr, String(p.L.length), "nm stft2"); td(tr, done ? (dn / div).toFixed(1) : "-", "nm"); td(tr, done ? (dp / div).toFixed(1) : "-", "nm");
+      td(tr, C.tot.n ? Math.round(p.L.length / C.tot.n * 100) + "%" : "-", "nm mut");
+      t[1].appendChild(tr);
+    });
+    var sr = E("tr", "stfs"); td(sr, "", "nm"); td(sr, "B팀", "stfn"); ms.forEach(function (m) { td(sr, C.tot.mon[m] ? String(C.tot.mon[m]) : "-", "nm"); }); td(sr, String(C.tot.n), "nm"); td(sr, done ? (doneN / div).toFixed(1) : "-", "nm"); td(sr, done ? (doneP / div).toFixed(1) : "-", "nm"); td(sr, "", "nm"); t[1].appendChild(sr);
+    var tw = E("div", "xrs"); tw.appendChild(t[0]); pn.appendChild(tw);
+    pn.appendChild(E("div", "xnote", "굵은 숫자 = 그 달 1위 · 칸에 마우스를 올리면 그 달 환산 점수 · 비중 = 사람 대수 ÷ B팀 출하 대수 (두 사람이 적힌 장비가 있으면 합이 100%를 넘을 수 있습니다)"));
+    return pn;
   }
   function stFtIns(p, C, y) {
     p.innerHTML = ""; if (!C) { p.appendChild(E("div", "inote ipad", ST.lerr ? "목록을 받지 못했습니다" : "불러오는 중입니다")); return; }
@@ -2602,9 +2636,12 @@
         return ws;
       }
       var sub = (L.at || "") + " 기준 · 출하일 " + y + "년 · Backlog 제조1팀 담당자 이름 기준 · 환산 SET 1 · EFEM,PRO 0.5 · ROBOT(단품) 0.4" + (+y >= 2027 ? " · TRACK 제외" : "");
-      var r1 = C.P.map(function (p, i) { return [i + 1, p.n, p.L.length, p.pts, p.cat.SET, p.cat["EFEM,PRO"], p.cat.ROBOT]; }); r1.push(["", "B팀 합계 (장비마다 한 번)", C.tot.n, C.tot.pts, "", "", ""]);
-      var w1 = sheet("FT 사람별", y + "년 FT(FinalTest) 사람별 실적", sub, ["No.", "이름", "출하 대수", "환산 점수", "SET", "EFEM,PRO", "ROBOT"], r1, [6, 14, 11, 11, 9, 11, 9], true);
+      var r1 = C.P.map(function (p, i) { return [p.rk || "-", p.n, p.L.length, p.pts, p.cat.SET, p.cat["EFEM,PRO"], p.cat.ROBOT]; }); r1.push(["", "B팀 합계 (장비마다 한 번)", C.tot.n, C.tot.pts, "", "", ""]);
+      var w1 = sheet("FT 사람별", y + "년 FT(FinalTest) 사람별 실적", sub, ["순위", "이름", "출하 대수", "환산 점수", "SET", "EFEM,PRO", "ROBOT"], r1, [6, 14, 11, 11, 9, 11, 9], true);
       for (var i = 0; i < r1.length; i++) w1.getRow(5 + i).getCell(4).numFmt = "0.0";
+      var hm = ["순위", "이름"], ms2 = []; for (var mm = 1; mm <= C.M; mm++) { ms2.push(mm); hm.push(mm + "월"); } hm.push("합계");
+      var r3 = C.P.map(function (p) { return [p.rk || "-", p.n].concat(ms2.map(function (m) { return p.mon[m] || 0; })).concat([p.L.length]); }); r3.push(["", "B팀"].concat(ms2.map(function (m) { return C.tot.mon[m] || 0; })).concat([C.tot.n]));
+      sheet("FT 월별", y + "년 FT(FinalTest) 월별 대수", sub, hm, r3, [6, 12].concat(ms2.map(function () { return 7; })).concat([8]), true);
       var r2 = []; C.P.forEach(function (p) { p.L.forEach(function (r) { r2.push([p.n, r[0], r[1], r[2], r[3], +r[4], r[8] || ""]); }); });
       var w2 = sheet("FT 장비", y + "년 FT(FinalTest) 사람별 장비", sub, ["이름", "출하일", "PROJECT NO.", "TYPE", "구분", "점수", "사업장"], r2, [12, 12, 22, 26, 11, 8, 9], false);
       for (var j = 0; j < r2.length; j++) w2.getRow(5 + j).getCell(6).numFmt = "0.0";
@@ -2635,7 +2672,7 @@
   var STL_FUN = '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M1.5 2h9l-3.4 4.1v3.4L4.9 8.4V6.1z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
   function stListPc(d, box, yb0, anim) {
     var y = stLsYear(d), L = stLsGet(y);
-    if (!L || Date.now() - (L._at || 0) > 300000) stLsLoad(y);
+    if (!L || stLsOld(y, L)) stLsLoad(y);
     var g = E("div", "pgw stlw"), xb = E("button", "ibtn", "엑셀"); xb.type = "button";
     g.appendChild(pgHead("장비통계", (d.past ? d.year + "년" : "올해") + " 출하한 장비 · 그래프와 같은 기준", pgRight(xb, stVSeg())));
     if (yb0) { try { var hh = g.querySelector(".pgh"), sg0 = hh && hh.lastElementChild; if (hh) { var rw = E("div", "styrw"); rw.appendChild(yb0); if (sg0 && sg0 !== hh.firstElementChild) { hh.removeChild(sg0); rw.appendChild(sg0); } hh.appendChild(rw); } } catch (eY) { box.appendChild(yb0); } }
@@ -3430,7 +3467,7 @@
         // 🙈 2027-01-01 팀 전체 메뉴 숨기기: 고른 화면은 팀원 모두의 PC 왼쪽 메뉴 · 폰 더보기에서 빠짐 (찾기로는 계속 열림) · 개발자 모드에선 '팀 숨김' 표시로 보임
         var dvp = ""; try { dvp = rsDev(); } catch (eDp) {}
         var tm = E("div", "tmhw"); tm.appendChild(E("h4", null, "팀 전체 메뉴 숨기기"));
-        tm.appendChild(E("p", null, dvp ? "고른 화면은 팀원 모두의 메뉴(PC 왼쪽 메뉴 · 폰 더보기)에서 빠집니다 · 찾기로는 계속 열 수 있습니다 · 바로 저장됩니다" : "Developer를 먼저 열면 고를 수 있습니다 (개발자 PIN)"));
+        tm.appendChild(E("p", null, dvp ? "고른 화면은 팀원 모두의 메뉴(PC 왼쪽 메뉴 · 폰 더보기)에서 빠집니다 · 개발자 메뉴에서도 빠지고 여기서 풀면 다시 보입니다 · 바로 저장됩니다" : "Developer를 먼저 열면 고를 수 있습니다 (개발자 PIN)"));
         if (dvp) {
           var tl = E("div", "tmhl"), seen = {}, busy = false, msg = E("span", "tmhm");
           NAV.forEach(function (g) { g[1].forEach(function (x) { var k0 = String(x[0]); if (k0 === "home" || seen[k0]) return; seen[k0] = 1;
@@ -7092,9 +7129,9 @@
   window.addEventListener("tmh", function () { try { cusRail(); } catch (e) {} });
   function cusRail() {   // 메뉴: 숨긴 화면 빼기 · '자주 쓰는 화면' 묶음을 맨 위에
     var dv0 = false; try { dv0 = !!rsDev(); } catch (eD) {}
-    qa("#pcrail .nv").forEach(function (b) { var th = typeof tmhOn === "function" && tmhOn(b.dataset.k); if (!b.classList.contains("fv")) b.classList.toggle("cushide", CUS.hide.indexOf(b.dataset.k) >= 0); b.classList.toggle("tmhide", th && !dv0); b.classList.toggle("tmdev", th && dv0); });   // 🙈 팀 전체 숨김 (개발자 모드에선 표시만)
+    qa("#pcrail .nv").forEach(function (b) { var th = typeof tmhOn === "function" && tmhOn(b.dataset.k); if (!b.classList.contains("fv")) b.classList.toggle("cushide", CUS.hide.indexOf(b.dataset.k) >= 0); b.classList.toggle("tmhide", !!th); b.classList.remove("tmdev"); });   // 🙈 팀 전체 숨김 (개발자도 메뉴에서 빠짐 · 다시 보이게는 설정 → 개발자 목록에서)
     var old = D.getElementById("pcfav"); if (old) old.parentNode.removeChild(old);
-    var fav = CUS.fav.filter(function (k) { return (NAME[k] || NAME[+k]) && (k !== "wr" || wrOk()) && (k !== "agl" || agOk()) && (dv0 || typeof tmhOn !== "function" || !tmhOn(k)); }); if (!fav.length) return;
+    var fav = CUS.fav.filter(function (k) { return (NAME[k] || NAME[+k]) && (k !== "wr" || wrOk()) && (k !== "agl" || agOk()) && (typeof tmhOn !== "function" || !tmhOn(k)); }); if (!fav.length) return;
     var w = E("div"); w.id = "pcfav"; w.appendChild(E("div", "gp", "자주 쓰는 화면"));
     fav.forEach(function (k) { var kk = /^\d+$/.test(k) ? +k : k, b = E("button", "nv fv"); b.type = "button"; b.dataset.k = String(k); b.appendChild(E("sup", null, "")); b.appendChild(E("span", null, NAME[kk])); b.appendChild(E("em")); b.onclick = function () { pcGo(kk); }; w.appendChild(b); });
     var hr = q("#pcrail > hr"); if (hr) hr.parentNode.insertBefore(w, hr.nextSibling);
