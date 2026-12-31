@@ -5086,3 +5086,5 @@ html.pcx #pceqm .fx.eqfdm.busy{opacity:.55;cursor:progress}
 .stfm .pctb td.stfmx{font-weight:800;color:var(--pcacc)}
 .stfm .pctb td.stfnow,.stfm .pctb th.stfnow{background:color-mix(in srgb,var(--pcacc) 6%,transparent)}
 .stfm .pctb td.stft2{font-weight:800;color:var(--pcink)}
+.stft .stfx{font-size:15px;font-weight:800;color:var(--pcsub);font-variant-numeric:tabular-nums}
+.stft .stfx.up{color:var(--pcink)}
