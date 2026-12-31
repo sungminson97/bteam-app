@@ -2549,7 +2549,7 @@
     if (!L) { g.appendChild(E("div", "pcempty", ST.lerr ? "목록을 받지 못했습니다 · " + ST.lerr : "출하 장비를 받는 중입니다")); xb.disabled = true; stFtIns(pgPanel(5), null, y); pgShow(); return; }
     var C = stFtCalc(L.rows, y), mx = 1; C.P.forEach(function (p) { mx = Math.max(mx, p.L.length); });
     var p1 = E("div", "pcpane stft"), ph = E("div", "pcph"); ph.appendChild(E("h2", null, "사람별 FT 실적")); ph.appendChild(E("span", "c", "출하 대수 많은 순 · 같으면 환산 점수 · 줄을 누르면 장비가 나옵니다")); p1.appendChild(ph);
-    var t = tb0([["순위", "nm", "48px"], ["이름", "", "110px"], ["출하 대수", "nm", "96px"], ["환산 점수", "nm", "96px"], ["1인 평균 대비", "nm", "104px"], ["SET", "nm", "70px"], ["EFEM,PRO", "nm", "86px"], ["ROBOT", "nm", "76px"], ["", "", ""]]);
+    var t = tb0([["순위", "nm", "48px"], ["이름", "", "110px"], ["출하 대수", "nm", "96px"], ["환산 점수", "nm", "96px"], ["1인 평균 대비", "nm", "104px"], ["팀 비중", "nm", "80px"], ["SET", "nm", "70px"], ["EFEM,PRO", "nm", "86px"], ["ROBOT", "nm", "76px"], ["", "", ""]]);
     var avg = C.tot.pts / SEN.length;   // B팀 1인 평균 환산 점수 (팀 합계 ÷ 8명)
     C.P.forEach(function (p, i) {
       var on = STF.open === p.n, tr = E("tr", "r stfr" + (on ? " on" : "") + (p.L.length ? "" : " z")); tr.tabIndex = 0;
@@ -2557,13 +2557,14 @@
       var cN = td(tr, "", "nm"); cN.textContent = ""; cN.appendChild(E("b", null, String(p.L.length))); cN.appendChild(E("small", null, "대"));
       var cP = td(tr, "", "nm"); cP.textContent = ""; cP.appendChild(E("b", "stfp", p.pts.toFixed(1))); cP.appendChild(E("small", null, "점"));
       var xv = avg ? p.pts / avg : 0, cX = td(tr, "", "nm"); cX.textContent = ""; if (xv) { cX.appendChild(E("b", "stfx" + (xv >= 1 ? " up" : ""), xv.toFixed(1))); cX.appendChild(E("small", null, "배")); } else cX.appendChild(E("span", "mut", "-"));
+      var cS = td(tr, "", "nm"); cS.textContent = ""; if (p.L.length && C.tot.n) { cS.appendChild(E("b", "stfx" + (p.rk === 1 ? " up" : ""), String(Math.round(p.L.length / C.tot.n * 100)))); cS.appendChild(E("small", null, "%")); } else cS.appendChild(E("span", "mut", "-"));
       ["SET", "EFEM,PRO", "ROBOT"].forEach(function (k) { td(tr, p.cat[k] ? String(p.cat[k]) : "-", "nm" + (p.cat[k] ? "" : " mut")); });
       var bc = td(tr, "", "stfb"); bc.textContent = ""; var bi = E("i"); bi.style.width = (p.L.length / mx * 100).toFixed(1) + "%"; bc.appendChild(bi);
       var tog = function () { STF.open = on ? "" : p.n; stFtPc(d, box, yb0, false); };
       tr.onclick = tog; tr.onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tog(); } };
       t[1].appendChild(tr);
       if (on) {
-        var dr = E("tr", "stfd"), dc = E("td"); dc.colSpan = 9;
+        var dr = E("tr", "stfd"), dc = E("td"); dc.colSpan = 10;
         if (!p.L.length) dc.appendChild(E("div", "stfe", y + "년에 담당으로 적힌 출하 장비가 없습니다"));
         else {
           var it = E("table", "stfi"), ih = E("tr"); ["출하일", "PROJECT NO.", "TYPE", "구분", "점수", "개발/양산", "사업장"].forEach(function (h) { ih.appendChild(E("th", null, h)); }); it.appendChild(ih);
@@ -2576,9 +2577,10 @@
     var sr = E("tr", "stfs"); td(sr, "", "nm"); td(sr, "B팀 합계", "stfn"); var sN = td(sr, "", "nm"); sN.textContent = ""; sN.appendChild(E("b", null, String(C.tot.n))); sN.appendChild(E("small", null, "대"));
     var sP = td(sr, "", "nm"); sP.textContent = ""; sP.appendChild(E("b", null, C.tot.pts.toFixed(1))); sP.appendChild(E("small", null, "점"));
     var sX = td(sr, "", "nm"); sX.textContent = ""; sX.appendChild(E("b", null, avg ? avg.toFixed(1) : "-")); sX.appendChild(E("small", null, "점 = 1.0배"));
+    var sS = td(sr, "", "nm"); sS.textContent = ""; sS.appendChild(E("b", null, C.tot.n ? "100" : "-")); if (C.tot.n) sS.appendChild(E("small", null, "%"));
     ["SET", "EFEM,PRO", "ROBOT"].forEach(function () { td(sr, "", "nm"); }); td(sr, "장비마다 한 번 · 두 사람이 적힌 장비는 각자 1대로 셉니다", "stfsn"); t[1].appendChild(sr);
     var tw = E("div", "xrs"); tw.appendChild(t[0]); p1.appendChild(tw);
-    p1.appendChild(E("div", "xnote", "환산 점수: SET 1점 · EFEM,PRO 0.5점 · ROBOT(단품) 0.4점 · 1인 평균 대비 = 내 환산 점수 ÷ B팀 1인 평균 (B팀 합계 ÷ " + SEN.length + "명) · 1.0배면 평균만큼, 2.0배면 평균 두 사람 몫입니다" + (+y >= 2027 ? " · 2027년부터 TRACK은 세지 않습니다" : "") + " · " + (L.at ? L.at + " 기준" : "")));
+    p1.appendChild(E("div", "xnote", "환산 점수: SET 1점 · EFEM,PRO 0.5점 · ROBOT(단품) 0.4점 · 1인 평균 대비 = 내 환산 점수가 B팀 1인 평균(환산 점수 합계 ÷ " + SEN.length + "명)의 몇 배인지 · 1.0배면 평균 한 사람만큼, 2.0배면 평균 두 사람만큼 했다는 뜻입니다 · 팀 비중 = 내 출하 대수 ÷ B팀 출하 대수 (두 사람이 적힌 장비는 각자 세서 합이 100%를 넘을 수 있습니다)" + (+y >= 2027 ? " · 2027년부터 TRACK은 세지 않습니다" : "") + " · " + (L.at ? L.at + " 기준" : "")));
     g.appendChild(p1);
     g.appendChild(stFtMon(C, y));
     xb.onclick = function () { xb.disabled = true; xb.textContent = "만드는 중"; stFtXlsx(C, y, L).then(function () { xb.disabled = false; xb.textContent = "엑셀"; }, function (e) { xb.disabled = false; xb.textContent = "엑셀"; try { toast("엑셀을 만들지 못했습니다 · " + (e && e.message || e)); } catch (e2) {} }); };
@@ -2606,7 +2608,7 @@
       var tr = E("tr", "r" + (p.L.length ? "" : " z")); td(tr, p.rk ? String(p.rk) : "-", "nm mut"); td(tr, typeof pnm === "function" ? pnm(p.n) : p.n, "stfn");
       ms.forEach(function (m) { if (m > M) { td(tr, "", "nm stffu").textContent = ""; return; } var v = p.mon[m] || 0; td(tr, v ? String(v) : "-", "nm" + (v && v === mmx[m] ? " stfmx" : "") + (v ? "" : " mut") + (m === M && String(y) === todayY().slice(0, 4) ? " stfnow" : ""), v ? v + "대 · " + (Math.round((p.monP[m] || 0) * 10) / 10).toFixed(1) + "점" : ""); });
       var dn = 0, dp = 0; ms.forEach(function (m) { if (m <= done) { dn += p.mon[m] || 0; dp += p.monP[m] || 0; } });
-      td(tr, String(p.L.length), "nm stft2"); td(tr, done ? (dn / div).toFixed(1) : "-", "nm"); td(tr, done ? (dp / div).toFixed(1) : "-", "nm");
+      td(tr, String(p.L.length), "nm stft2" + (p.rk === 1 ? " stftop" : "")); td(tr, done ? (dn / div).toFixed(1) : "-", "nm"); td(tr, done ? (dp / div).toFixed(1) : "-", "nm");
       td(tr, C.tot.n ? Math.round(p.L.length / C.tot.n * 100) + "%" : "-", "nm mut");
       t[1].appendChild(tr);
     });
@@ -2639,8 +2641,8 @@
         return ws;
       }
       var sub = (L.at || "") + " 기준 · 출하일 " + y + "년 · Backlog 제조1팀 담당자 이름 기준 · 환산 SET 1 · EFEM,PRO 0.5 · ROBOT(단품) 0.4" + (+y >= 2027 ? " · TRACK 제외" : "");
-      var r1 = C.P.map(function (p, i) { return [p.rk || "-", p.n, p.L.length, p.pts, C.tot.pts ? Math.round(p.pts / (C.tot.pts / SEN.length) * 10) / 10 : 0, p.cat.SET, p.cat["EFEM,PRO"], p.cat.ROBOT]; }); r1.push(["", "B팀 합계 (장비마다 한 번)", C.tot.n, C.tot.pts, "1인 평균 " + (Math.round(C.tot.pts / SEN.length * 10) / 10) + "점", "", "", ""]);
-      var w1 = sheet("FT 사람별", y + "년 FT(FinalTest) 사람별 실적", sub, ["순위", "이름", "출하 대수", "환산 점수", "1인 평균 대비(배)", "SET", "EFEM,PRO", "ROBOT"], r1, [6, 14, 11, 11, 16, 9, 11, 9], true);
+      var r1 = C.P.map(function (p, i) { return [p.rk || "-", p.n, p.L.length, p.pts, C.tot.pts ? Math.round(p.pts / (C.tot.pts / SEN.length) * 10) / 10 : 0, C.tot.n ? Math.round(p.L.length / C.tot.n * 1000) / 10 : 0, p.cat.SET, p.cat["EFEM,PRO"], p.cat.ROBOT]; }); r1.push(["", "B팀 합계 (장비마다 한 번)", C.tot.n, C.tot.pts, "1인 평균 " + (Math.round(C.tot.pts / SEN.length * 10) / 10) + "점", 100, "", "", ""]);
+      var w1 = sheet("FT 사람별", y + "년 FT(FinalTest) 사람별 실적", sub, ["순위", "이름", "출하 대수", "환산 점수", "1인 평균 대비(배)", "팀 비중(%)", "SET", "EFEM,PRO", "ROBOT"], r1, [6, 14, 11, 11, 16, 11, 9, 11, 9], true);
       for (var i = 0; i < r1.length; i++) w1.getRow(5 + i).getCell(4).numFmt = "0.0";
       var hm = ["순위", "이름"], ms2 = []; for (var mm = 1; mm <= C.M; mm++) { ms2.push(mm); hm.push(mm + "월"); } hm.push("합계 대수");
       var r3 = C.P.map(function (p) { return [p.rk || "-", p.n].concat(ms2.map(function (m) { return p.mon[m] || 0; })).concat([p.L.length]); }); r3.push(["", "B팀"].concat(ms2.map(function (m) { return C.tot.mon[m] || 0; })).concat([C.tot.n]));
