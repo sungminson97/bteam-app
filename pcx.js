@@ -2566,8 +2566,8 @@
         var dr = E("tr", "stfd"), dc = E("td"); dc.colSpan = 9;
         if (!p.L.length) dc.appendChild(E("div", "stfe", y + "년에 담당으로 적힌 출하 장비가 없습니다"));
         else {
-          var it = E("table", "stfi"), ih = E("tr"); ["출하일", "PROJECT NO.", "TYPE", "구분", "점수", "사업장"].forEach(function (h) { ih.appendChild(E("th", null, h)); }); it.appendChild(ih);
-          p.L.forEach(function (r) { var ir = E("tr"); [(+r[0].slice(5, 7)) + "/" + (+r[0].slice(8)), r[1], r[2] || "-", r[3], (+r[4]).toFixed(1), r[8] || "-"].forEach(function (v, j) { ir.appendChild(E("td", j === 1 ? "pn" : j === 3 ? "stlk stlk-" + ({ "SET": "s", "EFEM,PRO": "e", "ROBOT": "r" }[r[3]] || "x") : null, String(v))); }); it.appendChild(ir); });
+          var it = E("table", "stfi"), ih = E("tr"); ["출하일", "PROJECT NO.", "TYPE", "구분", "점수", "개발/양산", "사업장"].forEach(function (h) { ih.appendChild(E("th", null, h)); }); it.appendChild(ih);
+          p.L.forEach(function (r) { var ir = E("tr"); [(+r[0].slice(5, 7)) + "/" + (+r[0].slice(8)), r[1], r[2] || "-", r[3], (+r[4]).toFixed(1), r[12] || "-", r[8] || "-"].forEach(function (v, j) { ir.appendChild(E("td", j === 1 ? "pn" : j === 5 ? (v === "개발" ? "stfdv" : "mut") : j === 3 ? "stlk stlk-" + ({ "SET": "s", "EFEM,PRO": "e", "ROBOT": "r" }[r[3]] || "x") : null, String(v))); }); it.appendChild(ir); });
           dc.appendChild(it);
         }
         dr.appendChild(dc); t[1].appendChild(dr);
@@ -2587,8 +2587,8 @@
   }
   /* 월별 FT 실적: 위 = 요약 숫자 한 줄 (팀 월 평균 · 1인 월 평균 · 가장 많은 달 · 1위) · 아래 = 사람 × 달 표 (그 달 1위 굵게) + 합계 · 월 평균 대수 · 월 평균 점수 · 팀 안 비중 */
   function stFtMon(C, y) {
-    var M = C.M, ms = []; for (var m = 1; m <= M; m++) ms.push(m);
-    var pn = E("div", "pcpane stft stfm"), ph = E("div", "pcph"); ph.appendChild(E("h2", null, "월별 FT 실적")); ph.appendChild(E("span", "c", y + "년 1월 ~ " + M + "월 · 월 평균은 " + (String(y) === todayY().slice(0, 4) ? "지난 달까지 끝난 달로 (이번 달은 아직 진행 중)" : "12달로") + " 나눕니다")); pn.appendChild(ph);
+    var M = C.M, ms = []; for (var m = 1; m <= 12; m++) ms.push(m);   // 1~12월 항상 (올해 남은 달은 빈 칸으로)
+    var pn = E("div", "pcpane stft stfm"), ph = E("div", "pcph"); ph.appendChild(E("h2", null, "월별 FT 실적")); ph.appendChild(E("span", "c", y + "년 1월 ~ 12월" + (M < 12 ? " · 지금 " + M + "월까지" : "") + " · 월 평균은 " + (String(y) === todayY().slice(0, 4) ? "지난 달까지 끝난 달로 (이번 달은 아직 진행 중)" : "12달로") + " 나눕니다")); pn.appendChild(ph);
     var done = String(y) === todayY().slice(0, 4) ? Math.max(0, M - 1) : 12, div = done || 1;
     var bestM = 0, bestN = 0; ms.forEach(function (m) { if ((C.tot.mon[m] || 0) > bestN) { bestN = C.tot.mon[m]; bestM = m; } });
     var act = C.P.filter(function (p) { return p.L.length; }).length, top = C.P[0];
@@ -2600,19 +2600,19 @@
      ["1위", top && top.L.length ? (typeof pnm === "function" ? pnm(top.n) : top.n) : "-", top && top.L.length ? top.L.length + "대 · " + top.pts.toFixed(1) + "점" : ""],
      ["참여 인원", act, "/ " + SEN.length + "명 · 출하 장비가 있는 사람"]].forEach(function (x) { var c = E("div", "k"); c.appendChild(E("span", null, x[0])); c.appendChild(E("b", null, String(x[1]))); c.appendChild(E("small", null, x[2])); kp.appendChild(c); });
     pn.appendChild(kp);
-    var cols = [["순위", "nm", "48px"], ["이름", "", "100px"]]; ms.forEach(function (m) { cols.push([m + "월", "nm", ""]); }); cols.push(["합계", "nm", "64px"], ["월 평균", "nm", "70px"], ["월 평균 점수", "nm", "84px"], ["비중", "nm", "62px"]);
+    var cols = [["순위", "nm", "48px"], ["이름", "", "100px"]]; ms.forEach(function (m) { cols.push([m + "월", "nm", ""]); }); cols.push(["합계 대수", "nm", "72px"], ["월 평균 대수", "nm", "86px"], ["월 평균 점수", "nm", "86px"], ["비중", "nm", "62px"]);
     var t = tb0(cols), mmx = {}; ms.forEach(function (m) { mmx[m] = 0; C.P.forEach(function (p) { mmx[m] = Math.max(mmx[m], p.mon[m] || 0); }); });
     C.P.forEach(function (p) {
       var tr = E("tr", "r" + (p.L.length ? "" : " z")); td(tr, p.rk ? String(p.rk) : "-", "nm mut"); td(tr, typeof pnm === "function" ? pnm(p.n) : p.n, "stfn");
-      ms.forEach(function (m) { var v = p.mon[m] || 0; td(tr, v ? String(v) : "-", "nm" + (v && v === mmx[m] ? " stfmx" : "") + (v ? "" : " mut") + (m === M && String(y) === todayY().slice(0, 4) ? " stfnow" : ""), v ? v + "대 · " + (Math.round((p.monP[m] || 0) * 10) / 10).toFixed(1) + "점" : ""); });
+      ms.forEach(function (m) { if (m > M) { td(tr, "", "nm stffu").textContent = ""; return; } var v = p.mon[m] || 0; td(tr, v ? String(v) : "-", "nm" + (v && v === mmx[m] ? " stfmx" : "") + (v ? "" : " mut") + (m === M && String(y) === todayY().slice(0, 4) ? " stfnow" : ""), v ? v + "대 · " + (Math.round((p.monP[m] || 0) * 10) / 10).toFixed(1) + "점" : ""); });
       var dn = 0, dp = 0; ms.forEach(function (m) { if (m <= done) { dn += p.mon[m] || 0; dp += p.monP[m] || 0; } });
       td(tr, String(p.L.length), "nm stft2"); td(tr, done ? (dn / div).toFixed(1) : "-", "nm"); td(tr, done ? (dp / div).toFixed(1) : "-", "nm");
       td(tr, C.tot.n ? Math.round(p.L.length / C.tot.n * 100) + "%" : "-", "nm mut");
       t[1].appendChild(tr);
     });
-    var sr = E("tr", "stfs"); td(sr, "", "nm"); td(sr, "B팀", "stfn"); ms.forEach(function (m) { td(sr, C.tot.mon[m] ? String(C.tot.mon[m]) : "-", "nm"); }); td(sr, String(C.tot.n), "nm"); td(sr, done ? (doneN / div).toFixed(1) : "-", "nm"); td(sr, done ? (doneP / div).toFixed(1) : "-", "nm"); td(sr, "", "nm"); t[1].appendChild(sr);
+    var sr = E("tr", "stfs"); td(sr, "", "nm"); td(sr, "B팀", "stfn"); ms.forEach(function (m) { var c0 = td(sr, m > M ? "" : C.tot.mon[m] ? String(C.tot.mon[m]) : "-", "nm" + (m > M ? " stffu" : "")); if (m > M) c0.textContent = ""; }); td(sr, String(C.tot.n), "nm"); td(sr, done ? (doneN / div).toFixed(1) : "-", "nm"); td(sr, done ? (doneP / div).toFixed(1) : "-", "nm"); td(sr, "", "nm"); t[1].appendChild(sr);
     var tw = E("div", "xrs"); tw.appendChild(t[0]); pn.appendChild(tw);
-    pn.appendChild(E("div", "xnote", "굵은 숫자 = 그 달 1위 · 칸에 마우스를 올리면 그 달 환산 점수 · 비중 = 사람 대수 ÷ B팀 출하 대수 (두 사람이 적힌 장비가 있으면 합이 100%를 넘을 수 있습니다)"));
+    pn.appendChild(E("div", "xnote", "월 평균 대수 = 출하 장비 대수의 한 달 평균 · 굵은 숫자 = 그 달 1위 · 칸에 마우스를 올리면 그 달 환산 점수 · 비중 = 사람 대수 ÷ B팀 출하 대수 (두 사람이 적힌 장비가 있으면 합이 100%를 넘을 수 있습니다)"));
     return pn;
   }
   function stFtIns(p, C, y) {
@@ -2642,11 +2642,11 @@
       var r1 = C.P.map(function (p, i) { return [p.rk || "-", p.n, p.L.length, p.pts, C.tot.pts ? Math.round(p.pts / (C.tot.pts / SEN.length) * 10) / 10 : 0, p.cat.SET, p.cat["EFEM,PRO"], p.cat.ROBOT]; }); r1.push(["", "B팀 합계 (장비마다 한 번)", C.tot.n, C.tot.pts, "1인 평균 " + (Math.round(C.tot.pts / SEN.length * 10) / 10) + "점", "", "", ""]);
       var w1 = sheet("FT 사람별", y + "년 FT(FinalTest) 사람별 실적", sub, ["순위", "이름", "출하 대수", "환산 점수", "1인 평균 대비(배)", "SET", "EFEM,PRO", "ROBOT"], r1, [6, 14, 11, 11, 16, 9, 11, 9], true);
       for (var i = 0; i < r1.length; i++) w1.getRow(5 + i).getCell(4).numFmt = "0.0";
-      var hm = ["순위", "이름"], ms2 = []; for (var mm = 1; mm <= C.M; mm++) { ms2.push(mm); hm.push(mm + "월"); } hm.push("합계");
+      var hm = ["순위", "이름"], ms2 = []; for (var mm = 1; mm <= C.M; mm++) { ms2.push(mm); hm.push(mm + "월"); } hm.push("합계 대수");
       var r3 = C.P.map(function (p) { return [p.rk || "-", p.n].concat(ms2.map(function (m) { return p.mon[m] || 0; })).concat([p.L.length]); }); r3.push(["", "B팀"].concat(ms2.map(function (m) { return C.tot.mon[m] || 0; })).concat([C.tot.n]));
       sheet("FT 월별", y + "년 FT(FinalTest) 월별 대수", sub, hm, r3, [6, 12].concat(ms2.map(function () { return 7; })).concat([8]), true);
-      var r2 = []; C.P.forEach(function (p) { p.L.forEach(function (r) { r2.push([p.n, r[0], r[1], r[2], r[3], +r[4], r[8] || ""]); }); });
-      var w2 = sheet("FT 장비", y + "년 FT(FinalTest) 사람별 장비", sub, ["이름", "출하일", "PROJECT NO.", "TYPE", "구분", "점수", "사업장"], r2, [12, 12, 22, 26, 11, 8, 9], false);
+      var r2 = []; C.P.forEach(function (p) { p.L.forEach(function (r) { r2.push([p.n, r[0], r[1], r[2], r[3], +r[4], r[12] || "", r[8] || ""]); }); });
+      var w2 = sheet("FT 장비", y + "년 FT(FinalTest) 사람별 장비", sub, ["이름", "출하일", "PROJECT NO.", "TYPE", "구분", "점수", "개발/양산", "사업장"], r2, [12, 12, 22, 26, 11, 8, 11, 9], false);
       for (var j = 0; j < r2.length; j++) w2.getRow(5 + j).getCell(6).numFmt = "0.0";
       return wb.xlsx.writeBuffer().then(function (buf) { var a = D.createElement("a"); a.href = URL.createObjectURL(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })); a.download = y + "년_FT_사람별_실적.xlsx"; D.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1500); });
     });
