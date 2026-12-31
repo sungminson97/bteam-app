@@ -2017,7 +2017,7 @@
   })();
   // 아래 떠 있는 도구 줄
   var tool = E("div"); tool.id = "pctool";
-  tool.innerHTML = '<button type="button" class="on" id="pctname">대시보드</button><button type="button" id="pcfind">찾기 <kbd>Ctrl K</kbd></button><button type="button" id="pcref">새로고침</button><i></i><button type="button" id="pctheme" style="display:none">밝게</button><button type="button" id="pclock2">잠그기</button><button type="button" id="pcset">설정</button>';
+  tool.innerHTML = '<button type="button" class="on" id="pctname">대시보드</button><button type="button" id="pcfind">찾기 <kbd>Ctrl K</kbd></button><button type="button" id="pcref">새로고침</button><i></i><button type="button" id="pctheme" style="display:none">밝게</button><button type="button" id="pclock2">잠그기</button><button type="button" id="pcsetb">설정</button>';
   D.body.appendChild(tool);
   D.getElementById("pcfind").onclick = function () { var b = $("pcsrch"); if (b) b.click(); };
   /* 2026-12-01 새로고침: 누르면 바로 '새로고침 중…' + 알림 → 끝나면 원래대로 (예전: 버튼은 그대로라 눌렸는지 몰랐음) */
@@ -2031,7 +2031,7 @@
   };
   D.getElementById("pctheme").onclick = function () { try { if (window.PCCUS && PCCUS.theme) { PCCUS.theme = ""; localStorage.setItem("pcCus_" + (sget("pcName") || ""), JSON.stringify(PCCUS)); } } catch (eC) {} themeSet(H0.getAttribute("data-pct") === "light" ? "dark" : "light"); try { if (HM.on) homeRender(false); } catch (e) {} };
   D.getElementById("pclock2").onclick = function () { D.getElementById("pclock").click(); };
-  D.getElementById("pcset").onclick = function () { D.getElementById("pcmenu").click(); };
+  D.getElementById("pcsetb").onclick = function () { D.getElementById("pcmenu").click(); };   /* 2027-01-01 설정 창(#pcset)과 id가 같아 창을 닫으면 이 버튼이 지워졌음 → pcsetb */
   D.getElementById("pctname").onclick = function () { window.scrollTo({ top: 0, behavior: "smooth" }); };
   /* 도구 줄 숨기기: 표 아래쪽을 가릴 때 접어 둠 · 오른쪽 아래 '도구' 버튼으로 다시 엶 · 이 PC에 기억 */
   (function () {
